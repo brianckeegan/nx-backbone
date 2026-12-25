@@ -50,7 +50,6 @@ change on graphs where the old solver stopped early; see below.
   NetworkX graph atlas, with three weightings) and 2,853 random digraphs of up
   to 8 nodes, the fits that do not converge go from 1,055 to 0 (both fixes).
   With ``missing_as_zero=True``, such pairs get both tails 1.
-
 - Temporal conversions keep every event and span whose edge has an attribute
   named ``key`` (#149). NetworkX read it as the multigraph edge key, so later
   events of a pair overwrote earlier ones: two snapshots of an edge with
