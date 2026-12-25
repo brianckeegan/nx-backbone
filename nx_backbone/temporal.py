@@ -115,6 +115,7 @@ import warnings
 from bisect import bisect_left, bisect_right
 from collections.abc import Mapping, Sequence
 from datetime import timedelta
+from functools import partial
 from itertools import pairwise
 from numbers import Real
 from typing import TYPE_CHECKING, Any, Literal, cast
@@ -2497,6 +2498,12 @@ def _resolve_scorer(method, key, caller="backbone_stability"):
     return name, func, key
 
 
+def _bound_kwargs(method, method_kwargs):
+    """Every keyword *method* is called with, those bound by a partial too."""
+    bound = method.keywords if isinstance(method, partial) else {}
+    return {**bound, **method_kwargs}
+
+
 def _cut_settings(key, threshold, mode, mtc, sign):
     """Validate the per-step cut on *key*; return ``(flag, cut, side)``."""
     flag = key.endswith("_keep")
@@ -2729,6 +2736,7 @@ def backbone_stability(
     """
     name, func, key = _resolve_scorer(method, key)
     flag, cut, side = _cut_settings(key, threshold, mode, mtc, sign)
+    weight = _bound_kwargs(method, method_kwargs).get("weight", "weight")
     steps = _steps(
         T,
         freq=freq,
@@ -2736,7 +2744,7 @@ def backbone_stability(
         time=time,
         start=start,
         end=end,
-        weight=method_kwargs.get("weight", "weight"),
+        weight=weight,
         aggregate=aggregate,
     )
     table = _Table(steps)
@@ -2765,7 +2773,6 @@ def backbone_stability(
         **method_kwargs,
     }
     keep = [True] * len(table.ends)
-    weight = method_kwargs.get("weight", "weight")
     return _scored_graph(table, keep, attrs, "backbone_stability", parameters, weight)
 
 
@@ -3267,7 +3274,7 @@ def edge_persistence_hmm(
                 )
             parameters.update(method=name, key=key, sign=sign)
         parameters.update(method_kwargs)
-        bin_weight = method_kwargs.get("weight", "weight")
+        bin_weight = _bound_kwargs(method, method_kwargs).get("weight", "weight")
     steps = _steps(
         T,
         freq=freq,
@@ -3370,12 +3377,10 @@ def edge_persistence_hmm(
     return H
 
 
-#: Static scorers whose p-values are continuous under their null model, so
-#: their probit scores are N(0, 1) per endpoint test (see kalman_backbone).
-_CONTINUOUS_PVALUES = frozenset({"disparity_filter", "glab_filter"})
 #: Static scorers that give an edge the smaller of its two endpoints'
-#: p-values (the "OR rule"), which is not uniform under the null.
-_MIN_OF_ENDPOINTS = frozenset({"disparity_filter", "glab_filter"})
+#: p-values (the "OR rule"), which is not uniform under the null: it is too
+#: small, and smoothing adds that up over steps (see kalman_backbone).
+_MIN_OF_ENDPOINTS = frozenset({"disparity_filter", "glab_filter", "polya_filter"})
 #: Static scorers whose p-values are discrete (counts, empirical or posterior
 #: distributions over weights).  Their mid-p or randomized transforms need
 #: P(X > x), which none of them reports.  noise_corrected_filter is discrete
@@ -3385,11 +3390,14 @@ _DISCRETE_PVALUES = frozenset(
         "noise_corrected_filter",
         "marginal_likelihood_filter",
         "ecm_filter",
-        "lans_filter",
         "polya_filter",
         "gloss_filter",
     }
 )
+#: LANS p-values, #{weights > w} / k: exactly 0 for the heaviest link of every
+#: node, signal or not, so no combination over steps is a valid test.  The key
+#: also catches multiple_linkage_analysis(method="lans") and wrappers.
+_RANK_PVALUE_KEYS = frozenset({"lans_pvalue", "mla_pvalue"})
 
 
 def _discrete_pvalues(name, kwargs):
@@ -3493,7 +3501,10 @@ def kalman_backbone(
         as ``method(G_t, **method_kwargs)`` on each snapshot.  Supported:
         :func:`~nx_backbone.disparity_filter` and
         :func:`~nx_backbone.glab_filter`, whose p-values are
-        continuous (see *sidak*); see *discrete* for the others.
+        continuous (see *sidak*); see *discrete* for the others.  Not
+        supported: :func:`~nx_backbone.lans_filter`, whose p-value is 0 for
+        every node's heaviest link with or without a signal (see Notes); use
+        :func:`~nx_backbone.backbone_stability` to follow it over time.
     key : str or None, optional (default=None)
         The p-value attribute.  ``None`` looks the method up in
         ``nx_backbone.describe.SCORE_KEYS``; it must end in
@@ -3512,27 +3523,30 @@ def kalman_backbone(
         Not with *q*.
     n_sim : int, optional (default=9999)
         Null series simulated per missingness pattern for the edge-level
-        ``kalman_pvalue``; it cannot go below ``1 / (n_sim + 1)``.
+        ``kalman_pvalue``.  The simulation alone cannot go below ``1 / (n_sim
+        + 1)``; an edge at that floor gets a smaller p-value when a Bonferroni
+        bound over its steps allows it (see Notes).
     seed : integer, random_state, or None (default)
         Random seed for that simulation.
     sidak : bool, optional (default=True)
         For a method that gives an edge the smaller of its two endpoints'
-        p-values (:func:`~nx_backbone.disparity_filter` and
-        :func:`~nx_backbone.glab_filter`), replace each per-step
+        p-values (:func:`~nx_backbone.disparity_filter`,
+        :func:`~nx_backbone.glab_filter` and
+        :func:`~nx_backbone.polya_filter`), replace each per-step
         p-value ``p`` by ``1 − (1 − p)²``, the Šidák correction for the
         minimum of two independent tests (see Notes).  Ignored for other
-        methods.
+        methods, which test each edge once.
     discrete : {"raise", "raw"}, optional (default="raise")
         What to do for a method whose p-values are discrete
         (:func:`~nx_backbone.noise_corrected_filter` with its default
         exact binomial p-values,
         :func:`~nx_backbone.marginal_likelihood_filter`,
         :func:`~nx_backbone.ecm_filter`,
-        :func:`~nx_backbone.lans_filter`,
         :func:`~nx_backbone.polya_filter`,
         :func:`~nx_backbone.gloss_filter`).  ``"raise"`` refuses;
-        ``"raw"`` uses the p-values as they are, which keeps the tests valid
-        but conservative (see Notes).
+        ``"raw"`` smooths them without a mid-p or randomized transform, which
+        keeps the tests valid but conservative (for the Pólya filter, with
+        the default ``sidak=True``; see Notes).
     freq : number, timedelta, str or None, optional (default=None)
         Step width for binning events or spans into snapshots, as in
         :func:`snapshots_from_events`: a number for numeric times, a
@@ -3553,8 +3567,11 @@ def kalman_backbone(
     **method_kwargs
         Passed to *method* in every step.  A ``weight`` entry also names the
         attribute that binning combines.  ``missing_as_zero`` defaults to
-        ``True`` for a method that has it (see Notes); ``signed=True`` is
-        supported for the continuous methods.
+        ``True`` for a method that has it (see Notes).  Keywords bound with
+        :func:`functools.partial` count too.  ``signed=True`` works only with
+        ``noise_corrected_filter(pvalue_method="delta")``: two-sided p-values
+        that are discrete or combine two endpoints cannot be turned into
+        one-sided scores.
 
     Returns
     -------
@@ -3593,11 +3610,12 @@ def kalman_backbone(
         If numpy or SciPy is not installed.
     ValueError
         If *method* is not a static weighted or unweighted method, *key* is
-        not a p-value, *method* has discrete p-values and *discrete* is
-        ``"raise"``, both *q* and *half_life* are given, *q* or *half_life*
-        cannot be used, *q* must be estimated but no edge has two scored
-        steps, *freq* or *origin* is given with snapshots, or the input has
-        no steps.
+        not a p-value, *method* gives LANS p-values, *method* has discrete
+        p-values and *discrete* is ``"raise"``, *method* gives signed p-values
+        that are discrete or combine two endpoints, both *q* and *half_life*
+        are given, *q* or *half_life* cannot be used, *q* must be estimated
+        but no edge has two scored steps, *freq* or *origin* is given with
+        snapshots, or the input has no steps.
     NetworkXError
         If *method* gives an edge of a snapshot a NaN p-value (common on very
         small snapshots), or gives no edge a *key*, as in
@@ -3648,7 +3666,13 @@ def kalman_backbone(
     maximum over steps of ``m_t / sd₀,t``; its null distribution is
     simulated once per missingness pattern (*n_sim* series, shared by the
     edges with that pattern), and the Monte Carlo p-value
-    ``(1 + #{null ≥ observed}) / (1 + n_sim)`` is valid.  It is one test per
+    ``(1 + #{null ≥ observed}) / (1 + n_sim)`` is valid.  When no null series
+    reaches the observed maximum ``z``, that p-value sits at its floor ``1 /
+    (n_sim + 1)`` and the Bonferroni bound ``n_t · (1 − Φ(z))`` over the
+    edge's ``n_t`` tested steps replaces it if smaller.  The result stays
+    valid (below the floor only the bound can reject, at or above it only the
+    simulation can) and lets a correction across many edges reach
+    significance without a huge *n_sim*.  ``kalman_pvalue`` is one test per
     edge, so correct it across edges only.  Each of the E × T per-step
     p-values is a separate test: correct them within a step (for example
     with :func:`kalman_snapshots` and ``threshold_filter(..., mtc="bh")``)
@@ -3664,15 +3688,22 @@ def kalman_backbone(
     ``(1 − K)^half_life = 1/2`` and ``q = K² / (1 − K)``.
 
     **Validity of the per-step p-values.**  The calibration above holds when
-    each step's p-value is uniform under the null.  Four cases differ:
+    each step's p-value is uniform under the null.  Six cases differ:
 
-    - Discrete p-values are stochastically larger than uniform.  The
-      smoothing weights are nonnegative, so with ``discrete="raw"`` the
-      tests stay valid but are conservative.  Mid-p and randomized
-      transforms would remove that, but they need ``P(X > x)``, which the
-      library's discrete tests do not report.
-    - :func:`~nx_backbone.disparity_filter` and
-      :func:`~nx_backbone.glab_filter` give an edge the smaller of
+    - Discrete p-values ``P(X ≥ x)`` of a single test are stochastically
+      larger than uniform.  The smoothing weights are nonnegative, so with
+      ``discrete="raw"`` the tests stay valid but are conservative.  Mid-p
+      and randomized transforms would remove that, but they need
+      ``P(X > x)``, which the library's discrete tests do not report.
+    - :func:`~nx_backbone.lans_filter` is refused.  Its p-value is the share
+      of a node's links that are heavier than the edge, ``P(X > x)`` rather
+      than ``P(X ≥ x)``: it is exactly 0 for the heaviest link of every node,
+      signal or not.  In the simulation below (4 runs), smoothing it would
+      put 0.87 of the per-step and 0.97 of the edge-level p-values below
+      0.05 without any signal, and no correction repairs a p-value of 0.
+    - :func:`~nx_backbone.disparity_filter`,
+      :func:`~nx_backbone.glab_filter` and
+      :func:`~nx_backbone.polya_filter` give an edge the smaller of
       its two endpoints' p-values, which is not uniform under the null:
       it is too small.  Smoothing adds up such a bias over steps, so the
       default ``sidak=True`` replaces ``p`` by ``1 − (1 − p)²``, which is
@@ -3683,7 +3714,17 @@ def kalman_backbone(
       the disparity filter's null; ``half_life=3``), the share of per-step
       p-values below 0.05 was 0.005 with ``sidak=True`` and 0.17 with
       ``sidak=False``, against 0.076 for the disparity filter on single
-      snapshots.
+      snapshots.  With integer weights of mean 20, 100 or 1000 (4 runs
+      each, ``a=1`` or fitted) the Pólya filter gave 0.002 to 0.004 with
+      ``sidak=True`` and 0.135 to 0.160 with ``sidak=False``.
+    - :func:`~nx_backbone.glab_filter` measures shortest paths, which the
+      topology shapes even when the weights are noise: a link that every
+      shortest path from a node uses has p-value 0, and a bridge scores high
+      in every step.  Its smoothed tests are therefore anti-conservative on
+      sparse networks.  With iid exponential weights on random graphs of 60
+      nodes (20 steps, 4 runs each), the share of edges with
+      ``kalman_pvalue < 0.05`` was 0.25 at mean degree 3, 0.09 at 4.3, 0.03 at 6
+      and 0.001 at 8.7.
     - :func:`~nx_backbone.noise_corrected_filter` tests each edge
       once, with exact binomial p-values that are discrete (use
       ``discrete="raw"``).  Its ``pvalue_method="delta"`` p-values are
@@ -3760,12 +3801,20 @@ def kalman_backbone(
         )
     if discrete not in ("raise", "raw"):
         raise ValueError(f"discrete must be 'raise' or 'raw'; got {discrete!r}.")
-    discrete_pvalues = _discrete_pvalues(name, method_kwargs)
+    if key in _RANK_PVALUE_KEYS:
+        raise ValueError(
+            f"LANS p-values ({key!r}) cannot be smoothed: they are exactly 0 for "
+            "the heaviest link of every node, with or without a signal, so no "
+            "correction (discrete='raw' included) makes the test valid.  Use "
+            "disparity_filter, or backbone_stability to follow LANS over time."
+        )
+    bound = _bound_kwargs(method, method_kwargs)
+    discrete_pvalues = _discrete_pvalues(name, bound)
     if discrete_pvalues and discrete == "raise":
         raise ValueError(
             f"{name} gives discrete p-values, whose probit scores are not "
             "N(0, 1) under the null, and it does not report P(X > x) for a "
-            "mid-p transform.  Pass discrete='raw' to use them as they are "
+            "mid-p transform.  Pass discrete='raw' to smooth them anyway "
             "(valid but conservative), or use a continuous test such as "
             "disparity_filter."
         )
@@ -3780,7 +3829,7 @@ def kalman_backbone(
     if int(n_sim) < 1:
         raise ValueError(f"n_sim must be a positive integer; got {n_sim!r}.")
 
-    weight = method_kwargs.get("weight", "weight")
+    weight = bound.get("weight", "weight")
     steps = _steps(
         T,
         freq=freq,
@@ -3793,10 +3842,10 @@ def kalman_backbone(
     )
     table = _Table(steps)
     kwargs = dict(method_kwargs)
-    if "missing_as_zero" not in kwargs and _accepts(func, "missing_as_zero"):
-        kwargs["missing_as_zero"] = True
-    absent = "zero" if kwargs.get("missing_as_zero") else "unknown"
-    if absent == "unknown" and "missing_as_zero" not in method_kwargs:
+    if "missing_as_zero" not in bound and _accepts(func, "missing_as_zero"):
+        kwargs["missing_as_zero"] = bound["missing_as_zero"] = True
+    absent = "zero" if bound.get("missing_as_zero") else "unknown"
+    if absent == "unknown" and "missing_as_zero" not in bound:
         warnings.warn(
             f"kalman_backbone: {name} cannot score absent edges (it has no "
             "missing_as_zero), so the eligible steps in which an edge is "

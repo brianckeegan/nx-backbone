@@ -1315,7 +1315,8 @@ def _kalman_sentences(fit):
         sentences.append(
             f"Each step's smoothed estimate used {used}; an edge's p-value tests "
             "the largest standardized smoothed score over its steps against "
-            "a simulated null distribution."
+            "a simulated null distribution, with a Bonferroni bound over the "
+            "steps for scores beyond every simulated one."
         )
     if fit.get("absent") == "unknown":
         sentences.append(

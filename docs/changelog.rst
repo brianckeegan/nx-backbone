@@ -20,6 +20,15 @@ change on graphs where the old solver stopped early; see below.
   the converged fit has 1. The message names a node whose degree or strength
   is furthest off. Pass ``nonconvergence="warn"`` for the old behavior.
 
+- :func:`~nx_backbone.kalman_backbone` refuses LANS p-values
+  (``lans_filter``, or ``multiple_linkage_analysis(method="lans")``) with a
+  ``ValueError``, also with ``discrete="raw"`` (#150). The heaviest link of
+  every node has a LANS p-value of exactly 0, signal or not. On random graphs
+  whose weights carry no signal (60 nodes, 260 edges, 20 steps,
+  ``half_life=3``, 4 runs), 97% of the edges had ``kalman_pvalue < 0.05``, and
+  no correction repairs that. Use :func:`~nx_backbone.backbone_stability` to
+  follow LANS over time.
+
 **Changes in results (bug fixes)**
 
 - ``ecm_filter`` converges on graphs with a heavy hub (#135). A node's own
@@ -68,6 +77,28 @@ change on graphs where the old solver stopped early; see below.
   record whose nodes were relabeled is ignored with a ``UserWarning``; before,
   the old labels came back as isolated nodes. Removed nodes are left out of
   the restored snapshots, and the rest is still restored exactly.
+- ``kalman_backbone(..., "polya_filter", discrete="raw")`` now applies the
+  Šidák correction (``sidak=True``) that the disparity filter and GLAB already
+  got (#150). The Pólya filter also gives an edge the smaller of its two
+  endpoints' p-values, so the smoothed tests were not valid, although the
+  docstring said so. On the same random graphs, with integer weights of mean
+  20, 100 or 1000 and ``a=1`` or fitted, the share of edges with
+  ``kalman_pvalue < 0.05`` goes from 0.14-0.18 to about 0.004. The
+  noise-corrected, marginal likelihood, ECM and GloSS filters test each edge
+  once and were at most 0.03 under their own null models.
+- Keywords bound with :func:`functools.partial` now count in
+  :func:`~nx_backbone.kalman_backbone` (#150):
+  ``partial(disparity_filter, missing_as_zero=False)`` was overridden with
+  ``True``, and ``partial(noise_corrected_filter, pvalue_method="delta")`` was
+  refused as discrete. There and in :func:`~nx_backbone.backbone_stability`
+  and :func:`~nx_backbone.edge_persistence_hmm`, a bound ``weight=`` now also
+  names the attribute that binning combines.
+- A ``half_life`` too short to use (below about 0.001 steps) raises
+  ``ValueError`` in ``kalman_backbone``, not ``ZeroDivisionError``. The
+  docstring now says that ``kalman_pvalue`` can go below ``1 / (n_sim + 1)``
+  (a Bonferroni bound refines p-values at that floor), that ``signed=True``
+  works only with ``noise_corrected_filter(pvalue_method="delta")``, and that
+  smoothed GLAB p-values are anti-conservative on sparse networks (#150).
 
 **New features**
 
