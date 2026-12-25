@@ -109,6 +109,9 @@ change on graphs where the old solver stopped early; see below.
   this, goes from ``alpha`` = ``beta`` = 0.1 after 1 iteration to 0.020 and
   0.314. Only edges for which the usual recursions fail are recomputed, in log
   space; the other results are bit-for-bit unchanged.
+- :func:`~nx_backbone.write_hif` and :func:`~nx_backbone.read_hif` open files
+  as UTF-8, as JSON requires, instead of in the platform's default encoding.
+  On Windows, labels such as "Müller" in files from other tools were misread.
 
 **New features**
 
@@ -235,6 +238,9 @@ change on graphs where the old solver stopped early; see below.
   0.047) on undirected ones, and 0.767 (was 0.790) with the ``"delta"``
   rule on the sparse graphs (0.080, was 0.081, over all pairs). The
   library's results do not change.
+- The README links the method gallery instead of a missing image and lists
+  ``edge_persistence_hmm``, which shipped in 0.3.0, instead of calling it
+  planned.
 
 *Testing*
 
@@ -274,6 +280,11 @@ change on graphs where the old solver stopped early; see below.
 - :doc:`contributing` explains the ``v*`` tag rule that the ``github-pages``
   environment needs so a release run can deploy the docs (#120); without it
   the 0.3.0 docs deploy was refused and was run by hand.
+- The workflows pin every GitHub Action to a commit, with Dependabot to update
+  the pins, and run with the least permissions they need: the docs build no
+  longer holds the Pages and OIDC permissions that only its deploy job uses,
+  and checkouts do not keep the repository token. A new ``SECURITY.md`` says
+  how to report a vulnerability.
 
 Version 0.3.0 (2026-11-02)
 --------------------------

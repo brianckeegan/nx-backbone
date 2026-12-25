@@ -411,8 +411,8 @@ REFERENCES = _refs(
     ),
     Reference(
         "godard2022", "article", ("Godard, K.", "Neal, Z. P."), 2022,
-        "fastball: A fast algorithm to sample bipartite graphs with fixed "
-        "degree sequences", "Journal of Complex Networks", "10", "6",
+        "fastball: a fast algorithm to randomly sample bipartite graphs with "
+        "fixed degree sequences", "Journal of Complex Networks", "10", "6",
         "cnac049", doi="10.1093/comnet/cnac049",
     ),
     # --- hypergraph --------------------------------------------------------
