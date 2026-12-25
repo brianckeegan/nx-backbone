@@ -363,6 +363,27 @@ def test_unweighted_original_skips_weight_share():
     assert "edge weight" not in text
 
 
+def test_options_that_change_the_rule_are_described():
+    text = nb.describe_backbone("lspar", s=0.3, convention="r")
+    assert "floor(d'_u^s)" in text and "ceil" not in text
+    assert "ceil(d_u^s)" in nb.describe_backbone("lspar", s=0.3)
+    text = nb.describe_backbone("sparsify", s=0.3, filter="threshold")
+    assert "whose score is at least s" in text and "top-ranked" not in text
+    assert "top-ranked" in nb.describe_backbone("sparsify", s=0.3)
+
+
+def test_numpy_integer_weights_get_a_weight_share(les_mis):
+    np = pytest.importorskip("numpy")
+    G, bb = les_mis
+    H = G.copy()
+    for _, _, d in H.edges(data=True):
+        d["weight"] = np.int64(d["weight"])
+    args = {"alpha": 0.05, "backbone": bb}
+    assert nb.describe_backbone(
+        "disparity_filter", original=H, **args
+    ) == nb.describe_backbone("disparity_filter", original=G, **args)
+
+
 def test_errors(les_mis):
     G, bb = les_mis
     with pytest.raises(ValueError, match="Unknown method"):

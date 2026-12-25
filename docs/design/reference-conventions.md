@@ -514,7 +514,7 @@ at the first fit that does not improve.
 On Les Misérables, the label-order filter discards 153 edges before
 scoring. netbone's backbone then never becomes connected and keeps all
 101 edges. With `smoothing=0`, ours does not converge on either graph (it
-warns) and keeps 45 (karate) and 187 (Les Mis).
+warns) and keeps 58 (karate) and 220 (Les Mis).
 
 **Recommendation: keep; do not add a netbone mode.** netbone's result
 depends on how the edges are stored. A reference test is not useful until
