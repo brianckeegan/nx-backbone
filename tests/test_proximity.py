@@ -169,3 +169,23 @@ class TestLocalPathWeight:
         H = local_path_index(weighted_triangle, epsilon=0.0, weight="weight")
         # (A^2)_{01} = w02 * w21 = 2 * 1
         assert H[0][1]["lp"] == pytest.approx(2.0)
+
+    def test_large_integer_weights_do_not_overflow(self):
+        # K4 with equal weights w: A^2 = 2 w^2, A^3 = 7 w^3 off the diagonal,
+        # and 7 w^3 is above 2^63 here (#154).
+        pytest.importorskip("scipy")
+        w = 3_000_000
+        G = nx.complete_graph(4)
+        nx.set_edge_attributes(G, w, "weight")
+        H = local_path_index(G, epsilon=0.01, weight="weight")
+        assert H[0][1]["lp"] == pytest.approx(2 * w**2 + 0.01 * 7 * w**3)
+
+
+def test_graph_distance_all_pairs_keeps_attributes():
+    G = nx.path_graph(3, create_using=nx.Graph)
+    G.graph["name"] = "path"
+    G[0][1][5] = "non-string key"
+    H = graph_distance_proximity(G, all_pairs=True)
+    assert H.graph == {"name": "path"}
+    assert H[0][1] == {5: "non-string key", "dist": 1.0}
+    assert H[0][2] == {"dist": 0.5}

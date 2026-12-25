@@ -22,6 +22,8 @@ the literature.  Printed output in doctests is checked by the doctests.
 
 import doctest
 import functools
+import importlib
+import pkgutil
 import re
 from fractions import Fraction
 from pathlib import Path
@@ -126,6 +128,20 @@ def _kept(method, attr, **kw):
 
 def _flagged(method, flag="mla_keep", **kw):
     return nb.boolean_filter(_scored(method, **kw), flag).number_of_edges()
+
+
+def _ds_smoothing_numbers():
+    smoothed, plain = (
+        nb.boolean_filter(nb.doubly_stochastic_filter(_lm(), **kw), "ds_keep")
+        for kw in ({"smoothing": 1e-4}, {})
+    )
+    assert nx.is_connected(smoothed)
+    return (
+        smoothed.size(),
+        plain.size(),
+        len(_edge_set(smoothed) & _edge_set(plain)),
+        nx.number_connected_components(plain),
+    )
 
 
 def _edge_set(G):
@@ -363,11 +379,10 @@ NUMBERS = [
     ),
     (
         "tutorials/structural_methods",
-        "On Les Misérables this keeps {} edges, against {} without smoothing.",
-        lambda: (
-            _flagged("doubly_stochastic_filter", "ds_keep", smoothing=1e-4),
-            _flagged("doubly_stochastic_filter", "ds_keep"),
-        ),
+        "On Les Misérables this keeps {} edges and connects every node. Without "
+        "smoothing the filter also keeps {} edges, but only {} of them are the "
+        "same, and the backbone falls into {} components",
+        lambda: _ds_smoothing_numbers(),
     ),
     (
         "tutorials/les_miserables_benchmark",
@@ -659,3 +674,27 @@ def test_words():
         "thirty-four",
     ]
     assert _words(34, capitalize=True) == "Thirty-four"
+
+
+def test_complexity_page_matches_the_docstrings():
+    """``user_guide/complexity`` lists every ``_COMPLEXITY`` entry verbatim."""
+    path = DOCS / "user_guide" / "complexity.rst"
+    if not path.exists():
+        pytest.skip("docs not available")
+    row = r"   \* - ``(\w+)``\n     - ``(.*)``\n     - ``(.*)``\n     -(.*)\n"
+    page = {}
+    for name, time, space, notes in re.findall(row, path.read_text(encoding="utf-8")):
+        assert name not in page, f"{name} is listed twice"
+        page[name] = (time, space, notes.replace("\\", "").strip())
+
+    registry = {}
+    for info in pkgutil.iter_modules(nb.__path__):
+        module = importlib.import_module(f"nx_backbone.{info.name}")
+        for name, spec in getattr(module, "_COMPLEXITY", {}).items():
+            registry[name] = (spec["time"], spec["space"], spec.get("notes", ""))
+    changed = {
+        name: (page.get(name), registry.get(name))
+        for name in page.keys() | registry.keys()
+        if page.get(name) != registry.get(name)
+    }
+    assert not changed, f"(page, registry): {changed}"

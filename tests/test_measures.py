@@ -56,6 +56,15 @@ class TestCompareBackbones:
         results = compare_backbones(G, {"path": nx.path_graph(5)}, [edge_fraction])
         assert results == {"path": {"edge_fraction": 0.4}}
 
+    def test_measures_may_be_a_generator(self):
+        G = nx.complete_graph(5)
+        backbones = {"path": nx.path_graph(5), "all": G}
+        results = compare_backbones(G, backbones, (m for m in [edge_fraction]))
+        assert results == {
+            "path": {"edge_fraction": 0.4},
+            "all": {"edge_fraction": 1.0},
+        }
+
     def test_forwards_weight(self):
         pytest.importorskip("scipy")
         G = nx.Graph()

@@ -795,7 +795,8 @@ figures.show(
 # - the **planar maximally filtered graph** (PMFG; Tumminello et al.,
 #   2005), which adds edges from heaviest to lightest while the graph stays
 #   planar, trying tied edges in insertion order;
-# - the **modularity backbone** (Rajeh et al., 2022), whose community
+# - the **modularity backbone** (Rajeh et al., 2022), which ranks nodes by
+#   their contribution to a community partition, and whose community
 #   detection visits nodes in graph order even with a fixed ``seed``.
 #
 # Ties are common in count data. The Les Misérables co-appearance network
@@ -873,8 +874,8 @@ for _name in ["Disparity filter", "Ultrametric backbone"]:
 for _name in ["Spanning tree", "PMFG", "Modularity backbone"]:
     assert min(_sims[_name]) < 0.9
 assert all(B.number_of_edges() == 76 for B in shuffled_order["Spanning tree"])
-assert min(_sims["Modularity backbone"]) == min(min(s) for s in _sims.values())
-assert min(_sims["Modularity backbone"]) < 0.5
+assert sum(s < 1 for s in _sims["Modularity backbone"]) == 1
+assert all(s < 1 for name in ["Spanning tree", "PMFG"] for s in _sims[name])
 for _name in ["PMFG", "Modularity backbone"]:
     _sizes = {B.number_of_edges() for B in shuffled_order[_name]}
     assert _sizes != {original_order[_name].number_of_edges()}
@@ -943,12 +944,13 @@ figures.show(
 
 # %%
 # The two controls never change. The spanning tree always has one edge
-# fewer than the number of nodes, but *which* edges varies. The PMFG and
-# the modularity backbone change in size as well as content, and one
-# rebuild of the modularity backbone shares less than half its edges with
-# the original. None of this is a bug: with tied weights, the order is
-# simply the tie-breaker. But a reader who rebuilds your network from a
-# file sorted differently will get a different backbone. Two remedies:
+# fewer than the number of nodes, but *which* edges varies. The PMFG changes
+# in size as well as content. The modularity backbone changes only when the
+# community detection finds another partition: here in one rebuild of ten,
+# whose backbone is larger. None of this is a bug: with tied weights, or
+# partitions of nearly equal modularity, the order is simply the
+# tie-breaker. But a reader who rebuilds your network from a file sorted
+# differently can get a different backbone. Two remedies:
 #
 # - **Use an order-free equivalent** where one exists. For positive
 #   weights, the ultrametric backbone is exactly the union of all maximum

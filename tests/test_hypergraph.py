@@ -595,8 +595,11 @@ def test_svh_svc_vectorised_pvalues_match_scalar():
             assert result.pvalues[e] == scalar
 
 
-def _reference_greedy_node(n_edges, neighbors, wterm):
-    """The original O(rounds * (m + P)) node greedy, kept as an oracle."""
+def _reference_greedy_node(n_edges, edges, neighbors, wterm):
+    """The original O(rounds * (m + P)) node greedy, kept as an oracle.
+
+    Ties in the gain go to the larger hyperedge, then to the smaller index.
+    """
     in_backbone = [False] * n_edges
     best_saving = [0.0] * n_edges
     best_parent = [None] * n_edges
@@ -612,7 +615,7 @@ def _reference_greedy_node(n_edges, neighbors, wterm):
 
     while True:
         chosen, best_gain = None, 1e-12
-        for e in range(n_edges):
+        for e in sorted(range(n_edges), key=lambda i: -len(edges[i])):
             if in_backbone[e]:
                 continue
             gain = -best_saving[e]
@@ -932,3 +935,19 @@ def test_local_description_length_hand_computed():
         + _parent_codelength(2, 3, 9)
     ) + rest
     assert result.baseline_description_length == pytest.approx(baseline)
+
+
+def test_non_finite_weights_raise():
+    for bad in (math.nan, math.inf):
+        for func in (mdl_hypergraph_backbone, local_mdl_hypergraph_backbone):
+            with pytest.raises(ValueError, match="finite"):
+                func([(1, 2, 3), (1, 2)], weights=[bad, 2.0])
+
+
+def test_node_greedy_keeps_the_larger_of_an_isolated_pair():
+    # Either hyperedge of the pair gives the same description length; Appendix
+    # D chooses the larger one, whatever the input order.
+    pair = [(1, 2), (1, 2, 3)]
+    for edges in (pair, pair[::-1]):
+        result = mdl_hypergraph_backbone([*edges, (7, 8, 9, 10)], method="node")
+        assert set(result.backbone) == {frozenset((1, 2, 3)), frozenset((7, 8, 9, 10))}

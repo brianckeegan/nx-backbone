@@ -704,6 +704,7 @@ def graph_distance_proximity(G: nx.Graph, all_pairs: bool = False) -> nx.Graph:
         return H
 
     H = G.__class__()
+    H.graph.update(G.graph)
     H.add_nodes_from(G.nodes(data=True))
     nodes = list(G.nodes())
 
@@ -716,11 +717,10 @@ def graph_distance_proximity(G: nx.Graph, all_pairs: bool = False) -> nx.Graph:
         d = sp.get(u, {}).get(v)
         dist_score = 1.0 / d if d and d > 0 else 0.0
 
-        edge_data = {}
+        H.add_edge(u, v)
         if G.has_edge(u, v):
-            edge_data.update(G[u][v])
-        edge_data["dist"] = dist_score
-        H.add_edge(u, v, **edge_data)
+            H[u][v].update(G[u][v])
+        H[u][v]["dist"] = dist_score
 
     return H
 
@@ -789,8 +789,9 @@ def local_path_index(
     if nx.number_of_selfloops(G):
         G_noloops = G.copy()
         G_noloops.remove_edges_from(list(nx.selfloop_edges(G)))
+    # float: products of integer weights can overflow int64.
     A = nx.to_scipy_sparse_array(
-        G_noloops, nodelist=nodelist, weight=weight, format="csr"
+        G_noloops, nodelist=nodelist, weight=weight, dtype=np.dtype(float), format="csr"
     )
     A2 = A @ A
     S = (A2 + epsilon * (A2 @ A)).tocsr()

@@ -23,31 +23,35 @@ Statistical
    * - ``disparity``
      - ``O(n + m)``
      - ``O(n + m)``
-     - Alias for disparity_filter.
+     - Alias for disparity_filter. missing_as_zero=True adds O(n^2) time and space.
    * - ``disparity_filter``
      - ``O(n + m)``
      - ``O(n + m)``
-     - n=V, m=E.
+     - n=\|V\|, m=\|E\|. a != 1 adds one incomplete beta function per distinct endpoint test; a='ml' adds O(n) per likelihood evaluation. missing_as_zero=True adds O(n^2) time and space.
    * - ``ecm_filter``
-     - ``O(I * n^2 + m)``
-     - ``O(n + m)``
-     - I=max_iter, n=V, m=E.
+     - ``O(I * C^2 + n log n + m)``
+     - ``O(C^2 + n + m)``
+     - C=distinct (degree, strength) classes (directed: (k_out, s_out, k_in, s_in)), I=Newton iterations; a dense O(C^3) Newton solve is used up to 4000 parameters, Newton-CG above. missing_as_zero=True adds O(n^2) time and space.
+   * - ``gloss_filter``
+     - ``O(k_max^2 * L^2 + m * u)``
+     - ``O(k_max * L + n * u + m)``
+     - k_max=max degree, L=lattice steps spanned by the weights, u=distinct weights.
    * - ``lans``
      - ``O(m log n)``
      - ``O(n + m)``
-     - Alias for lans_filter.
+     - Alias for lans_filter. missing_as_zero=True adds O(n^2) time and space.
    * - ``lans_filter``
      - ``O(m log n)``
      - ``O(n + m)``
-     - Worst-case over node-local sorted edge-weight lookups.
+     - Worst-case over node-local sorted edge-weight lookups. missing_as_zero=True adds O(n^2) time and space.
    * - ``marginal_likelihood_filter``
      - ``O(n + m)``
      - ``O(n + m)``
-     - n=V, m=E.
+     - n=\|V\|, m=\|E\|. missing_as_zero=True adds O(n^2) time and space.
    * - ``mlf``
      - ``O(n + m)``
      - ``O(n + m)``
-     - Alias for marginal_likelihood_filter.
+     - Alias for marginal_likelihood_filter. missing_as_zero=True adds O(n^2) time and space.
    * - ``multiple_linkage_analysis``
      - ``O(m log n)``
      - ``O(n + m)``
@@ -55,7 +59,11 @@ Statistical
    * - ``noise_corrected_filter``
      - ``O(n + m)``
      - ``O(n + m)``
-     - n=V, m=E.
+     - n=\|V\|, m=\|E\|. missing_as_zero=True adds O(n^2) time and space.
+   * - ``polya_filter``
+     - ``O(n + m + S)``
+     - ``O(n + m + s_max)``
+     - S=sum of distinct node strengths (exact tails); a=None adds O(m) per likelihood evaluation.
 
 Structural
 ----------
@@ -79,15 +87,15 @@ Structural
    * - ``global_sparsification``
      - ``O(m log m)``
      - ``O(n + m)``
-     - 
+     -
    * - ``global_threshold_filter``
      - ``O(m)``
      - ``O(n + m)``
-     - n=V, m=E.
+     - n=\|V\|, m=\|E\|.
    * - ``h_backbone``
-     - ``O(nm + n^2 log n + m log m)``
+     - ``O(nm + m log m)``
      - ``O(n + m)``
-     - Dominated by edge-betweenness on residual graph.
+     - Dominated by unweighted edge betweenness (Brandes).
    * - ``high_salience_skeleton``
      - ``O(nm + n^2 log n)``
      - ``O(n + m)``
@@ -95,27 +103,27 @@ Structural
    * - ``maximum_spanning_tree_backbone``
      - ``O(m log n)``
      - ``O(n + m)``
-     - 
+     -
    * - ``metric_backbone``
      - ``O(nm + n^2 log n)``
      - ``O(n^2 + m)``
      - All-pairs weighted shortest paths.
    * - ``modularity_backbone``
-     - ``O(nm)``
+     - ``O(n log n + m)``
      - ``O(n + m)``
-     - Practical/heuristic bound due to repeated Louvain runs.
+     - Plus one Louvain run, near-linear in m in practice.
    * - ``node_degree_filter``
      - ``O(n + m)``
      - ``O(n + m)``
-     - 
+     -
    * - ``planar_maximally_filtered_graph``
      - ``O(mn + m log m)``
      - ``O(n + m)``
-     - 
+     -
    * - ``primary_linkage_analysis``
      - ``O(m)``
      - ``O(n + m)``
-     - 
+     -
    * - ``strongest_n_ties``
      - ``O(m log n)``
      - ``O(n + m)``
@@ -139,15 +147,15 @@ Proximity
    * - ``adamic_adar_index``
      - ``O(mn)``
      - ``O(n + m)``
-     - 
+     -
    * - ``cosine_backbone``
      - ``O(mn)``
      - ``O(n + m)``
-     - 
+     -
    * - ``dice_backbone``
      - ``O(mn)``
      - ``O(n + m)``
-     - 
+     -
    * - ``graph_distance_proximity``
      - ``O(n(n + m))``
      - ``O(n^2 + m)``
@@ -155,23 +163,23 @@ Proximity
    * - ``hub_depressed_index``
      - ``O(mn)``
      - ``O(n + m)``
-     - 
+     -
    * - ``hub_promoted_index``
      - ``O(mn)``
      - ``O(n + m)``
-     - 
+     -
    * - ``jaccard_backbone``
      - ``O(mn)``
      - ``O(n + m)``
-     - 
+     -
    * - ``lhn_local_index``
      - ``O(mn)``
      - ``O(n + m)``
-     - 
+     -
    * - ``local_path_index``
      - ``O(n^3)``
      - ``O(n^2)``
-     - Dense adjacency matrix multiplication.
+     - Worst case; sparse matrix products are much cheaper on sparse graphs.
    * - ``neighborhood_overlap``
      - ``O(mn)``
      - ``O(n + m)``
@@ -179,11 +187,11 @@ Proximity
    * - ``preferential_attachment_score``
      - ``O(n + m)``
      - ``O(n + m)``
-     - 
+     -
    * - ``resource_allocation_index``
      - ``O(mn)``
      - ``O(n + m)``
-     - 
+     -
 
 Hybrid
 ------
@@ -197,9 +205,9 @@ Hybrid
      - Space
      - Notes
    * - ``glab_filter``
-     - ``O(nm + n^2 log n)``
-     - ``O(n + m)``
-     - Dominated by weighted edge-betweenness centrality.
+     - ``O(n m + n^2 log n)``
+     - ``O(n k_max + m)``
+     - One single-source shortest-path search per node.
 
 Bipartite
 ---------
@@ -215,11 +223,11 @@ Bipartite
    * - ``backbone``
      - ``O(n + m) dispatch checks + selected method cost``
      - ``O(1) additional beyond selected method``
-     - 
+     -
    * - ``backbone_from_projection``
-     - ``O(T n_a^2 n_f + e_b)``
-     - ``O(n_a n_f + n_a^2)``
-     - Worst-case over {sdsm, fdsm, fixedfill, fixedrow, fixedcol}.
+     - ``Cost of the selected model``
+     - ``O(e_b + B + kept edges); O(n_a^2) floats with mtc``
+     - Pairs are thresholded block by block; only significant ones become edges.
    * - ``backbone_from_unweighted``
      - ``O(mn)``
      - ``O(n + m)``
@@ -229,53 +237,104 @@ Bipartite
      - ``O(n + m)``
      - Worst-case over {disparity, mlf, lans, global_threshold}.
    * - ``bicm``
-     - ``O(n_a n_f + e_b)``
+     - ``O(I c_a c_f + n_a n_f + e_b)``
      - ``O(n_a n_f)``
-     - 
+     - I=fixed-point iterations, c_a/c_f=distinct degrees; output is dense.
    * - ``bipartite_projection``
-     - ``O(n_a^2 n_f + I n_a^2 + e_b)``
-     - ``O(n_a n_f + n_a^2)``
+     - ``O(I e_b + n_a^2 + sum_z d(z)^2)``
+     - ``O(e_b + B)``
      - Worst-case over supported projection methods.
    * - ``fastball``
      - ``O(r c + S c)``
      - ``O(r c)``
      - r=rows, c=cols, S=n_swaps.
    * - ``fdsm``
-     - ``O(T n_a^2 n_f + e_b)``
-     - ``O(n_a n_f + n_a^2)``
-     - T=trials for Monte Carlo fixed-degree randomization.
+     - ``O(T (S d + sum_z d(z)^2) + n_a^2)``
+     - ``O(e_b + nnz(R R^T) + B) plus the n_a^2 output edges``
+     - T=trials, S=curveball trades per sample, d=max agent degree.  refine="splitting" adds O(K N L M d) for K refined pairs, N particles, L levels (about log(1/p) / log(1/rho)) and M moves per particle and level, plus O(N e_b) memory for the particles.
    * - ``fixedcol``
-     - ``O(n_a^2 n_f + e_b)``
-     - ``O(n_a n_f + n_a^2)``
-     - 
+     - ``O(n_f^2 + n_a^2 + sum_z d(z)^2)``
+     - ``O(e_b + n_f + B)``
+     -
    * - ``fixedfill``
-     - ``O(n_a^2 n_f + e_b)``
-     - ``O(n_a n_f + n_a^2)``
-     - 
+     - ``O(n_f^2 + n_a^2 + sum_z d(z)^2)``
+     - ``O(e_b + n_f + B)``
+     -
    * - ``fixedrow``
-     - ``O(n_a^2 n_f + e_b)``
-     - ``O(n_a n_f + n_a^2)``
-     - 
+     - ``O(n_a^2 + sum_z d(z)^2)``
+     - ``O(e_b + B)``
+     -
    * - ``hyper_projection``
-     - ``O(n_a^2 n_f + e_b)``
-     - ``O(n_a n_f + n_a^2)``
-     - 
+     - ``O(e_b + n_a^2 + sum_z d(z)^2)``
+     - ``O(e_b + B)``
+     -
    * - ``probs_projection``
-     - ``O(n_a^2 n_f + e_b)``
-     - ``O(n_a n_f + n_a^2)``
-     - 
+     - ``O(e_b + n_a^2 + sum_z d(z)^2)``
+     - ``O(e_b + B)``
+     -
    * - ``sdsm``
-     - ``O(n_a^2 n_f + e_b)``
-     - ``O(n_a n_f + n_a^2)``
-     - Includes projection-weight annotation.
+     - ``O(I (n_a + n_f) + c^2 n_f^2 + n_a^2 + sum_z d(z)^2)``
+     - ``O(e_b + c^2 n_f + B) plus the n_a^2 output edges``
+     - c=distinct agent degrees, I=BiCM iterations; the c^2 n_f^2 term is the exact Poisson-binomial path (RNA: c^2 n_f).  Edge constraints use a dense n_a x n_f probability matrix.
    * - ``simple_projection``
-     - ``O(n_a^2 n_f + e_b)``
-     - ``O(n_a n_f + n_a^2)``
-     - n_a=agents, n_f=artifacts, e_b=bipartite edges.
+     - ``O(e_b + n_a^2 + sum_z d(z)^2)``
+     - ``O(e_b + B)``
+     - n_a=agents, n_f=artifacts, e_b=bipartite edges, d(z)=artifact degree; sparse products over blocks of B = 2^22 agent-pair cells.
    * - ``ycn_projection``
-     - ``O(n_a^2 n_f + I n_a^2 + e_b)``
-     - ``O(n_a n_f + n_a^2)``
+     - ``O(I e_b + n_a^2 + sum_z d(z)^2)``
+     - ``O(e_b + B)``
      - I=max_iter for stationary-flow convergence.
+
+Hypergraph
+----------
+
+Here m is the number of hyperedges and G_i the set of hyperedges containing
+node i.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 32 24 24 20
+
+   * - Function
+     - Time
+     - Space
+     - Notes
+   * - ``hypergraph_compression_ratio``
+     - ``O(sum_i |G_i|^2 + P log P)``
+     - ``O(m + P)``
+     -
+   * - ``intersection_graph``
+     - ``O(sum_i |G_i|^2)``
+     - ``O(m + P)``
+     - G_i=hyperedges incident to node i, m=hyperedges, P=overlapping pairs.
+   * - ``local_mdl_hypergraph_backbone``
+     - ``O(sum_i k |G_i|^2 log |G_i|)``
+     - ``O(sum_i |G_i|^2)``
+     - G_i=hyperedges containing node i (all pairs overlap), k=mean hyperedge size. method='node'/'auto' run a facility-location greedy per neighborhood, up to O(sum_i \|G_i\|^3).
+   * - ``maximal_hyperedges``
+     - ``O(m^2 * k)``
+     - ``O(m)``
+     - m=hyperedges, k=mean hyperedge size.
+   * - ``mdl_hypergraph_backbone``
+     - ``O(sum_i |G_i|^2 + P log P)``
+     - ``O(m + P)``
+     - P=overlapping pairs. method='edge' sorts candidates; method='node'/'auto' run a facility-location greedy up to O(m\*(m+P)).
+   * - ``order_filter``
+     - ``O(m)``
+     - ``O(m)``
+     -
+   * - ``s_components``
+     - ``O(sum_i |G_i|^2)``
+     - ``O(m + P)``
+     - P=overlapping pairs in the s-line graph.
+   * - ``statistically_validated_cores``
+     - ``O(sum_e 2^|e|)``
+     - ``O(G)``
+     - Enumerates sub-groups per order; G=number of distinct sub-groups.
+   * - ``statistically_validated_hypergraph``
+     - ``O(sum_e |e| + m log m)``
+     - ``O(m + n)``
+     - m=hyperedges, n=nodes; per-order binomial tests with FDR.
 
 Unweighted
 ----------
@@ -289,13 +348,13 @@ Unweighted
      - Space
      - Notes
    * - ``local_degree``
-     - ``O(m + n)``
+     - ``O(m log n)``
      - ``O(n + m)``
-     - Wrapper over sparsify with degree scoring.
+     - Per-node sorting of neighbor degrees.
    * - ``lspar``
      - ``O(mn)``
      - ``O(n + m)``
-     - Wrapper over sparsify with Jaccard scoring.
+     - Jaccard scoring plus per-node sorting.
    * - ``sparsify``
      - ``O(mn)``
      - ``O(n + m)``
@@ -315,7 +374,7 @@ Filters
    * - ``boolean_filter``
      - ``O(n + m)``
      - ``O(n + m)``
-     - 
+     -
    * - ``consensus_backbone``
      - ``O(km)``
      - ``O(m)``
@@ -331,7 +390,11 @@ Filters
    * - ``threshold_filter``
      - ``O(n + m)``
      - ``O(n + m)``
-     - 
+     -
+   * - ``transform_weights``
+     - ``O(n + m log m)``
+     - ``O(n + m)``
+     - Plus the transformer's own cost; the sort checks the order.
 
 Measures
 --------
@@ -351,27 +414,27 @@ Measures
    * - ``edge_fraction``
      - ``O(1)``
      - ``O(1)``
-     - 
+     -
    * - ``ks_degree``
      - ``O(n)``
      - ``O(n)``
-     - 
+     -
    * - ``ks_weight``
      - ``O(m)``
      - ``O(m)``
-     - 
+     -
    * - ``node_fraction``
      - ``O(n)``
      - ``O(n)``
-     - 
+     -
    * - ``reachability``
      - ``O(n + m)``
      - ``O(n)``
-     - 
+     -
    * - ``weight_fraction``
      - ``O(m)``
      - ``O(1)``
-     - 
+     -
 
 Visualization
 -------------
@@ -391,11 +454,11 @@ Visualization
    * - ``graph_difference``
      - ``O(n + m)``
      - ``O(n + m)``
-     - 
+     -
    * - ``save_graph_comparison``
      - ``O(n + m) without layout; plus rendering/write cost``
      - ``O(n + m)``
-     - 
+     -
 
 Convert
 -------
@@ -427,7 +490,7 @@ Temporal
    * - ``convert_temporal``
      - ``that of the converter``
      - ``that of the converter``
-     - 
+     -
    * - ``events_from_snapshots``
      - ``O(S log S + n_S + m_S)``
      - ``O(n_S + m_S)``
@@ -483,7 +546,7 @@ Temporal
    * - ``spans_from_events``
      - ``O(n + m log m)``
      - ``O(n + m)``
-     - 
+     -
    * - ``spans_from_snapshots``
      - ``O(S log S + n_S + m_S)``
      - ``O(n_S + m_S)``

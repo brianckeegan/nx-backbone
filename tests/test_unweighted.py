@@ -432,3 +432,34 @@ def test_lspar_r_convention_edge_cases():
             for u, v, x in H.edges(data="sparsify_score")
             if x <= s and u != v
         }
+
+
+def _integer_power(d, num, den, rounding):
+    """``floor`` or ``ceil`` of ``d**(num/den)`` in integer arithmetic."""
+    k = 0
+    while (k + 1) ** den <= d**num:
+        k += 1
+    return k if rounding == "floor" or k**den == d**num else k + 1
+
+
+def test_cutoff_when_power_is_an_integer():
+    # 32**0.4 is 4, but log(4) / log(32) rounds to just below 0.4, so a node of
+    # degree 32 used to keep five edges; likewise 32**0.8, and 8**(1/3), where
+    # a node of degree 8 kept one edge instead of two (#154).
+    cases = [
+        (local_degree, _neighbor_degree, 1, 3, "floor", (60, 240)),
+        (lspar, _jaccard, 2, 5, "ceil", (60, 960)),
+        (lspar, _jaccard, 4, 5, "ceil", (60, 960)),
+    ]
+    for func, make_score, num, den, rounding, (n, m) in cases:
+        G = nx.gnm_random_graph(n, m, seed=1)
+        assert (8 if rounding == "floor" else 32) in dict(G.degree()).values()
+        score = make_score(G)
+        expected = set()
+        for u in G:
+            if not G[u]:
+                continue
+            k = max(1, _integer_power(G.degree(u), num, den, rounding))
+            cutoff = sorted((score(u, v) for v in G[u]), reverse=True)[k - 1]
+            expected |= {frozenset((u, v)) for v in G[u] if score(u, v) >= cutoff}
+        assert _kept(func(G, s=num / den)) == expected, (func.__name__, num, den)
