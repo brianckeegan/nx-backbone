@@ -2,6 +2,8 @@
 
 import io
 import json
+import os
+import subprocess
 import sys
 import types
 
@@ -98,6 +100,23 @@ def test_hif_roundtrip_dict_file_and_file_like(tmp_path):
     buf.seek(0)
     edges, weights = nb.read_hif(buf, return_weights=True)
     assert set(edges) == EXPECTED and weights == [1, 2, 3]
+
+
+def test_hif_files_are_utf8_in_every_locale(tmp_path):
+    """JSON is UTF-8, whatever the platform's default encoding is."""
+    path = tmp_path / "labels.hif"
+    path.write_bytes(
+        '{"incidences": [{"edge": 0, "node": "Müller"}, {"edge": 0, "node": "Ø"}]}'.encode()
+    )
+    code = (
+        "import sys, nx_backbone as nb\n"
+        "edges = nb.read_hif(sys.argv[1])\n"
+        "assert set(edges[0]) == {'M\\xfcller', '\\xd8'}, edges\n"
+        "nb.write_hif(edges, sys.argv[1])\n"
+        "assert nb.read_hif(sys.argv[1]) == edges\n"
+    )
+    env = {**os.environ, "PYTHONUTF8": "0", "LC_ALL": "C", "PYTHONCOERCECLOCALE": "0"}
+    subprocess.run([sys.executable, "-c", code, str(path)], check=True, env=env)
 
 
 def test_write_hif_skips_empty_hyperedges():

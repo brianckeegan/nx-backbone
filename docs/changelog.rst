@@ -4,12 +4,12 @@ Changelog
 Version 0.3.1 (2026-11-03)
 --------------------------
 
-A patch release: the ``ecm_filter`` convergence fix, Monte Carlo resolution
-diagnostics and splitting refinement for ``fdsm``, a working conda workflow,
-and the second round of documentation (figures on every how-to and user guide
-page and three new narrative tutorials). Note the change in behavior:
-``ecm_filter`` now raises when its fit does not converge, and its p-values
-change on graphs where the old solver stopped early; see below.
+A patch release: fixes from a full review of 0.3.0, among them the
+``ecm_filter`` convergence fixes, Monte Carlo resolution diagnostics and
+splitting refinement for ``fdsm``, a working conda workflow, and the second
+round of documentation (figures on every how-to and user guide page and three
+new narrative tutorials). **Several methods return different results or raise
+where they returned a wrong one**; see the next two sections.
 
 **Changes in behavior**
 
@@ -26,6 +26,34 @@ change on graphs where the old solver stopped early; see below.
   used to take the place of the node's strongest link (#153).
 - ``gloss_filter`` raises :class:`ValueError`, suggesting a coarser
   ``resolution=``, when its weight lattice is too fine to compute with (#153).
+- ``modularity_backbone`` now follows Rajeh et al. (2022) (#155). It ran
+  Louvain again on every node-deleted graph, so a node's vitality mixed in
+  the noise of the optimizer, and it kept the edges between nodes of
+  *positive* vitality, which drops every node that bridges communities. Now
+  Louvain runs once, the vitality is computed with that partition held fixed
+  (Magelinski et al., 2021), and the nodes with the largest *absolute*
+  vitality are kept. The new ``fraction`` argument sets their share; the
+  default, 0.3, is the size used in the paper. ``"vitality"`` is still
+  signed. Negative weights now raise :class:`~networkx.NetworkXError`. On Les
+  Misérables with ``seed=42`` the backbone goes from 72 to 63 edges, and
+  over ten shuffled rebuilds from between 26 and 93 edges to 63 in nine and
+  73 in one; on the karate club it goes from 3 to 9.
+- The structural scorers that ranked or filtered NaN and infinite weights
+  without complaint (``global_threshold_filter``, ``strongest_n_ties``,
+  ``global_sparsification``, ``primary_linkage_analysis`` and
+  ``edge_betweenness_filter``) now raise :class:`~networkx.NetworkXError`
+  for any weight that is not a finite number, and
+  ``maximum_spanning_tree_backbone`` raises it instead of ``ValueError``.
+  Their siblings now reject infinite weights as well as NaN, and the MDL
+  hypergraph backbones raise ``ValueError`` for both (#154).
+- :func:`~nx_backbone.kalman_backbone` refuses LANS p-values
+  (``lans_filter``, or ``multiple_linkage_analysis(method="lans")``) with a
+  ``ValueError``, also with ``discrete="raw"`` (#150). The heaviest link of
+  every node has a LANS p-value of exactly 0, signal or not. On random graphs
+  whose weights carry no signal (60 nodes, 260 edges, 20 steps,
+  ``half_life=3``, 4 runs), 97% of the edges had ``kalman_pvalue < 0.05``, and
+  no correction repairs that. Use :func:`~nx_backbone.backbone_stability` to
+  follow LANS over time.
 
 **Changes in results (bug fixes)**
 
@@ -45,8 +73,8 @@ change on graphs where the old solver stopped early; see below.
   Newton system mixed curvatures that differ by the squared mean weight.
   Les Misérables with weights × 1,000 failed with a relative error of 25; it
   now converges at every factor tried, up to 10\ :sup:`12` (90 edges at 0.05,
-  as at × 100). On twelve graphs with mean link weights from 3 to 3.7 million, the
-  p-values agree with an independent SciPy fit to 3e-10. A graph whose only
+  as at × 100). On twelve graphs with mean link
+  weights from 3 to 3.7 million, the p-values agree with an independent SciPy fit to 3e-10. A graph whose only
   edges are self-loops gets p-values of 1 instead of a :class:`ValueError`.
 - ``ecm_filter`` now handles degree sequences that never allow some pairs to
   be linked, such as the two ends of a path on four nodes (#135). The
@@ -65,14 +93,16 @@ change on graphs where the old solver stopped early; see below.
   :class:`KeyError`.
 - Small NumPy weights (``uint8``, ``int8``, ``int16``, ``float16``, ...) no
   longer overflow or lose digits when node strengths are summed, in the
-  statistical filters, ``glab_filter`` and ``multigraph_to_weighted`` (#153).
-  Four links of ``uint8(100)`` got ``disparity_pvalue`` 0.029, not 0.422.
+  statistical filters, ``glab_filter``, ``modularity_backbone``,
+  ``weight_fraction`` and ``multigraph_to_weighted`` (#153). Four links of
+  ``uint8(100)`` got ``disparity_pvalue`` 0.029, not 0.422.
 - ``lans_filter`` p-values are the floats nearest to their fractions (#153).
   1/20 was 0.050000000000000044, so ``multiple_linkage_analysis(method="lans",
   alpha=0.05)`` dropped such a link, and 1/10 was below 0.1, so
   ``threshold_filter`` at 0.1 kept it.
 - ``fraction_filter`` no longer loses an element to rounding: ``fraction=0.29``
-  of 100 edges keeps 29, not 28 (#153).
+  of 100 edges keeps 29, not 28 (#153). ``global_sparsification`` and
+  ``edge_betweenness_filter`` no longer gain one: ``s=0.07`` keeps 7, not 8.
 - ``multiple_linkage_analysis`` compares fits with a relative tolerance and
   without cancellation (#153). For nearly equal weights it took different fits
   for ties: eleven links of weight 1,000,000 to 1,000,010 now keep 5 links (1
@@ -87,6 +117,102 @@ change on graphs where the old solver stopped early; see below.
 - ``threshold_filter``, ``fraction_filter``, ``boolean_filter`` and
   ``consensus_backbone`` accept attributes named ``key`` and attribute names
   that are not strings (:class:`TypeError` before) (#153).
+- The structural scorers no longer lose edges when a graph mixes Python and
+  NumPy integer labels, as after ``add_nodes_from(range(n))`` and edges from a
+  NumPy array (#154). On the karate club built that way, ``strongest_n_ties``
+  keeps 45 edges instead of 25, ``primary_linkage_analysis`` 30 instead of 19,
+  and ``high_salience_skeleton`` no longer raises ``KeyError``.
+- Self-loops no longer take a place in a backbone (#154):
+  ``planar_maximally_filtered_graph`` kept them and counted them toward its
+  edge limit (a complete graph on 6 nodes with loops: 12 edges between
+  different nodes instead of 6), and in ``strongest_n_ties`` and
+  ``primary_linkage_analysis`` a heavy loop displaced a node's strongest link
+  to another node.
+- ``edge_betweenness_filter`` leaves edges of non-positive weight out of the
+  shortest paths and scores them 0. They were given infinite length, which
+  produced scores above 1 (#154).
+- ``doubly_stochastic_filter`` no longer underflows where both scaled entries
+  are representable (#154). This matters only when Sinkhorn-Knopp does not
+  converge: ``ds_keep`` has 220 edges instead of 187 on Les Misérables and 58
+  instead of 45 on the karate club.
+- ``local_path_index(weight=...)`` computes in floating point. Products of
+  integer weights overflowed: 4.5e16 instead of 1.9e18 on a complete graph of
+  4 nodes with weights of 3,000,000 (#154).
+- ``sparsify``, ``lspar`` and ``local_degree`` keep exactly the documented
+  number of edges per node when ``d**s`` is an integer, such as
+  ``32**0.4 = 4``, where rounding could keep one rank too many or too few
+  (#154).
+- ``high_salience_skeleton`` stays within [0, 1] when weights differ by a
+  factor of 1e16 or more (#154).
+- Smaller fixes (#154): ``compare_backbones`` accepts a generator of measures
+  (it returned empty results); ``graph_difference`` and ``compare_graphs``
+  match edges between frozenset labels; ``graph_distance_proximity(all_pairs=True)``
+  keeps the graph's attributes; ``mdl_hypergraph_backbone(method="node")``
+  breaks ties toward the larger hyperedge, as the paper does, instead of by
+  input order; ``describe_backbone`` states the rule that
+  ``lspar(convention="r")`` and ``sparsify(filter="threshold")`` apply, and
+  reports the weight share for NumPy integer weights.
+- Temporal conversions keep every event and span whose edge has an attribute
+  named ``key`` (#149). NetworkX read it as the multigraph edge key, so later
+  events of a pair overwrote earlier ones: two snapshots of an edge with
+  ``key="x"`` gave 1 event and now give 2, and a three-row event table with a
+  ``key`` column gave 1 edge and now gives 3. The attribute itself is kept
+  too. This affected :func:`~nx_backbone.events_from_snapshots`,
+  :func:`~nx_backbone.spans_from_snapshots`,
+  :func:`~nx_backbone.events_from_spans`,
+  :func:`~nx_backbone.spans_from_events`,
+  :func:`~nx_backbone.from_event_table` and
+  :func:`~nx_backbone.to_event_table`. Attribute names that are not strings
+  (numbered table columns) no longer raise ``TypeError``.
+- Binning with a float ``freq`` no longer loses the last bin (#149). Floor
+  division can round down (``1.0 // 0.1`` is 9.0), so the latest events landed
+  one bin early: events at 0.1 and 4.1 with ``freq=1`` gave four steps and now
+  give five. With a first event at 0 and a last one on a bin boundary
+  (``k * freq`` for k from 1 to 200 and ten values of ``freq``), 582 of 2,000
+  last events were in the wrong bin and now none is. Step counts, eligible
+  steps and every temporal score follow. Integer and datetime steps were never
+  affected.
+- :func:`~nx_backbone.snapshots_from_events` and
+  :func:`~nx_backbone.snapshots_from_spans` no longer bring back nodes that
+  were relabeled or removed after the snapshots were converted (#149). A
+  record whose nodes were relabeled is ignored with a ``UserWarning``; before,
+  the old labels came back as isolated nodes. Removed nodes are left out of
+  the restored snapshots, and the rest is still restored exactly.
+- ``kalman_backbone(..., "polya_filter", discrete="raw")`` now applies the
+  Šidák correction (``sidak=True``) that the disparity filter and GLAB already
+  got (#150). The Pólya filter also gives an edge the smaller of its two
+  endpoints' p-values, so the smoothed tests were not valid, although the
+  docstring said so. On the same random graphs, with integer weights of mean
+  20, 100 or 1000 and ``a=1`` or fitted, the share of edges with
+  ``kalman_pvalue < 0.05`` goes from 0.14-0.18 to about 0.004. The
+  noise-corrected, marginal likelihood, ECM and GloSS filters test each edge
+  once and were at most 0.03 under their own null models.
+- Keywords bound with :func:`functools.partial` now count in
+  :func:`~nx_backbone.kalman_backbone` (#150):
+  ``partial(disparity_filter, missing_as_zero=False)`` was overridden with
+  ``True``, and ``partial(noise_corrected_filter, pvalue_method="delta")`` was
+  refused as discrete. There and in :func:`~nx_backbone.backbone_stability`
+  and :func:`~nx_backbone.edge_persistence_hmm`, a bound ``weight=`` now also
+  names the attribute that binning combines.
+- A ``half_life`` too short to use (below about 0.001 steps) raises
+  ``ValueError`` in ``kalman_backbone``, not ``ZeroDivisionError``. The
+  docstring now says that ``kalman_pvalue`` can go below ``1 / (n_sim + 1)``
+  (a Bonferroni bound refines p-values at that floor), that ``signed=True``
+  works only with ``noise_corrected_filter(pvalue_method="delta")``, and that
+  smoothed GLAB p-values are anti-conservative on sparse networks (#150).
+- :func:`~nx_backbone.edge_persistence_hmm` gives finite, correct posteriors
+  on long chains that never switch (``a01 = a10 = 0``) (#151). After several
+  hundred steps one state's probability underflowed, which gave NaN scores and
+  a wrong log-likelihood, and one such edge stopped a fit at its starting
+  values, reported as converged. An edge absent for 400 steps and present for
+  450 (``alpha = beta = 0.1``) goes from ``hmm_score`` NaN and log-likelihood
+  -1079.0 to 1.0 and -969.1; a fit on 20 edges and 850 steps, one of them like
+  this, goes from ``alpha`` = ``beta`` = 0.1 after 1 iteration to 0.020 and
+  0.314. Only edges for which the usual recursions fail are recomputed, in log
+  space; the other results are bit-for-bit unchanged.
+- :func:`~nx_backbone.write_hif` and :func:`~nx_backbone.read_hif` open files
+  as UTF-8, as JSON requires, instead of in the platform's default encoding.
+  On Windows, labels such as "Müller" in files from other tools were misread.
 
 **New features**
 
@@ -218,6 +344,15 @@ change on graphs where the old solver stopped early; see below.
   0.047) on undirected ones, and 0.767 (was 0.790) with the ``"delta"``
   rule on the sparse graphs (0.080, was 0.081, over all pairs). The
   library's results do not change.
+- The README links the method gallery instead of a missing image and lists
+  ``edge_persistence_hmm``, which shipped in 0.3.0, instead of calling it
+  planned.
+- :doc:`user_guide/complexity` again matches the docstrings it summarizes, and
+  now lists the hypergraph functions, ``polya_filter``, ``gloss_filter`` and
+  ``transform_weights``; a test compares the two. The examples on
+  :doc:`user_guide/evaluation` and :doc:`tutorials/comparing_methods` wrap
+  ``reachability``, which takes one graph; as written they raised
+  ``TypeError`` (#154).
 
 *Testing*
 
@@ -257,6 +392,11 @@ change on graphs where the old solver stopped early; see below.
 - :doc:`contributing` explains the ``v*`` tag rule that the ``github-pages``
   environment needs so a release run can deploy the docs (#120); without it
   the 0.3.0 docs deploy was refused and was run by hand.
+- The workflows pin every GitHub Action to a commit, with Dependabot to update
+  the pins, and run with the least permissions they need: the docs build no
+  longer holds the Pages and OIDC permissions that only its deploy job uses,
+  and checkouts do not keep the repository token. A new ``SECURITY.md`` says
+  how to report a vulnerability.
 
 Version 0.3.0 (2026-11-02)
 --------------------------

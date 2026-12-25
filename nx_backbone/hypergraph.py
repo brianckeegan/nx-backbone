@@ -177,8 +177,8 @@ def _normalize_hyperedges(hyperedges, weights):
         weights = [float(w) for w in weights]
         if len(weights) != len(raw):
             raise ValueError("weights must have the same length as hyperedges")
-        if any(w < 1.0 for w in weights):
-            raise ValueError("weights must be >= 1")
+        if not all(1.0 <= w < math.inf for w in weights):  # also rejects NaN
+            raise ValueError("weights must be finite and >= 1")
 
     edges = []
     out_weights = []
@@ -246,7 +246,9 @@ class HypergraphBackbone:
     n_orders : int
         Number of distinct hyperedge sizes (orders) in the input.
     weighted : bool
-        Whether edge weights influenced the backbone.
+        Whether the weighted objective (Eq. (13)) was used, that is, weights
+        were given and are not all 1.  With ``gamma=1`` the weights then add
+        to both description lengths but do not change the backbone.
     gamma : float
         Weight/topology trade-off used (only meaningful when ``weighted``).
     prior : str
@@ -462,7 +464,7 @@ def _greedy_edge(n_edges, edges, neighbors, wterm):
     return parent_of
 
 
-def _greedy_node(n_edges, neighbors, wterm):
+def _greedy_node(n_edges, edges, neighbors, wterm):
     """Greedy "node" optimizer: add backbone parents by decreasing total gain.
 
     The alternative scheme of Kirkley et al. 2026 (Appendix D): repeatedly add to
@@ -473,9 +475,11 @@ def _greedy_node(n_edges, neighbors, wterm):
     The marginal gain of promoting a hyperedge never increases as the backbone
     grows (each child's best saving only rises, and backbone members drop out of
     the sum), so the argmax is found with a *lazy* max-heap of stale gains
-    (CELF): only the top entry is re-evaluated each step.  Ties are broken by
-    the smallest hyperedge index, exactly as an exhaustive scan would, so the
-    result is identical to recomputing every gain each round.
+    (CELF): only the top entry is re-evaluated each step.  Ties go to the
+    larger hyperedge, as Appendix D prescribes for an isolated overlapping
+    pair (and as in :func:`_greedy_edge`), then to the smallest index, exactly
+    as an exhaustive scan would, so the result is identical to recomputing
+    every gain each round.
     """
     import heapq
 
@@ -503,15 +507,15 @@ def _greedy_node(n_edges, neighbors, wterm):
         return gain
 
     min_gain = 1e-12  # require a strictly positive improvement
-    heap = [(-_gain(e), e) for e in range(n_edges)]
+    heap = [(-_gain(e), -len(edges[e]), e) for e in range(n_edges)]
     heapq.heapify(heap)
     while heap:
-        neg_stale, e = heap[0]
+        neg_stale, neg_size, e = heap[0]
         if -neg_stale <= min_gain:
             break  # every true gain is bounded by its stale value
         fresh = _gain(e)
         if fresh != -neg_stale:
-            heapq.heapreplace(heap, (-fresh, e))
+            heapq.heapreplace(heap, (-fresh, neg_size, e))
             continue
         heapq.heappop(heap)
         in_backbone[e] = True
@@ -597,12 +601,12 @@ class _MDLFit:
         if method == "edge":
             return _greedy_edge(self.n_edges, self.edges, self.neighbors, self.wterm)
         if method == "node":
-            return _greedy_node(self.n_edges, self.neighbors, self.wterm)
+            return _greedy_node(self.n_edges, self.edges, self.neighbors, self.wterm)
         # "auto": run both and keep the lower description length.
         return min(
             (
                 _greedy_edge(self.n_edges, self.edges, self.neighbors, self.wterm),
-                _greedy_node(self.n_edges, self.neighbors, self.wterm),
+                _greedy_node(self.n_edges, self.edges, self.neighbors, self.wterm),
             ),
             key=self.description_length,
         )
@@ -1275,7 +1279,7 @@ def _svh_pvalue(observed, n_instances, degrees, binom):
 
 
 def _svh_pvalues(observed, n_instances, degree_lists, binom):
-    """Vectorised :func:`_svh_pvalue` over parallel lists of counts / degrees."""
+    """Vectorized :func:`_svh_pvalue` over parallel lists of counts / degrees."""
     import numpy as np
 
     probs = []

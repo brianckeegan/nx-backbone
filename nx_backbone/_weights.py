@@ -37,3 +37,22 @@ def strengths(G, weight):
         for v, nbrs in G.adj.items()
     }
     return s, s
+
+
+def python_weights(G, weight):
+    """*G* with Python-number weights, for NetworkX functions that sum them.
+
+    Returns *G* itself if no weight is a NumPy scalar.  Otherwise returns a
+    copy with the same node, edge and neighbor order, so that algorithms that
+    depend on the order (Louvain) behave as on *G*.  Edges without the weight
+    stay without it.
+    """
+    from nx_backbone.filters import _copy_keep_order
+
+    if not any(hasattr(d.get(weight), "item") for _, _, d in G.edges(data=True)):
+        return G
+    H = _copy_keep_order(G)
+    for _, _, d in H.edges(data=True):
+        if weight in d:
+            d[weight] = python_number(d[weight])
+    return H

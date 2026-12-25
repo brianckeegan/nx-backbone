@@ -51,7 +51,12 @@ Algorithms
 ----------
 * :func:`forward_backward`: scaled forward-backward recursions, vectorized
   over edges (a Python loop over the ``T`` steps only).  It returns the
-  posterior ``P(s_t = 1 | o_{1:T})`` and each edge's log-likelihood.  An edge
+  posterior ``P(s_t = 1 | o_{1:T})`` and each edge's log-likelihood.  When the
+  chain switches rarely or never, hundreds of steps of evidence for one state
+  can push the other state's forward probability below the smallest float
+  although later steps make it the likely one.  Such edges are found by an
+  identity that then fails (see :func:`_forward_backward`) and are computed
+  in log space, which has no such limit.  An edge
   whose observations have probability zero under the parameters gets a
   log-likelihood of ``-inf`` and NaN posteriors.
 * :func:`viterbi`: the most likely state path, in log space and vectorized
@@ -243,6 +248,14 @@ def _forward_backward(B, A, pi, *, want_xi=False):
     Returns ``(gamma, loglik, xi)``: posterior state probabilities
     ``(E, T, 2)``, per-edge log-likelihoods ``(E,)`` and, if requested, the
     expected transition counts summed over steps ``(E, 2, 2)`` (else None).
+
+    With this scaling ``fwd[t] @ bwd[t] = 1`` at every step.  If a forward
+    probability underflows to 0, either it does not matter (its backward
+    factor is a finite float, so the lost product is below 1e-15) or that
+    factor overflows and the identity fails.  Rows in which it fails, and
+    rows that look impossible (which an underflow can also cause), are
+    recomputed in log space.  Normalizing the backward vectors separately
+    would not do: then both factors can underflow, and 0 / 0 remains.
     """
     import numpy as np
 
@@ -250,7 +263,7 @@ def _forward_backward(B, A, pi, *, want_xi=False):
     fwd = np.empty((E, T, 2))
     c = np.ones((E, T))
     bad = np.zeros(E, dtype=bool)
-    with np.errstate(divide="ignore", invalid="ignore"):
+    with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
         for t in range(T):
             a = pi[None, :] * B[:, 0] if t == 0 else (fwd[:, t - 1] @ A) * B[:, t]
             ct = a.sum(axis=1)
@@ -263,8 +276,10 @@ def _forward_backward(B, A, pi, *, want_xi=False):
         for t in range(T - 2, -1, -1):
             bwd[:, t] = ((B[:, t + 1] * bwd[:, t + 1]) @ A.T) / c[:, t + 1, None]
         gamma = fwd * bwd
+        total = gamma.sum(axis=2, keepdims=True)
+        redo = bad | ~(np.abs(total[..., 0] - 1.0) <= 1e-8).all(axis=1)
         # Guard against rounding: rows are probability vectors.
-        gamma /= gamma.sum(axis=2, keepdims=True)
+        gamma /= total
         loglik = np.log(c).sum(axis=1)
         xi = None
         if want_xi:
@@ -273,7 +288,49 @@ def _forward_backward(B, A, pi, *, want_xi=False):
                 xi = np.einsum("eti,ij,etj->eij", fwd[:, :-1], A, nxt)
             else:
                 xi = np.zeros((E, 2, 2))
-    loglik[bad] = -math.inf
+    if redo.any():
+        gamma[redo], loglik[redo], xi_redo = _log_forward_backward(
+            B[redo], A, pi, want_xi=want_xi
+        )
+        if xi is not None:
+            xi[redo] = xi_redo
+    return gamma, loglik, xi
+
+
+def _log_forward_backward(B, A, pi, *, want_xi=False):
+    """:func:`_forward_backward` in log space: slower, but it cannot underflow.
+
+    Rows whose observations are impossible get ``-inf`` and NaN.
+    """
+    import numpy as np
+
+    E, T, _ = B.shape
+    with np.errstate(divide="ignore", invalid="ignore"):
+        lB, lA = np.log(B), np.log(A)
+        fwd = np.empty((E, T, 2))
+        fwd[:, 0] = np.log(pi) + lB[:, 0]
+        for t in range(1, T):
+            prev = fwd[:, t - 1, :, None] + lA  # (edge, from, to)
+            fwd[:, t] = np.logaddexp(prev[:, 0], prev[:, 1]) + lB[:, t]
+        ahead = np.zeros((E, T, 2))  # log P(o_t, o_{t+1}, ... | s_t)
+        bwd = np.zeros((E, T, 2))
+        for t in range(T - 1, -1, -1):
+            if t < T - 1:
+                nxt = lA + ahead[:, t + 1, None, :]  # (edge, from, to)
+                bwd[:, t] = np.logaddexp(nxt[..., 0], nxt[..., 1])
+            ahead[:, t] = lB[:, t] + bwd[:, t]
+        loglik = np.logaddexp(fwd[:, -1, 0], fwd[:, -1, 1])
+        ll = loglik[:, None, None]
+        gamma = np.exp(fwd + bwd - ll)
+        gamma /= gamma.sum(axis=2, keepdims=True)
+        xi = None
+        if want_xi:
+            xi = np.empty((E, 2, 2))
+            for i in range(2):
+                for j in range(2):
+                    x = fwd[:, :-1, i] + lA[i, j] + ahead[:, 1:, j]
+                    xi[:, i, j] = np.exp(x - loglik[:, None]).sum(axis=1)
+    bad = np.isneginf(loglik)
     gamma[bad] = math.nan
     if xi is not None:
         xi[bad] = math.nan
@@ -451,6 +508,12 @@ def _em(o, m, start, fixed, observation, fit_pi1, max_iter, tol):
             raise nx.NetworkXError(
                 "Some observations have probability zero under the HMM "
                 f"parameters {p}; free or change the fixed parameters."
+            )
+        if not (np.isfinite(gamma).all() and np.isfinite(xi).all()):
+            # NaN counts would leave the parameters where they are, which
+            # looks like convergence (#151).
+            raise nx.NetworkXError(
+                f"The HMM posteriors are not finite under the parameters {p}."
             )
         history.append(total)
         new = _m_step(o, m, gamma, xi, p, observation, fit_pi1)

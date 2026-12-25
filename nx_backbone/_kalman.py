@@ -1,8 +1,8 @@
-"""Numerical core of the planned ``kalman_backbone`` (issue #72), on arrays only.
+"""Numerical core of ``kalman_backbone`` (issue #72), on arrays only.
 
 This private module holds the numerics of proposal P1 in
-``docs/design/temporal-backbones.md``; the public, graph-level function will
-live in :mod:`nx_backbone.temporal` and call these helpers.  Everything
+``docs/design/temporal-backbones.md``; the public, graph-level function lives
+in :mod:`nx_backbone.temporal` and calls these helpers.  Everything
 here works on numpy arrays with one row per edge and one column per time step;
 numpy and scipy are imported lazily inside the functions.
 
@@ -560,6 +560,12 @@ def half_life_to_q(half_life):
     float
         The process variance ``q``.
 
+    Raises
+    ------
+    ValueError
+        If *half_life* is not a finite number > 0, or is so short (below
+        about 0.001 steps) that ``q`` is not finite.
+
     Examples
     --------
     >>> from nx_backbone._kalman import half_life_to_q
@@ -573,7 +579,14 @@ def half_life_to_q(half_life):
         raise ValueError(f"half_life must be a finite number > 0, got {half_life!r}")
     log_keep = -math.log(2.0) / h  # log(1 − K)
     K = -math.expm1(log_keep)
-    return K * K / math.exp(log_keep)
+    keep = math.exp(log_keep)
+    q = K * K / keep if keep > 0 else math.inf
+    if not math.isfinite(q):
+        raise ValueError(
+            f"half_life={half_life!r} is too short: its process variance is not "
+            "a finite number; for no smoothing, pass a large q (such as 1e6)."
+        )
+    return q
 
 
 def q_to_half_life(q):

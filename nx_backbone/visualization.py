@@ -97,10 +97,16 @@ def graph_difference(original: nx.Graph, backbone: nx.Graph) -> _Diff:
     kept_nodes = original_nodes & backbone_nodes
     removed_nodes = original_nodes - backbone_nodes
 
-    original_edges = {_edge_key(u, v, directed) for u, v in original.edges()}
-    backbone_edges = {_edge_key(u, v, directed) for u, v in backbone.edges()}
-    kept_edges = original_edges & backbone_edges
-    removed_edges = original_edges - kept_edges
+    # Match undirected edges by the set of their endpoints: _edge_key only
+    # orders them for display, and partially ordered labels such as frozensets
+    # have no canonical order.
+    match = tuple if directed else frozenset
+    backbone_edges = {match(e) for e in backbone.edges()}
+    kept_edges: set[Any] = set()
+    removed_edges: set[Any] = set()
+    for u, v in original.edges():
+        side = kept_edges if match((u, v)) in backbone_edges else removed_edges
+        side.add(_edge_key(u, v, directed))
 
     return {
         "kept_nodes": kept_nodes,

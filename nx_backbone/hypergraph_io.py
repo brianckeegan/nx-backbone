@@ -291,7 +291,7 @@ def write_hif(
     if hasattr(target, "write"):
         json.dump(hif, target)  # type: ignore[arg-type]
         return target
-    with open(target, "w") as handle:
+    with open(target, "w", encoding="utf-8") as handle:
         json.dump(hif, handle)
     return target
 
@@ -360,7 +360,7 @@ def read_hif(
     if isinstance(source, dict):
         hif = source
     elif isinstance(source, (str, os.PathLike)):
-        with open(source) as handle:
+        with open(source, encoding="utf-8") as handle:
             hif = json.load(handle)
     elif hasattr(source, "read"):
         hif = json.load(source)
