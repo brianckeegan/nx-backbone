@@ -1,5 +1,6 @@
 # Test the hypergraph_io adapters against the real xgi, HyperNetX, HypergraphX,
-# and HAT releases (the main test suite uses stand-in modules).
+# and HAT releases, and the temporal_io adapters against DyNetX, teneto, and
+# pathpy (the main test suite uses stand-in modules).
 #
 # This is a separate workflow so it can stay a non-required check: a breaking
 # upstream release turns it red without blocking unrelated pull requests. The
@@ -26,7 +27,7 @@ env:
 
 jobs:
   interop:
-    name: Hypergraph libraries (latest releases)
+    name: Hypergraph and temporal libraries (latest releases)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -40,7 +41,7 @@ jobs:
       - name: Library versions
         run: >
           python -m pip list 2>/dev/null
-          | grep -iE "^(xgi|hypernetx|hypergraphx|HypergraphAnalysisToolbox|pandas|numpy|networkx) "
+          | grep -iE "^(xgi|hypernetx|hypergraphx|HypergraphAnalysisToolbox|dynetx|teneto|nilearn|pathpy|pandas|numpy|networkx) "
       - name: Run interop tests
         env:
           # A library that fails to import is an error here, not a skip.

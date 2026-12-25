@@ -50,8 +50,24 @@ hat = [
     "numpy>=2.2",
     "HypergraphAnalysisToolbox>=1.1.18",
 ]
+# Temporal network libraries for the temporal_io adapters, tested by
+# tests/test_temporal_interop.py (see docs/install.rst).
+dynetx = [
+    "dynetx>=0.3.2",
+]
+# teneto 0.5.3 (2021, the latest release) imports nilearn.input_data, which
+# nilearn 0.14 removed, and Matplotlib, which it does not declare.
+teneto = [
+    "teneto>=0.5.3",
+    "nilearn<0.14",
+    "matplotlib>=3.10",
+]
+# pathpy 2.  PyPI also has it as pathpy2; pathpy3 is another, unsupported API.
+pathpy = [
+    "pathpy>=2.2.0,<3",
+]
 interop = [
-    "nx-backbone[xgi,hypernetx,hypergraphx,hat]",
+    "nx-backbone[xgi,hypernetx,hypergraphx,hat,dynetx,teneto,pathpy]",
 ]
 test = [
     "pytest>=7.0",
@@ -110,7 +126,7 @@ testpaths = ["tests"]
 # Run docstring examples too: `pytest --doctest-modules nx_backbone tests`.
 doctest_optionflags = ["NORMALIZE_WHITESPACE", "ELLIPSIS"]
 markers = [
-    "interop: round trips against the real xgi/HyperNetX/HypergraphX/HAT (pip install -e '.[interop]'; select with -m interop)",
+    "interop: round trips against the real hypergraph and temporal network libraries (pip install -e '.[interop]'; select with -m interop)",
 ]
 filterwarnings = [
     # Methods warn when a filter keeps every edge; tests check for it explicitly.

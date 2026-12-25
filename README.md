@@ -2,7 +2,7 @@
 
 Backbone extraction algorithms for complex networks, built on [NetworkX](https://networkx.org/).
 
-This library provides about 110 functions across 14 modules for extracting backbone
+This library provides about 110 functions across 15 modules for extracting backbone
 structures from weighted, unweighted, bipartite, temporal, and higher-order
 (hypergraph) networks. The public API is type-annotated (`py.typed`), and the
 graph-in, graph-out functions dispatch to NetworkX backends such as
@@ -45,6 +45,7 @@ pip install -e ".[full]"
 | **convert** | Array and data-frame input | `to_graph` (NumPy/SciPy sparse adjacency matrices, pandas edge lists) |
 | **filters** | Post-hoc filtering and preprocessing | `threshold_filter`, `fraction_filter`, `boolean_filter`, `consensus_backbone`, `adjust_pvalues`, `multigraph_to_weighted`, `transform_weights` |
 | **temporal** | Temporal networks: snapshots, events, and spans | `temporal_form`, `convert_temporal`, `flatten_temporal`, `snapshots_from_events`, `snapshots_from_spans`, `events_from_snapshots`, `spans_from_snapshots`, `from_event_table`, `to_event_table` |
+| **temporal_io** | Temporal network interoperability | `from_dynetx`/`to_dynetx`, `from_teneto`/`to_teneto`, `from_pathpy`/`to_pathpy` |
 | **measures** | Evaluation and comparison | `node_fraction`, `edge_fraction`, `weight_fraction`, `reachability`, `ks_degree`, `ks_weight`, `compare_backbones` |
 | **visualization** | Graph comparison plotting | `graph_difference`, `compare_graphs`, `save_graph_comparison` |
 | **describe** | Methods text and citations | `describe_backbone` |
@@ -209,6 +210,8 @@ M = nb.from_event_table(df)                       # pandas: source, target, time
 weekly = nb.snapshots_from_events(M, freq="7D")   # bin events into snapshots
 H = nb.flatten_temporal(M, aggregate="count")     # one weighted edge per pair
 backbone = nb.threshold_filter(nb.disparity_filter(H), "disparity_pvalue", 0.05)
+
+spans = nb.from_dynetx(dynamic_graph)             # DyNetX / teneto / pathpy
 ```
 
 Temporal backbone scores (`observation_fraction`, `persistence`,
@@ -232,7 +235,8 @@ results = nb.compare_backbones(G, backbones)
 - **Optional**: `numpy >= 2.2`, `scipy >= 1.15` (`[full]`: some statistical methods, bipartite null models, SVH/SVC, `doubly_stochastic_filter`, `local_path_index`, KS measures) and `matplotlib >= 3.10` (`[viz]`: visualization helpers and the docs gallery). Calling a function whose optional dependency is missing raises `ImportError`; the pure-Python methods work with NetworkX alone.
 - **pandas (optional, lazily imported)**: data-frame input (`to_graph`, bipartite incidence tables), pandas event tables (`from_event_table`, `to_event_table`), and frequency strings such as `freq="1D"` in the temporal module. Install it separately (`pip install pandas`). `transform_weights` accepts scikit-learn transformers by duck typing, so scikit-learn is never required.
 - **Backends (optional)**: install a NetworkX backend such as `nx-parallel` and pass `backend="parallel"` (see the backends user-guide page).
-- **Hypergraph interop (optional, lazily imported)**: `xgi >= 0.9.1`, `hypernetx >= 2.3.10`, `hypergraphx >= 1.7.7`, `HypergraphAnalysisToolbox >= 1.1.18` (extras `[xgi]`, `[hypernetx]`, `[hypergraphx]`, `[hat]`, or all four with `[interop]`)
+- **Hypergraph interop (optional, lazily imported)**: `xgi >= 0.9.1`, `hypernetx >= 2.3.10`, `hypergraphx >= 1.7.7`, `HypergraphAnalysisToolbox >= 1.1.18` (extras `[xgi]`, `[hypernetx]`, `[hypergraphx]`, `[hat]`, or all of them, with the temporal libraries below, with `[interop]`)
+- **Temporal interop (optional, lazily imported)**: `dynetx >= 0.3.2`, `teneto >= 0.5.3`, `pathpy >= 2.2.0` (extras `[dynetx]`, `[teneto]`, `[pathpy]`; use the `[teneto]` extra, because teneto alone does not import with current nilearn)
 
 ## Testing
 

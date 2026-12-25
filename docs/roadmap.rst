@@ -126,10 +126,11 @@ proposals are in the `temporal backbones proposal
 <https://github.com/brianckeegan/nx-backbone/blob/main/docs/design/temporal-backbones.md>`_;
 `#78 <https://github.com/brianckeegan/nx-backbone/issues/78>`_ tracks the work.
 
-- **next** (`#70 <https://github.com/brianckeegan/nx-backbone/issues/70>`_): Interop with pandas event tables, DyNetX,
-  teneto, and pathpy. Done so far: pandas event tables
-  (``from_event_table``, ``to_event_table``). Remaining: the DyNetX, teneto,
-  and pathpy adapters.
+- **done** (`#70 <https://github.com/brianckeegan/nx-backbone/issues/70>`_): Interop with pandas event tables (released in
+  0.3.0), DyNetX, teneto, and pathpy (``from_dynetx``, ``to_dynetx``,
+  ``from_teneto``, ``to_teneto``, ``from_pathpy``, ``to_pathpy``), tested
+  against the real libraries by the Interop workflow. Supported versions are
+  listed in :doc:`install`.
 - **next** (`#71 <https://github.com/brianckeegan/nx-backbone/issues/71>`_): Null-model significance tests for the simple
   filters.
 - **next** (`#112 <https://github.com/brianckeegan/nx-backbone/issues/112>`_): Edge classes or a mixture over edges for

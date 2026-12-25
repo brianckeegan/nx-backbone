@@ -61,10 +61,11 @@ Hypergraph interoperability
 
 The ``from_*``/``to_*`` adapters in :mod:`nx_backbone.hypergraph_io`
 import their target library lazily, so none of them is a dependency. Install
-the ones you use through an extra, or all four with ``[interop]``::
+the ones you use through an extra, or all four, with the temporal libraries
+below, with ``[interop]``::
 
     pip install "nx-backbone[xgi]"          # or [hypernetx], [hypergraphx], [hat]
-    pip install "nx-backbone[interop]"      # all four
+    pip install "nx-backbone[interop]"      # all of them
 
 Reading and writing the HIF interchange format
 (:func:`~nx_backbone.read_hif`, :func:`~nx_backbone.write_hif`) needs
@@ -116,6 +117,55 @@ work.
 These ranges were tested on Python 3.13 with xgi 0.10.2, HyperNetX 2.4.3,
 HypergraphX 1.8.0, and HAT 1.1.18 (the latest releases in November 2026) and
 with the floors above.
+
+.. _temporal-interop:
+
+Temporal network interoperability
+---------------------------------
+
+The ``from_*``/``to_*`` adapters in :mod:`nx_backbone.temporal_io` work the
+same way: the library is imported only when you call them, and has an extra::
+
+    pip install "nx-backbone[dynetx]"       # or [teneto], [pathpy]
+
+``tests/test_temporal_interop.py`` checks that node labels, times, ends (DyNetX)
+and weights survive ``from_X(to_X(T))``, and the "Interop" CI workflow runs it.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 18 30 14 38
+
+   * - Extra
+     - PyPI distribution (import name)
+     - Version
+     - Notes
+   * - ``[dynetx]``
+     - ``dynetx``
+     - >= 0.3.2
+     - The only one with ends, so the only one that takes spans. Integer times.
+       Touching spans of a pair merge unless they have weights. 0.3.1 cannot
+       be imported with a supported NetworkX.
+   * - ``[teneto]``
+     - ``teneto``, with ``nilearn < 0.14`` and ``matplotlib >= 3.10``
+     - >= 0.5.3
+     - ``pip install teneto`` alone cannot be imported: it needs a module that
+       nilearn 0.14 removed, and Matplotlib, which it does not declare. The
+       extra installs both, along with teneto's neuroimaging dependencies.
+       teneto's ``volatility`` fails with SciPy 1.18, which has no
+       ``distance.kulsinski``.
+   * - ``[pathpy]``
+     - ``pathpy``
+     - >= 2.2.0, < 3
+     - ``pathpy2`` on PyPI is the same code. Directed edges with integer times;
+       weights are repeated edges. The pathpy 3 alpha (``pathpy3``, which
+       installs under the same import name) and pathpyG (not on PyPI) have
+       different classes and are not supported.
+
+These are the latest releases in December 2026. They were tested on Python
+3.12, 3.13, and 3.14 with the latest NetworkX, NumPy, SciPy, and pandas, on
+Python 3.12 with the minimum versions listed under Requirements, and in one
+environment with the hypergraph libraries. pandas event tables need no
+adapter: see :func:`~nx_backbone.from_event_table`.
 
 Conda installation
 ------------------

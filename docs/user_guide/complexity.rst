@@ -496,3 +496,27 @@ Temporal
      - ``O(m log m)``
      - ``O(m)``
      - Snapshots are first converted to events.
+   * - ``from_dynetx``
+     - ``O(n + m log m + p)``
+     - ``O(n + m + p)``
+     - m interactions; p (interaction, snapshot) pairs, events only.
+   * - ``to_dynetx``
+     - ``O(n + m log m + p)``
+     - ``O(n + m)``
+     - m contacts; p (contact, snapshot) pairs, which DyNetX counts.
+   * - ``from_teneto``
+     - ``O(n + m)``
+     - ``O(n + m)``
+     - m contacts; O(n^2 T) for a network stored as an array.
+   * - ``to_teneto``
+     - ``O(n log n + m)``
+     - ``O(n + m)``
+     - m events or snapshot edges, plus teneto's own set-up.
+   * - ``from_pathpy``
+     - ``O(n + m)``
+     - ``O(n + m)``
+     - m time-stamped edges.
+   * - ``to_pathpy``
+     - ``O(n + w)``
+     - ``O(n + w)``
+     - w the summed weight, plus pathpy's own indexing.

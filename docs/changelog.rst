@@ -1,6 +1,25 @@
 Changelog
 =========
 
+Unreleased (0.4.0)
+------------------
+
+**New features**
+
+*Temporal networks*
+
+- New adapters in ``nx_backbone.temporal_io`` convert snapshots, events, and
+  spans to and from three temporal network libraries (#70):
+  :func:`~nx_backbone.from_dynetx` and :func:`~nx_backbone.to_dynetx`
+  (DyNetX 0.3.2), :func:`~nx_backbone.from_teneto` and
+  :func:`~nx_backbone.to_teneto` (teneto 0.5.3), and
+  :func:`~nx_backbone.from_pathpy` and :func:`~nx_backbone.to_pathpy`
+  (pathpy 2.2). Node labels, times, and weights survive a round trip, and so
+  do ends with DyNetX; input a library cannot hold raises an error instead of
+  losing data. The libraries are optional and imported lazily, with extras
+  ``[dynetx]``, ``[teneto]``, and ``[pathpy]``, which are also part of
+  ``[interop]``. See :ref:`temporal-interop` for versions and limits.
+
 Version 0.3.1 (2026-11-03)
 --------------------------
 
