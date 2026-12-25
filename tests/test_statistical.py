@@ -381,13 +381,26 @@ class TestMarginalLikelihood:
         H = nb.marginal_likelihood_filter(G, signed=True)
         assert (H["a"]["x"]["ml_pvalue"], H["a"]["x"]["sign"]) == (0.0, -1)
         assert (H["a"]["y"]["ml_pvalue"], H["a"]["y"]["sign"]) == (0.0, 1)
-        nx.set_edge_attributes(G, w, "weight")
-        for scorer, attr in [
-            (nb.marginal_likelihood_filter, "ml_pvalue"),
-            (nb.noise_corrected_filter, "nc_pvalue"),
-        ]:
-            # SciPy's incomplete beta function returns NaN here.
-            assert scorer(G)["a"]["x"][attr] == pytest.approx(0.5, abs=1e-6)
+        for w in (10**15, 10**16, 10**20):
+            nx.set_edge_attributes(G, w, "weight")
+            for scorer, attr in [
+                (nb.marginal_likelihood_filter, "ml_pvalue"),
+                (nb.noise_corrected_filter, "nc_pvalue"),
+            ]:
+                # SciPy's incomplete beta function returns NaN or, in older
+                # releases, wrong values for counts this large.
+                assert scorer(G)["a"]["x"][attr] == pytest.approx(0.5, abs=1e-6)
+
+    def test_normal_approximation_of_the_binomial_tails(self):
+        # Checked against the exact tails at a variance SciPy still handles;
+        # the error falls with the square root of the variance.
+        n, p = 10**9, 0.3
+        sd = math.sqrt(n * p * (1 - p))
+        for z in (-2.0, 0.0, 1.0, 3.0):
+            k = round(n * p + z * sd)
+            hi, lo = nb.statistical._binomial_normal_tails(k, n, p)
+            assert hi == pytest.approx(stats.binom.sf(k - 1, n, p), rel=1e-3)
+            assert lo == pytest.approx(stats.binom.cdf(k, n, p), rel=1e-3)
 
     def test_directed_formula(self):
         G = nx.DiGraph()

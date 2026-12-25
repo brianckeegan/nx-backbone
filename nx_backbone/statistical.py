@@ -1002,6 +1002,10 @@ def _nc_score_sdev(n_ij, n_i, n_j, n):
     return score, math.sqrt(variance)
 
 
+# From this variance on, binomial tails use the normal approximation.
+_BINOMIAL_NORMAL_VARIANCE = 1e13
+
+
 def _binomial_tails(k, n, p, betainc):
     """Tails ``(P(X >= k), P(X <= k))`` of ``X ~ B(n, p)`` for real ``k``.
 
@@ -1009,6 +1013,8 @@ def _binomial_tails(k, n, p, betainc):
     tails for integer ``0 <= k <= n`` and interpolates them for real counts
     (and a real number of trials *n*).
     """
+    if n * p * (1.0 - p) >= _BINOMIAL_NORMAL_VARIANCE:
+        return _binomial_normal_tails(k, n, p)
     p_hi = 1.0 if k <= 0.0 else betainc(k, n - k + 1.0, p)
     p_lo = 1.0 if k >= n else betainc(n - k, k + 1.0, 1.0 - p)
     if math.isnan(p_hi) or math.isnan(p_lo):
@@ -1019,8 +1025,11 @@ def _binomial_tails(k, n, p, betainc):
 def _binomial_normal_tails(k, n, p):
     """Normal approximation of the binomial tails, with continuity correction.
 
-    SciPy's incomplete beta function returns NaN near the mean from about
-    1e16 trials, where this approximation is accurate to about 1e-8.
+    For huge counts SciPy's incomplete beta function returns NaN (about 1e17
+    trials) or, in older releases, silently wrong values: SciPy 1.15 gives
+    0.84 for a tail of 0.5 at 1e16 trials and is off by 3e-3 at 1e15.  At the
+    variance where this function takes over, its relative error is about 5e-8
+    near the mean and 1e-3 for a tail of 1e-198.
     """
     sd = math.sqrt(n * p * (1.0 - p))
     if sd == 0.0:
@@ -1289,10 +1298,13 @@ def marginal_likelihood_filter(
         if T > 0 and u != v:
             p_param = min(s_out.get(u, 0) * s_in.get(v, 0) / norm, 1.0)
             # Floats: SciPy rejects Python integers beyond 64 bits.
-            p_hi = float(sp_stats.binom.sf(float(k - 1), float(T), p_param))
-            p_lo = float(sp_stats.binom.cdf(float(k), float(T), p_param))
+            k, n = float(k), float(T)
+            if n * p_param * (1.0 - p_param) >= _BINOMIAL_NORMAL_VARIANCE:
+                return _binomial_normal_tails(k, n, p_param)
+            p_hi = float(sp_stats.binom.sf(k - 1.0, n, p_param))
+            p_lo = float(sp_stats.binom.cdf(k, n, p_param))
             if math.isnan(p_hi) or math.isnan(p_lo):
-                return _binomial_normal_tails(float(k), float(T), p_param)
+                return _binomial_normal_tails(k, n, p_param)
             return p_hi, p_lo
         return 1.0, 1.0
 

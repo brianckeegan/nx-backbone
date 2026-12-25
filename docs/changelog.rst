@@ -112,8 +112,9 @@ where they returned a wrong one**; see the next two sections.
 - ``polya_filter`` is accurate for ``a`` near 0 (#153). On Les Misérables,
   ``a=1e-15`` kept 112 edges at 0.05; it now keeps 24, as ``a=0`` does.
 - ``marginal_likelihood_filter`` accepts integer weights beyond 64 bits
-  (:class:`TypeError` before), and with ``noise_corrected_filter`` no longer
-  returns NaN from about 1e16 counts (#153).
+  (:class:`TypeError` before). For binomial variances of 1e13 or more, it and
+  ``noise_corrected_filter`` use a normal approximation: SciPy returns NaN
+  there or, in older releases, wrong tails (0.84 instead of 0.5) (#153).
 - ``threshold_filter``, ``fraction_filter``, ``boolean_filter`` and
   ``consensus_backbone`` accept attributes named ``key`` and attribute names
   that are not strings (:class:`TypeError` before) (#153).
