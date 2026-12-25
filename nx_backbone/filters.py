@@ -17,6 +17,7 @@ import networkx as nx
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._typing import not_implemented_for
+from nx_backbone._weights import python_number
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Hashable, Iterable
@@ -235,7 +236,7 @@ def multigraph_to_weighted(
 
         if aggregate != "count":
             out_data[weight] = combiners[aggregate](
-                [data.get(weight, 1) for data in edge_datas]
+                [python_number(data.get(weight, 1)) for data in edge_datas]
             )
         elif edge_type_attr is None:
             out_data[weight] = edge_count
@@ -247,7 +248,7 @@ def multigraph_to_weighted(
             out_data[weight] = type_count
             out_data["edge_type_count"] = type_count
 
-        H.add_edge(u, v, **out_data)
+        H.add_edges_from([(u, v, out_data)])
 
     return H
 
@@ -340,7 +341,8 @@ def transform_weights(
     :func:`~nx_backbone.polya_filter`) treat weights as numbers of
     events, which a continuous transform does not preserve, and binning
     (for example ``KBinsDiscretizer``) gives ordinal labels, not counts.  To
-    change the size of one count use their ``unit=`` argument instead.
+    change the size of one count use the ``unit=`` argument of the first
+    three instead (``polya_filter`` has none).
 
     Examples
     --------
@@ -537,11 +539,9 @@ def _add_edge(H, G, u, v, key, data):
     """Copy one edge (with its key on multigraphs) and its endpoints' data."""
     for node in (u, v):
         if node not in H:
-            H.add_node(node, **G.nodes[node])
-    if key is None:
-        H.add_edge(u, v, **data)
-    else:
-        H.add_edge(u, v, key=key, **data)
+            H.add_nodes_from([(node, G.nodes[node])])
+    # Not add_edge(**data): attribute names can be "key" or not be strings.
+    H.add_edges_from([(u, v, data) if key is None else (u, v, key, data)])
 
 
 def _is_score(val):
@@ -731,7 +731,8 @@ def fraction_filter(
     H : graph
         Filtered subgraph of the same type as *G*.  Elements without the
         *score* attribute are never kept; the fraction is taken of the scored
-        elements.  Ties are broken by input order.
+        elements, rounded down to a whole number of them (at least 1).  Ties
+        are broken by input order.
 
     Raises
     ------
@@ -761,7 +762,7 @@ def fraction_filter(
         scored = [e for e in _edge_iter(G) if _is_score(e[3].get(score))]
         # A stable sort on the signed score keeps input order among ties.
         scored.sort(key=lambda e: sign * e[3][score])
-        n_keep = max(1, int(len(scored) * fraction)) if scored else 0
+        n_keep = _n_to_keep(len(scored), fraction)
         H = _empty_like(G)
         for u, v, key, data in scored[:n_keep]:
             _add_edge(H, G, u, v, key, data)
@@ -772,11 +773,23 @@ def fraction_filter(
             node for node, data in G.nodes(data=True) if _is_score(data.get(score))
         ]
         scored.sort(key=lambda node: sign * G.nodes[node][score])
-        n_keep = max(1, int(len(scored) * fraction)) if scored else 0
+        n_keep = _n_to_keep(len(scored), fraction)
         return G.subgraph(scored[:n_keep]).copy()
 
     else:
         raise ValueError(f"filter_on must be 'edges' or 'nodes', got {filter_on!r}")
+
+
+def _n_to_keep(n, fraction):
+    """``floor(n * fraction)``, at least 1 if ``n > 0``, safe from rounding.
+
+    ``100 * 0.29`` is 28.999999999999996, which stands for 29.
+    """
+    exact = n * fraction
+    nearest = round(exact)
+    if not math.isclose(exact, nearest, rel_tol=1e-12):
+        nearest = math.floor(exact)
+    return max(1, nearest) if n else 0
 
 
 @_dispatchable
@@ -830,6 +843,7 @@ def consensus_backbone(*backbones: nx.Graph) -> nx.Graph:
     ----------
     *backbones : graph
         Two or more backbone graphs (must share the same node identifiers).
+        All must be directed or all undirected.
 
     Returns
     -------
@@ -843,6 +857,9 @@ def consensus_backbone(*backbones: nx.Graph) -> nx.Graph:
     ------
     ValueError
         If fewer than 2 backbones are provided.
+    NetworkXError
+        If some backbones are directed and others undirected.  Convert them
+        first, for example with ``G.to_undirected()``.
 
     Examples
     --------
@@ -863,6 +880,11 @@ def consensus_backbone(*backbones: nx.Graph) -> nx.Graph:
     """
     if len(backbones) < 2:
         raise ValueError("consensus_backbone requires at least 2 graphs")
+    if len({bb.is_directed() for bb in backbones}) > 1:
+        raise nx.NetworkXError(
+            "consensus_backbone cannot mix directed and undirected graphs; "
+            "convert them first, for example with G.to_undirected()."
+        )
 
     def pair(bb, u, v):
         # frozenset keys work for nodes of mixed, unorderable types.

@@ -19,6 +19,13 @@ change on graphs where the old solver stopped early; see below.
   p-values could be far off: on the graph of #135, 21 edges below 0.05 where
   the converged fit has 1. The message names a node whose degree or strength
   is furthest off. Pass ``nonconvergence="warn"`` for the old behavior.
+- ``consensus_backbone`` raises :class:`~networkx.NetworkXError` when directed
+  and undirected graphs are mixed; it returned an empty graph (#153).
+- ``multiple_linkage_analysis`` leaves self-loops out of each node's profile
+  and never keeps them: they are not links to another node. A heavy self-loop
+  used to take the place of the node's strongest link (#153).
+- ``gloss_filter`` raises :class:`ValueError`, suggesting a coarser
+  ``resolution=``, when its weight lattice is too fine to compute with (#153).
 
 **Changes in results (bug fixes)**
 
@@ -26,13 +33,21 @@ change on graphs where the old solver stopped early; see below.
   out- and in-multipliers can have :math:`y_i y_j > 1` at the optimum, since
   no node is linked to itself, but the solver treated that self-pair as a
   pair and its line search stopped there. On the 18-node directed graph of
-  #135 the largest relative error goes from 1.37 to 8e-16, and the edges at
+  #135 the largest relative error goes from 1.37 to below 1e-15, and the edges at
   ``ecm_pvalue < 0.05`` from 21 to 1 (below 0.01, from 1 to 0); on its
   undirected version (weights of both directions summed), from 1.33 and 16
   edges to converged and 1 edge (below 0.01, 14 -> 1). The converged p-values
   agree with an independent fit of the same likelihood to 1e-15. Graphs on
-  which the solver converged before get bit-for-bit the same p-values (Les
-  Misérables: 72 edges, unchanged).
+  which the solver converged before keep their p-values to within the solver's
+  tolerance (Les Misérables: 72 edges, unchanged; largest change 2e-14).
+- ``ecm_filter`` converges on large weights (#153). Its starting point put
+  every link probability near 1 when the mean link weight was large, and its
+  Newton system mixed curvatures that differ by the squared mean weight.
+  Les Misérables with weights × 1,000 failed with a relative error of 25; it
+  now converges at every factor tried, up to 10\ :sup:`12` (90 edges at 0.05,
+  as at × 100). On twelve graphs with mean link weights from 3 to 3.7 million, the
+  p-values agree with an independent SciPy fit to 3e-10. A graph whose only
+  edges are self-loops gets p-values of 1 instead of a :class:`ValueError`.
 - ``ecm_filter`` now handles degree sequences that never allow some pairs to
   be linked, such as the two ends of a path on four nodes (#135). The
   maximum-likelihood multipliers are then infinite, and the solver stalled;
@@ -41,6 +56,37 @@ change on graphs where the old solver stopped early; see below.
   NetworkX graph atlas, with three weightings) and 2,853 random digraphs of up
   to 8 nodes, the fits that do not converge go from 1,055 to 0 (both fixes).
   With ``missing_as_zero=True``, such pairs get both tails 1.
+- ``glab_filter`` counts paths as equally short when their lengths agree to a
+  relative 1e-9 (#153). Rounding in the sums of ``1 / weight`` hid ties: on the
+  karate club 5 of 78 p-values change, by up to 0.034 (9 edges at 0.05 before
+  and after); Les Misérables is unchanged. Self-loops no longer count in the
+  degree, which could take a leaf's edge from 0.679 to 0, and get p-value 1.
+  Weights that differ by a factor above about 1e16 no longer raise
+  :class:`KeyError`.
+- Small NumPy weights (``uint8``, ``int8``, ``int16``, ``float16``, ...) no
+  longer overflow or lose digits when node strengths are summed, in the
+  statistical filters, ``glab_filter`` and ``multigraph_to_weighted`` (#153).
+  Four links of ``uint8(100)`` got ``disparity_pvalue`` 0.029, not 0.422.
+- ``lans_filter`` p-values are the floats nearest to their fractions (#153).
+  1/20 was 0.050000000000000044, so ``multiple_linkage_analysis(method="lans",
+  alpha=0.05)`` dropped such a link, and 1/10 was below 0.1, so
+  ``threshold_filter`` at 0.1 kept it.
+- ``fraction_filter`` no longer loses an element to rounding: ``fraction=0.29``
+  of 100 edges keeps 29, not 28 (#153).
+- ``multiple_linkage_analysis`` compares fits with a relative tolerance and
+  without cancellation (#153). For nearly equal weights it took different fits
+  for ties: eleven links of weight 1,000,000 to 1,000,010 now keep 5 links (1
+  before), the first of the two best fits.
+- ``gloss_filter`` treats weights within a relative 1e-9 as equal, so 0.3 and
+  ``0.1 + 0.2`` no longer ask for a 76.8 PiB lattice (#153).
+- ``polya_filter`` is accurate for ``a`` near 0 (#153). On Les Misérables,
+  ``a=1e-15`` kept 112 edges at 0.05; it now keeps 24, as ``a=0`` does.
+- ``marginal_likelihood_filter`` accepts integer weights beyond 64 bits
+  (:class:`TypeError` before), and with ``noise_corrected_filter`` no longer
+  returns NaN from about 1e16 counts (#153).
+- ``threshold_filter``, ``fraction_filter``, ``boolean_filter`` and
+  ``consensus_backbone`` accept attributes named ``key`` and attribute names
+  that are not strings (:class:`TypeError` before) (#153).
 
 **New features**
 
@@ -155,6 +201,11 @@ change on graphs where the old solver stopped early; see below.
   and a joint null, a signed backbone read edge by edge, and how each scorer
   signs an edge, with exact ties signed -1 and the signed LANS lower tail.
   Linked from :doc:`user_guide/directed_graphs`.
+- Corrections (#153): :doc:`user_guide/workflow` lists the scores of
+  ``polya_filter`` and ``gloss_filter``; ``transform_weights`` no longer says
+  that ``polya_filter`` takes ``unit=``; the netbone comparison of
+  ``multiple_linkage_analysis`` cites the right paper; and a marginal
+  likelihood count below 0.5 is said to get an *upper-tail* p-value of 1.
 - Two numbers on the how-to pages were wrong and are fixed (#137):
   :doc:`tutorials/validating_backbones` said a signed test keeps 106 strong
   edges where the one-tailed test keeps 126 (it keeps 105; the 106th is the
