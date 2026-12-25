@@ -39,7 +39,7 @@ EXPECTED_EDGES = {
     "ultrametric_backbone": 118,
     "doubly_stochastic_filter": 109,
     # Sinkhorn-Knopp does not converge here; see the Notes of the docstring.
-    "doubly_stochastic_filter (ds_keep)": 187,
+    "doubly_stochastic_filter (ds_keep)": 220,
     "h_backbone": 18,
     "modularity_backbone": 72,
     "planar_maximally_filtered_graph": 162,

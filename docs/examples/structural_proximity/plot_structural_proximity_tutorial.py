@@ -1128,7 +1128,7 @@ def sinkhorn_trace(smoothing):
             cs, 1, rtol=0, atol=TOL
         ):
             break
-    return trace, np.sqrt(D * D.T)
+    return trace, np.sqrt(D) * np.sqrt(D.T)
 
 
 ds_runs = {}

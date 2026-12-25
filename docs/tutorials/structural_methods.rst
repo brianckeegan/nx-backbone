@@ -129,7 +129,9 @@ weights, since it spreads each row's unit sum over every node::
     backbone = nb.boolean_filter(H, "ds_keep")
     print(f"Doubly stochastic (smoothed): {backbone.number_of_edges()} edges")
 
-On Les Misérables this keeps 220 edges, against 187 without smoothing.
+On Les Misérables this keeps 220 edges and connects every node. Without
+smoothing the filter also keeps 220 edges, but only 211 of them are the same,
+and the backbone falls into 5 components, because some scores shrink to 0.
 
 Index-based
 -----------

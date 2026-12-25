@@ -711,3 +711,120 @@ def test_maximum_spanning_tree_selects_heaviest_edges():
         frozenset((0, 1)),
         frozenset((1, 2)),
     }
+
+
+# ---------------------------------------------------------------------------
+# Regressions of #154
+# ---------------------------------------------------------------------------
+
+
+def test_mixed_int_and_numpy_int_labels():
+    # NetworkX treats 1 and np.int64(1) as one node but stores the object it
+    # was given, so an edge can be (1, np.int64(2)) from one end and
+    # (2, np.int64(1)) from the other.
+    np = pytest.importorskip("numpy")
+    P = nx.Graph()
+    P.add_nodes_from(range(34))
+    P.add_weighted_edges_from(nx.karate_club_graph().edges(data="weight"))
+    G = nx.Graph()
+    G.add_nodes_from(range(34))
+    for (u, v), w in zip(
+        np.array(P.edges()), nx.get_edge_attributes(P, "weight").values()
+    ):
+        G.add_edge(u, v, weight=w)
+    assert nx.utils.graphs_equal(G, P)
+    scorers = [
+        global_sparsification,
+        edge_betweenness_filter,
+        strongest_n_ties,
+        primary_linkage_analysis,
+        high_salience_skeleton,
+        metric_backbone,
+        ultrametric_backbone,
+        h_backbone,
+        planar_maximally_filtered_graph,
+        maximum_spanning_tree_backbone,
+    ]
+    wrong = [f.__name__ for f in scorers if not nx.utils.graphs_equal(f(G), f(P))]
+    assert not wrong
+
+
+def test_self_loops_take_no_slot_in_linkage():
+    # "a" and "b" send most of their weight to themselves, as in a commuting
+    # matrix; their strongest link to another node must still be found.
+    G = nx.DiGraph()
+    G.add_weighted_edges_from(
+        [("a", "a", 100), ("a", "b", 5), ("a", "c", 1), ("b", "b", 90), ("b", "a", 7)]
+    )
+    kept = {("a", "b"), ("b", "a")}
+    H = strongest_n_ties(G)
+    assert {(u, v) for u, v, k in H.edges(data="strongest_n_ties_keep") if k} == kept
+    H = primary_linkage_analysis(G)
+    assert {(u, v) for u, v, k in H.edges(data="primary_linkage_keep") if k} == kept
+    U = nx.Graph()
+    U.add_weighted_edges_from([(0, 0, 9), (0, 1, 1), (1, 2, 3), (3, 3, 1)])
+    links = {frozenset((0, 1)), frozenset((1, 2))}
+    assert _kept(strongest_n_ties(U), "strongest_n_ties_keep") == links
+    assert _kept(primary_linkage_analysis(U), "primary_linkage_keep") == links
+
+
+def test_pmfg_ignores_self_loops():
+    G = nx.complete_graph(6)
+    for i, (u, v) in enumerate(G.edges()):
+        G[u][v]["weight"] = 1 + i / 100
+    expected = _kept(planar_maximally_filtered_graph(G), "pmfg_keep")
+    assert len(expected) == 3 * (6 - 2)
+    G.add_weighted_edges_from([(u, u, 10.0) for u in range(6)])
+    assert _kept(planar_maximally_filtered_graph(G), "pmfg_keep") == expected
+
+
+def test_pmfg_accepts_non_string_attribute_keys(weighted_triangle):
+    weighted_triangle[0][1][5] = "x"
+    H = planar_maximally_filtered_graph(weighted_triangle)
+    assert all(k for *_, k in H.edges(data="pmfg_keep"))
+
+
+def test_edge_betweenness_leaves_out_nonpositive_edges():
+    # Without its middle edge the path 0-1-2-3 is two components of one edge:
+    # each edge carries 1 of the 6 node pairs.
+    for w in (0.0, -2.0):
+        for graph, per_pair in ((nx.Graph, 6), (nx.DiGraph, 12)):
+            G = graph()
+            G.add_weighted_edges_from([(0, 1, 1.0), (1, 2, w), (2, 3, 1.0)])
+            scores = nx.get_edge_attributes(
+                edge_betweenness_filter(G), "edge_betweenness"
+            )
+            assert scores == pytest.approx(
+                {(0, 1): 1 / per_pair, (1, 2): 0.0, (2, 3): 1 / per_pair}
+            )
+    # A directed edge left out must not get the score of its reverse.
+    G = nx.DiGraph()
+    G.add_weighted_edges_from([(0, 1, 1.0), (1, 0, 0.0)])
+    H = edge_betweenness_filter(G)
+    assert H[0][1]["edge_betweenness"] == 0.5
+    assert H[1][0]["edge_betweenness"] == 0.0
+
+
+def test_salience_with_extreme_weight_ratios():
+    # 1 + 1e-17 == 1, so "a" and "b" are equally far from "r".  Every edge of
+    # a path is in every shortest-path tree.
+    G = nx.Graph()
+    G.add_weighted_edges_from([("r", "a", 1.0), ("a", "b", 1e17), ("b", "c", 1e17)])
+    saliences = [s for *_, s in high_salience_skeleton(G).edges(data="salience")]
+    assert saliences == pytest.approx([1.0, 1.0, 1.0])
+    # A direct edge to "b" makes both ends of the short edge real children.
+    G.add_edge("r", "b", weight=1.0)
+    total = sum(s for *_, s in high_salience_skeleton(G).edges(data="salience"))
+    assert total == pytest.approx(3.0)
+
+
+def test_ds_weight_does_not_underflow():
+    # Both entries of D for the light edge are about 1e-200, which a float can
+    # hold, but their product cannot.
+    G = nx.complete_graph(4)
+    nx.set_edge_attributes(G, 1.0, "weight")
+    G[0][1]["weight"] = 1e-200
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        H = doubly_stochastic_filter(G, max_iter=5)
+    assert 1e-202 < H[0][1]["ds_weight"] < 1e-198

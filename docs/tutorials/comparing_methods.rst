@@ -61,12 +61,16 @@ Custom measures
 ---------------
 
 Pass a list of callables to evaluate custom measures. Each callable should
-accept the original graph and the backbone as arguments::
+accept the original graph and the backbone as arguments.
+:func:`~nx_backbone.reachability` takes a single graph, so wrap it::
+
+    def reachability(original, backbone):
+        return nb.reachability(backbone)
 
     results = nb.compare_backbones(
         G,
         backbones,
-        measures=[nb.edge_fraction, nb.node_fraction, nb.reachability],
+        measures=[nb.edge_fraction, nb.node_fraction, reachability],
     )
 
     # Print as a table

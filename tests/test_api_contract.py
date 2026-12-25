@@ -41,11 +41,14 @@ _NO_WEIGHT = "no 'weight' attribute"
 _NON_NUMERIC = {
     MISSING: _NO_WEIGHT,
     math.nan: "NaN",
+    math.inf: "infinite",
     "heavy": "non-numeric",
     None: "non-numeric",
 }
 POSITIVE_BAD = {**_NON_NUMERIC, 0.0: "strictly positive", -1.0: "strictly positive"}
 NONNEGATIVE_BAD = {**_NON_NUMERIC, -1.0: "negative"}
+# Functions with a documented default for a missing weight.
+OPTIONAL_BAD = {k: v for k, v in _NON_NUMERIC.items() if k is not MISSING}
 
 
 @dataclass(frozen=True)
@@ -134,14 +137,16 @@ REGISTRY = [
          bad_weights=STATISTICAL_BAD),
     # --- structural --------------------------------------------------------
     Spec(nb.global_threshold_filter, W, keep=("global_threshold_keep",),
-         kwargs={"threshold": 2.0}, directed=True),
-    Spec(nb.strongest_n_ties, W, keep=("strongest_n_ties_keep",), directed=True),
+         kwargs={"threshold": 2.0}, directed=True, bad_weights=OPTIONAL_BAD),
+    Spec(nb.strongest_n_ties, W, keep=("strongest_n_ties_keep",), directed=True,
+         bad_weights=OPTIONAL_BAD),
     Spec(nb.global_sparsification, W, keep=("global_sparsification_keep",),
-         directed=True, label_ties=True),
+         directed=True, label_ties=True, bad_weights=OPTIONAL_BAD),
     Spec(nb.primary_linkage_analysis, W, keep=("primary_linkage_keep",),
-         directed=True, label_ties=True),
+         directed=True, label_ties=True, bad_weights=OPTIONAL_BAD),
     Spec(nb.edge_betweenness_filter, W, {"edge_betweenness": P},
-         keep=("edge_betweenness_keep",), directed=True, label_ties=True),
+         keep=("edge_betweenness_keep",), directed=True, label_ties=True,
+         bad_weights=OPTIONAL_BAD),
     Spec(nb.node_degree_filter, W, keep=("node_degree_keep",),
          node_attrs=("node_degree_keep",), directed=True),
     Spec(nb.high_salience_skeleton, W, {"salience": P}, bad_weights=POSITIVE_BAD),
@@ -157,7 +162,7 @@ REGISTRY = [
     Spec(nb.planar_maximally_filtered_graph, W, keep=("pmfg_keep",),
          order_invariant=False, bad_weights=_NON_NUMERIC),
     Spec(nb.maximum_spanning_tree_backbone, W, keep=("mst_keep",),
-         order_invariant=False),
+         order_invariant=False, bad_weights=OPTIONAL_BAD),
     # --- hybrid ------------------------------------------------------------
     Spec(nb.glab_filter, W, {"glab_pvalue": P}, directed=True,
          bad_weights={**STATISTICAL_BAD, None: None}),

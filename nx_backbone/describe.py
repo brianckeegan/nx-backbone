@@ -40,9 +40,10 @@ a new method cannot be added without a registry entry.
 from __future__ import annotations
 
 import inspect
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
+from numbers import Real
 from typing import TYPE_CHECKING
 
 import networkx as nx
@@ -1117,7 +1118,7 @@ def _graph_share(original, backbone, weight):
     if (
         weight is not None
         and weights
-        and all(isinstance(w, int | float) and not isinstance(w, bool) for w in weights)
+        and all(isinstance(w, Real) and not isinstance(w, bool) for w in weights)
     ):
         share = weight_fraction(original, backbone, weight=weight)
         text += f", and {_pct(share)} of the total edge weight"
@@ -1161,7 +1162,26 @@ def _size_sentence(entry, original, backbone, weight):
 
 
 def _num(x):
-    return f"{x:g}" if isinstance(x, int | float) else repr(x)
+    return f"{x:g}" if isinstance(x, Real) else repr(x)
+
+
+def _entry_for(name, entry, params):
+    """The registry entry, reworded for options that change the selection rule."""
+    if name == "lspar" and params.get("convention") == "r":
+        return replace(
+            entry,
+            summary="which ranks, for every node u, its d'_u edges with positive "
+            "Jaccard similarity (dense ranks) and keeps those of rank at most "
+            "floor(d'_u^s), the conventions of the R package backbone",
+        )
+    if name == "sparsify" and params.get("filter") == "threshold":
+        return replace(
+            entry,
+            summary="which scores each node's edges, optionally rank-normalizes "
+            "them within the node's neighborhood, and keeps the edges whose "
+            "score is at least s at either endpoint",
+        )
+    return entry
 
 
 #: Scorers whose ``unit=`` converts weights to counts.
@@ -1528,6 +1548,7 @@ def describe_backbone(
     }
     """
     name, entry = _resolve(method)
+    entry = _entry_for(name, entry, params)
     if style not in _STYLES:
         raise ValueError(f"style must be one of {_STYLES}, got {style!r}")
 
