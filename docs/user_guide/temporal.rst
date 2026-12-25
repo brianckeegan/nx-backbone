@@ -81,8 +81,9 @@ snapshots back exactly:
 True
 
 Relabel nodes before converting, not after: the record keeps the labels it was
-made with, so after :func:`networkx.relabel_nodes` it is ignored with a
-warning.
+made with, so after
+:func:`networkx.relabel_nodes <networkx.relabel.relabel_nodes>` it is ignored
+with a warning.
 
 Snapshots to spans, and back
 ----------------------------

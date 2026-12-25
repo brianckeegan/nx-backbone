@@ -65,8 +65,9 @@ spans no longer fit it (a time that is not a recorded snapshot time, or two
 edges of one node pair in one snapshot), it is ignored and the input is
 binned as usual.  Nodes removed since then are left out of the restored
 snapshots.  If recorded nodes are gone and nodes that were never recorded have
-appeared, the nodes were renamed (:func:`networkx.relabel_nodes` copies the
-record but not its labels): the record is ignored with a ``UserWarning``.  A
+appeared, the nodes were renamed
+(:func:`networkx.relabel_nodes <networkx.relabel.relabel_nodes>` copies the
+record with the old labels): the record is ignored with a ``UserWarning``.  A
 renaming that only permutes the labels cannot be detected; delete
 ``M.graph["temporal"]`` after one, or relabel the snapshots before converting.
 The other directions aggregate and are lossy; each function's Notes say what
