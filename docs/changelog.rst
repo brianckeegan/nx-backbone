@@ -99,6 +99,16 @@ change on graphs where the old solver stopped early; see below.
   (a Bonferroni bound refines p-values at that floor), that ``signed=True``
   works only with ``noise_corrected_filter(pvalue_method="delta")``, and that
   smoothed GLAB p-values are anti-conservative on sparse networks (#150).
+- :func:`~nx_backbone.edge_persistence_hmm` gives finite, correct posteriors
+  on long chains that never switch (``a01 = a10 = 0``) (#151). After several
+  hundred steps one state's probability underflowed, which gave NaN scores and
+  a wrong log-likelihood, and one such edge stopped a fit at its starting
+  values, reported as converged. An edge absent for 400 steps and present for
+  450 (``alpha = beta = 0.1``) goes from ``hmm_score`` NaN and log-likelihood
+  -1079.0 to 1.0 and -969.1; a fit on 20 edges and 850 steps, one of them like
+  this, goes from ``alpha`` = ``beta`` = 0.1 after 1 iteration to 0.020 and
+  0.314. Only edges for which the usual recursions fail are recomputed, in log
+  space; the other results are bit-for-bit unchanged.
 
 **New features**
 
