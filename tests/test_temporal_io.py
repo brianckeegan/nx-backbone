@@ -11,7 +11,6 @@ import types
 
 import networkx as nx
 import numpy as np
-import pandas as pd
 import pytest
 
 import nx_backbone as nb
@@ -73,6 +72,7 @@ class TemporalNetwork:
         self.nodelabels, self.timelabels = nodelabels or None, timelabels or None
         self.starttime, self.sparse, self.hdf5 = 0, True, False
         columns = ["i", "j", "t", "weight"][: 4 if nettype[0] == "w" else 3]
+        pd = pytest.importorskip("pandas")
         self.network = pd.DataFrame(from_edgelist, columns=columns)
         if not diagonal:
             self.network = self.network[self.network["i"] != self.network["j"]]
@@ -427,6 +427,7 @@ def test_from_teneto_storage_formats(monkeypatch):
     want = events(True, (0, 1, 0), (1, 0, 0), (1, 2, 1), (2, 1, 1))
     assert_same(nb.from_teneto(dense), want)
 
+    pd = pytest.importorskip("pandas")
     table = pd.DataFrame({"i": [0.0], "j": [1.0], "t": [4.0]})  # as teneto leaves it
     want = events(False, (0, 1, 4), isolated=[2])
     M = nb.from_teneto(_tnet(table, "bu", 3, 5))
@@ -437,6 +438,7 @@ def test_from_teneto_storage_formats(monkeypatch):
 
 
 def test_from_teneto_labels():
+    pd = pytest.importorskip("pandas")
     table = pd.DataFrame({"i": [0], "j": [1], "t": [6]})
     kwargs = {"nodelabels": ["a", "b"], "starttime": np.int64(5)}
     tnet = _tnet(table, "bu", 2, 2, timelabels=["Mon", "Tue"], **kwargs)
