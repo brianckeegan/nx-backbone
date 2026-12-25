@@ -42,6 +42,33 @@ change on graphs where the old solver stopped early; see below.
   to 8 nodes, the fits that do not converge go from 1,055 to 0 (both fixes).
   With ``missing_as_zero=True``, such pairs get both tails 1.
 
+- Temporal conversions keep every event and span whose edge has an attribute
+  named ``key`` (#149). NetworkX read it as the multigraph edge key, so later
+  events of a pair overwrote earlier ones: two snapshots of an edge with
+  ``key="x"`` gave 1 event and now give 2, and a three-row event table with a
+  ``key`` column gave 1 edge and now gives 3. The attribute itself is kept
+  too. This affected :func:`~nx_backbone.events_from_snapshots`,
+  :func:`~nx_backbone.spans_from_snapshots`,
+  :func:`~nx_backbone.events_from_spans`,
+  :func:`~nx_backbone.spans_from_events`,
+  :func:`~nx_backbone.from_event_table` and
+  :func:`~nx_backbone.to_event_table`. Attribute names that are not strings
+  (numbered table columns) no longer raise ``TypeError``.
+- Binning with a float ``freq`` no longer loses the last bin (#149). Floor
+  division can round down (``1.0 // 0.1`` is 9.0), so the latest events landed
+  one bin early: events at 0.1 and 4.1 with ``freq=1`` gave four steps and now
+  give five. With a first event at 0 and a last one on a bin boundary
+  (``k * freq`` for k from 1 to 200 and ten values of ``freq``), 582 of 2,000
+  last events were in the wrong bin and now none is. Step counts, eligible
+  steps and every temporal score follow. Integer and datetime steps were never
+  affected.
+- :func:`~nx_backbone.snapshots_from_events` and
+  :func:`~nx_backbone.snapshots_from_spans` no longer bring back nodes that
+  were relabeled or removed after the snapshots were converted (#149). A
+  record whose nodes were relabeled is ignored with a ``UserWarning``; before,
+  the old labels came back as isolated nodes. Removed nodes are left out of
+  the restored snapshots, and the rest is still restored exactly.
+
 **New features**
 
 *Bipartite methods*

@@ -80,6 +80,10 @@ snapshots back exactly:
 >>> all(nx.utils.graphs_equal(R[t], S[t]) for t in S)
 True
 
+Relabel nodes before converting, not after: the record keeps the labels it was
+made with, so after :func:`networkx.relabel_nodes` it is ignored with a
+warning.
+
 Snapshots to spans, and back
 ----------------------------
 

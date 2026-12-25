@@ -2,6 +2,7 @@
 
 import copy
 import doctest
+import warnings
 from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -169,9 +170,128 @@ def test_record_is_ignored_when_the_events_no_longer_fit():
     assert list(nb.snapshots_from_events(M, freq=2)) == [0]
 
 
+def test_record_survives_removed_nodes_but_not_relabeling():
+    S = {
+        0: nx.Graph([("a", "b"), ("b", "c")]),
+        1: nx.Graph([("a", "c")]),
+        2: nx.Graph(),
+        3: nx.Graph([("a", "b")]),
+    }
+    S[1].add_node("b")
+    S[2].add_node("d")
+    converters = (
+        (nb.events_from_snapshots, nb.snapshots_from_events),
+        (nb.spans_from_snapshots, nb.snapshots_from_spans),
+    )
+    for there, back in converters:
+        M = there(S)
+        # Removed nodes stay removed; everything else is restored, silently.
+        M.remove_nodes_from(["c", "d"])
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            R = back(M)
+            sub = back(there(S).subgraph(["a", "b"]).copy())
+        expected = {t: G.subgraph(["a", "b"]) for t, G in S.items()}
+        assert _canon(R) == _canon(sub) == _canon(expected)
+        # A new node on an added edge keeps the record too.
+        M = nb.events_from_snapshots(S)
+        M.add_edge("a", "new", time=2)
+        R = nb.snapshots_from_events(M)
+        assert set(R[2]) == {"a", "d", "new"} and set(R[1]) == {"a", "b", "c"}
+        # Relabeling copies the record with the old labels: it is ignored,
+        # so the old names do not come back.
+        M = there(S)
+        for mapping in ({n: n.upper() for n in "abcd"}, {"a": "A"}):
+            relabeled = nx.relabel_nodes(M, mapping)
+            with pytest.warns(UserWarning, match="relabeled") as caught:
+                R = back(relabeled)
+            assert caught[0].filename == __file__
+            assert {n for G in R.values() for n in G} <= set(relabeled)
+            assert R[0].has_edge(mapping["a"], mapping.get("b", "b"))
+        # With freq= the record is not read, so there is nothing to warn about.
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            back(relabeled, freq=1)
+
+
+@pytest.mark.parametrize("directed", [False, True])
+def test_edge_attribute_named_key_is_an_ordinary_attribute(directed):
+    # MultiGraph.add_edge(u, v, **attrs) reads "key" as the edge key, which
+    # overwrote earlier events and spans of the pair (#149).
+    cls = nx.DiGraph if directed else nx.Graph
+    S = {
+        t: cls([("a", "b", {"key": "x", "weight": w})]) for t, w in enumerate([1, 1, 2])
+    }
+    M = nb.events_from_snapshots(S)
+    assert sorted(M.edges(data="time"), key=str) == [("a", "b", t) for t in range(3)]
+    assert all(d["key"] == "x" for *_, d in M.edges(data=True))
+    assert _canon(nb.snapshots_from_events(M)) == _canon(S)
+    P = nb.spans_from_snapshots(S)
+    spans = [(d["key"], d["start"], d["end"]) for *_, d in P.edges(data=True)]
+    assert spans == [("x", 0, 2), ("x", 2, 3)]
+    assert _canon(nb.snapshots_from_spans(P)) == _canon(S)
+    onsets = nb.events_from_spans(P)
+    assert [d["time"] for *_, d in onsets.edges(data=True)] == [0, 2]
+    binned = nb.events_from_spans(P, freq=1)
+    assert [d["time"] for *_, d in binned.edges(data=True)] == [0, 1, 2]
+    assert nb.spans_from_events(M, duration=0.5).number_of_edges() == 3
+    H = nb.flatten_temporal(M)
+    assert H["a"]["b"]["n_obs"] == 3 and H["a"]["b"]["key"] == "x"
+
+
+def test_attribute_names_need_not_be_strings():
+    S = [nx.Graph(), nx.Graph()]
+    for G in S:
+        G.add_edge(0, 1)
+        G[0][1][7] = "x"
+        G.nodes[0][8] = "y"
+    M = nb.events_from_snapshots(S)
+    assert all(d[7] == "x" for *_, d in M.edges(data=True))
+    assert _canon(nb.snapshots_from_events(M)) == _canon(dict(enumerate(S)))
+    assert nb.snapshots_from_events(M, freq=2)[0][0][1][7] == "x"
+
+
 # ---------------------------------------------------------------------------
 # Binning
 # ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("freq", [0.01, 0.1, 0.2, 0.25, 0.3, 1 / 3, 0.7, 1.1, 1])
+@pytest.mark.parametrize("origin", [None, 0.0, 0.1, -0.3])
+def test_float_bins_hold_their_times(freq, origin):
+    # Floor division alone lost the last bin: 1.0 // 0.1 is 9.0 (#149).
+    base = 0.1 if origin is None else origin
+    for k in range(1, 60):
+        for hi in {base + k * freq, round(base + k * freq, 10)}:
+            lo = base if hi > base else hi
+            M = nx.MultiGraph([(0, 1, {"time": lo}), (2, 3, {"time": hi})])
+            bins = nb.snapshots_from_events(M, freq=freq, origin=origin)
+            starts = [t for t, G in bins.items() if G.has_edge(2, 3)]
+            j = next(i for i in (k - 1, k) if base + i * freq == starts[0])
+            assert starts[0] <= hi < base + (j + 1) * freq
+            assert list(bins)[-1] == starts[0]  # no empty bin after the last
+            # A later event does not move the earlier one.
+            M.add_edge(4, 5, time=hi + freq)
+            later = nb.snapshots_from_events(M, freq=freq, origin=origin)
+            assert [t for t, G in later.items() if G.has_edge(2, 3)] == starts
+            # A contact at hi, and a span that ends at hi without covering it.
+            P = nx.MultiGraph([(0, 1, {"start": lo, "end": hi})])
+            half_open = nb.snapshots_from_spans(P, freq=freq, origin=origin)
+            assert list(half_open)[-1] < hi
+            P.add_edge(2, 3, start=hi, end=hi)
+            spans = nb.snapshots_from_spans(P, freq=freq, origin=origin)
+            assert list(spans)[-1] == starts[0]
+
+
+def test_events_from_spans_bins_like_the_spans_with_float_steps():
+    M = nx.MultiGraph([("a", "b", {"start": 0.1, "end": 4.5})])
+    expected = nb.snapshots_from_spans(M, freq=1)
+    assert list(expected) == [0.1, 1.1, 2.1, 3.1, 4.1]
+    events = nb.events_from_spans(M, freq=1)
+    assert _canon(nb.snapshots_from_events(events, freq=1)) == _canon(expected)
+    E = nx.MultiGraph([(0, 1, {"time": 0.1}), (0, 1, {"time": 4.1})])
+    H = nb.observation_fraction(E, freq=1)
+    assert H.graph["temporal"]["times"] == [0.1, 1.1, 2.1, 3.1, 4.1]
 
 
 def test_snapshots_from_events_bins_and_aggregates():
@@ -601,6 +721,19 @@ def test_event_table_round_trips():
     # Snapshots are written as their events.
     df = nb.to_event_table({5: nx.Graph([(0, 1)])}, edge_attrs=False)
     assert df.to_dict("list") == {"source": [0], "target": [1], "time": [5]}
+
+
+def test_event_table_columns_named_key_or_by_number():
+    pd = pytest.importorskip("pandas")
+    df = pd.DataFrame({"source": "a", "target": "b", "time": [0, 1, 2], "key": 7})
+    M = nb.from_event_table(df, edge_attrs=True)
+    assert [d for *_, d in M.edges(data=True)] == [
+        {"time": t, "key": 7} for t in range(3)
+    ]
+    assert nb.to_event_table(M).equals(df)
+    numbered = df.set_axis([0, 1, 2, 3], axis=1)
+    M = nb.from_event_table(numbered, source=0, target=1, time=2, edge_attrs=True)
+    assert [d for *_, d in M.edges(data=True)] == [{2: t, 3: 7} for t in range(3)]
 
 
 def test_event_table_validation():
