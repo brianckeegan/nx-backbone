@@ -14,6 +14,8 @@
 #   takes effect in a new manual run started from main.
 # * A manual run without ``tag`` is a dry run: it builds and tests the
 #   selected branch and never uploads.
+# * A pull request that changes this file or the recipe is a dry run too, so
+#   that a broken build shows up before a release.  The upload job is skipped.
 #
 # The recipe takes its version from NX_BACKBONE_VERSION, which the build job
 # sets from setuptools-scm and, when a tag is given, checks against the tag.
@@ -36,6 +38,10 @@ on:
         required: false
         default: ""
         type: string
+  pull_request:
+    paths:
+      - ".github/workflows/publish-to-conda.yml"
+      - ".github/workflows/conda-recipe/**"
 
 permissions:
   contents: read
@@ -81,11 +87,13 @@ jobs:
           echo "Building conda package version ${version}"
           echo "NX_BACKBONE_VERSION=${version}" >> "$GITHUB_ENV"
 
-      - name: Install conda-build tools
+      # In base, not in the active environment: `conda build` is a subcommand
+      # that the conda of the base environment must find.
+      - name: Install conda-build
         shell: bash -l {0}
         run: |
-          conda install -y --override-channels -c conda-forge \
-            --strict-channel-priority conda-build anaconda-client
+          conda install -y -n base --override-channels -c conda-forge \
+            --strict-channel-priority conda-build
 
       # The recipe's test section installs the built package in a fresh
       # environment, checks its metadata version, and runs the test suite.

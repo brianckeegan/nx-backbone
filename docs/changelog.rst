@@ -1,6 +1,16 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+**Infrastructure**
+
+- The conda workflow installs ``conda-build`` into the base environment (#16).
+  ``conda build`` is a subcommand that recent versions of conda look for only
+  there, so the 0.4.0 release run stopped before building. The build half of
+  the workflow now also runs on pull requests that change it or the recipe.
+
 Version 0.4.0 (2026-12-25)
 --------------------------
 
