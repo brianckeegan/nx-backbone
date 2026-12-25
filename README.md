@@ -44,7 +44,7 @@ pip install -e ".[full]"
 | **unweighted** | Sparsification for unweighted graphs | `sparsify`, `lspar`, `local_degree` |
 | **convert** | Array and data-frame input | `to_graph` (NumPy/SciPy sparse adjacency matrices, pandas edge lists) |
 | **filters** | Post-hoc filtering and preprocessing | `threshold_filter`, `fraction_filter`, `boolean_filter`, `consensus_backbone`, `adjust_pvalues`, `multigraph_to_weighted`, `transform_weights` |
-| **temporal** | Temporal networks: snapshots, events, and spans | `temporal_form`, `convert_temporal`, `flatten_temporal`, `snapshots_from_events`, `snapshots_from_spans`, `events_from_snapshots`, `spans_from_snapshots`, `from_event_table`, `to_event_table` |
+| **temporal** | Temporal networks (snapshots, events, and spans) and their backbones | `temporal_form`, `convert_temporal`, `flatten_temporal`, `snapshots_from_events`, `snapshots_from_spans`, `events_from_snapshots`, `spans_from_snapshots`, `from_event_table`, `to_event_table`, `observation_fraction`, `persistence`, `backbone_stability`, `weight_trend`, `kalman_backbone`, `edge_persistence_hmm` |
 | **measures** | Evaluation and comparison | `node_fraction`, `edge_fraction`, `weight_fraction`, `reachability`, `ks_degree`, `ks_weight`, `compare_backbones` |
 | **visualization** | Graph comparison plotting | `graph_difference`, `compare_graphs`, `save_graph_comparison` |
 | **describe** | Methods text and citations | `describe_backbone` |
@@ -126,9 +126,8 @@ tutorial for multiple-testing correction, method comparison, consensus and
 signed backbones end to end. To cite the package itself, use
 [`CITATION.cff`](CITATION.cff).
 
-### Disparity filter visualization
-
-![Disparity filter on Les Miserables](docs/_static/graph_gallery/les_miserables/disparity_filter.png)
+The [method gallery](https://www.brianckeegan.com/nx-backbone/tutorials/graph_gallery.html)
+draws every method's backbone beside the original graph.
 
 ### Proximity-based scoring
 
@@ -213,8 +212,9 @@ backbone = nb.threshold_filter(nb.disparity_filter(H), "disparity_pvalue", 0.05)
 
 Temporal backbone scores (`observation_fraction`, `persistence`,
 `backbone_stability`, `weight_trend`) and `kalman_backbone`, which smooths
-per-step significance over time with a Kalman filter, return one scored static
-graph; a persistence HMM is on the roadmap.
+per-step significance over time with a Kalman filter, and
+`edge_persistence_hmm`, which fits a hidden Markov model of edge activity,
+return one scored static graph.
 
 ### Comparing multiple methods
 
@@ -239,7 +239,7 @@ results = nb.compare_backbones(G, backbones)
 ```bash
 pip install -e ".[dev]"
 pytest --doctest-modules nx_backbone tests   # tests + docstring examples
-ruff check nx_backbone tests && ruff format --check nx_backbone tests
+ruff check nx_backbone tests && ruff format --check nx_backbone tests   # CI lints more; see docs/contributing.rst
 ```
 
 ## Roadmap
@@ -270,7 +270,7 @@ Key papers behind the implemented methods:
 - Dianati, N. (2016). [Unwinding the hairball graph: Pruning algorithms for weighted complex networks](https://doi.org/10.1103/PhysRevE.93.012304). *Physical Review E*, 93, 012304.
 - Foti, N. J., Hughes, J. M., & Rockmore, D. N. (2011). [Nonparametric sparsification of complex multiscale networks](https://doi.org/10.1371/journal.pone.0016431). *PLoS One*, 6(2), e16431.
 - Girvan, M., & Newman, M. E. J. (2002). [Community structure in social and biological networks](https://doi.org/10.1073/pnas.122653799). *PNAS*, 99(12), 7821-7826.
-- Godard, K., & Neal, Z. P. (2022). [fastball: A fast algorithm to sample bipartite graphs with fixed degree sequences](https://doi.org/10.1093/comnet/cnac049). *J. Complex Networks*, 10(6), cnac049.
+- Godard, K., & Neal, Z. P. (2022). [fastball: a fast algorithm to randomly sample bipartite graphs with fixed degree sequences](https://doi.org/10.1093/comnet/cnac049). *J. Complex Networks*, 10(6), cnac049.
 - Gemmetto, V., Cardillo, A., & Garlaschelli, D. (2017). [Irreducible network backbones: unbiased graph filtering via maximum entropy](https://arxiv.org/abs/1706.00230). arXiv:1706.00230.
 - Grady, D., Thiemann, C., & Brockmann, D. (2012). [Robust classification of salient links in complex networks](https://doi.org/10.1038/ncomms1847). *Nature Communications*, 3, 864.
 - Hamann, M., Lindner, G., Meyerhenke, H., Staudt, C. L., and Wagner, D. (2016). [Structure-Preserving Sparsification Methods for Social Networks](https://doi.org/10.1007/s13278-016-0332-2). Social Network Analysis and Mining, 6, 22.

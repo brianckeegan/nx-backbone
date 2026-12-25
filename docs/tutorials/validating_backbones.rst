@@ -156,7 +156,7 @@ statistical backbones are sparser but fragment the network. See
 -------------------------------------------
 
 Edges kept by several methods with different assumptions are less likely to
-be artefacts of any one null model.
+be artifacts of any one null model.
 :func:`~nx_backbone.consensus_backbone` keeps the edges present in
 every backbone it is given:
 
