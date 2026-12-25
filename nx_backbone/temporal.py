@@ -91,9 +91,14 @@ in), restricted to the observed edges, which carry their score attributes.
 input form, the step ``times``, ``n_steps``, ``freq``, ``origin`` and the
 parameters.  The usual filters then apply, as in
 ``threshold_filter(H, "obs_fraction", 0.5, mode="above")``.  The scores are
-descriptive: they come without p-values.  All but
-:func:`~nx_backbone.weight_trend` work with NetworkX alone (numpy, when
-installed, vectorizes them).
+descriptive, but the first two can also be tested against a null model, with
+``null=``: ``observation_fraction(T, null="configuration")`` adds
+``obs_pvalue`` (is the edge observed in more steps than its endpoints'
+activity explains?) and ``persistence(T, null="permutation")`` adds
+``persistence_pvalue`` (do its observations cluster in time more than chance
+allows?).  All but :func:`~nx_backbone.weight_trend` and
+``null="configuration"`` work with NetworkX alone (numpy, when installed,
+vectorizes them).
 
 **Model-based scores.** :func:`~nx_backbone.edge_persistence_hmm`
 (numpy) follows the same input and output conventions.  It treats each edge
@@ -2177,6 +2182,7 @@ def observation_fraction(
     *,
     weight: str | None = None,
     min_weight: float = 0,
+    null: Literal["configuration"] | None = None,
     freq: Frequency | None = None,
     origin: Any = None,
     time: str = "time",
@@ -2184,7 +2190,7 @@ def observation_fraction(
     end: str = "end",
     aggregate: str = "sum",
 ) -> nx.Graph:
-    """Score each edge by the share of its eligible steps in which it is observed.
+    r"""Score each edge by the share of its eligible steps in which it is observed.
 
     An edge's *eligible* steps are those in which both of its endpoints are
     present.  In an eligible step the edge is either observed or an observed
@@ -2202,6 +2208,10 @@ def observation_fraction(
         edge present in a step.
     min_weight : float, optional (default=0)
         The weight an observed edge must exceed when *weight* is given.
+    null : {"configuration"} or None, optional (default=None)
+        Null model to test the number of observed steps against (see Notes).
+        ``"configuration"`` adds ``obs_pvalue`` and needs numpy; ``None``
+        gives the descriptive scores only.
     freq : number, timedelta, str or None, optional (default=None)
         Step width for binning events or spans into snapshots, as in
         :func:`snapshots_from_events`: a number for numeric times, a
@@ -2235,7 +2245,12 @@ def observation_fraction(
         - ``n_eligible``: the number of steps in which both endpoints are
           present;
         - ``first_obs``, ``last_obs``: the times of the first and last
-          observation.
+          observation;
+        - ``obs_pvalue``, with *null*: the probability under the null model
+          that an edge observed at least once is observed in ``n_obs`` steps
+          or more.  Small when the edge is observed more often than the
+          activity of its endpoints explains; use it with
+          ``threshold_filter(H, "obs_pvalue", alpha, mtc=...)``.
 
         Nodes are every node present in any step, with their attributes from
         the latest step they are in, and graph attributes come from the
@@ -2251,8 +2266,10 @@ def observation_fraction(
         If *weight* is given and a weight is not numeric, or *T* is not a
         temporal network.
     ValueError
-        If *freq* or *origin* is given with snapshots, or the input has no
-        steps.
+        If *null* is unknown, *freq* or *origin* is given with snapshots, or
+        the input has no steps.
+    ImportError
+        If *null* is given and numpy is not installed.
 
     See Also
     --------
@@ -2265,6 +2282,75 @@ def observation_fraction(
     after binning events or spans, a node is present in a step only if it
     has an event or span there.  So an edge whose endpoint joins late is
     scored only on the steps after it joins.
+
+    **The configuration null.**  With ``null="configuration"``, each step
+    :math:`t` is an independent draw from the binary configuration model with
+    the degrees observed in that step: nodes :math:`i` and :math:`j` are
+    linked with probability
+
+    .. math::
+
+       p_{ij,t} = \frac{x_{i,t}\, y_{j,t}}{1 + x_{i,t}\, y_{j,t}},
+
+    where the multipliers make every node's expected out- and in-degree equal
+    to its observed ones, and :math:`y = x` for undirected networks [1]_.  The
+    number of observed steps :math:`X_{ij}` then follows a Poisson-binomial
+    distribution with these probabilities, whose tail is computed exactly.  A
+    node absent from a step has degree 0 there, so ineligible steps contribute
+    nothing.  The p-value is
+
+    .. math::
+
+       P(X_{ij} \ge n_{obs} \mid X_{ij} \ge 1)
+       = \frac{P(X_{ij} \ge n_{obs})}{1 - \prod_t (1 - p_{ij,t})}.
+
+    The condition is there because the result lists only edges observed at
+    least once.  The plain tail :math:`P(X_{ij} \ge n_{obs})` is not valid on
+    that list: in a sparse network an edge seen once out of an expected 0.01
+    has a plain tail of 0.01, like nearly every other listed edge.  Given the
+    condition, an edge observed once has p-value 1, and corrections for
+    multiple testing over the listed edges are meaningful.  Where many
+    observations are expected the two tails agree.  Self-loops do not enter
+    the degrees and are not tested (p-value 1).
+
+    The approach follows the temporal fitness model of Kobayashi et al. [2]_,
+    in which :math:`i` and :math:`j` are linked with probability
+    :math:`a_i a_j` in every step, and its extension by Nadini et al. [3]_ to
+    activities that change between intervals.  Here each step is an interval
+    of its own, the link probabilities are those of the configuration model
+    instead of :math:`s_i s_j / (2W - 1)`, and the Poisson-binomial tail is
+    exact instead of a Poisson approximation.
+
+    **What the test assumes.**  Any pattern of node activity over time is
+    allowed, bursty or synchronized, since every step is tested given its own
+    degrees.  The steps must be independent given the degrees, though: a
+    single contact that lasts several steps counts as several observations.
+    In simulated noise whose contacts last 3 steps on average, 19% to 32% of
+    the edges had ``obs_pvalue <= 0.05``.  Choose *freq* several times longer
+    than a typical contact: with bins of 5 and 10 times the mean duration the
+    shares were 4% and 3%.  Groups and other structure beyond the degrees are not
+    part of the null, so edges inside a community can be significant for that
+    reason alone.  The degrees include the tested edge itself, and the
+    p-values are discrete; both make the test conservative.  In
+    simulations of the null with the degrees taken from the same data (20 and
+    80 nodes, 10 to 200 steps, mean degree 0.5 to 5), between 0.8% and 4.3%
+    of the edges had p-values of at most 0.05, and at most 0.9% had p-values of
+    at most 0.01.  In short or sparse series few edges can reach small
+    p-values.
+
+    References
+    ----------
+    .. [1] Squartini, T., & Garlaschelli, D. (2011). Analytical
+       maximum-likelihood method to detect patterns in real networks. *New
+       Journal of Physics*, 13, 083001.
+       https://doi.org/10.1088/1367-2630/13/8/083001
+    .. [2] Kobayashi, T., Takaguchi, T., & Barrat, A. (2019). The structured
+       backbone of temporal social ties. *Nature Communications*, 10, 220.
+       https://doi.org/10.1038/s41467-018-08160-3
+    .. [3] Nadini, M., Bongiorno, C., Rizzo, A., & Porfiri, M. (2020).
+       Detecting network backbones against time variations in node properties.
+       *Nonlinear Dynamics*, 99(1), 855-878.
+       https://doi.org/10.1007/s11071-019-05134-y
 
     Examples
     --------
@@ -2289,7 +2375,20 @@ def observation_fraction(
     >>> B = nb.threshold_filter(H, "obs_fraction", 0.8, mode="above")
     >>> sorted(tuple(sorted(e)) for e in B.edges)
     [('a', 'z'), ('b', 'c')]
+
+    Twenty random networks in which nodes 0 and 1 also meet in every other
+    step.  The test finds that edge:
+
+    >>> S = [nx.gnp_random_graph(15, 0.1, seed=t) for t in range(20)]
+    >>> for G in S[::2]:
+    ...     G.add_edge(0, 1)
+    >>> H = nb.observation_fraction(S, null="configuration")
+    >>> B = nb.threshold_filter(H, "obs_pvalue", 0.05, mtc="bh")
+    >>> list(B.edges)
+    [(0, 1)]
     """
+    if null not in (None, "configuration"):
+        raise ValueError(f"null must be 'configuration' or None; got {null!r}.")
     steps = _steps(
         T,
         freq=freq,
@@ -2300,6 +2399,8 @@ def observation_fraction(
         weight=weight or "weight",
         aggregate=aggregate,
     )
+    if null is not None:
+        np = _require_numpy('null="configuration"')
     table = _Table(steps, weight)
     observed = table.present if weight is None else table.above(min_weight)
     n, n_elig, first, last = _counts(table, observed)
@@ -2316,6 +2417,17 @@ def observation_fraction(
         for a, b, f, z in zip(n, n_elig, first, last)
     ]
     parameters = {"weight": weight, "min_weight": min_weight, "aggregate": aggregate}
+    if null is not None:
+        from nx_backbone._temporal_null import observation_pvalues
+
+        nodes: dict[Any, int] = {}
+        ends = [[nodes.setdefault(x, len(nodes)) for x in e] for e in table.ends]
+        u, v = np.array(ends, dtype=np.intp).reshape(-1, 2).T
+        pvalues = observation_pvalues(observed, u, v, len(nodes), steps.directed)
+        for d, a, p in zip(attrs, n, pvalues.tolist()):
+            if a:
+                d["obs_pvalue"] = p
+        parameters["null"] = null
     return _scored_graph(
         table, n, attrs, "observation_fraction", parameters, weight or "weight"
     )
@@ -2327,6 +2439,7 @@ def persistence(
     weight: str | None = None,
     min_weight: float = 0,
     ineligible: Literal["skip", "break"] = "skip",
+    null: Literal["permutation"] | None = None,
     freq: Frequency | None = None,
     origin: Any = None,
     time: str = "time",
@@ -2334,7 +2447,7 @@ def persistence(
     end: str = "end",
     aggregate: str = "sum",
 ) -> nx.Graph:
-    """Score each edge by its runs of consecutive observed steps.
+    r"""Score each edge by its runs of consecutive observed steps.
 
     A run is a maximal sequence of consecutive eligible steps (both
     endpoints present) in which the edge is observed.  An edge seen in steps
@@ -2358,6 +2471,10 @@ def persistence(
         run, and a step's *next* step is the next eligible one.
         ``"break"`` treats them as unobserved, so they end a run, and a
         step's next step is simply the following step.
+    null : {"permutation"} or None, optional (default=None)
+        Null model to test the number of runs against (see Notes).
+        ``"permutation"`` adds ``persistence_pvalue`` and needs
+        ``ineligible="skip"``; ``None`` gives the descriptive scores only.
     freq : number, timedelta, str or None, optional (default=None)
         Step width for binning events or spans into snapshots, as in
         :func:`snapshots_from_events`: a number for numeric times, a
@@ -2391,7 +2508,11 @@ def persistence(
           step is also observed, an empirical "stays active" probability.
           Observed steps without a next step (the edge's last eligible step,
           or the last step) are left out; ``persistence`` is NaN when no
-          observed step has a next step.
+          observed step has a next step;
+        - ``persistence_pvalue``, with *null*: the probability of ``n_runs``
+          runs or fewer when the edge's observations fall in random eligible
+          steps.  Small when they cluster in time; use it with
+          ``threshold_filter(H, "persistence_pvalue", alpha, mtc=...)``.
 
         Nodes and ``H.graph["temporal"]`` are as in
         :func:`observation_fraction`.
@@ -2404,12 +2525,61 @@ def persistence(
         If *weight* is given and a weight is not numeric, or *T* is not a
         temporal network.
     ValueError
-        If *ineligible* is unknown, *freq* or *origin* is given with
+        If *ineligible* or *null* is unknown, *null* is given with
+        ``ineligible="break"``, *freq* or *origin* is given with
         snapshots, or the input has no steps.
 
     See Also
     --------
     observation_fraction : How often, rather than how steadily.
+
+    Notes
+    -----
+    **The permutation null.**  With ``null="permutation"``, an edge observed
+    in :math:`n` of its :math:`N` eligible steps is as likely to be observed
+    in any :math:`n` of them as in any other.  The number :math:`R` of runs of
+    observed steps then has the exact distribution
+
+    .. math::
+
+       P(R = r) = \binom{n - 1}{r - 1} \binom{N - n + 1}{r}
+       \Big/ \binom{N}{n}:
+
+    the observed steps split into :math:`r` runs in the first number of ways,
+    and the runs take :math:`r` of the :math:`N - n + 1` places before,
+    between and after the unobserved steps.  The p-value is
+    :math:`P(R \le` ``n_runs`` :math:`)`, a one-sided form of the runs test
+    [1]_, which counts the runs of both kinds.  Every edge has its own
+    :math:`n` and :math:`N`; no parameter is estimated, and the test holds
+    whatever the edge's frequency.  An edge observed once, or in every
+    eligible step, has a single run and p-value 1: there is no order to test.
+
+    The number of runs is tested rather than the longest run.  In
+    simulations it was better at finding edges that switch on and off as a
+    Markov chain: with 50 steps, an edge active 30% of the time that stays
+    active with probability 0.5 was found at the 0.05 level in 47% of the
+    simulations, against 23% with the longest run.  For edges active in one
+    block of steps, neither was better throughout.
+
+    **What the test assumes.**  The null is about the edge alone: its rate
+    does not change over its eligible steps, and the steps are independent.
+    A small p-value means that the observations cluster in time, not why.
+    Contacts that last several steps cluster, and so do the edges of nodes
+    that are present throughout but active in bursts.  In simulated noise of
+    200 steps in which every node switched between high and low (one tenth)
+    activity about every 20 steps, 21% of the edges observed more than once
+    had ``persistence_pvalue <= 0.05``, against 2% without the bursts.
+    Leaving nodes without an edge out of each snapshot, as binned events do,
+    makes those steps ineligible and brought this down to 9%, not to 5%.  Use
+    ``observation_fraction(null="configuration")`` to compare an edge with its
+    endpoints' activity.  Discreteness makes the test conservative: without
+    clustering, at most 3.5% of the edges had p-values of at most 0.05.
+
+    References
+    ----------
+    .. [1] Wald, A., & Wolfowitz, J. (1940). On a test whether two samples are
+       from the same population. *The Annals of Mathematical Statistics*,
+       11(2), 147-162. https://doi.org/10.1214/aoms/1177731909
 
     Examples
     --------
@@ -2435,9 +2605,27 @@ def persistence(
 
     >>> nb.persistence(S, ineligible="break")["b"]["c"]["max_run"]
     2
+
+    An edge seen in steps 0 to 4 of 12 and one seen in 5 scattered steps:
+
+    >>> S = [nx.empty_graph(4) for _ in range(12)]
+    >>> for t in range(5):
+    ...     S[t].add_edge(0, 1)
+    >>> for t in (0, 3, 5, 8, 11):
+    ...     S[t].add_edge(2, 3)
+    >>> H = nb.persistence(S, null="permutation")
+    >>> [round(H.edges[e]["persistence_pvalue"], 3) for e in ((0, 1), (2, 3))]
+    [0.01, 1.0]
     """
     if ineligible not in ("skip", "break"):
         raise ValueError(f"ineligible must be 'skip' or 'break'; got {ineligible!r}.")
+    if null not in (None, "permutation"):
+        raise ValueError(f"null must be 'permutation' or None; got {null!r}.")
+    if null is not None and ineligible != "skip":
+        raise ValueError(
+            "null='permutation' reorders the eligible steps, so it needs "
+            "ineligible='skip'."
+        )
     steps = _steps(
         T,
         freq=freq,
@@ -2450,7 +2638,7 @@ def persistence(
     )
     table = _Table(steps, weight)
     observed = table.present if weight is None else table.above(min_weight)
-    n = _counts(table, observed)[0]
+    n, n_elig = _counts(table, observed)[:2]
     n_runs, max_run, share = _runs(table, observed, ineligible == "skip")
     attrs = [
         {"max_run": r, "mean_run": a / k, "n_runs": k, "persistence": p} if a else {}
@@ -2462,6 +2650,13 @@ def persistence(
         "ineligible": ineligible,
         "aggregate": aggregate,
     }
+    if null is not None:
+        from nx_backbone._temporal_null import runs_pvalue
+
+        for d, a, b, k in zip(attrs, n, n_elig, n_runs):
+            if a:
+                d["persistence_pvalue"] = runs_pvalue(k, a, b)
+        parameters["null"] = null
     return _scored_graph(table, n, attrs, "persistence", parameters, weight or "weight")
 
 
@@ -4078,7 +4273,12 @@ _COMPLEXITY = {
     "observation_fraction": {
         "time": "O(n_S + m_S + m T)",
         "space": "O(n T + m T)",
-        "notes": "T steps, m distinct edges; plus binning for events and spans.",
+        "notes": (
+            "T steps, m distinct edges; plus binning for events and spans.  "
+            "With null=, plus O(T I c^3) to fit the steps (c distinct degrees "
+            "in a step, I Newton iterations) and O(T sum of n_obs) for the "
+            "tails."
+        ),
     },
     "persistence": {
         "time": "O(n_S + m_S + m T)",

@@ -40,7 +40,7 @@ a new method cannot be added without a registry entry.
 from __future__ import annotations
 
 import inspect
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
 from numbers import Real
@@ -49,7 +49,7 @@ from typing import TYPE_CHECKING
 import networkx as nx
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
     from typing import Any
 
     from nx_backbone._typing import Hyperedges
@@ -502,6 +502,25 @@ REFERENCES = _refs(
         "Maximum likelihood estimates of linear dynamic systems",
         "AIAA Journal", "3", "8", "1445--1450", doi="10.2514/3.3166",
     ),
+    Reference(
+        "squartini2011", "article", ("Squartini, T.", "Garlaschelli, D."), 2011,
+        "Analytical maximum-likelihood method to detect patterns in real "
+        "networks", "New Journal of Physics", "13", pages="083001",
+        doi="10.1088/1367-2630/13/8/083001",
+    ),
+    Reference(
+        "nadini2020", "article",
+        ("Nadini, M.", "Bongiorno, C.", "Rizzo, A.", "Porfiri, M."), 2020,
+        "Detecting network backbones against time variations in node properties",
+        "Nonlinear Dynamics", "99", "1", "855--878",
+        doi="10.1007/s11071-019-05134-y",
+    ),
+    Reference(
+        "wald1940", "article", ("Wald, A.", "Wolfowitz, J."), 1940,
+        "On a test whether two samples are from the same population",
+        "The Annals of Mathematical Statistics", "11", "2", "147--162",
+        doi="10.1214/aoms/1177731909",
+    ),
 )  # fmt: skip
 
 
@@ -530,6 +549,10 @@ class Method:
     builtin_mtc
         Correction the method applies itself (``"bh"`` for SVH/SVC), in
         which case *mtc* must stay ``"none"``.
+    nulls
+        For a score that is tested only on request, with ``null=``: maps each
+        value of *null* to a sentence on the null model and its reference
+        keys.
     """
 
     label: str
@@ -538,6 +561,7 @@ class Method:
     kind: str = "weighted"
     test: bool = False
     builtin_mtc: str | None = None
+    nulls: Mapping[str, tuple[str, tuple[str, ...]]] = field(default_factory=dict)
 
 
 W, U, B, H = "weighted", "unweighted", "bipartite", "hypergraph"
@@ -887,6 +911,14 @@ METHODS = {
         "which scores each edge by the share of its eligible steps (the steps "
         "in which both endpoints are present) in which it is observed",
         kind=TEMPORAL,
+        nulls={"configuration": (
+            "The number of steps in which an edge was observed was tested, "
+            "given that it was observed at least once, against a null model in "
+            "which every step is an independent draw from the binary "
+            "configuration model with that step's degrees, which gives a "
+            "Poisson-binomial count",
+            ("squartini2011", "nadini2020"),
+        )},
     ),
     "persistence": Method(
         "edge persistence",
@@ -894,6 +926,13 @@ METHODS = {
         "steps and by the share of its observed steps whose next eligible "
         "step is also observed",
         kind=TEMPORAL,
+        nulls={"permutation": (
+            "Whether an edge has fewer runs of observed steps than chance "
+            "allows was tested with an exact one-sided runs test, in which, "
+            "given the number of steps the edge is observed in, every order of "
+            "its eligible steps is equally likely",
+            ("wald1940",),
+        )},
     ),
     "backbone_stability": Method(
         "backbone stability",
@@ -1266,6 +1305,25 @@ _INPUT_FORMS = {
 }
 
 
+def _null(name, params, original, backbone):
+    """The ``null=`` a score was tested against, or None if it was not tested.
+
+    Taken from *params*, or else from the ``graph["temporal"]`` record of
+    *backbone* or *original*.
+    """
+    null = params.get("null")
+    for graph in (backbone, original):
+        if null is None and isinstance(graph, nx.Graph):
+            record = graph.graph.get("temporal")
+            if isinstance(record, dict) and record.get("method") == name:
+                null = record.get("parameters", {}).get("null")
+    if null is not None and null not in METHODS[name].nulls:
+        raise ValueError(
+            f"null must be one of {tuple(METHODS[name].nulls)}, got {null!r}"
+        )
+    return null
+
+
 def _temporal_sentences(name, params, original, backbone, md):
     """Sentences for a temporal method: the steps, eligibility, inner method.
 
@@ -1300,6 +1358,13 @@ def _temporal_sentences(name, params, original, backbone, md):
         "steps it was treated as unknown."
     )
     stored = meta.get("parameters", {})
+    null = _null(name, params, original, backbone)
+    params.pop("null", None)
+    if null is not None:
+        text, null_keys = METHODS[name].nulls[null]
+        keys += null_keys
+        cites = "; ".join(REFERENCES[k].cite() for k in null_keys)
+        sentences.append(f"{text} ({cites}).")
     observe = params.get("observe", stored.get("observe", "presence"))
     if name in ("backbone_stability", "kalman_backbone") or (
         name == "edge_persistence_hmm" and observe != "presence"
@@ -1573,12 +1638,15 @@ def describe_backbone(
 
     from nx_backbone.filters import _MTC_METHODS
 
+    if entry.nulls and _null(name, params, original, backbone) is not None:
+        entry = replace(entry, test=True)
     mtc_l = str(mtc).lower()
     if mtc_l not in _MTC_METHODS:
         raise ValueError(f"mtc must be one of {_MTC_METHODS}, got {mtc!r}")
     if not entry.test and (alpha is not None or mtc_l != "none"):
+        hint = " (it does with null=)" if entry.nulls else ""
         raise ValueError(
-            f"{name} does not produce p-values, so alpha and mtc do not apply"
+            f"{name} does not produce p-values{hint}, so alpha and mtc do not apply"
         )
     if entry.builtin_mtc and mtc_l != "none":
         raise ValueError(

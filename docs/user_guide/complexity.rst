@@ -510,7 +510,7 @@ Temporal
    * - ``observation_fraction``
      - ``O(n_S + m_S + m T)``
      - ``O(n T + m T)``
-     - T steps, m distinct edges; plus binning for events and spans.
+     - T steps, m distinct edges; plus binning for events and spans.  With null=, plus O(T I c^3) to fit the steps (c distinct degrees in a step, I Newton iterations) and O(T sum of n_obs) for the tails.
    * - ``persistence``
      - ``O(n_S + m_S + m T)``
      - ``O(n T + m T)``
