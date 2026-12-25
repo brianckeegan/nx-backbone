@@ -17,6 +17,9 @@ on:
       - "pyproject.toml"
       - ".github/workflows/generate-visualizations.yml"
 
+permissions:
+  contents: read
+
 env:
   # Force Node 24 for JS actions still on Node 20 (deprecation 2026-06-16).
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
@@ -27,11 +30,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5.1.0
         with:
+          persist-credentials: false
           fetch-depth: 0
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
         with:
           python-version: "3.12"
 
@@ -50,7 +54,7 @@ jobs:
           make html SPHINXOPTS="-W --keep-going -n"
 
       - name: Upload built HTML
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: docs-html
           path: docs/_build/html/

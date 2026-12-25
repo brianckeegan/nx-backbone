@@ -58,8 +58,8 @@ about:
   description: |
     nx-backbone provides backbone extraction algorithms for complex
     networks and hypergraphs, organized into statistical, structural,
-    proximity, hybrid, bipartite, hypergraph, unweighted, filtering, and
-    evaluation modules.
+    proximity, hybrid, bipartite, hypergraph, unweighted, temporal,
+    filtering, and evaluation modules.
   dev_url: https://github.com/brianckeegan/nx-backbone
 
 extra:

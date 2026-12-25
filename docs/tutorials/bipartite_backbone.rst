@@ -348,7 +348,7 @@ References
 - Saracco, F., Di Clemente, R., Gabrielli, A., & Squartini, T. (2015).
   *Randomizing bipartite networks: the case of the World Trade Web*. Scientific
   Reports, 5, 10595.
-- Godard, K., & Neal, Z. P. (2022). *fastball: A fast algorithm to sample
+- Godard, K., & Neal, Z. P. (2022). *fastball: a fast algorithm to randomly sample
   bipartite graphs with fixed degree sequences*. J. Complex Networks, 10(6),
   cnac049.
 - Neal, Z. P., & Neal, J. W. (2023). *Stochastic Degree Sequence Model with Edge
