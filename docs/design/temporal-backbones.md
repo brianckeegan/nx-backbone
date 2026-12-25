@@ -4,7 +4,8 @@
   `nx_backbone.temporal`. Tracking: GitHub issue #78.
 - **Issues:** #67 (foundation), #68 and #69 (simple filters), #70 (interop),
   #71 (null-model tests), #72 (P1 `kalman_backbone`), #73 (P2
-  `edge_persistence_hmm`), #74 (P5, idea), #75 (P6, idea); not temporal:
+  `edge_persistence_hmm`), #74 (P5, closed) and #75 (P6, idea) after the
+  [feasibility study](temporal-feasibility.md); not temporal:
   #76 (P3) and #77 (P4), both for `fdsm`.
 - **Scope:** Research report. No library code was changed by this document.
 
