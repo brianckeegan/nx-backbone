@@ -101,6 +101,98 @@ def test_matches_brute_force(observation):
             np.testing.assert_array_equal(path[e], bpath)
 
 
+def _frozen_posterior(o, p):
+    """Posterior and log-likelihood when the chain never switches, by hand."""
+    n1, n0 = o.sum(), (1 - o).sum()
+    with np.errstate(divide="ignore", over="ignore"):
+        off = n1 * np.log(p["alpha"]) + n0 * np.log1p(-p["alpha"])
+        on = n1 * np.log1p(-p["beta"]) + n0 * np.log(p["beta"])
+        return 1 / (1 + np.exp(off - on)), np.logaddexp(off, on) + math.log(0.5)
+
+
+def test_long_frozen_chains_do_not_underflow():
+    # The evidence of hundreds of steps for one state underflows the other's
+    # forward probability, although later steps can still favor it (#151).
+    p = {"a01": 0.0, "a10": 0.0, "alpha": 0.1, "beta": 0.1}
+    rows = []
+    for first, n_first, n_then in (
+        (0, 400, 450),  # ends up active: gave NaN and the wrong likelihood
+        (1, 400, 450),
+        (0, 450, 400),
+        (0, 425, 425),  # exactly undecided
+        (0, 424, 426),
+        (0, 850, 0),
+    ):
+        rows.append([first] * n_first + [1 - first] * n_then)
+    o = np.array(rows, dtype=float)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        post, ll = _hmm.forward_backward(o, None, p)
+    for e in range(len(o)):
+        expected, loglik = _frozen_posterior(o[e], p)
+        np.testing.assert_allclose(post[e], expected, rtol=1e-9)
+        assert ll[e] == pytest.approx(loglik, rel=1e-12)
+    np.testing.assert_allclose(post[3], 0.5)
+    # Underflow must not pass for impossibility: with beta = 0 the zeros rule
+    # out the active state, with alpha = 0 the ones rule out the inactive one.
+    rare = {"a01": 0.0, "a10": 0.0, "alpha": 0.0, "beta": 0.1}
+    post, ll = _hmm.forward_backward(o[:1], None, rare)
+    np.testing.assert_allclose(post, 1.0)
+    assert ll[0] == pytest.approx(_frozen_posterior(o[0], rare)[1], rel=1e-12)
+    post, ll = _hmm.forward_backward(o[:1], None, {**rare, "beta": 0.0})
+    assert np.isnan(post).all() and ll[0] == -math.inf
+    # P-value observations overflow sooner.
+    pv = np.concatenate([np.ones(400), np.full(5, 1e-300)])[None]
+    q = {"a01": 0.0, "a10": 0.0, "a": 0.05}
+    post, ll = _hmm.forward_backward(pv, None, q, observation="pvalue")
+    log_on = 405 * math.log(0.05) + 5 * 0.95 * 300 * math.log(10)
+    expected = 1 / (1 + math.exp(-log_on))
+    np.testing.assert_allclose(post, expected, rtol=1e-9)
+    # The same through the public function.
+    S = [nx.empty_graph(2) for _ in range(850)]
+    for G in S[400:]:
+        G.add_edge(0, 1)
+    H = nb.edge_persistence_hmm(S, params=p)
+    assert H[0][1]["hmm_score"] == pytest.approx(1.0)
+    assert H[0][1]["hmm_active_fraction"] == pytest.approx(1.0)
+    loglik = _frozen_posterior(o[0], p)[1]
+    assert H.graph["temporal"]["hmm"]["loglik"] == pytest.approx(loglik)
+
+
+def test_fit_with_a_switching_edge_on_a_frozen_chain():
+    # One such edge turned the pooled counts into NaN, and EM returned the
+    # starting values as converged after one iteration (#151).
+    rng = np.random.default_rng(0)
+    o = np.zeros((20, 850))
+    o[:10] = rng.random((10, 850)) < 0.7
+    o[10:] = rng.random((10, 850)) < 0.02
+    o[0] = 0.0
+    o[0, 400:] = 1.0
+    fit = _hmm.fit_hmm(o, fixed={"a01": 0.0, "a10": 0.0})
+    # Every edge is clearly on or off throughout, so the rates are shares.
+    assert fit["converged"] and fit["n_iter"] > 1
+    assert fit["params"]["alpha"] == pytest.approx(o[10:].mean(), abs=1e-9)
+    assert fit["params"]["beta"] == pytest.approx(1 - o[:10].mean(), abs=1e-9)
+    assert (np.diff(fit["loglik_history"]) >= -1e-9).all()
+
+
+@pytest.mark.parametrize("observation", ["binary", "pvalue"])
+def test_log_space_agrees_with_scaling(observation):
+    rng = np.random.default_rng(5)
+    for T in (1, 2, 40):
+        p = _random_params(rng, observation)
+        o = rng.random((30, T))
+        if observation == "binary":
+            o = (o < 0.4).astype(float)
+        m = rng.random((30, T)) < 0.8
+        B = _hmm._emissions(np.where(m, o, 0.0), m, p, observation)
+        args = (B, _hmm._transition_matrix(p), np.array([0.3, 0.7]))
+        scaled = _hmm._forward_backward(*args, want_xi=True)
+        logs = _hmm._log_forward_backward(*args, want_xi=True)
+        for x, y in zip(scaled, logs):
+            np.testing.assert_allclose(x, y, rtol=1e-9, atol=1e-12)
+
+
 def test_viterbi_ties_go_to_inactive():
     p = {"a01": 0.5, "a10": 0.5, "alpha": 0.1, "beta": 0.1}
     # All steps unknown: every path is equally likely.

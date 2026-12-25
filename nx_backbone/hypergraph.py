@@ -1279,7 +1279,7 @@ def _svh_pvalue(observed, n_instances, degrees, binom):
 
 
 def _svh_pvalues(observed, n_instances, degree_lists, binom):
-    """Vectorised :func:`_svh_pvalue` over parallel lists of counts / degrees."""
+    """Vectorized :func:`_svh_pvalue` over parallel lists of counts / degrees."""
     import numpy as np
 
     probs = []
