@@ -30,7 +30,7 @@ doubly_stochastic_filter
 h_backbone
     Zhang et al. (2018) -- h-index inspired.
 modularity_backbone
-    Rajeh et al. (2022) -- node vitality index.
+    Rajeh et al. (2022) -- nodes with the largest modularity vitality.
 planar_maximally_filtered_graph
     Tumminello et al. (2005) -- planar constraint.
 maximum_spanning_tree_backbone
@@ -1375,59 +1375,99 @@ def h_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
 def modularity_backbone(
-    G: nx.Graph, weight: str = "weight", seed: PySeed = None
+    G: nx.Graph, weight: str = "weight", seed: PySeed = None, fraction: float = 0.3
 ) -> nx.Graph:
-    """Compute the modularity vitality index for each node.
+    r"""Keep the nodes that contribute most to the network's modularity.
 
-    The vitality index [1]_ measures the change in modularity when a
-    node is removed.  Nodes that contribute positively to community
-    structure have positive vitality.  The vitality is stored as the
-    ``"vitality"`` node attribute on the returned graph.
+    Each node *i* is scored by its *modularity vitality* [2]_, the change in
+    modularity *Q* when it is removed from the graph and from the community
+    partition *C*,
+
+    .. math::
+
+        V_i = Q(G, C) - Q(G \setminus i,\ C \setminus i),
+
+    where *C* is found once, by Louvain community detection on *G*.
+    Community hubs have positive vitality and nodes that bridge communities
+    negative.  Following Rajeh et al. [1]_, nodes are ranked by the absolute
+    value :math:`|V_i|`, which gives both roles equal importance, and the
+    backbone is the top *fraction* of the nodes with the edges among them.
 
     Parameters
     ----------
     G : graph
-        A NetworkX graph.
+        An undirected NetworkX graph.
     weight : string, optional (default="weight")
-        Edge attribute key used as the weight.
+        Edge attribute key used as the weight.  Edges without it count as
+        weight 1.
     seed : integer, random_state, or None (default)
-        Indicator of random number generation state, passed unchanged to
-        every :func:`~networkx.algorithms.community.louvain.louvain_communities` call.  With an
-        integer seed each call is seeded identically, so results are
-        reproducible.  See :ref:`Randomness<networkx:randomness>`.
+        Indicator of random number generation state for
+        :func:`~networkx.algorithms.community.louvain.louvain_communities`.
+        See :ref:`Randomness<networkx:randomness>`.
+    fraction : float, optional (default=0.3)
+        Share of the nodes to keep, in (0, 1].  The default is the backbone
+        size used in the experiments of [1]_.
 
     Returns
     -------
     H : graph
-        A copy of *G* with ``"vitality"`` node scores and boolean
-        ``"modularity_keep"`` on edges.
+        A copy of *G* with the signed ``"vitality"`` as a node attribute and
+        a boolean ``"modularity_keep"`` on edges, ``True`` when both
+        endpoints are among the nodes kept.
 
     Raises
     ------
+    ValueError
+        If *fraction* is outside (0, 1].
+    NetworkXError
+        If a weight is negative or not a finite number.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
 
     Notes
     -----
-    Louvain is randomized, so with ``seed=None`` the vitalities (and the
-    retained edges) can change between calls.  A fixed *seed* makes repeated
-    calls on the same graph agree, but Louvain also visits nodes in graph
-    order, so the same network built with its nodes or edges added in a
-    different order can still give a different backbone.  On Les Misérables
-    with ``seed=42``, ten shuffled rebuilds kept between 26 and 93 edges
-    (72 on the original).  Report the seed and the input order, or keep the
-    edges that several shuffles agree on with
+    **Partition.**  *C* is held fixed when a node is removed, as in [2]_
+    ("regrouping is typically not considered"), so a vitality measures the
+    node and not a second run of the community detection.  All vitalities
+    are computed from one pass over the edges, as [2]_ derives (Eq. (11)).
+    A graph, or a graph without node *i*, whose total edge weight is zero has
+    modularity 0.
+
+    **Size and ties.**  The ``max(1, floor(fraction * n))`` nodes with the
+    largest :math:`|V_i|` are kept, together with every node tied with the
+    last of them (within a relative tolerance of ``1e-9``), so more nodes can
+    be kept and no tie is broken by input order.  If all weights are zero,
+    every vitality is 0 and every edge is kept.  For another cut, filter on
+    the absolute value of ``"vitality"``.
+
+    **Order and seed.**  Given the partition, the result does not depend on
+    the order of nodes and edges.  The partition does: Louvain is randomized,
+    and with a fixed *seed* it still visits nodes in graph order, so the same
+    network built in a different order can be partitioned differently.  On Les
+    Misérables with ``seed=42``, nine of ten shuffled rebuilds gave the 63
+    edges of the original and one gave 73.  A network without a clear
+    partition varies more: the karate club's ten rebuilds kept between 8 and
+    15 edges (9 on the original).  Report the seed and the input order, or
+    keep the edges that several shuffles agree on with
     :func:`~nx_backbone.consensus_backbone`.
 
-    A graph (or node-deleted subgraph) with zero total edge weight has
-    modularity 0.
+    **Differences from netbone.**  netbone's ``modularity_backbone`` (v0.2.3)
+    also ranks by :math:`|V_i|` with a fixed partition, but on a weighted
+    graph it combines weighted degrees with the *number* of edges where the
+    definition has their total weight.  Its ranking therefore differs: the top
+    23 nodes of Les Misérables have an average weighted degree of 39.48 within
+    the backbone, the value in Table 2 of [1]_, against 26.43 here.  On an
+    unweighted graph the two agree.
 
     References
     ----------
     .. [1] Rajeh, S., Savonnet, M., Leclercq, E., & Cherifi, H. (2022).
        Modularity-based backbone extraction in weighted complex networks.
        *NetSci-X 2022*, 67-79.
+    .. [2] Magelinski, T., Bartulovic, M., & Carley, K. M. (2021). Measuring
+       node contribution to community structure with modularity vitality.
+       *IEEE Transactions on Network Science and Engineering*, 8(1), 707-723.
 
     Examples
     --------
@@ -1438,29 +1478,105 @@ def modularity_backbone(
     >>> backbone = boolean_filter(H, "modularity_keep")
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
+
+    Two triangles joined by an edge: the ends of the bridge weaken the
+    communities and have negative vitality.
+
+    >>> H = modularity_backbone(nx.barbell_graph(3, 0), seed=1)
+    >>> [v for v, x in H.nodes(data="vitality") if x < 0]
+    [2, 3]
     """
+    if not 0.0 < fraction <= 1.0:
+        raise ValueError("fraction must be in (0, 1]")
+    _check_weights(
+        G, weight, "modularity_backbone", sign="nonnegative", missing_ok=True
+    )
     H = G.copy()
+    if not len(G):
+        return H
 
-    def louvain_modularity(graph):
-        if graph.size(weight=weight) == 0:
-            return 0.0
-        communities = nx.community.louvain_communities(graph, weight=weight, seed=seed)
-        return nx.community.modularity(graph, communities, weight=weight)
-
-    mod_full = louvain_modularity(G)
-
-    for node in G.nodes():
-        G_reduced = G.copy()
-        G_reduced.remove_node(node)
-        H.nodes[node]["vitality"] = mod_full - louvain_modularity(G_reduced)
-
-    for u, v, data in H.edges(data=True):
-        data["modularity_keep"] = (
-            H.nodes[u].get("vitality", 0.0) > 0.0
-            and H.nodes[v].get("vitality", 0.0) > 0.0
+    if G.size(weight=weight) > 0:
+        communities = nx.community.louvain_communities(
+            G,
+            weight=weight,
+            seed=seed,  # type: ignore[arg-type]
         )
+        vitality = _modularity_vitality(G, communities, weight)
+    else:
+        vitality = dict.fromkeys(G, 0.0)
 
+    # floor(fraction * n), but 0.57 * 100 = 56.99999999999999 counts as 57.
+    n_keep = max(1, math.floor(fraction * len(G) + 1e-9))
+    cutoff = heapq.nlargest(n_keep, map(abs, vitality.values()))[-1]
+    kept = {
+        v
+        for v, x in vitality.items()
+        if abs(x) >= cutoff or math.isclose(abs(x), cutoff, rel_tol=1e-9, abs_tol=1e-12)
+    }
+    nx.set_node_attributes(H, vitality, "vitality")
+    for u, v, data in H.edges(data=True):
+        data["modularity_keep"] = u in kept and v in kept
     return H
+
+
+def _modularity_vitality(G, communities, weight):
+    """Modularity vitality of every node for a fixed partition.
+
+    Eqs. (8) and (11) of Magelinski et al. (2021), extended to self-loops,
+    which NetworkX counts once in the total weight and twice in the degree.
+    With total weight ``m``, internal weight ``L`` and community degree sums
+    ``d_c``, ``Q = L / m - sum_c d_c**2 / (4 m**2)``.  Removing node *i*
+    changes ``m`` and ``L`` by its edges, and ``d_c`` by its weight to
+    community *c* (plus its own degree in its own community), so only the
+    communities it touches are updated.
+    """
+    community = {v: c for c, members in enumerate(communities) for v in members}
+    degree = dict(G.degree(weight=weight))
+    total = G.size(weight=weight)
+    degree_sum = [0.0] * len(communities)
+    for v, k in degree.items():
+        degree_sum[community[v]] += k
+    internal = 0.0
+    n_positive = 0  # edges of positive weight
+    for u, v, w in G.edges(data=weight, default=1):
+        n_positive += w > 0
+        if community[u] == community[v]:
+            internal += w
+    squares = sum(d * d for d in degree_sum)
+    modularity = internal / total - squares / (4 * total**2)
+
+    vitality = {}
+    for i in G:
+        own = community[i]
+        to_community = {own: 0.0}  # weight from i to each community it touches
+        loop = 0.0
+        incident = 0
+        for j, data in G[i].items():
+            w = data.get(weight, 1)
+            incident += w > 0
+            if j == i:
+                loop = w
+            else:
+                c = community[j]
+                to_community[c] = to_community.get(c, 0.0) + w
+        if incident == n_positive:  # no weight is left: modularity 0
+            vitality[i] = modularity
+            continue
+        rest = total - sum(to_community.values()) - loop
+        if rest < 1e-2 * total:  # at most two nodes: avoid the cancellation
+            others = G.subgraph(v for v in G if v != i)
+            groups = [set(members) - {i} for members in communities]
+            vitality[i] = modularity - nx.community.modularity(
+                others, [g for g in groups if g], weight=weight
+            )
+            continue
+        rest_internal = internal - to_community[own] - loop
+        rest_squares = squares
+        for c, w in to_community.items():
+            lost = w + (degree[i] if c == own else 0.0)
+            rest_squares += (degree_sum[c] - lost) ** 2 - degree_sum[c] ** 2
+        vitality[i] = modularity - (rest_internal / rest - rest_squares / (4 * rest**2))
+    return vitality
 
 
 # =====================================================================
@@ -1676,9 +1792,9 @@ _COMPLEXITY = {
         "notes": "Dominated by unweighted edge betweenness (Brandes).",
     },
     "modularity_backbone": {
-        "time": "O(nm)",
+        "time": "O(n log n + m)",
         "space": "O(n + m)",
-        "notes": "Practical/heuristic bound due to repeated Louvain runs.",
+        "notes": "Plus one Louvain run, near-linear in m in practice.",
     },
     "planar_maximally_filtered_graph": {
         "time": "O(mn + m log m)",

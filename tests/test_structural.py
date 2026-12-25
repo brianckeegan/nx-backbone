@@ -26,6 +26,7 @@ from nx_backbone import (
     planar_maximally_filtered_graph,
     primary_linkage_analysis,
     strongest_n_ties,
+    structural,
     threshold_filter,
     ultrametric_backbone,
 )
@@ -681,6 +682,106 @@ class TestModularityBackbone:
         nx.set_edge_attributes(G, 0.0, "weight")
         H = modularity_backbone(G, seed=1)
         assert set(nx.get_node_attributes(H, "vitality").values()) == {0.0}
+        assert all(k for *_, k in H.edges(data="modularity_keep"))  # all tied
+
+    def test_hand_computed_barbell(self):
+        # Two triangles joined by the edge (2, 3).  Q = 6/7 - 2 * 7**2 / 14**2.
+        # Without node 2: 4 edges, all internal, degree sums 2 and 6.
+        # Without node 0: 5 edges, 4 internal, degree sums 3 and 7.
+        Q = 6 / 7 - 1 / 2
+        bridge = Q - (1 - (2**2 + 6**2) / 8**2)
+        corner = Q - (4 / 5 - (3**2 + 7**2) / 10**2)
+        H = modularity_backbone(nx.barbell_graph(3, 0), seed=1, fraction=0.3)
+        expected = dict.fromkeys((0, 1, 4, 5), corner) | {2: bridge, 3: bridge}
+        assert dict(H.nodes(data="vitality")) == pytest.approx(expected)
+        assert bridge < 0 < corner
+        # floor(0.3 * 6) = 1 node, but the four corners tie and stay together.
+        kept = {frozenset((0, 1)), frozenset((4, 5))}
+        assert _kept(H, "modularity_keep") == kept
+
+    def test_vitality_matches_brute_force(self):
+        # Q(G, C) - Q(G - i, C - i) from NetworkX's modularity, for arbitrary
+        # partitions of weighted graphs with self-loops, isolated nodes, zero
+        # and missing weights, and nodes that carry all of the weight.
+        def modularity(G, partition):
+            if G.size(weight="weight") == 0:
+                return 0.0
+            return nx.community.modularity(G, [c for c in partition if c])
+
+        graphs = [nx.star_graph(4), nx.empty_graph(2)]
+        graphs[0].add_node("isolated")
+        graphs[1].add_edge(0, 0, weight=2.0)
+        for seed in range(150):
+            rng = random.Random(seed)
+            G = nx.gnp_random_graph(rng.randint(2, 12), rng.random(), seed=seed)
+            for u, v in list(G.edges()):
+                w = rng.choice([rng.uniform(0.01, 9), rng.randint(0, 5), None, 1e6])
+                if w is not None:
+                    G[u][v]["weight"] = w
+            loops = [v for v in G if rng.random() < 0.2]
+            G.add_weighted_edges_from((v, v, rng.uniform(0, 6)) for v in loops)
+            graphs.append(G)
+        checked = 0
+        for k, G in enumerate(graphs):
+            if G.size(weight="weight") == 0:
+                continue
+            rng = random.Random(k)
+            label = {v: rng.randrange(3) for v in G}
+            partition = [{v for v in G if label[v] == c} for c in range(3)]
+            partition = [c for c in partition if c]
+            got = structural._modularity_vitality(G, partition, "weight")
+            for i in G:
+                rest = G.subgraph(set(G) - {i})
+                expected = modularity(G, partition) - modularity(
+                    rest, [c - {i} for c in partition]
+                )
+                assert got[i] == pytest.approx(expected, abs=1e-9), (k, i)
+            checked += 1
+        assert checked > 100
+
+    def test_ranks_by_absolute_vitality(self, les_miserables_weighted):
+        G = les_miserables_weighted
+        for fraction, n_keep in ((0.3, 23), (0.2, 15), (0.001, 1)):
+            H = modularity_backbone(G, seed=42, fraction=fraction)
+            size = {v: abs(x) for v, x in H.nodes(data="vitality")}
+            top = sorted(size, key=size.get, reverse=True)
+            assert size[top[n_keep - 1]] > size[top[n_keep]] + 1e-9  # no tie
+            kept = {frozenset(e) for e in G.subgraph(top[:n_keep]).edges()}
+            assert _kept(H, "modularity_keep") == kept, fraction
+        # Community bridges (negative vitality) are kept like hubs.
+        H = modularity_backbone(G, seed=42)
+        vitality = nx.get_node_attributes(H, "vitality")
+        assert any(
+            min(vitality[u], vitality[v]) < 0
+            for u, v, k in H.edges(data="modularity_keep")
+            if k
+        )
+        H = modularity_backbone(G, seed=42, fraction=1.0)
+        assert all(k for *_, k in H.edges(data="modularity_keep"))
+
+    def test_order_independent_given_the_partition(self, karate, monkeypatch):
+        partition = nx.community.louvain_communities(karate, seed=1)
+        monkeypatch.setattr(
+            nx.community, "louvain_communities", lambda *args, **kwargs: partition
+        )
+        for fraction in (0.1, 0.3, 0.5, 0.8):
+            expected = _kept(
+                modularity_backbone(karate, fraction=fraction), "modularity_keep"
+            )
+            for seed in range(5):
+                rng = random.Random(seed)
+                edges = list(karate.edges(data=True))
+                rng.shuffle(edges)
+                G = nx.Graph()
+                G.add_nodes_from(rng.sample(list(karate), len(karate)))
+                G.add_edges_from((v, u, d) for u, v, d in edges)
+                H = modularity_backbone(G, fraction=fraction)
+                assert _kept(H, "modularity_keep") == expected, (fraction, seed)
+
+    def test_invalid_fraction_raises(self, karate):
+        for bad in (0.0, -0.1, 1.5, float("nan")):
+            with pytest.raises(ValueError, match="fraction"):
+                modularity_backbone(karate, fraction=bad)
 
 
 class TestPMFG:

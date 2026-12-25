@@ -317,6 +317,14 @@ REFERENCES = _refs(
         "NetSci-X 2022", pages="67--79",
     ),
     Reference(
+        "magelinski2021", "article",
+        ("Magelinski, T.", "Bartulovic, M.", "Carley, K. M."), 2021,
+        "Measuring node contribution to community structure with modularity "
+        "vitality",
+        "IEEE Transactions on Network Science and Engineering", "8", "1",
+        "707--723", doi="10.1109/TNSE.2020.3049068",
+    ),
+    Reference(
         "tumminello2005", "article",
         ("Tumminello, M.", "Aste, T.", "Di Matteo, T.", "Mantegna, R. N."),
         2005, "A tool for filtering information in complex systems",
@@ -661,8 +669,10 @@ METHODS = {
     "modularity_backbone": Method(
         "the modularity backbone",
         "which scores each node by its modularity vitality, the change in "
-        "modularity when the node is removed",
-        ("rajeh2022",),
+        "modularity when the node is removed from a fixed community partition, "
+        "and keeps the given fraction of nodes (0.3 by default) with the "
+        "largest absolute vitality, together with the edges among them",
+        ("rajeh2022", "magelinski2021"),
     ),
     "planar_maximally_filtered_graph": Method(
         "the planar maximally filtered graph (PMFG)",

@@ -19,6 +19,18 @@ change on graphs where the old solver stopped early; see below.
   p-values could be far off: on the graph of #135, 21 edges below 0.05 where
   the converged fit has 1. The message names a node whose degree or strength
   is furthest off. Pass ``nonconvergence="warn"`` for the old behavior.
+- ``modularity_backbone`` now follows Rajeh et al. (2022) (#155). It ran
+  Louvain again on every node-deleted graph, so a node's vitality mixed in
+  the noise of the optimizer, and it kept the edges between nodes of
+  *positive* vitality, which drops every node that bridges communities. Now
+  Louvain runs once, the vitality is computed with that partition held fixed
+  (Magelinski et al., 2021), and the nodes with the largest *absolute*
+  vitality are kept. The new ``fraction`` argument sets their share; the
+  default, 0.3, is the size used in the paper. ``"vitality"`` is still
+  signed. Negative weights now raise :class:`~networkx.NetworkXError`. On Les
+  Misérables with ``seed=42`` the backbone goes from 72 to 63 edges, and
+  over ten shuffled rebuilds from between 26 and 93 edges to 63 in nine and
+  73 in one; on the karate club it goes from 3 to 9.
 - The structural scorers that ranked or filtered NaN and infinite weights
   without complaint (``global_threshold_filter``, ``strongest_n_ties``,
   ``global_sparsification``, ``primary_linkage_analysis`` and

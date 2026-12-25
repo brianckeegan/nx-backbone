@@ -109,9 +109,9 @@ Structural
      - ``O(n^2 + m)``
      - All-pairs weighted shortest paths.
    * - ``modularity_backbone``
-     - ``O(nm)``
+     - ``O(n log n + m)``
      - ``O(n + m)``
-     - Practical/heuristic bound due to repeated Louvain runs.
+     - Plus one Louvain run, near-linear in m in practice.
    * - ``node_degree_filter``
      - ``O(n + m)``
      - ``O(n + m)``

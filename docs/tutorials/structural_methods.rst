@@ -147,12 +147,15 @@ Community-based
 ---------------
 
 **Modularity backbone** (Rajeh et al., 2022): Computes a vitality score for
-each node based on how much removing it changes the network's modularity.
-Use the boolean keep flag to extract retained edges::
+each node: how much the network's modularity changes when the node is removed
+and the communities stay as they are. Hubs of a community have positive
+vitality and nodes that bridge communities negative. The backbone is the given
+``fraction`` of the nodes with the largest absolute vitality, and the edges
+among them::
 
-    scored = nb.modularity_backbone(G)
+    scored = nb.modularity_backbone(G, seed=42, fraction=0.3)
     backbone = nb.boolean_filter(scored, "modularity_keep")
-    print(f"Modularity backbone: {backbone.number_of_nodes()} nodes")
+    print(f"Modularity backbone: {backbone.number_of_edges()} edges")
 
 Constrained methods
 -------------------
