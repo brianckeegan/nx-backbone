@@ -89,7 +89,7 @@ docs = [
 
 [project.urls]
 Homepage = "https://github.com/brianckeegan/nx-backbone"
-Documentation = "https://brianckeegan.github.io/nx-backbone/"
+Documentation = "https://www.brianckeegan.com/nx-backbone/"
 Repository = "https://github.com/brianckeegan/nx-backbone"
 Issues = "https://github.com/brianckeegan/nx-backbone/issues"
 

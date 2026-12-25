@@ -142,3 +142,13 @@ def test_save_graph_comparison_keeps_caller_figure_open(plt, tmp_path):
     fig, ax = plt.subplots()
     save_graph_comparison(nx.path_graph(3), nx.path_graph(2), tmp_path / "x.png", ax=ax)
     assert plt.fignum_exists(fig.number)
+
+
+def test_graph_difference_partially_ordered_labels():
+    # Neither frozenset is smaller than the other, so there is no natural
+    # order for the endpoints (#154).
+    a, b, c = frozenset({1}), frozenset({2}), frozenset({1, 2})
+    G = nx.Graph([(a, b), (b, c)])
+    diff = graph_difference(G, nx.Graph([(b, a)]))
+    assert {frozenset(e) for e in diff["kept_edges"]} == {frozenset((a, b))}
+    assert {frozenset(e) for e in diff["removed_edges"]} == {frozenset((b, c))}

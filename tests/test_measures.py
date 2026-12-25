@@ -3,6 +3,7 @@
 import networkx as nx
 import pytest
 
+import nx_backbone as nb
 from nx_backbone import (
     compare_backbones,
     disparity_filter,
@@ -56,6 +57,15 @@ class TestCompareBackbones:
         results = compare_backbones(G, {"path": nx.path_graph(5)}, [edge_fraction])
         assert results == {"path": {"edge_fraction": 0.4}}
 
+    def test_measures_may_be_a_generator(self):
+        G = nx.complete_graph(5)
+        backbones = {"path": nx.path_graph(5), "all": G}
+        results = compare_backbones(G, backbones, (m for m in [edge_fraction]))
+        assert results == {
+            "path": {"edge_fraction": 0.4},
+            "all": {"edge_fraction": 1.0},
+        }
+
     def test_forwards_weight(self):
         pytest.importorskip("scipy")
         G = nx.Graph()
@@ -80,3 +90,15 @@ class TestCompareBackbones:
             measures=[lambda G, H: 1.0],
         )
         assert list(out["same"].values()) == [1.0]
+
+
+def test_weight_fraction_small_numpy_weights(request):
+    # #153: uint8 sums wrapped around at 256, for fractions above 1.
+    if request.config.nx_test_backend:
+        pytest.skip("the backend test harness rejects NumPy scalar attributes")
+    np = pytest.importorskip("numpy")
+    G = nx.star_graph(4)
+    nx.set_edge_attributes(G, np.uint8(100), "weight")
+    B = G.edge_subgraph([(0, 1), (0, 2)]).copy()
+    assert nb.weight_fraction(G, B) == 0.5
+    assert nb.compare_backbones(G, {"b": B})["b"]["edge_fraction"] == 0.5

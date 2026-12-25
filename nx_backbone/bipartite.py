@@ -1866,8 +1866,8 @@ def fastball(
 
     References
     ----------
-    .. [1] Godard, K., & Neal, Z. P. (2022). fastball: A fast algorithm to
-       sample bipartite graphs with fixed degree sequences. *Journal of Complex
+    .. [1] Godard, K., & Neal, Z. P. (2022). fastball: a fast algorithm to
+       randomly sample bipartite graphs with fixed degree sequences. *Journal of Complex
        Networks*, 10(6), cnac049.
 
     Examples
@@ -3939,8 +3939,8 @@ def fdsm(
     .. [1] Neal, Z. P., Domagalski, R., & Sagan, B. (2021). Comparing
        alternatives to the fixed degree sequence model. *Scientific
        Reports*, 11, 23929.
-    .. [2] Godard, K., & Neal, Z. P. (2022). fastball: A fast algorithm to
-       sample bipartite graphs with fixed degree sequences. *Journal of
+    .. [2] Godard, K., & Neal, Z. P. (2022). fastball: a fast algorithm to
+       randomly sample bipartite graphs with fixed degree sequences. *Journal of
        Complex Networks*, 10(6), cnac049.
     .. [3] Cérou, F., Del Moral, P., Furon, T., & Guyader, A. (2012).
        Sequential Monte Carlo for rare event estimation. *Statistics and

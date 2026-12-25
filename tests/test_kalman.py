@@ -6,6 +6,7 @@ contract is checked in tests/test_api_contract.py.
 """
 
 import warnings
+from functools import partial
 
 import networkx as nx
 import pytest
@@ -377,7 +378,7 @@ def test_kalman_backbone_q_steps_and_describe():
         "6 time steps, given as snapshots",
         "scored with the disparity filter (Serrano et al., 2009).",
         "estimated by maximum pooled likelihood",
-        "simulated null distribution",
+        "simulated null distribution, with a Bonferroni bound",
     ):
         assert phrase in text, phrase
 
@@ -415,11 +416,21 @@ def test_kalman_backbone_scorers_and_errors():
             S, "disparity", q=0.3, n_sim=99, seed=0, missing_as_zero=False
         )
     assert H.graph["temporal"]["kalman"]["absent"] == "unknown"
-    # Discrete p-values are refused unless used raw (valid, conservative).
-    with pytest.raises(ValueError, match="discrete p-values"):
-        nb.kalman_backbone(S, "lans_filter", q=0.3)
-    H = nb.kalman_backbone(S, "lans_filter", q=0.3, discrete="raw", n_sim=99)
-    assert 0 <= H.edges[0, 1]["kalman_pvalue"] <= 1
+    # LANS p-values are 0 for every node's heaviest link, so smoothing them is
+    # never a valid test: refused under any name, raw or not (#150).
+    mla = partial(nb.multiple_linkage_analysis, method="lans")
+    for method, kw in (
+        ("lans_filter", {}),
+        (nb.lans_filter, {"discrete": "raw"}),
+        (mla, {"key": "mla_pvalue", "discrete": "raw"}),
+        (lambda G: nb.lans_filter(G), {"key": "lans_pvalue"}),
+    ):
+        with pytest.raises(ValueError, match=r"LANS p-values .* cannot be smoothed"):
+            nb.kalman_backbone(S, method, q=0.3, **kw)
+    # The other discrete p-values are refused unless used raw.
+    for method in ("polya_filter", "marginal_likelihood_filter", "gloss_filter"):
+        with pytest.raises(ValueError, match="discrete p-values"):
+            nb.kalman_backbone(S, method, q=0.3)
     # Without the Šidák correction the disparity p-values are smaller.
     raw = nb.kalman_backbone(S, "disparity", q=0.3, sidak=False, n_sim=99, seed=0)
     sid = nb.kalman_backbone(S, "disparity", q=0.3, n_sim=99, seed=0)
@@ -432,6 +443,7 @@ def test_kalman_backbone_scorers_and_errors():
         ({"method": "disparity", "n_sim": 0}, "n_sim"),
         ({"method": "disparity", "q": -1}, "q must"),
         ({"method": "disparity", "half_life": 0}, "half_life"),
+        ({"method": "disparity", "half_life": 1e-4}, "too short"),
         ({"method": "high_salience_skeleton"}, "not one"),
         ({"method": "sdsm"}, "bipartite"),
     ]
@@ -441,3 +453,105 @@ def test_kalman_backbone_scorers_and_errors():
     # q cannot be estimated when no edge is scored twice.
     with pytest.raises(ValueError, match="pass q= or half_life="):
         nb.kalman_backbone([nx.Graph(S[0].edges(data=True))], "disparity")
+
+
+def test_partial_keywords_count_as_keywords():
+    # They were ignored (#150): missing_as_zero=False was overridden, the
+    # delta p-values were refused as discrete, and binning used "weight".
+    S = _karate_snapshots(3)
+    S[1].remove_edge(0, 1)
+    kw = {"q": 0.3, "n_sim": 99, "seed": 0}
+    for func, bound in (
+        (nb.disparity_filter, {"missing_as_zero": False}),
+        (nb.disparity_filter, {"missing_as_zero": True}),
+        (nb.noise_corrected_filter, {"pvalue_method": "delta"}),
+        (nb.noise_corrected_filter, {"pvalue_method": "delta", "signed": True}),
+    ):
+        H = nb.kalman_backbone(S, partial(func, **bound), **kw)
+        K = nb.kalman_backbone(S, func, **bound, **kw)
+        assert dict(H.edges) == dict(K.edges)
+        meta = [G.graph["temporal"]["kalman"] for G in (H, K)]
+        assert meta[0] == meta[1]
+    H = nb.kalman_backbone(S, partial(nb.disparity_filter, missing_as_zero=False), **kw)
+    assert H[0][1]["kalman_n_obs"] == 2
+    # A keyword of the call wins over the bound one, as in the call itself.
+    H = nb.kalman_backbone(
+        S,
+        partial(nb.disparity_filter, missing_as_zero=False),
+        missing_as_zero=True,
+        **kw,
+    )
+    assert H[0][1]["kalman_n_obs"] == 3
+    # A bound weight= names the attribute that binning combines.
+    M = nx.MultiGraph()
+    for t in range(4):
+        for i, (u, v) in enumerate([(0, 1), (0, 2), (0, 3), (1, 2)]):
+            M.add_edge(u, v, time=t, w=1 + t + i)
+    method = partial(nb.disparity_filter, weight="w")
+    scorers = (
+        partial(nb.kalman_backbone, **kw),
+        partial(nb.backbone_stability, threshold=0.5),
+        partial(nb.edge_persistence_hmm, observe="keep", threshold=0.5, max_iter=5),
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # EM on a tiny input
+        for scorer in scorers:
+            by_partial = scorer(M, method=method, freq=2)
+            by_keyword = scorer(M, method=nb.disparity_filter, weight="w", freq=2)
+            assert dict(by_partial.edges) == dict(by_keyword.edges)
+            assert by_partial[0][1]["w"] == 1 + 2 + 3 + 4
+
+
+def _null_rates(method, seeds, draw, **kwargs):
+    """Shares of per-step and edge-level p-values below 0.05 without a signal."""
+    per_step, edge = [], []
+    for seed in seeds:
+        rng = np.random.default_rng(seed)
+        G = nx.gnm_random_graph(60, 260, seed=seed)
+        S = []
+        for _ in range(20):
+            S.append(G.copy())
+            for *_, d in S[-1].edges(data=True):
+                d["weight"] = draw(rng)
+        H = nb.kalman_backbone(S, method, half_life=3, n_sim=999, seed=seed, **kwargs)
+        for *_, d in H.edges(data=True):
+            per_step += d["kalman_pvalues"].values()
+            edge.append(d["kalman_pvalue"])
+    return np.mean(np.less(per_step, 0.05)), np.mean(np.less(edge, 0.05))
+
+
+@pytest.mark.filterwarnings("ignore:kalman_backbone:UserWarning")
+def test_two_endpoint_scorers_stay_valid_without_a_signal():
+    # The smaller of two endpoint p-values needs the Sidak correction; the
+    # Polya filter went without it and rejected about 15% of null edges (#150).
+    def counts(rng):
+        return int(rng.geometric(1 / 100))
+
+    for method, draw, kwargs in (
+        ("disparity", lambda rng: float(rng.exponential()), {}),
+        ("polya_filter", counts, {"a": 1, "discrete": "raw"}),
+        ("polya_filter", counts, {"discrete": "raw"}),
+    ):
+        assert max(_null_rates(method, (0,), draw, **kwargs)) < 0.05, method
+        wrong = _null_rates(method, (0,), draw, sidak=False, **kwargs)
+        assert min(wrong) > 0.1, method
+
+
+def test_simulation_floor_is_refined_as_documented():
+    S = [nx.les_miserables_graph()] * 8
+    H = nb.kalman_backbone(S, "disparity", half_life=3, n_sim=99, seed=1)
+    refined = 0
+    for *_, d in H.edges(data=True):
+        n_t = len(d["kalman_pvalues"])
+        bound = n_t * stats.norm.sf(d["kalman_score"])
+        if d["kalman_pvalue"] < 1 / 100:
+            assert d["kalman_pvalue"] == pytest.approx(bound)
+            refined += 1
+    assert refined > 0
+
+
+def test_too_short_half_life_raises_value_error():
+    assert kal.half_life_to_q(0.01) > 1e30
+    for h in (1e-3 * 0.95, 1e-4, 1e-300):
+        with pytest.raises(ValueError, match="too short"):
+            kal.half_life_to_q(h)

@@ -576,8 +576,9 @@ figures.show(
 # Others still depend on order, for reasons their definitions make hard to
 # avoid: the PMFG adds edges one at a time and takes tied edges in edge
 # order; a maximum spanning tree is not unique when weights tie; the
-# modularity backbone (Rajeh et al., 2022) runs Louvain community detection,
-# whose visiting order follows node order even with a fixed ``seed``; and
+# modularity backbone (Rajeh et al., 2022) ranks nodes by their contribution
+# to a partition found by Louvain community detection, whose visiting order
+# follows node order even with a fixed ``seed``; and
 # :func:`~nx_backbone.fraction_filter` keeps an exact number of edges,
 # so it breaks ties at its cut by input order, as its documentation says.
 #
@@ -689,6 +690,7 @@ def draw_order(mode):
 
 n_dependent = sum(max(r[2]) > 0 for r in order_rows)
 # sphinx_gallery_start_ignore
+assert {r[0]: max(r[2]) for r in order_rows}["modularity_backbone (seed=1)"] == 0
 figures.show(
     draw_order,
     "order",
@@ -706,7 +708,10 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# The same numbers, for each rebuild:
+# The same numbers, for each rebuild.  The modularity backbone does not change
+# here, because Louvain finds the same communities in all five rebuilds; the
+# tutorial on :ref:`comparing and validating backbones <cv-order>` has a
+# rebuild where it does not.
 
 Table(
     ["Method", "Edges on the original", "Edges changed in each rebuild"],
@@ -1128,7 +1133,7 @@ def sinkhorn_trace(smoothing):
             cs, 1, rtol=0, atol=TOL
         ):
             break
-    return trace, np.sqrt(D * D.T)
+    return trace, np.sqrt(D) * np.sqrt(D.T)
 
 
 ds_runs = {}
@@ -1269,6 +1274,7 @@ cited = {
     "zhang2018": "Zhang et al., 2018",
     "serrano2009": "Serrano et al., 2009",
     "rajeh2022": "Rajeh et al., 2022",
+    "magelinski2021": "Magelinski et al., 2021",
     "jaccard1901": "Jaccard, 1901",
     "adamic2003": "Adamic & Adar, 2003",
     "zhou2009": "Zhou et al., 2009",

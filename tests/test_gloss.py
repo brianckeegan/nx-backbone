@@ -215,6 +215,39 @@ def test_coarse_resolution_rounds_weights_and_bad_resolution_raises(small_graph)
             nb.gloss_filter(small_graph, resolution=bad)
 
 
+def test_weights_equal_up_to_rounding(small_graph):
+    # #153: 0.3 and 0.1 + 0.2 differ by 6e-17, which became the lattice
+    # spacing (76.8 PiB).  Tenths of the integer weights have the integer
+    # weights' p-values, however each tenth is summed.
+    want = _pvalues(nb.gloss_filter(small_graph))
+    noisy = small_graph.copy()
+    for i, (*_, d) in enumerate(noisy.edges(data=True)):
+        n = d["weight"]
+        d["weight"] = n / 10 if i % 2 else n * (0.1 + 1e-17 * 2)
+    assert len({d["weight"] for *_, d in noisy.edges(data=True)}) > len(
+        {d["weight"] for *_, d in small_graph.edges(data=True)}
+    )
+    assert _pvalues(nb.gloss_filter(noisy)) == pytest.approx(want, rel=1e-12)
+    # All weights equal up to rounding: a single lattice point.
+    G = nx.Graph()
+    G.add_weighted_edges_from([(0, 1, 0.3), (1, 2, 0.1 + 0.2), (2, 0, 0.3)])
+    assert set(_pvalues(nb.gloss_filter(G)).values()) == {1.0}
+
+
+def test_infeasible_lattice_raises():
+    # #153: a clear error instead of a MemoryError or a run of days.
+    G = nx.complete_graph(6)
+    rng = np.random.default_rng(0)
+    for *_, d in G.edges(data=True):
+        d["weight"] = int(rng.integers(1, 10**12))
+    with pytest.raises(ValueError, match="coarser resolution="):
+        nb.gloss_filter(G)
+    with pytest.raises(ValueError, match="coarser resolution="):
+        nb.gloss_filter(G, resolution=1e-9)
+    p = _pvalues(nb.gloss_filter(G, resolution=10**9))
+    assert all(0 < x <= 1 for x in p.values())
+
+
 def test_iid_weights_give_uniform_pvalues():
     # Sec. II B / Fig. 1: with i.i.d. weights no edge is special, so
     # P(alpha <= a) is about a (at most a, as discrete weights are conservative).

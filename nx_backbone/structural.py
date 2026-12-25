@@ -30,7 +30,7 @@ doubly_stochastic_filter
 h_backbone
     Zhang et al. (2018) -- h-index inspired.
 modularity_backbone
-    Rajeh et al. (2022) -- node vitality index.
+    Rajeh et al. (2022) -- nodes with the largest modularity vitality.
 planar_maximally_filtered_graph
     Tumminello et al. (2005) -- planar constraint.
 maximum_spanning_tree_backbone
@@ -49,6 +49,7 @@ import networkx as nx
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._typing import not_implemented_for
+from nx_backbone._weights import python_weights
 
 if TYPE_CHECKING:
     from nx_backbone._typing import PySeed
@@ -72,12 +73,13 @@ __all__ = [
 
 
 def _edge_key(G, u, v):
-    """Return a deterministic edge key that is direction-aware."""
-    if G.is_directed():
-        return (u, v)
-    ku = (type(u).__name__, repr(u))
-    kv = (type(v).__name__, repr(v))
-    return (u, v) if ku <= kv else (v, u)
+    """Return a hashable edge key that is direction-aware.
+
+    Undirected keys compare the endpoints by equality only, as NetworkX does:
+    the same edge can be read as ``(1, np.int64(2))`` from one end and
+    ``(2, 1)`` from the other, so a key built from types or ``repr`` differs.
+    """
+    return (u, v) if G.is_directed() else frozenset((u, v))
 
 
 def _str_tie_key(G, u, v):
@@ -93,22 +95,27 @@ def _str_tie_key(G, u, v):
     return (sv, su)
 
 
-def _check_weights(G, weight, func_name, sign=None):
-    """Validate that every edge carries a numeric *weight*.
+def _check_weights(G, weight, func_name, sign=None, missing_ok=False):
+    """Validate that every edge carries a finite numeric *weight*.
 
     Parameters
     ----------
     sign : {None, "nonnegative", "positive"}
         Additional constraint on the weight values.
+    missing_ok : bool
+        Skip edges without a *weight* attribute instead of raising, for
+        functions that document a default weight.
 
     Raises
     ------
     NetworkXError
-        If an edge has no *weight* attribute, a non-numeric or NaN weight,
-        or a weight violating *sign*.
+        If an edge has no *weight* attribute (unless *missing_ok*), a
+        non-numeric, NaN or infinite weight, or a weight violating *sign*.
     """
     for u, v, data in G.edges(data=True):
         if weight not in data:
+            if missing_ok:
+                continue
             raise nx.NetworkXError(
                 f"{func_name}: edge ({u!r}, {v!r}) has no {weight!r} attribute; "
                 f"every edge needs a numeric weight (set one, or pass the name "
@@ -123,6 +130,10 @@ def _check_weights(G, weight, func_name, sign=None):
             ) from None
         if math.isnan(w):
             raise nx.NetworkXError(f"{func_name}: edge ({u!r}, {v!r}) has NaN weight")
+        if math.isinf(w):
+            raise nx.NetworkXError(
+                f"{func_name}: edge ({u!r}, {v!r}) has infinite weight {w!r}"
+            )
         if sign == "positive" and w <= 0:
             raise nx.NetworkXError(
                 f"{func_name}: edge ({u!r}, {v!r}) has weight {w!r}; weights must "
@@ -165,6 +176,18 @@ def _h_index(values):
         else:
             break
     return h
+
+
+def _ceil_share(s, m):
+    """``ceil(s * m)``, at least 1 if ``m > 0``, safe from rounding.
+
+    ``0.07 * 100`` is 7.000000000000001, which stands for 7.
+    """
+    exact = s * m
+    nearest = round(exact)
+    if not math.isclose(exact, nearest, rel_tol=1e-12):
+        nearest = math.ceil(exact)
+    return max(1, nearest) if m > 0 else 0
 
 
 def _at_least(x, h):
@@ -211,12 +234,16 @@ def global_threshold_filter(
 
     Raises
     ------
+    NetworkXError
+        If a weight is not a finite number.
     NetworkXNotImplemented
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
 
     Notes
     -----
+    Edges without a *weight* attribute count as weight 0.
+
     R ``backbone_from_weighted(model = "global", parameter = t)`` keeps edges
     with weight strictly greater than *t*; this function keeps
     ``weight >= threshold``.  Pass ``threshold=math.nextafter(t, math.inf)``
@@ -232,6 +259,7 @@ def global_threshold_filter(
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
+    _check_weights(G, weight, "global_threshold_filter", missing_ok=True)
     H = G.copy()
     for _, _, data in H.edges(data=True):
         data["global_threshold_keep"] = data.get(weight, 0) >= threshold
@@ -273,6 +301,8 @@ def strongest_n_ties(G: nx.Graph, n: int = 1, weight: str = "weight") -> nx.Grap
     ------
     ValueError
         If *n* < 1.
+    NetworkXError
+        If a weight is not a finite number.
     NetworkXNotImplemented
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
@@ -289,7 +319,8 @@ def strongest_n_ties(G: nx.Graph, n: int = 1, weight: str = "weight") -> nx.Grap
     :func:`~nx_backbone.local_degree` use for ties at their per-node
     cutoff.  On an unweighted graph every edge ties, so every edge is kept.
 
-    Edges without a *weight* attribute count as weight 0.
+    Edges without a *weight* attribute count as weight 0.  Self-loops tie a
+    node to no other node, so they are not ranked and are never kept.
 
     Examples
     --------
@@ -307,13 +338,14 @@ def strongest_n_ties(G: nx.Graph, n: int = 1, weight: str = "weight") -> nx.Grap
     """
     if n < 1:
         raise ValueError("n must be >= 1")
+    _check_weights(G, weight, "strongest_n_ties", missing_ok=True)
 
     kept_edges = set()
     # G[u] holds the successors for directed graphs and the neighbors
     # otherwise.  Only weights are compared, so mixed-type node labels are
     # never compared and adjacency order cannot affect the result.
     for u in G.nodes():
-        nbrs = [(data.get(weight, 0), v) for v, data in G[u].items()]
+        nbrs = [(data.get(weight, 0), v) for v, data in G[u].items() if v != u]
         if len(nbrs) > n:
             cutoff = heapq.nlargest(n, (w for w, _ in nbrs))[-1]
             nbrs = [(w, v) for w, v in nbrs if w >= cutoff]
@@ -360,6 +392,8 @@ def global_sparsification(
     ------
     ValueError
         If ``s`` is outside (0, 1].
+    NetworkXError
+        If a weight is not a finite number.
     NetworkXNotImplemented
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
@@ -394,13 +428,14 @@ def global_sparsification(
     """
     if not 0.0 < s <= 1.0:
         raise ValueError("s must be in (0, 1]")
+    _check_weights(G, weight, "global_sparsification", missing_ok=True)
 
     H = G.copy()
     m = G.number_of_edges()
     if m == 0:
         return H
 
-    keep = max(1, math.ceil(s * m))
+    keep = _ceil_share(s, m)
     ranked_edges = sorted(
         G.edges(data=True),
         key=lambda x: (x[2].get(weight, 0.0), *_str_tie_key(G, x[0], x[1])),
@@ -440,6 +475,8 @@ def primary_linkage_analysis(G: nx.Graph, weight: str = "weight") -> nx.Graph:
 
     Raises
     ------
+    NetworkXError
+        If a weight is not a finite number.
     NetworkXNotImplemented
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
@@ -447,7 +484,9 @@ def primary_linkage_analysis(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     Notes
     -----
     Ties are broken by the string form of the neighbor (largest wins);
-    edges without a *weight* attribute count as weight 0.
+    edges without a *weight* attribute count as weight 0.  Self-loops (such
+    as flows within a region) link a node to no other node, so they are not
+    ranked and are never kept.
 
     References
     ----------
@@ -465,21 +504,13 @@ def primary_linkage_analysis(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     >>> sorted(boolean_filter(H, "primary_linkage_keep").edges())
     [('a', 'b'), ('b', 'c'), ('c', 'a')]
     """
+    _check_weights(G, weight, "primary_linkage_analysis", missing_ok=True)
     H = G.copy()
     kept_edges = set()
 
-    if G.is_directed():
-        for u in G.nodes():
-            out_edges = list(G.out_edges(u, data=True))  # type: ignore[attr-defined]
-            if not out_edges:
-                continue
-            _, v, _ = max(out_edges, key=lambda x: (x[2].get(weight, 0.0), str(x[1])))
-            kept_edges.add(_edge_key(G, u, v))
-        _mark_kept_edges(H, kept_edges, "primary_linkage_keep")
-        return H
-
+    # G[u] holds the successors for directed graphs.
     for u in G.nodes():
-        neighbors = list(G[u].items())
+        neighbors = [(v, data) for v, data in G[u].items() if v != u]
         if not neighbors:
             continue
         v, _ = max(neighbors, key=lambda x: (x[1].get(weight, 0.0), str(x[0])))
@@ -521,6 +552,8 @@ def edge_betweenness_filter(
     ------
     ValueError
         If ``s`` is outside (0, 1].
+    NetworkXError
+        If a weight is not a finite number.
     NetworkXNotImplemented
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
@@ -528,7 +561,9 @@ def edge_betweenness_filter(
     Notes
     -----
     If no edge has a *weight* attribute, hop-count shortest paths are
-    used.  Edges with non-positive weight get infinite distance.  The top
+    used; if only some do, the others count as weight 1.  Edges with
+    non-positive weight are infinitely long, so no shortest path uses them:
+    betweenness is computed without them, and they score 0.  The top
     ``ceil(s * m)`` edges are kept; ties in betweenness are broken by the
     string form of the endpoints, taken in sorted order for undirected
     graphs so the result does not depend on how each edge is stored.
@@ -550,24 +585,29 @@ def edge_betweenness_filter(
     if not 0.0 < s <= 1.0:
         raise ValueError("s must be in (0, 1]")
 
+    _check_weights(G, weight, "edge_betweenness_filter", missing_ok=True)
     scored = G.copy()
-    dist_attr = "__eb_dist__"
     use_weight = any(weight in data for _, _, data in scored.edges(data=True))
 
     if use_weight:
-        for _, _, data in scored.edges(data=True):
-            w = data.get(weight, 1.0)
-            data[dist_attr] = 1.0 / w if w > 0 else float("inf")
-        eb = nx.edge_betweenness_centrality(scored, weight=dist_attr, normalized=True)
+        # Infinitely long edges must be left out rather than given distance
+        # inf: Brandes' algorithm would count all paths of length inf as tied.
+        paths: nx.Graph = nx.DiGraph() if G.is_directed() else nx.Graph()
+        paths.add_nodes_from(G)
+        for u, v, data in G.edges(data=True):
+            w = float(data.get(weight, 1.0))
+            if w > 0 and math.isfinite(1.0 / w):
+                paths.add_edge(u, v, dist=1.0 / w)
+        eb = nx.edge_betweenness_centrality(paths, weight="dist", normalized=True)
     else:
         eb = nx.edge_betweenness_centrality(scored, weight=None, normalized=True)
 
+    scores = {_edge_key(G, u, v): float(x) for (u, v), x in eb.items()}
     for u, v, data in scored.edges(data=True):
-        data["edge_betweenness"] = float(eb.get((u, v), eb.get((v, u), 0.0)))
-        data.pop(dist_attr, None)
+        data["edge_betweenness"] = scores.get(_edge_key(G, u, v), 0.0)
 
     m = scored.number_of_edges()
-    keep = max(1, math.ceil(s * m)) if m > 0 else 0
+    keep = _ceil_share(s, m)
     ranked_edges = sorted(
         scored.edges(data=True),
         key=lambda x: (x[2]["edge_betweenness"], *_str_tie_key(scored, x[0], x[1])),
@@ -668,7 +708,8 @@ def high_salience_skeleton(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     Raises
     ------
     NetworkXError
-        If an edge has no *weight* attribute or a non-positive weight.
+        If an edge has no *weight* attribute or a weight that is not positive
+        and finite.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
@@ -684,7 +725,11 @@ def high_salience_skeleton(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     order.  Consequently every root contributes exactly one unit of
     credit per node it reaches, and for a connected graph on *n* nodes the
     saliences sum to ``n - 1``.  Exact ties are detected with
-    floating-point equality of path lengths.
+    floating-point equality of path lengths.  When an edge is so short that
+    adding it does not change a path length in floating point (weights that
+    differ by a factor of about 1e16), both of its ends are equally far from
+    the root; a predecessor then counts only if it is strictly closer to the
+    root, or, if none is, if the search reached it first.
 
     netbone's ``high_salience_skeleton`` credits the one path Dijkstra returns
     instead of splitting the credit, so the two agree exactly on edges never
@@ -716,9 +761,14 @@ def high_salience_skeleton(G: nx.Graph, weight: str = "weight") -> nx.Graph:
         return 1.0 / data[weight]
 
     for root in G.nodes():
-        pred, _ = nx.dijkstra_predecessor_and_distance(G, root, weight=distance)
-        for node, preds in pred.items():
-            if not preds:
+        pred, dist = nx.dijkstra_predecessor_and_distance(G, root, weight=distance)
+        reached = set()
+        for node, d in dist.items():  # in the order the search finalized them
+            preds = [p for p in pred[node] if dist[p] < d] or [
+                p for p in pred[node] if p in reached
+            ]
+            reached.add(node)
+            if not preds:  # the root
                 continue
             share = 1.0 / len(preds)
             for p in preds:
@@ -761,7 +811,8 @@ def metric_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     Raises
     ------
     NetworkXError
-        If an edge has no *weight* attribute or a non-positive weight.
+        If an edge has no *weight* attribute or a weight that is not positive
+        and finite.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
@@ -817,7 +868,8 @@ def ultrametric_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     Raises
     ------
     NetworkXError
-        If an edge has no *weight* attribute or a non-positive weight.
+        If an edge has no *weight* attribute or a weight that is not positive
+        and finite.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
@@ -948,7 +1000,8 @@ def doubly_stochastic_filter(
     Raises
     ------
     NetworkXError
-        If an edge has no *weight* attribute or a negative weight.
+        If an edge has no *weight* attribute or a weight that is negative or
+        not finite.
     ValueError
         If *smoothing* is negative or not finite.
     NetworkXNotImplemented
@@ -1030,7 +1083,7 @@ def doubly_stochastic_filter(
       entries of the last iterate shrink toward 0, possibly underflowing to
       exactly 0, which can split a component.  Joining a component then
       often needs these near-zero entries, so ``ds_keep`` may contain most
-      of the edges.  On Les Misérables (no convergence) it keeps 187 of 254
+      of the edges.  On Les Misérables (no convergence) it keeps 220 of 254
       edges.
     * **Directed graphs** are not supported.  Slater's rule for them is
       strong, not weak, connectivity.
@@ -1168,7 +1221,8 @@ def doubly_stochastic_filter(
     # diag(sqrt(r c)) A diag(sqrt(r c)).  It equals the doubly stochastic
     # limit when the iteration converged and makes a non-converged iterate
     # independent of edge orientation (see Notes).
-    D = np.sqrt(D * D.T)
+    # Take the roots first: the product underflows for entries below 1e-162.
+    D = np.sqrt(D) * np.sqrt(D.T)
 
     H = G.copy()
     for u, v, data in H.edges(data=True):
@@ -1264,7 +1318,8 @@ def h_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     Raises
     ------
     NetworkXError
-        If an edge has no *weight* attribute or a non-numeric weight.
+        If an edge has no *weight* attribute or a weight that is not a
+        finite number.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
@@ -1333,59 +1388,99 @@ def h_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
 def modularity_backbone(
-    G: nx.Graph, weight: str = "weight", seed: PySeed = None
+    G: nx.Graph, weight: str = "weight", seed: PySeed = None, fraction: float = 0.3
 ) -> nx.Graph:
-    """Compute the modularity vitality index for each node.
+    r"""Keep the nodes that contribute most to the network's modularity.
 
-    The vitality index [1]_ measures the change in modularity when a
-    node is removed.  Nodes that contribute positively to community
-    structure have positive vitality.  The vitality is stored as the
-    ``"vitality"`` node attribute on the returned graph.
+    Each node *i* is scored by its *modularity vitality* [2]_, the change in
+    modularity *Q* when it is removed from the graph and from the community
+    partition *C*,
+
+    .. math::
+
+        V_i = Q(G, C) - Q(G \setminus i,\ C \setminus i),
+
+    where *C* is found once, by Louvain community detection on *G*.
+    Community hubs have positive vitality and nodes that bridge communities
+    negative.  Following Rajeh et al. [1]_, nodes are ranked by the absolute
+    value :math:`|V_i|`, which gives both roles equal importance, and the
+    backbone is the top *fraction* of the nodes with the edges among them.
 
     Parameters
     ----------
     G : graph
-        A NetworkX graph.
+        An undirected NetworkX graph.
     weight : string, optional (default="weight")
-        Edge attribute key used as the weight.
+        Edge attribute key used as the weight.  Edges without it count as
+        weight 1.
     seed : integer, random_state, or None (default)
-        Indicator of random number generation state, passed unchanged to
-        every :func:`~networkx.algorithms.community.louvain.louvain_communities` call.  With an
-        integer seed each call is seeded identically, so results are
-        reproducible.  See :ref:`Randomness<networkx:randomness>`.
+        Indicator of random number generation state for
+        :func:`~networkx.algorithms.community.louvain.louvain_communities`.
+        See :ref:`Randomness<networkx:randomness>`.
+    fraction : float, optional (default=0.3)
+        Share of the nodes to keep, in (0, 1].  The default is the backbone
+        size used in the experiments of [1]_.
 
     Returns
     -------
     H : graph
-        A copy of *G* with ``"vitality"`` node scores and boolean
-        ``"modularity_keep"`` on edges.
+        A copy of *G* with the signed ``"vitality"`` as a node attribute and
+        a boolean ``"modularity_keep"`` on edges, ``True`` when both
+        endpoints are among the nodes kept.
 
     Raises
     ------
+    ValueError
+        If *fraction* is outside (0, 1].
+    NetworkXError
+        If a weight is negative or not a finite number.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
 
     Notes
     -----
-    Louvain is randomized, so with ``seed=None`` the vitalities (and the
-    retained edges) can change between calls.  A fixed *seed* makes repeated
-    calls on the same graph agree, but Louvain also visits nodes in graph
-    order, so the same network built with its nodes or edges added in a
-    different order can still give a different backbone.  On Les Misérables
-    with ``seed=42``, ten shuffled rebuilds kept between 26 and 93 edges
-    (72 on the original).  Report the seed and the input order, or keep the
-    edges that several shuffles agree on with
+    **Partition.**  *C* is held fixed when a node is removed, as in [2]_
+    ("regrouping is typically not considered"), so a vitality measures the
+    node and not a second run of the community detection.  All vitalities
+    are computed from one pass over the edges, as [2]_ derives (Eq. (11)).
+    A graph, or a graph without node *i*, whose total edge weight is zero has
+    modularity 0.
+
+    **Size and ties.**  The ``max(1, floor(fraction * n))`` nodes with the
+    largest :math:`|V_i|` are kept, together with every node tied with the
+    last of them (within a relative tolerance of ``1e-9``), so more nodes can
+    be kept and no tie is broken by input order.  If all weights are zero,
+    every vitality is 0 and every edge is kept.  For another cut, filter on
+    the absolute value of ``"vitality"``.
+
+    **Order and seed.**  Given the partition, the result does not depend on
+    the order of nodes and edges.  The partition does: Louvain is randomized,
+    and with a fixed *seed* it still visits nodes in graph order, so the same
+    network built in a different order can be partitioned differently.  On Les
+    Misérables with ``seed=42``, nine of ten shuffled rebuilds gave the 63
+    edges of the original and one gave 73.  A network without a clear
+    partition varies more: the karate club's ten rebuilds kept between 8 and
+    15 edges (9 on the original).  Report the seed and the input order, or
+    keep the edges that several shuffles agree on with
     :func:`~nx_backbone.consensus_backbone`.
 
-    A graph (or node-deleted subgraph) with zero total edge weight has
-    modularity 0.
+    **Differences from netbone.**  netbone's ``modularity_backbone`` (v0.2.3)
+    also ranks by :math:`|V_i|` with a fixed partition, but on a weighted
+    graph it combines weighted degrees with the *number* of edges where the
+    definition has their total weight.  Its ranking therefore differs: the top
+    23 nodes of Les Misérables have an average weighted degree of 39.48 within
+    the backbone, the value in Table 2 of [1]_, against 26.43 here.  On an
+    unweighted graph the two agree.
 
     References
     ----------
     .. [1] Rajeh, S., Savonnet, M., Leclercq, E., & Cherifi, H. (2022).
        Modularity-based backbone extraction in weighted complex networks.
        *NetSci-X 2022*, 67-79.
+    .. [2] Magelinski, T., Bartulovic, M., & Carley, K. M. (2021). Measuring
+       node contribution to community structure with modularity vitality.
+       *IEEE Transactions on Network Science and Engineering*, 8(1), 707-723.
 
     Examples
     --------
@@ -1396,29 +1491,106 @@ def modularity_backbone(
     >>> backbone = boolean_filter(H, "modularity_keep")
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
+
+    Two triangles joined by an edge: the ends of the bridge weaken the
+    communities and have negative vitality.
+
+    >>> H = modularity_backbone(nx.barbell_graph(3, 0), seed=1)
+    >>> [v for v, x in H.nodes(data="vitality") if x < 0]
+    [2, 3]
     """
+    if not 0.0 < fraction <= 1.0:
+        raise ValueError("fraction must be in (0, 1]")
+    _check_weights(
+        G, weight, "modularity_backbone", sign="nonnegative", missing_ok=True
+    )
     H = G.copy()
+    if not len(G):
+        return H
 
-    def louvain_modularity(graph):
-        if graph.size(weight=weight) == 0:
-            return 0.0
-        communities = nx.community.louvain_communities(graph, weight=weight, seed=seed)
-        return nx.community.modularity(graph, communities, weight=weight)
-
-    mod_full = louvain_modularity(G)
-
-    for node in G.nodes():
-        G_reduced = G.copy()
-        G_reduced.remove_node(node)
-        H.nodes[node]["vitality"] = mod_full - louvain_modularity(G_reduced)
-
-    for u, v, data in H.edges(data=True):
-        data["modularity_keep"] = (
-            H.nodes[u].get("vitality", 0.0) > 0.0
-            and H.nodes[v].get("vitality", 0.0) > 0.0
+    G = python_weights(G, weight)
+    if G.size(weight=weight) > 0:
+        communities = nx.community.louvain_communities(
+            G,
+            weight=weight,
+            seed=seed,  # type: ignore[arg-type]
         )
+        vitality = _modularity_vitality(G, communities, weight)
+    else:
+        vitality = dict.fromkeys(G, 0.0)
 
+    # floor(fraction * n), but 0.57 * 100 = 56.99999999999999 counts as 57.
+    n_keep = max(1, math.floor(fraction * len(G) + 1e-9))
+    cutoff = heapq.nlargest(n_keep, map(abs, vitality.values()))[-1]
+    kept = {
+        v
+        for v, x in vitality.items()
+        if abs(x) >= cutoff or math.isclose(abs(x), cutoff, rel_tol=1e-9, abs_tol=1e-12)
+    }
+    nx.set_node_attributes(H, vitality, "vitality")
+    for u, v, data in H.edges(data=True):
+        data["modularity_keep"] = u in kept and v in kept
     return H
+
+
+def _modularity_vitality(G, communities, weight):
+    """Modularity vitality of every node for a fixed partition.
+
+    Eqs. (8) and (11) of Magelinski et al. (2021), extended to self-loops,
+    which NetworkX counts once in the total weight and twice in the degree.
+    With total weight ``m``, internal weight ``L`` and community degree sums
+    ``d_c``, ``Q = L / m - sum_c d_c**2 / (4 m**2)``.  Removing node *i*
+    changes ``m`` and ``L`` by its edges, and ``d_c`` by its weight to
+    community *c* (plus its own degree in its own community), so only the
+    communities it touches are updated.
+    """
+    community = {v: c for c, members in enumerate(communities) for v in members}
+    degree = dict(G.degree(weight=weight))
+    total = G.size(weight=weight)
+    degree_sum = [0.0] * len(communities)
+    for v, k in degree.items():
+        degree_sum[community[v]] += k
+    internal = 0.0
+    n_positive = 0  # edges of positive weight
+    for u, v, w in G.edges(data=weight, default=1):
+        n_positive += w > 0
+        if community[u] == community[v]:
+            internal += w
+    squares = sum(d * d for d in degree_sum)
+    modularity = internal / total - squares / (4 * total**2)
+
+    vitality = {}
+    for i in G:
+        own = community[i]
+        to_community = {own: 0.0}  # weight from i to each community it touches
+        loop = 0.0
+        incident = 0
+        for j, data in G[i].items():
+            w = data.get(weight, 1)
+            incident += w > 0
+            if j == i:
+                loop = w
+            else:
+                c = community[j]
+                to_community[c] = to_community.get(c, 0.0) + w
+        if incident == n_positive:  # no weight is left: modularity 0
+            vitality[i] = modularity
+            continue
+        rest = total - sum(to_community.values()) - loop
+        if rest < 1e-2 * total:  # at most two nodes: avoid the cancellation
+            others = G.subgraph(v for v in G if v != i)
+            groups = [set(members) - {i} for members in communities]
+            vitality[i] = modularity - nx.community.modularity(
+                others, [g for g in groups if g], weight=weight
+            )
+            continue
+        rest_internal = internal - to_community[own] - loop
+        rest_squares = squares
+        for c, w in to_community.items():
+            lost = w + (degree[i] if c == own else 0.0)
+            rest_squares += (degree_sum[c] - lost) ** 2 - degree_sum[c] ** 2
+        vitality[i] = modularity - (rest_internal / rest - rest_squares / (4 * rest**2))
+    return vitality
 
 
 # =====================================================================
@@ -1451,13 +1623,17 @@ def planar_maximally_filtered_graph(G: nx.Graph, weight: str = "weight") -> nx.G
     Raises
     ------
     NetworkXError
-        If an edge has no *weight* attribute or a non-numeric weight.
+        If an edge has no *weight* attribute or a weight that is not a
+        finite number.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
 
     Notes
     -----
+    Self-loops are never kept and do not count toward the ``3(n - 2)`` edges
+    of a maximal planar graph.
+
     The construction is greedy, and edges with equal weight are tried in
     edge-insertion order.  When weights tie, which tied edge goes in first
     can change which later edges still fit in a planar graph, so the same
@@ -1490,15 +1666,19 @@ def planar_maximally_filtered_graph(G: nx.Graph, weight: str = "weight") -> nx.G
     max_edges = 3 * (n - 2) if n >= 3 else n - 1
 
     # Sort edges by weight descending
-    edges = sorted(G.edges(data=True), key=lambda e: float(e[2][weight]), reverse=True)
+    edges = sorted(
+        ((u, v, float(d[weight])) for u, v, d in G.edges(data=True) if u != v),
+        key=lambda e: e[2],
+        reverse=True,
+    )
 
-    candidate = G.__class__()
-    candidate.add_nodes_from(G.nodes(data=True))
+    candidate: nx.Graph = nx.Graph()
+    candidate.add_nodes_from(G)
 
-    for u, v, data in edges:
+    for u, v, _ in edges:
         if candidate.number_of_edges() >= max_edges:
             break
-        candidate.add_edge(u, v, **data)
+        candidate.add_edge(u, v)
         is_planar, _ = nx.check_planarity(candidate)
         if not is_planar:
             candidate.remove_edge(u, v)
@@ -1534,12 +1714,17 @@ def maximum_spanning_tree_backbone(G: nx.Graph, weight: str = "weight") -> nx.Gr
 
     Raises
     ------
+    NetworkXError
+        If a weight is not a finite number.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
 
     Notes
     -----
+    Edges without a *weight* attribute count as weight 1, as in
+    :func:`~networkx.algorithms.tree.mst.maximum_spanning_tree`.
+
     When weights tie, a graph can have many maximum spanning trees, and
     which one is returned depends on the order in which edges were added.
     On Les Misérables, five shuffled rebuilds each gave a tree in which 10
@@ -1558,6 +1743,7 @@ def maximum_spanning_tree_backbone(G: nx.Graph, weight: str = "weight") -> nx.Gr
     >>> backbone.number_of_edges() == G.number_of_nodes() - 1
     True
     """
+    _check_weights(G, weight, "maximum_spanning_tree_backbone", missing_ok=True)
     tree = nx.maximum_spanning_tree(G, weight=weight)
     keep_edges = {_edge_key(tree, u, v) for u, v in tree.edges()}
     H = G.copy()
@@ -1620,9 +1806,9 @@ _COMPLEXITY = {
         "notes": "Dominated by unweighted edge betweenness (Brandes).",
     },
     "modularity_backbone": {
-        "time": "O(nm)",
+        "time": "O(n log n + m)",
         "space": "O(n + m)",
-        "notes": "Practical/heuristic bound due to repeated Louvain runs.",
+        "notes": "Plus one Louvain run, near-linear in m in practice.",
     },
     "planar_maximally_filtered_graph": {
         "time": "O(mn + m log m)",

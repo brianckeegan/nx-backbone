@@ -1,0 +1,11 @@
+# Keep the GitHub Actions pinned by commit SHA in .github/workflows/ current.
+# Dependabot updates the SHA and the version comment after it together.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

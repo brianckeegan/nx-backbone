@@ -63,8 +63,15 @@ of edges): the same times, nodes, edges, and node, edge and graph attributes.
 The record describes the snapshots as they were converted.  If the events or
 spans no longer fit it (a time that is not a recorded snapshot time, or two
 edges of one node pair in one snapshot), it is ignored and the input is
-binned as usual.  The other directions aggregate and are lossy; each
-function's Notes say what is kept.
+binned as usual.  Nodes removed since then are left out of the restored
+snapshots.  If recorded nodes are gone and nodes that were never recorded have
+appeared, the nodes were renamed
+(:func:`networkx.relabel_nodes <networkx.relabel.relabel_nodes>` copies the
+record with the old labels): the record is ignored with a ``UserWarning``.  A
+renaming that only permutes the labels cannot be detected; delete
+``M.graph["temporal"]`` after one, or relabel the snapshots before converting.
+The other directions aggregate and are lossy; each function's Notes say what
+is kept.
 
 **Temporal backbone scores.** :func:`~nx_backbone.observation_fraction`,
 :func:`~nx_backbone.persistence`,
@@ -105,9 +112,11 @@ step, and the fitted model is in ``H.graph["temporal"]["kalman"]``.
 from __future__ import annotations
 
 import sys
+import warnings
 from bisect import bisect_left, bisect_right
 from collections.abc import Mapping, Sequence
 from datetime import timedelta
+from functools import partial
 from itertools import pairwise
 from numbers import Real
 from typing import TYPE_CHECKING, Any, Literal, cast
@@ -191,6 +200,20 @@ def _pair(u, v, directed):
     return (u, v) if directed else frozenset((u, v))
 
 
+def _add_edge(G, u, v, *attrs):
+    """Add an edge to a graph or multigraph with the attributes in *attrs*.
+
+    ``G.add_edge(u, v, **attrs)`` would read an attribute named ``"key"`` as
+    the edge key of a multigraph, so that a later edge of the pair with the
+    same value overwrites the earlier one, and it refuses attribute names that
+    are not strings.
+    """
+    key = G.add_edge(u, v)
+    data = G[u][v] if key is None else G[u][v][key]
+    for a in attrs:
+        data.update(a)
+
+
 def _sorted(values, what):
     try:
         return sorted(values)
@@ -262,9 +285,14 @@ def _bin_starts(lo, hi, width, origin):
             k0 = int((lo - origin) // width)
             k1 = int((hi - origin) // width)
             starts = [origin + k * width for k in range(k0, k1 + 1)]
-            while starts[0] > lo:  # floating-point rounding
+            # Floor division can round to a neighboring bin (1.0 // 0.1 is 9.0,
+            # though 10 * 0.1 is 1.0): the starts decide which bin a time is in.
+            while starts[0] > lo:
                 k0 -= 1
                 starts.insert(0, origin + k0 * width)
+            while starts[-1] < (nxt := origin + (k1 + 1) * width) <= hi:
+                k1 += 1
+                starts.append(nxt)
             return starts
         if origin > lo:
             raise ValueError(
@@ -378,17 +406,35 @@ def _snapshots(S):
 
 
 def _record(M, form):
-    """The snapshot record of *M* if it was made from snapshots in *form*."""
+    """The snapshot record of *M* if it was made from snapshots in *form*.
+
+    The converters give *M* exactly the recorded nodes.  Recorded nodes that
+    are gone were removed (:func:`_restore` leaves them out), unless *M* also
+    has nodes that were never recorded: then the nodes were renamed, and the
+    record, which would bring the old names back, is ignored with a warning.
+    """
     rec = M.graph.get(RECORD)
-    if (
+    if not (
         isinstance(rec, Mapping)
         and rec.get("form") == form
         and isinstance(rec.get("times"), Sequence)
         and isinstance(rec.get("snapshots"), Sequence)
         and len(rec["times"]) == len(rec["snapshots"])
     ):
-        return rec
-    return None
+        return None
+    recorded = {n for snap in rec["snapshots"] for n in snap["nodes"]}
+    if any(n not in M for n in recorded) and any(n not in recorded for n in M):
+        warnings.warn(
+            f"The snapshot record in graph[{RECORD!r}] names nodes that are not "
+            "in the graph, which has nodes the record does not name: the nodes "
+            "were probably relabeled after the conversion.  The record is "
+            "ignored, so empty snapshots and nodes without an edge in a "
+            "snapshot are lost; relabel the snapshots before converting them.",
+            UserWarning,
+            stacklevel=3,
+        )
+        return None
+    return rec
 
 
 def _make_record(form, items):
@@ -477,7 +523,7 @@ def _restore(M, rec, placed, drop):
     for t, snap in zip(times, rec["snapshots"]):
         G = cls()
         G.graph.update(snap["graph"])
-        G.add_nodes_from((n, dict(a)) for n, a in snap["nodes"].items())
+        G.add_nodes_from((n, dict(a)) for n, a in snap["nodes"].items() if n in M)
         out[t] = G
     for u, v, d, k0, k1 in placed:
         attrs = _without(d, drop)
@@ -485,8 +531,8 @@ def _restore(M, rec, placed, drop):
             G = out[times[k]]
             for n in (u, v):
                 if n not in G:
-                    G.add_node(n, **M.nodes[n])
-            G.add_edge(u, v, **attrs)
+                    G.add_nodes_from([(n, M.nodes[n])])
+            _add_edge(G, u, v, attrs)
     return out
 
 
@@ -514,7 +560,7 @@ def _binned(M, placed, starts, drop, weight, aggregate):
         out[starts[k]] = G
     for key, a in zip(keys, attrs):
         u, v, _ = groups[key]
-        out[starts[key[0]]].add_edge(u, v, **a)
+        _add_edge(out[starts[key[0]]], u, v, a)
     return out
 
 
@@ -715,6 +761,12 @@ def snapshots_from_events(
     ImportError
         If *freq* is a string and pandas is not installed.
 
+    Warns
+    -----
+    UserWarning
+        If the ``graph["temporal"]`` record is ignored because the nodes of
+        *M* were relabeled after the conversion.
+
     See Also
     --------
     events_from_snapshots, snapshots_from_spans, convert_temporal
@@ -723,14 +775,17 @@ def snapshots_from_events(
     -----
     Bin ``k`` is the half-open interval ``[origin + k * freq, origin + (k +
     1) * freq)``.  For a calendar frequency such as ``"MS"`` (pandas only),
-    bins step by calendar periods from *origin*.
+    bins step by calendar periods from *origin*.  Bin starts are floats when
+    the times or *freq* are, so a time meant to lie on a boundary can fall just
+    below it: ``0.3 < 3 * 0.1``.  Use whole units (``freq=1`` for tenths
+    counted as integers) or datetimes when boundaries matter.
 
     Lossless round trip: ``snapshots_from_events(events_from_snapshots(S))``
     returns *S* as a dict (up to the order of edges), with its empty
     snapshots, isolated nodes, and node, edge and graph attributes, by
     reading the ``graph["temporal"]`` record.  The record is ignored when an
     event's time is not a recorded snapshot time or a node pair has two
-    events at one time.
+    events at one time, and, with a warning, when the nodes were relabeled.
 
     Lossy direction: binning drops the event-level detail (each pair keeps
     one edge per bin), nodes without an event in a bin, and the attributes
@@ -834,6 +889,12 @@ def snapshots_from_spans(
         If the times and *freq* cannot be combined.
     ImportError
         If *freq* is a string and pandas is not installed.
+
+    Warns
+    -----
+    UserWarning
+        If the ``graph["temporal"]`` record is ignored because the nodes of
+        *M* were relabeled after the conversion.
 
     See Also
     --------
@@ -961,7 +1022,7 @@ def events_from_snapshots(S: Snapshots, time: str = "time") -> nx.MultiGraph:
     for t, G in items:
         for u, v, d in G.edges(data=True):
             _check_clash(d, [(time, "time")], u, v)
-            M.add_edge(u, v, **d, **{time: t})
+            _add_edge(M, u, v, d, {time: t})
     M.graph[RECORD] = _make_record("events", items)
     return M
 
@@ -1051,7 +1112,7 @@ def spans_from_snapshots(
 
     def close(run, until):
         u, v, i, d = run
-        M.add_edge(u, v, **d, **{start: times[i], end: until})
+        _add_edge(M, u, v, d, {start: times[i], end: until})
 
     runs: dict[Any, Any] = {}
     for i, (t, G) in enumerate(items):
@@ -1160,12 +1221,12 @@ def events_from_spans(
         attrs = _without(d, drop)
         _check_clash(attrs, [(time, "time")], u, v)
         if freq is None:
-            H.add_edge(u, v, **attrs, **{time: s})
+            _add_edge(H, u, v, attrs, {time: s})
             continue
         k0 = bisect_right(starts, s) - 1
         k1 = bisect_left(starts, e) - 1 if e > s else k0
         for k in range(k0, k1 + 1):
-            H.add_edge(u, v, **attrs, **{time: starts[k]})
+            _add_edge(H, u, v, attrs, {time: starts[k]})
     return H
 
 
@@ -1280,7 +1341,7 @@ def spans_from_events(
     attrs = _aggregate([g[2] for g in groups], {time, start, end}, weight, aggregate)
     H = _multigraph_like(M)
     for (u, v, _, s, e), a in zip(groups, attrs):
-        H.add_edge(u, v, **a, **{start: s, end: e})
+        _add_edge(H, u, v, a, {start: s, end: e})
     return H
 
 
@@ -1610,7 +1671,7 @@ def flatten_temporal(
             a["active_time"] = _union_length([row[5] for row in rows])
             if aggregate == "duration":
                 a[weight] = a["active_time"]
-        H.add_edge(u, v, **a)
+        _add_edge(H, u, v, a)
         if first_all is None or a["first"] < first_all:
             first_all = a["first"]
         if last_all is None or a["last"] > last_all:
@@ -1733,7 +1794,7 @@ def from_event_table(
             x = columns[c][i]
             if not _missing(x):
                 data[c] = x
-        M.add_edge(columns[source][i], columns[target][i], **data)
+        _add_edge(M, columns[source][i], columns[target][i], data)
     return M
 
 
@@ -2438,6 +2499,12 @@ def _resolve_scorer(method, key, caller="backbone_stability"):
     return name, func, key
 
 
+def _bound_kwargs(method, method_kwargs):
+    """Every keyword *method* is called with, those bound by a partial too."""
+    bound = method.keywords if isinstance(method, partial) else {}
+    return {**bound, **method_kwargs}
+
+
 def _cut_settings(key, threshold, mode, mtc, sign):
     """Validate the per-step cut on *key*; return ``(flag, cut, side)``."""
     flag = key.endswith("_keep")
@@ -2670,6 +2737,7 @@ def backbone_stability(
     """
     name, func, key = _resolve_scorer(method, key)
     flag, cut, side = _cut_settings(key, threshold, mode, mtc, sign)
+    weight = _bound_kwargs(method, method_kwargs).get("weight", "weight")
     steps = _steps(
         T,
         freq=freq,
@@ -2677,7 +2745,7 @@ def backbone_stability(
         time=time,
         start=start,
         end=end,
-        weight=method_kwargs.get("weight", "weight"),
+        weight=weight,
         aggregate=aggregate,
     )
     table = _Table(steps)
@@ -2706,7 +2774,6 @@ def backbone_stability(
         **method_kwargs,
     }
     keep = [True] * len(table.ends)
-    weight = method_kwargs.get("weight", "weight")
     return _scored_graph(table, keep, attrs, "backbone_stability", parameters, weight)
 
 
@@ -3208,7 +3275,7 @@ def edge_persistence_hmm(
                 )
             parameters.update(method=name, key=key, sign=sign)
         parameters.update(method_kwargs)
-        bin_weight = method_kwargs.get("weight", "weight")
+        bin_weight = _bound_kwargs(method, method_kwargs).get("weight", "weight")
     steps = _steps(
         T,
         freq=freq,
@@ -3311,12 +3378,10 @@ def edge_persistence_hmm(
     return H
 
 
-#: Static scorers whose p-values are continuous under their null model, so
-#: their probit scores are N(0, 1) per endpoint test (see kalman_backbone).
-_CONTINUOUS_PVALUES = frozenset({"disparity_filter", "glab_filter"})
 #: Static scorers that give an edge the smaller of its two endpoints'
-#: p-values (the "OR rule"), which is not uniform under the null.
-_MIN_OF_ENDPOINTS = frozenset({"disparity_filter", "glab_filter"})
+#: p-values (the "OR rule"), which is not uniform under the null: it is too
+#: small, and smoothing adds that up over steps (see kalman_backbone).
+_MIN_OF_ENDPOINTS = frozenset({"disparity_filter", "glab_filter", "polya_filter"})
 #: Static scorers whose p-values are discrete (counts, empirical or posterior
 #: distributions over weights).  Their mid-p or randomized transforms need
 #: P(X > x), which none of them reports.  noise_corrected_filter is discrete
@@ -3326,11 +3391,14 @@ _DISCRETE_PVALUES = frozenset(
         "noise_corrected_filter",
         "marginal_likelihood_filter",
         "ecm_filter",
-        "lans_filter",
         "polya_filter",
         "gloss_filter",
     }
 )
+#: LANS p-values, #{weights > w} / k: exactly 0 for the heaviest link of every
+#: node, signal or not, so no combination over steps is a valid test.  The key
+#: also catches multiple_linkage_analysis(method="lans") and wrappers.
+_RANK_PVALUE_KEYS = frozenset({"lans_pvalue", "mla_pvalue"})
 
 
 def _discrete_pvalues(name, kwargs):
@@ -3434,7 +3502,10 @@ def kalman_backbone(
         as ``method(G_t, **method_kwargs)`` on each snapshot.  Supported:
         :func:`~nx_backbone.disparity_filter` and
         :func:`~nx_backbone.glab_filter`, whose p-values are
-        continuous (see *sidak*); see *discrete* for the others.
+        continuous (see *sidak*); see *discrete* for the others.  Not
+        supported: :func:`~nx_backbone.lans_filter`, whose p-value is 0 for
+        every node's heaviest link with or without a signal (see Notes); use
+        :func:`~nx_backbone.backbone_stability` to follow it over time.
     key : str or None, optional (default=None)
         The p-value attribute.  ``None`` looks the method up in
         ``nx_backbone.describe.SCORE_KEYS``; it must end in
@@ -3453,27 +3524,30 @@ def kalman_backbone(
         Not with *q*.
     n_sim : int, optional (default=9999)
         Null series simulated per missingness pattern for the edge-level
-        ``kalman_pvalue``; it cannot go below ``1 / (n_sim + 1)``.
+        ``kalman_pvalue``.  The simulation alone cannot go below ``1 / (n_sim
+        + 1)``; an edge at that floor gets a smaller p-value when a Bonferroni
+        bound over its steps allows it (see Notes).
     seed : integer, random_state, or None (default)
         Random seed for that simulation.
     sidak : bool, optional (default=True)
         For a method that gives an edge the smaller of its two endpoints'
-        p-values (:func:`~nx_backbone.disparity_filter` and
-        :func:`~nx_backbone.glab_filter`), replace each per-step
+        p-values (:func:`~nx_backbone.disparity_filter`,
+        :func:`~nx_backbone.glab_filter` and
+        :func:`~nx_backbone.polya_filter`), replace each per-step
         p-value ``p`` by ``1 − (1 − p)²``, the Šidák correction for the
         minimum of two independent tests (see Notes).  Ignored for other
-        methods.
+        methods, which test each edge once.
     discrete : {"raise", "raw"}, optional (default="raise")
         What to do for a method whose p-values are discrete
         (:func:`~nx_backbone.noise_corrected_filter` with its default
         exact binomial p-values,
         :func:`~nx_backbone.marginal_likelihood_filter`,
         :func:`~nx_backbone.ecm_filter`,
-        :func:`~nx_backbone.lans_filter`,
         :func:`~nx_backbone.polya_filter`,
         :func:`~nx_backbone.gloss_filter`).  ``"raise"`` refuses;
-        ``"raw"`` uses the p-values as they are, which keeps the tests valid
-        but conservative (see Notes).
+        ``"raw"`` smooths them without a mid-p or randomized transform, which
+        keeps the tests valid but conservative (for the Pólya filter, with
+        the default ``sidak=True``; see Notes).
     freq : number, timedelta, str or None, optional (default=None)
         Step width for binning events or spans into snapshots, as in
         :func:`snapshots_from_events`: a number for numeric times, a
@@ -3494,8 +3568,11 @@ def kalman_backbone(
     **method_kwargs
         Passed to *method* in every step.  A ``weight`` entry also names the
         attribute that binning combines.  ``missing_as_zero`` defaults to
-        ``True`` for a method that has it (see Notes); ``signed=True`` is
-        supported for the continuous methods.
+        ``True`` for a method that has it (see Notes).  Keywords bound with
+        :func:`functools.partial` count too.  ``signed=True`` works only with
+        ``noise_corrected_filter(pvalue_method="delta")``: two-sided p-values
+        that are discrete or combine two endpoints cannot be turned into
+        one-sided scores.
 
     Returns
     -------
@@ -3534,11 +3611,12 @@ def kalman_backbone(
         If numpy or SciPy is not installed.
     ValueError
         If *method* is not a static weighted or unweighted method, *key* is
-        not a p-value, *method* has discrete p-values and *discrete* is
-        ``"raise"``, both *q* and *half_life* are given, *q* or *half_life*
-        cannot be used, *q* must be estimated but no edge has two scored
-        steps, *freq* or *origin* is given with snapshots, or the input has
-        no steps.
+        not a p-value, *method* gives LANS p-values, *method* has discrete
+        p-values and *discrete* is ``"raise"``, *method* gives signed p-values
+        that are discrete or combine two endpoints, both *q* and *half_life*
+        are given, *q* or *half_life* cannot be used, *q* must be estimated
+        but no edge has two scored steps, *freq* or *origin* is given with
+        snapshots, or the input has no steps.
     NetworkXError
         If *method* gives an edge of a snapshot a NaN p-value (common on very
         small snapshots), or gives no edge a *key*, as in
@@ -3589,7 +3667,13 @@ def kalman_backbone(
     maximum over steps of ``m_t / sd₀,t``; its null distribution is
     simulated once per missingness pattern (*n_sim* series, shared by the
     edges with that pattern), and the Monte Carlo p-value
-    ``(1 + #{null ≥ observed}) / (1 + n_sim)`` is valid.  It is one test per
+    ``(1 + #{null ≥ observed}) / (1 + n_sim)`` is valid.  When no null series
+    reaches the observed maximum ``z``, that p-value sits at its floor ``1 /
+    (n_sim + 1)`` and the Bonferroni bound ``n_t · (1 − Φ(z))`` over the
+    edge's ``n_t`` tested steps replaces it if smaller.  The result stays
+    valid (below the floor only the bound can reject, at or above it only the
+    simulation can) and lets a correction across many edges reach
+    significance without a huge *n_sim*.  ``kalman_pvalue`` is one test per
     edge, so correct it across edges only.  Each of the E × T per-step
     p-values is a separate test: correct them within a step (for example
     with :func:`kalman_snapshots` and ``threshold_filter(..., mtc="bh")``)
@@ -3605,15 +3689,22 @@ def kalman_backbone(
     ``(1 − K)^half_life = 1/2`` and ``q = K² / (1 − K)``.
 
     **Validity of the per-step p-values.**  The calibration above holds when
-    each step's p-value is uniform under the null.  Four cases differ:
+    each step's p-value is uniform under the null.  Six cases differ:
 
-    - Discrete p-values are stochastically larger than uniform.  The
-      smoothing weights are nonnegative, so with ``discrete="raw"`` the
-      tests stay valid but are conservative.  Mid-p and randomized
-      transforms would remove that, but they need ``P(X > x)``, which the
-      library's discrete tests do not report.
-    - :func:`~nx_backbone.disparity_filter` and
-      :func:`~nx_backbone.glab_filter` give an edge the smaller of
+    - Discrete p-values ``P(X ≥ x)`` of a single test are stochastically
+      larger than uniform.  The smoothing weights are nonnegative, so with
+      ``discrete="raw"`` the tests stay valid but are conservative.  Mid-p
+      and randomized transforms would remove that, but they need
+      ``P(X > x)``, which the library's discrete tests do not report.
+    - :func:`~nx_backbone.lans_filter` is refused.  Its p-value is the share
+      of a node's links that are heavier than the edge, ``P(X > x)`` rather
+      than ``P(X ≥ x)``: it is exactly 0 for the heaviest link of every node,
+      signal or not.  In the simulation below (4 runs), smoothing it would
+      put 0.87 of the per-step and 0.97 of the edge-level p-values below
+      0.05 without any signal, and no correction repairs a p-value of 0.
+    - :func:`~nx_backbone.disparity_filter`,
+      :func:`~nx_backbone.glab_filter` and
+      :func:`~nx_backbone.polya_filter` give an edge the smaller of
       its two endpoints' p-values, which is not uniform under the null:
       it is too small.  Smoothing adds up such a bias over steps, so the
       default ``sidak=True`` replaces ``p`` by ``1 − (1 − p)²``, which is
@@ -3624,7 +3715,17 @@ def kalman_backbone(
       the disparity filter's null; ``half_life=3``), the share of per-step
       p-values below 0.05 was 0.005 with ``sidak=True`` and 0.17 with
       ``sidak=False``, against 0.076 for the disparity filter on single
-      snapshots.
+      snapshots.  With integer weights of mean 20, 100 or 1000 (4 runs
+      each, ``a=1`` or fitted) the Pólya filter gave 0.002 to 0.004 with
+      ``sidak=True`` and 0.135 to 0.160 with ``sidak=False``.
+    - :func:`~nx_backbone.glab_filter` measures shortest paths, which the
+      topology shapes even when the weights are noise: a link that every
+      shortest path from a node uses has p-value 0, and a bridge scores high
+      in every step.  Its smoothed tests are therefore anti-conservative on
+      sparse networks.  With iid exponential weights on random graphs of 60
+      nodes (20 steps, 4 runs each), the share of edges with
+      ``kalman_pvalue < 0.05`` was 0.25 at mean degree 3, 0.09 at 4.3, 0.03 at 6
+      and 0.001 at 8.7.
     - :func:`~nx_backbone.noise_corrected_filter` tests each edge
       once, with exact binomial p-values that are discrete (use
       ``discrete="raw"``).  Its ``pvalue_method="delta"`` p-values are
@@ -3701,12 +3802,20 @@ def kalman_backbone(
         )
     if discrete not in ("raise", "raw"):
         raise ValueError(f"discrete must be 'raise' or 'raw'; got {discrete!r}.")
-    discrete_pvalues = _discrete_pvalues(name, method_kwargs)
+    if key in _RANK_PVALUE_KEYS:
+        raise ValueError(
+            f"LANS p-values ({key!r}) cannot be smoothed: they are exactly 0 for "
+            "the heaviest link of every node, with or without a signal, so no "
+            "correction (discrete='raw' included) makes the test valid.  Use "
+            "disparity_filter, or backbone_stability to follow LANS over time."
+        )
+    bound = _bound_kwargs(method, method_kwargs)
+    discrete_pvalues = _discrete_pvalues(name, bound)
     if discrete_pvalues and discrete == "raise":
         raise ValueError(
             f"{name} gives discrete p-values, whose probit scores are not "
             "N(0, 1) under the null, and it does not report P(X > x) for a "
-            "mid-p transform.  Pass discrete='raw' to use them as they are "
+            "mid-p transform.  Pass discrete='raw' to smooth them anyway "
             "(valid but conservative), or use a continuous test such as "
             "disparity_filter."
         )
@@ -3721,7 +3830,7 @@ def kalman_backbone(
     if int(n_sim) < 1:
         raise ValueError(f"n_sim must be a positive integer; got {n_sim!r}.")
 
-    weight = method_kwargs.get("weight", "weight")
+    weight = bound.get("weight", "weight")
     steps = _steps(
         T,
         freq=freq,
@@ -3734,12 +3843,10 @@ def kalman_backbone(
     )
     table = _Table(steps)
     kwargs = dict(method_kwargs)
-    if "missing_as_zero" not in kwargs and _accepts(func, "missing_as_zero"):
-        kwargs["missing_as_zero"] = True
-    absent = "zero" if kwargs.get("missing_as_zero") else "unknown"
-    if absent == "unknown" and "missing_as_zero" not in method_kwargs:
-        import warnings
-
+    if "missing_as_zero" not in bound and _accepts(func, "missing_as_zero"):
+        kwargs["missing_as_zero"] = bound["missing_as_zero"] = True
+    absent = "zero" if bound.get("missing_as_zero") else "unknown"
+    if absent == "unknown" and "missing_as_zero" not in bound:
         warnings.warn(
             f"kalman_backbone: {name} cannot score absent edges (it has no "
             "missing_as_zero), so the eligible steps in which an edge is "
@@ -3914,7 +4021,7 @@ def kalman_snapshots(H: nx.Graph) -> dict[Any, nx.Graph]:
             G = out[t]
             for n in (u, v):
                 if n not in G:
-                    G.add_node(n, **H.nodes[n])
+                    G.add_nodes_from([(n, H.nodes[n])])
             G.add_edge(
                 u, v, **{one: d[many][t] for many, one in series if t in d[many]}
             )

@@ -166,6 +166,18 @@ def test_approximation_at_a_one_is_disparity_filter():
         )
 
 
+def test_exact_pvalues_at_small_a():
+    # #153: for a near 0 the beta functions of Eq. (1) are huge and cancelled,
+    # with errors of 7e-4 at a=1e-10 and of order 1 at a=1e-14.
+    weights = [9, 5, 4, 1, 1]
+    for a in ("1/1000", "1/10001", "1/100000", "1e-8", "1e-10", "1e-14", "1e-300", 0):
+        H = nb.polya_filter(star(weights), a=float(Fraction(a)))
+        for i, w in enumerate(weights):
+            expected = float(urn_tail(w, 5, 20, Fraction(a)))
+            got = H["c"][i]["polya_pvalue"]
+            assert got == pytest.approx(expected, rel=1e-10), (a, w)
+
+
 def test_approximation_known_value():
     """Eq. (6) by hand for k = 3, s = 4, w = 2, a = 2."""
     expected = (1 / math.gamma(0.5)) * (1 - 2 / 4) ** 1 * (2 * 3 / (4 * 2)) ** -0.5
