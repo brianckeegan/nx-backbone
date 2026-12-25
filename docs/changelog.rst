@@ -20,6 +20,15 @@ change on graphs where the old solver stopped early; see below.
   the converged fit has 1. The message names a node whose degree or strength
   is furthest off. Pass ``nonconvergence="warn"`` for the old behavior.
 
+- :func:`~nx_backbone.kalman_backbone` refuses LANS p-values
+  (``lans_filter``, or ``multiple_linkage_analysis(method="lans")``) with a
+  ``ValueError``, also with ``discrete="raw"`` (#150). The heaviest link of
+  every node has a LANS p-value of exactly 0, signal or not. On random graphs
+  whose weights carry no signal (60 nodes, 260 edges, 20 steps,
+  ``half_life=3``, 4 runs), 97% of the edges had ``kalman_pvalue < 0.05``, and
+  no correction repairs that. Use :func:`~nx_backbone.backbone_stability` to
+  follow LANS over time.
+
 **Changes in results (bug fixes)**
 
 - ``ecm_filter`` converges on graphs with a heavy hub (#135). A node's own
@@ -41,7 +50,64 @@ change on graphs where the old solver stopped early; see below.
   NetworkX graph atlas, with three weightings) and 2,853 random digraphs of up
   to 8 nodes, the fits that do not converge go from 1,055 to 0 (both fixes).
   With ``missing_as_zero=True``, such pairs get both tails 1.
-
+- Temporal conversions keep every event and span whose edge has an attribute
+  named ``key`` (#149). NetworkX read it as the multigraph edge key, so later
+  events of a pair overwrote earlier ones: two snapshots of an edge with
+  ``key="x"`` gave 1 event and now give 2, and a three-row event table with a
+  ``key`` column gave 1 edge and now gives 3. The attribute itself is kept
+  too. This affected :func:`~nx_backbone.events_from_snapshots`,
+  :func:`~nx_backbone.spans_from_snapshots`,
+  :func:`~nx_backbone.events_from_spans`,
+  :func:`~nx_backbone.spans_from_events`,
+  :func:`~nx_backbone.from_event_table` and
+  :func:`~nx_backbone.to_event_table`. Attribute names that are not strings
+  (numbered table columns) no longer raise ``TypeError``.
+- Binning with a float ``freq`` no longer loses the last bin (#149). Floor
+  division can round down (``1.0 // 0.1`` is 9.0), so the latest events landed
+  one bin early: events at 0.1 and 4.1 with ``freq=1`` gave four steps and now
+  give five. With a first event at 0 and a last one on a bin boundary
+  (``k * freq`` for k from 1 to 200 and ten values of ``freq``), 582 of 2,000
+  last events were in the wrong bin and now none is. Step counts, eligible
+  steps and every temporal score follow. Integer and datetime steps were never
+  affected.
+- :func:`~nx_backbone.snapshots_from_events` and
+  :func:`~nx_backbone.snapshots_from_spans` no longer bring back nodes that
+  were relabeled or removed after the snapshots were converted (#149). A
+  record whose nodes were relabeled is ignored with a ``UserWarning``; before,
+  the old labels came back as isolated nodes. Removed nodes are left out of
+  the restored snapshots, and the rest is still restored exactly.
+- ``kalman_backbone(..., "polya_filter", discrete="raw")`` now applies the
+  Šidák correction (``sidak=True``) that the disparity filter and GLAB already
+  got (#150). The Pólya filter also gives an edge the smaller of its two
+  endpoints' p-values, so the smoothed tests were not valid, although the
+  docstring said so. On the same random graphs, with integer weights of mean
+  20, 100 or 1000 and ``a=1`` or fitted, the share of edges with
+  ``kalman_pvalue < 0.05`` goes from 0.14-0.18 to about 0.004. The
+  noise-corrected, marginal likelihood, ECM and GloSS filters test each edge
+  once and were at most 0.03 under their own null models.
+- Keywords bound with :func:`functools.partial` now count in
+  :func:`~nx_backbone.kalman_backbone` (#150):
+  ``partial(disparity_filter, missing_as_zero=False)`` was overridden with
+  ``True``, and ``partial(noise_corrected_filter, pvalue_method="delta")`` was
+  refused as discrete. There and in :func:`~nx_backbone.backbone_stability`
+  and :func:`~nx_backbone.edge_persistence_hmm`, a bound ``weight=`` now also
+  names the attribute that binning combines.
+- A ``half_life`` too short to use (below about 0.001 steps) raises
+  ``ValueError`` in ``kalman_backbone``, not ``ZeroDivisionError``. The
+  docstring now says that ``kalman_pvalue`` can go below ``1 / (n_sim + 1)``
+  (a Bonferroni bound refines p-values at that floor), that ``signed=True``
+  works only with ``noise_corrected_filter(pvalue_method="delta")``, and that
+  smoothed GLAB p-values are anti-conservative on sparse networks (#150).
+- :func:`~nx_backbone.edge_persistence_hmm` gives finite, correct posteriors
+  on long chains that never switch (``a01 = a10 = 0``) (#151). After several
+  hundred steps one state's probability underflowed, which gave NaN scores and
+  a wrong log-likelihood, and one such edge stopped a fit at its starting
+  values, reported as converged. An edge absent for 400 steps and present for
+  450 (``alpha = beta = 0.1``) goes from ``hmm_score`` NaN and log-likelihood
+  -1079.0 to 1.0 and -969.1; a fit on 20 edges and 850 steps, one of them like
+  this, goes from ``alpha`` = ``beta`` = 0.1 after 1 iteration to 0.020 and
+  0.314. Only edges for which the usual recursions fail are recomputed, in log
+  space; the other results are bit-for-bit unchanged.
 - :func:`~nx_backbone.write_hif` and :func:`~nx_backbone.read_hif` open files
   as UTF-8, as JSON requires, instead of in the platform's default encoding.
   On Windows, labels such as "Müller" in files from other tools were misread.

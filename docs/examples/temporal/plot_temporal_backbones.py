@@ -1010,9 +1010,11 @@ assert _r[3] > 2 * _r[0]
 # on low-count snapshots (issue
 # `#105 <https://github.com/brianckeegan/nx-backbone/issues/105>`_),
 # so do not smooth it.  Scorers with discrete p-values (the
-# noise-corrected and marginal likelihood filters, ECM, LANS, Pólya and
+# noise-corrected and marginal likelihood filters, ECM, Pólya and
 # GloSS) need ``discrete="raw"``, which keeps the tests valid but
-# conservative.
+# conservative; the Pólya filter also takes the smaller of two endpoint
+# p-values and gets the same correction.  LANS is refused: it gives every
+# node's heaviest link a p-value of exactly 0, signal or not.
 #
 # Limits and risks
 # ~~~~~~~~~~~~~~~~
