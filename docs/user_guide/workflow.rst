@@ -63,6 +63,12 @@ attribute name when calling a filter function.
    * - :func:`~nx_backbone.multiple_linkage_analysis`
      - ``mla_keep`` (node attribute ``mla_rank``)
      - Boolean keep flag; ``method="lans"`` gives ``mla_pvalue`` + ``mla_keep``
+   * - :func:`~nx_backbone.polya_filter`
+     - ``polya_pvalue``
+     - p-value (lower = more significant)
+   * - :func:`~nx_backbone.gloss_filter`
+     - ``gloss_pvalue``
+     - p-value (lower = more significant)
    * - :func:`~nx_backbone.global_threshold_filter`
      - ``global_threshold_keep``
      - Boolean keep flag
@@ -181,7 +187,7 @@ graph-preparation support utilities.
         backbone = nb.threshold_filter(H, "disparity_pvalue", 0.05, include_all_nodes=False)
 
 :func:`~nx_backbone.fraction_filter`
-    Keep a fixed fraction of edges, sorted by score. Use ``ascending=True``
+    Keep a fixed fraction of edges (rounded down), sorted by score. Use ``ascending=True``
     to keep the smallest scores (p-values) or ``ascending=False`` to keep
     the largest scores::
 
@@ -196,7 +202,8 @@ graph-preparation support utilities.
 
 :func:`~nx_backbone.consensus_backbone`
     Take the intersection of multiple backbones -- only edges present in
-    all input backbones are kept::
+    all input backbones are kept. The backbones must be all directed or all
+    undirected::
 
         b1 = nb.threshold_filter(nb.disparity_filter(G), "disparity_pvalue", 0.05)
         b2 = nb.boolean_filter(nb.metric_backbone(G), "metric_keep")

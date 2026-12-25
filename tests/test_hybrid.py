@@ -83,6 +83,63 @@ class TestGLABPaperEquations:
         H = glab_filter(G, weight=None)
         assert all(0.0 <= d["glab_pvalue"] <= 1.0 for *_, d in H.edges(data=True))
 
+    @pytest.mark.parametrize("directed", [False, True])
+    def test_tied_paths_are_found_despite_rounding(self, directed):
+        # #153: both s-t paths have length 1 + 1 + 1/3, but summed in
+        # different orders the floats differ in the last bit.
+        assert (1 + 1) + 1 / 3 != (1 + 1 / 3) + 1
+        G = nx.Graph()
+        G.add_weighted_edges_from([("s", "a", 1), ("a", "b", 1), ("b", "t", 3)])
+        G.add_weighted_edges_from([("s", "c", 1), ("c", "d", 3), ("d", "t", 1)])
+        # From s, each side leads to two nodes and half of the paths to t:
+        # involvement 1/2, importance (1 - 1/2)**1 (degree 2).
+        H = glab_filter(nx.DiGraph(G) if directed else G)
+        assert H["s"]["a"]["glab_pvalue"] == pytest.approx(0.5)
+        assert H["s"]["c"]["glab_pvalue"] == pytest.approx(0.5)
+
+    def test_karate_matches_rational_lengths(self):
+        # Path lengths as fractions have exact ties (5 of the 78 p-values
+        # were off, by up to 0.034).
+        from fractions import Fraction
+
+        from nx_backbone.hybrid import _node_importance
+
+        G = nx.karate_club_graph()
+        si = _node_importance(
+            G, dict(G.degree()), lambda u, v, d: Fraction(1, d["weight"]), 0.5
+        )
+        for u, v, p in glab_filter(G).edges(data="glab_pvalue"):
+            exact = min(si[e] for e in ((u, v), (v, u)) if e in si)
+            assert p == pytest.approx(exact, abs=1e-12), (u, v)
+        assert glab_filter(G)[1][19]["glab_pvalue"] == pytest.approx(0.4752, abs=5e-5)
+
+    def test_extreme_weight_ratio(self):
+        # 1 + 1e-17 == 1: b is no farther from s than a, through which it is
+        # reached; this raised KeyError.
+        G = nx.Graph()
+        G.add_weighted_edges_from([("s", "a", 1), ("a", "b", 1e17), ("s", "c", 1)])
+        H = glab_filter(G)
+        # From s: a and b through (s, a), c through (s, c).
+        assert H["s"]["a"]["glab_pvalue"] == pytest.approx(1 / 3)
+
+    @pytest.mark.parametrize("directed", [False, True])
+    def test_self_loops_do_not_count(self, directed):
+        # #153: a self-loop raised the degree of its node, so the only link of
+        # a leaf took all of its involvement (p = 0 instead of 0.679).
+        G = nx.star_graph(4)
+        G.add_edge(4, 5)
+        nx.set_edge_attributes(G, 1, "weight")
+        if directed:
+            G = nx.DiGraph(G)
+        plain = glab_filter(G)
+        G.add_edge(1, 1, weight=1)
+        G.add_edge(0, 0, weight=5)
+        for weight in ("weight", None):
+            H = glab_filter(G, weight=weight)
+            assert H[1][1]["glab_pvalue"] == H[0][0]["glab_pvalue"] == 1.0
+            for u, v, p in plain.edges(data="glab_pvalue"):
+                assert H[u][v]["glab_pvalue"] == pytest.approx(p), (u, v)
+
 
 class TestGLABDirected:
     """Directed variant, Zhang et al. (2014) Section 2.3, Eqs. 5 and 6."""

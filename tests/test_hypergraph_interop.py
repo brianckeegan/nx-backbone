@@ -221,8 +221,25 @@ def test_hif_xgi(hif_path, tmp_path):
     assert nb.read_hif(out, return_weights=True) == (HIF_EXPECTED, HIF_WEIGHTS)
 
 
-def test_hif_hypernetx(hif_path, tmp_path):
+def _get_with_retries(url):
+    """``requests.get`` that retries server errors instead of returning them."""
+    import requests
+    from urllib3.util import Retry
+
+    retry = Retry(total=5, backoff_factor=1, status_forcelist=[429, 500, 502, 503, 504])
+    with requests.Session() as session:
+        for scheme in ("http://", "https://"):
+            session.mount(scheme, requests.adapters.HTTPAdapter(max_retries=retry))
+        response = session.get(url, timeout=30)
+    response.raise_for_status()
+    return response
+
+
+def test_hif_hypernetx(hif_path, tmp_path, monkeypatch):
     hnx = _import("hypernetx")
+    # HyperNetX downloads the HIF schema on every call and does not check the
+    # response, so one server error would fail the test.
+    monkeypatch.setattr("hypernetx.hif.requests.get", _get_with_retries)
     H = hnx.from_hif(filename=str(hif_path))
     assert nb.from_hypernetx(H, return_weights=True) == (HIF_EXPECTED, HIF_WEIGHTS)
     out = tmp_path / "hnx.hif.json"

@@ -8,6 +8,7 @@ graphs, input order) is covered by ``test_api_contract.py``.
 
 import math
 import random
+import re
 import warnings
 
 import networkx as nx
@@ -370,6 +371,37 @@ class TestMarginalLikelihood:
         p = nx.get_edge_attributes(H, "ml_pvalue")
         assert min(p, key=p.get) == ("a", "b")  # strongest edge most significant
 
+    def test_weights_beyond_64_bits(self):
+        # #153: SciPy rejects Python integers this large.  All margins are
+        # equal, so every expected weight is the mean weight.
+        G = nx.DiGraph()
+        w = 10**20
+        G.add_weighted_edges_from([("a", "x", w), ("a", "y", 3 * w)])
+        G.add_weighted_edges_from([("b", "x", 3 * w), ("b", "y", w)])
+        H = nb.marginal_likelihood_filter(G, signed=True)
+        assert (H["a"]["x"]["ml_pvalue"], H["a"]["x"]["sign"]) == (0.0, -1)
+        assert (H["a"]["y"]["ml_pvalue"], H["a"]["y"]["sign"]) == (0.0, 1)
+        for w in (10**15, 10**16, 10**20):
+            nx.set_edge_attributes(G, w, "weight")
+            for scorer, attr in [
+                (nb.marginal_likelihood_filter, "ml_pvalue"),
+                (nb.noise_corrected_filter, "nc_pvalue"),
+            ]:
+                # SciPy's incomplete beta function returns NaN or, in older
+                # releases, wrong values for counts this large.
+                assert scorer(G)["a"]["x"][attr] == pytest.approx(0.5, abs=1e-6)
+
+    def test_normal_approximation_of_the_binomial_tails(self):
+        # Checked against the exact tails at a variance SciPy still handles;
+        # the error falls with the square root of the variance.
+        n, p = 10**9, 0.3
+        sd = math.sqrt(n * p * (1 - p))
+        for z in (-2.0, 0.0, 1.0, 3.0):
+            k = round(n * p + z * sd)
+            hi, lo = nb.statistical._binomial_normal_tails(k, n, p)
+            assert hi == pytest.approx(stats.binom.sf(k - 1, n, p), rel=1e-3)
+            assert lo == pytest.approx(stats.binom.cdf(k, n, p), rel=1e-3)
+
     def test_directed_formula(self):
         G = nx.DiGraph()
         G.add_weighted_edges_from([(0, 1, 4), (1, 2, 1), (2, 0, 2), (0, 2, 3)])
@@ -449,9 +481,24 @@ class TestECM:
         # #135: p-values of a fit that did not converge can be far off, so
         # they are only returned on request, with a warning.
         G = nx.DiGraph(les_miserables_weighted) if directed else les_miserables_weighted
-        side = "out-degree" if directed else "degree"
-        with pytest.raises(nx.ExceededMaxIterations, match=f"{side} of node '"):
+        with pytest.raises(nx.ExceededMaxIterations, match="larger max_iter") as exc:
             nb.ecm_filter(G, max_iter=1)
+        # The message names the margin furthest off, recomputed here from the
+        # multipliers of the same iterate.
+        import numpy as np
+
+        from nx_backbone.statistical import _fit_ecm
+
+        A = nx.to_numpy_array(G)
+        obs = [(A > 0).sum(1), A.sum(1), (A > 0).sum(0), A.sum(0)]
+        k_out, s_out, k_in, s_in = (x.astype(float) for x in obs)
+        fit = _fit_ecm(k_out, s_out, k_in, s_in, directed, 1, 1e-6)
+        p, w = _ecm_expectations(fit, directed)
+        errors = np.abs(np.array([p.sum(1), w.sum(1), p.sum(0), w.sum(0)]) / obs - 1)
+        named = re.search(r"in the (\S+) of node '(.+?)'", str(exc.value))
+        margins = ("out-degree", "out-strength", "in-degree", "in-strength")
+        row = [m if directed else m.split("-")[1] for m in margins].index(named[1])
+        assert errors[row, list(G).index(named[2])] == pytest.approx(errors.max())
         with pytest.warns(RuntimeWarning, match="did not converge"):
             H = nb.ecm_filter(G, max_iter=1, nonconvergence="warn")
         assert all(0 < p <= 1 for *_, p in H.edges(data="ecm_pvalue"))
@@ -486,6 +533,52 @@ class TestECM:
             pvalues = {(u, v): p for u, v, p in H.edges(data="ecm_pvalue")}
             assert pvalues["List", "Visitor"] == pytest.approx(0.0147160310, rel=1e-6)
             assert [e for e, p in pvalues.items() if p < 0.05] == [("List", "Visitor")]
+
+    @pytest.mark.parametrize("directed", [False, True])
+    def test_large_weights_converge(self, les_miserables_weighted, directed):
+        # #153: the start ignored the factor 1 - y_i y_j, so with mean link
+        # weights in the thousands every p_ij started near 1 and the line
+        # search stopped at a relative error of 25.
+        G = les_miserables_weighted
+        if directed:
+            G = nx.DiGraph(G)
+        for factor in (1000, 10**6, 10**10):
+            H = G.copy()
+            for _, _, d in H.edges(data=True):
+                d["weight"] *= factor
+            H = nb.ecm_filter(H)  # raises if the fit does not converge
+            if factor == 1000 and not directed:
+                # An independent fit (scipy L-BFGS over the nodes, then a root
+                # solve of the margin equations).
+                got = [H["Valjean"][v]["ecm_pvalue"] for v in ("Cosette", "Javert")]
+                assert got == pytest.approx([0.0337578969, 0.0124458709], rel=1e-6)
+                assert sum(p < 0.05 for *_, p in H.edges(data="ecm_pvalue")) == 90
+
+    def test_stalled_fit_does_not_advise_more_iterations(
+        self, count_graph, monkeypatch
+    ):
+        # #153: when the line search stops, max_iter was not the limit.
+        import nx_backbone.statistical as st
+
+        def stalled(*args, fit=st._ecm_newton):
+            *rest, _, worst, _ = fit(*args)
+            return (*rest, 0.5, worst, True)
+
+        monkeypatch.setattr(st, "_ecm_newton", stalled)
+        with pytest.raises(nx.ExceededMaxIterations, match="would not help") as exc:
+            nb.ecm_filter(count_graph)
+        assert "Try a larger max_iter" not in str(exc.value)
+
+    @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+    def test_only_self_loops(self, cls):
+        # #153: nothing to fit; this raised "argmax of an empty sequence".
+        G = cls()
+        G.add_edge(0, 0, weight=3)
+        G.add_node(1)
+        assert nb.ecm_filter(G)[0][0]["ecm_pvalue"] == 1.0
+        H = nb.ecm_filter(G, signed=True, missing_as_zero=True)
+        assert H[0][0] == {"weight": 3, "ecm_pvalue": 1.0, "sign": -1}
+        assert H[0][1] == {"weight": 0, "ecm_pvalue": 1.0, "sign": -1}
 
     def test_never_linked_pairs_are_left_out(self):
         # In the path a-b-c-d, degrees (1, 2, 2, 1) allow no graph that links
@@ -662,6 +755,24 @@ class TestLANS:
         assert H["c"]["d"]["lans_pvalue"] == 0.0
         # Edge a-c: at a [1, 5] -> F(1) = 1/2; at c F(1) = 1/3 -> 1 - 1/2.
         assert H["a"]["c"]["lans_pvalue"] == pytest.approx(0.5)
+
+    def test_pvalues_are_exact_fractions(self):
+        # #153: 1 - 19/20 is 0.050000000000000044 and 1 - 9/10 is
+        # 0.09999999999999998, on the wrong side of 0.05 and 0.1.
+        for k, alpha in ((20, 0.05), (10, 0.1), (100, 0.01)):
+            G = nx.DiGraph()
+            G.add_weighted_edges_from(("u", i, i) for i in range(1, k + 1))
+            # Each target also hears from a stronger source, so that the
+            # source side decides.
+            G.add_weighted_edges_from(
+                (f"x{j}", i, 1000 + j) for i in range(1, k + 1) for j in range(k)
+            )
+            second = nb.lans_filter(G)["u"][k - 1]["lans_pvalue"]
+            assert second == alpha
+            H = nb.multiple_linkage_analysis(G, alpha=alpha, method="lans")
+            assert H["u"][k - 1]["mla_keep"]  # p <= alpha
+            B = nb.threshold_filter(nb.lans_filter(G), "lans_pvalue", alpha)
+            assert not B.has_edge("u", k - 1)  # p < alpha
 
     def test_signed_lower_tail_excludes_the_link(self, count_graph):
         # Upper tail #{weights > w} / k, lower tail #{weights < w} / k, each
@@ -977,6 +1088,81 @@ class TestMultipleLinkageAnalysis:
             assert H["h"]["a"]["mla_keep"]
             assert H["h"]["b"]["mla_keep"]  # dominant for b only
             assert not H["h"]["c"]["mla_keep"]  # dominant for neither endpoint
+
+    def test_mla_nearly_equal_weights(self):
+        # #153: an absolute tie tolerance took nearly equal weights for ties
+        # and kept too few links.  Reference: the r**2 (or V_k) in rational
+        # arithmetic, the smaller k on ties.
+        from fractions import Fraction
+
+        def exact(weights, n, deviation):
+            w = sorted(map(Fraction, weights), reverse=True)
+            p = [x / sum(w) for x in w] + [Fraction(0)] * (n - len(w))
+            var = sum((x - Fraction(1, n)) ** 2 for x in p)
+            fits = []
+            for k in range(1, len(w) + 1):
+                if deviation == "cod" and k < n:
+                    cov = sum(p[:k]) - Fraction(k, n)
+                    fits.append((-(cov**2) / (var * k * (1 - Fraction(k, n))), k))
+                elif deviation == "profile":
+                    fits.append(
+                        (
+                            sum((x - Fraction(1, k)) ** 2 for x in p[:k])
+                            + sum(x * x for x in p[k:]),
+                            k,
+                        )
+                    )
+                elif deviation == "weaver":
+                    fits.append((sum((x - Fraction(1, k)) ** 2 for x in p[:k]) / k, k))
+            return min(fits)[1]
+
+        rng = random.Random(0)
+        cases = [[1_000_000 + i for i in range(11)]]
+        for m in (5, 30, 90):
+            for spread in (1, 1e-3, 1e-6):
+                cases.append([1 + spread * rng.random() for _ in range(m)])
+        for weights in cases:
+            for n in (len(weights), len(weights) + 3):
+                for deviation in ("cod", "profile", "weaver"):
+                    H = nb.multiple_linkage_analysis(
+                        _star(weights, n), deviation=deviation
+                    )
+                    case = (len(weights), n, deviation)
+                    want = exact(weights, n, deviation)
+                    assert H.nodes["hub"]["mla_rank"] == want, case
+        H = nb.multiple_linkage_analysis(_star(cases[0]))
+        assert H.nodes["hub"]["mla_rank"] == 5  # r**2 = 0.75 at k = 5 and 6
+
+    def test_mla_weaver_large_hub(self):
+        # 5,000 links within 1e-6 of each other: all are dominant (was 4988).
+        rng = random.Random(0)
+        H = nb.multiple_linkage_analysis(
+            _star([1000 + 1e-3 * rng.random() for _ in range(5000)]),
+            deviation="weaver",
+        )
+        assert H.nodes["hub"]["mla_rank"] == 5000
+
+    @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+    @pytest.mark.parametrize("method", ["dominance", "lans"])
+    def test_mla_ignores_self_loops(self, cls, method):
+        # #153: a self-loop is not a link to another node; it took the place
+        # of the node's strongest link.
+        G = cls()
+        G.add_weighted_edges_from([(0, 1, 10), (0, 2, 1), (0, 3, 1), (1, 2, 1)])
+        plain = nb.multiple_linkage_analysis(G, method=method)
+        G.add_edge(0, 0, weight=1000)
+        H = nb.multiple_linkage_analysis(G, method=method)
+        assert plain[0][1]["mla_keep"]
+        assert H[0][0]["mla_keep"] is False
+        assert dict(H.nodes.data("mla_rank")) == dict(plain.nodes.data("mla_rank"))
+        H.remove_edge(0, 0)
+        assert dict(H.edges.items()) == dict(plain.edges.items())
+        # A node with only a self-loop keeps nothing.
+        G = cls()
+        G.add_edge("a", "a", weight=2)
+        H = nb.multiple_linkage_analysis(G, method=method)
+        assert H["a"]["a"]["mla_keep"] is False
+        assert H.nodes["a"].get("mla_rank", 0) == 0
 
     def test_lans_method_matches_netbone_convention(self, les_miserables_weighted):
         H = nb.multiple_linkage_analysis(
@@ -1537,3 +1723,66 @@ class TestCountUnit:
         assert nx.utils.graphs_equal(
             nb.mlf(G, unit=0.5), nb.marginal_likelihood_filter(G, unit=0.5)
         )
+
+
+@pytest.fixture
+def numpy_weights(request):
+    """NumPy, unless a test backend is active: NetworkX's harness rejects
+    returned graphs that hold NumPy scalars, even the input's own weights."""
+    if request.config.nx_test_backend:
+        pytest.skip("the backend test harness rejects NumPy scalar attributes")
+    return pytest.importorskip("numpy")
+
+
+@pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
+def test_small_numpy_weights_do_not_overflow(cls, numpy_weights):
+    # #153: strengths summed in the weights' own type wrap around at 255
+    # (uint8), 127 (int8) or 32767 (int16), and float16 loses digits.
+    np = numpy_weights
+    G = cls()
+    pairs = nx.gnm_random_graph(12, 40, seed=1).edges()
+    rng = random.Random(1)
+    G.add_weighted_edges_from((u, v, rng.randint(40, 120)) for u, v in pairs)
+    G.add_edge(0, 0, weight=100)
+    scorers = [
+        (nb.disparity_filter, {}),
+        (nb.disparity_filter, {"a": 2.0, "signed": True, "missing_as_zero": True}),
+        (nb.disparity_filter, {"a": "ml"}),
+        (nb.noise_corrected_filter, {"signed": True, "missing_as_zero": True}),
+        (nb.noise_corrected_filter, {"pvalue_method": "delta"}),
+        (nb.noise_corrected_filter, {"method": "zscore", "unit": 0.5}),
+        (nb.marginal_likelihood_filter, {"signed": True, "missing_as_zero": True}),
+        (nb.ecm_filter, {"signed": True, "missing_as_zero": True}),
+        (nb.lans_filter, {"signed": True, "missing_as_zero": True}),
+        (nb.multiple_linkage_analysis, {}),
+        (nb.multiple_linkage_analysis, {"deviation": "weaver"}),
+        (nb.polya_filter, {}),
+        (nb.polya_filter, {"a": 2.0, "approximate": True}),
+        (nb.gloss_filter, {}),
+        (nb.glab_filter, {}),
+    ]
+    for dtype in (np.uint8, np.int8, np.int16, np.float16, np.float32):
+        N = G.copy()
+        factor = 200 if dtype is np.int16 else 1
+        for _, _, d in N.edges(data=True):
+            d["weight"] = dtype(d["weight"] * factor)
+        P = G.copy()
+        for _, _, d in P.edges(data=True):
+            d["weight"] *= factor
+        for scorer, kw in scorers:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error")
+                got, want = scorer(N, **kw), scorer(P, **kw)
+            case = (dtype.__name__, scorer.__name__, kw)
+            assert dict(got.edges.items()) == dict(want.edges.items()), case
+            assert got.graph == want.graph, case
+            assert dict(got.nodes.items()) == dict(want.nodes.items()), case
+        assert N[0][0]["weight"].dtype == dtype  # the input is not converted
+
+
+def test_small_numpy_weights_known_values(numpy_weights):
+    # Four links of weight 100: share 1/4, p = (3/4)**3; uint8 sums gave 144.
+    G = nx.star_graph(4)
+    nx.set_edge_attributes(G, numpy_weights.uint8(100), "weight")
+    H = nb.disparity_filter(G)
+    assert H[0][1]["disparity_pvalue"] == pytest.approx(0.75**3)

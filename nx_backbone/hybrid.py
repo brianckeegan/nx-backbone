@@ -20,6 +20,7 @@ import networkx as nx
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._typing import not_implemented_for
+from nx_backbone._weights import python_number
 
 __all__ = ["glab_filter"]
 
@@ -109,6 +110,11 @@ def glab_filter(G: nx.Graph, weight: str | None = "weight", c: float = 0.5) -> n
     have degree 1 (an isolated dyad) has no null distribution and gets a
     p-value of 1.
 
+    Two paths are equally short when their lengths differ by at most a
+    relative ``1e-9``, so that rounding in the sums of ``1 / weight`` does not
+    break ties.  A self-loop is on no shortest path: it is left out of the
+    node's degree and gets a p-value of 1.
+
     In a directed graph, :math:`I^{(out)}` is computed by a shortest-path
     search from *i* along out-links and :math:`I^{(in)}` by a search from *j*
     along reversed links.  A link whose source has out-degree below 2 uses
@@ -157,16 +163,21 @@ def glab_filter(G: nx.Graph, weight: str | None = "weight", c: float = 0.5) -> n
                 )
 
         def length(u, v, data):
-            return 1.0 / data[weight]
+            return 1.0 / python_number(data[weight])
 
     else:
         length = None  # type: ignore[assignment]
 
+    # Self-loops are on no shortest path, so they do not count as links.
+    loops = set(nx.nodes_with_selfloops(G))
+
     if G.is_directed():
         # SI^(out)_ij from i's out-links; SI^(in)_ij from j's in-links, i.e.
         # j's out-links in the reversed graph (stored there as (j, i)).
-        si_out = _node_importance(G, dict(G.out_degree()), length, c)  # type: ignore[attr-defined]
-        si_in = _node_importance(G.reverse(copy=False), dict(G.in_degree()), length, c)  # type: ignore[attr-defined]
+        k_out = {v: k - (v in loops) for v, k in G.out_degree()}  # type: ignore[attr-defined]
+        k_in = {v: k - (v in loops) for v, k in G.in_degree()}  # type: ignore[attr-defined]
+        si_out = _node_importance(G, k_out, length, c)
+        si_in = _node_importance(G.reverse(copy=False), k_in, length, c)  # type: ignore[attr-defined]
         for u, v, data in H.edges(data=True):
             values = [
                 d[key] for d, key in ((si_out, (u, v)), (si_in, (v, u))) if key in d
@@ -174,7 +185,8 @@ def glab_filter(G: nx.Graph, weight: str | None = "weight", c: float = 0.5) -> n
             data["glab_pvalue"] = min(values) if values else 1.0
         return H
 
-    si = _node_importance(G, dict(G.degree()), length, c)
+    degree = {v: k - 2 * (v in loops) for v, k in G.degree()}
+    si = _node_importance(G, degree, length, c)
     for u, v, data in H.edges(data=True):
         values = [si[key] for key in ((u, v), (v, u)) if key in si]
         data["glab_pvalue"] = min(values) if values else 1.0
@@ -196,7 +208,8 @@ def _node_importance(G, degree, length, c):
         involvement = _involvement(G, i, length)
         exponent = (degree[i] - 1) ** c
         for j, inv in involvement.items():
-            si[(i, j)] = max(0.0, 1.0 - inv) ** exponent
+            if j != i:  # not a self-loop
+                si[(i, j)] = max(0.0, 1.0 - inv) ** exponent
     return si
 
 
@@ -211,8 +224,22 @@ def _involvement(G, source, length):
         pred = nx.predecessor(G, source)
         order = list(pred)  # BFS discovery order, nondecreasing distance
     else:
-        pred, dist = nx.dijkstra_predecessor_and_distance(G, source, weight=length)
+        dist = nx.single_source_dijkstra_path_length(G, source, weight=length)
         order = sorted(dist, key=dist.__getitem__)
+        # Predecessors on the shortest paths, up to rounding: the same length
+        # summed in another order can differ in the last bit.  Only nodes
+        # earlier in *order* qualify, so the paths have no cycles.
+        rank = {v: i for i, v in enumerate(order)}
+        links = G.pred if G.is_directed() else G.adj
+        pred = {
+            v: [
+                p
+                for p, data in links[v].items()
+                if rank.get(p, len(rank)) < rank[v]
+                and math.isclose(dist[p] + length(p, v, data), dist[v], rel_tol=1e-9)
+            ]
+            for v in order
+        }
 
     sigma = {source: 1}
     # first_hop[v][j]: number of shortest source->v paths whose first link is

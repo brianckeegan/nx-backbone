@@ -241,7 +241,7 @@ Bipartite
      - ``O(n_a n_f)``
      - I=fixed-point iterations, c_a/c_f=distinct degrees; output is dense.
    * - ``bipartite_projection``
-     - ``O(I e_b + n_a^2 + sum_z d(z)^2)``
+     - ``O(e_b + n_a^2 + sum_z d(z)^2)``
      - ``O(e_b + B)``
      - Worst-case over supported projection methods.
    * - ``fastball``
@@ -251,7 +251,7 @@ Bipartite
    * - ``fdsm``
      - ``O(T (S d + sum_z d(z)^2) + n_a^2)``
      - ``O(e_b + nnz(R R^T) + B) plus the n_a^2 output edges``
-     - T=trials, S=curveball trades per sample, d=max agent degree.  refine="splitting" adds O(K N L M d) for K refined pairs, N particles, L levels (about log(1/p) / log(1/rho)) and M moves per particle and level, plus O(N e_b) memory for the particles.
+     - T=trials, S=curveball trades per sample, d=max agent degree.  refine="splitting" adds O(K N L (M + n_a) d) for K refined pairs, N particles, L levels (about log(1/p) / log(1/rho)) and M moves per particle and level, plus O(N e_b) memory for the particles.
    * - ``fixedcol``
      - ``O(n_f^2 + n_a^2 + sum_z d(z)^2)``
      - ``O(e_b + n_f + B)``
@@ -279,11 +279,11 @@ Bipartite
    * - ``simple_projection``
      - ``O(e_b + n_a^2 + sum_z d(z)^2)``
      - ``O(e_b + B)``
-     - n_a=agents, n_f=artifacts, e_b=bipartite edges, d(z)=artifact degree; sparse products over blocks of B = 2^22 agent-pair cells.
+     - n_a=agents, n_f=artifacts, e_b=bipartite edges, d(z)=artifact degree; sparse products over blocks of B = 2^20 agent-pair cells.
    * - ``ycn_projection``
-     - ``O(I e_b + n_a^2 + sum_z d(z)^2)``
+     - ``O(e_b + n_a^2 + sum_z d(z)^2)``
      - ``O(e_b + B)``
-     - I=max_iter for stationary-flow convergence.
+     - The stationary flow has a closed form per connected component.
 
 Hypergraph
 ----------
