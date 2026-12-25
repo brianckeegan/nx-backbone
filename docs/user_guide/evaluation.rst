@@ -84,12 +84,16 @@ evaluate multiple backbone methods on the same graph::
 The ``results`` dictionary maps each backbone name to a dictionary of measure
 names and their values.
 
-You can also pass custom measures as callables::
+You can also pass custom measures as callables of the original graph and the
+backbone. :func:`~nx_backbone.reachability` takes a single graph, so wrap it::
+
+    def reachability(original, backbone):
+        return nb.reachability(backbone)
 
     results = nb.compare_backbones(
         G,
         backbones,
-        measures=[nb.edge_fraction, nb.reachability, nb.ks_degree],
+        measures=[nb.edge_fraction, reachability, nb.ks_degree],
     )
 
 Reporting a backbone

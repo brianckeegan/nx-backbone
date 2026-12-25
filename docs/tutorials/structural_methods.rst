@@ -129,7 +129,9 @@ weights, since it spreads each row's unit sum over every node::
     backbone = nb.boolean_filter(H, "ds_keep")
     print(f"Doubly stochastic (smoothed): {backbone.number_of_edges()} edges")
 
-On Les Misérables this keeps 220 edges, against 187 without smoothing.
+On Les Misérables this keeps 220 edges and connects every node. Without
+smoothing the filter also keeps 220 edges, but only 211 of them are the same,
+and the backbone falls into 5 components, because some scores shrink to 0.
 
 Index-based
 -----------
@@ -145,12 +147,15 @@ Community-based
 ---------------
 
 **Modularity backbone** (Rajeh et al., 2022): Computes a vitality score for
-each node based on how much removing it changes the network's modularity.
-Use the boolean keep flag to extract retained edges::
+each node: how much the network's modularity changes when the node is removed
+and the communities stay as they are. Hubs of a community have positive
+vitality and nodes that bridge communities negative. The backbone is the given
+``fraction`` of the nodes with the largest absolute vitality, and the edges
+among them::
 
-    scored = nb.modularity_backbone(G)
+    scored = nb.modularity_backbone(G, seed=42, fraction=0.3)
     backbone = nb.boolean_filter(scored, "modularity_keep")
-    print(f"Modularity backbone: {backbone.number_of_nodes()} nodes")
+    print(f"Modularity backbone: {backbone.number_of_edges()} edges")
 
 Constrained methods
 -------------------

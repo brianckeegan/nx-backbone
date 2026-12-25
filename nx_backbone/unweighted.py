@@ -135,7 +135,9 @@ def sparsify(
         s^*(e) = \min_{u \in e} \frac{\log(r_u(e) - 1)}{\log d_u},
 
     with :math:`s^* = -\infty` for an edge that is top-ranked at one of
-    its endpoints.  The edge is retained exactly when ``s > s*``, so
+    its endpoints.  The edge is retained exactly when ``s > s*`` (exponents
+    within ``1e-12`` count as equal, so rounding does not move the cutoff
+    when ``d_u**s`` is an integer), so
     ``threshold_filter(H, "sparsify_score", s2, mode="below")`` gives the
     backbone for any other exponent ``s2`` without re-scoring.  Smaller
     scores mean more important edges.
@@ -321,8 +323,8 @@ def local_degree(G: nx.Graph, s: float = 0.3) -> nx.Graph:
         s^*(e) = \min_{u \in e} \frac{\log r_u(e)}{\log d_u}
 
     (:math:`-\infty` for edges top-ranked at an endpoint), and the edge is
-    retained exactly when ``s >= s*``.  Smaller scores mean more important
-    edges.
+    retained exactly when ``s >= s*``, up to a tolerance of ``1e-12`` for
+    rounding.  Smaller scores mean more important edges.
 
     References
     ----------
@@ -372,9 +374,9 @@ def _sparsify(G, escore, normalize, filter, s, umst, seed, rounding):
     if filter == "degree":
         scores = _critical_exponents(views, rounding)
         if rounding == "floor":
-            kept = {e for e, sc in scores.items() if sc <= s}
+            kept = {e for e, sc in scores.items() if sc < s or _at_cutoff(sc, s)}
         else:
-            kept = {e for e, sc in scores.items() if sc < s}
+            kept = {e for e, sc in scores.items() if sc < s and not _at_cutoff(sc, s)}
         badness = scores
     else:
         if normalize == "rank":
@@ -521,6 +523,17 @@ def _rank_normalize(views):
         d = len(ordered)
         normalized[u] = {v: bisect_right(ordered, sc) / d for v, sc in view.items()}
     return normalized
+
+
+def _at_cutoff(exponent, s):
+    """Whether a critical exponent equals *s* up to rounding.
+
+    ``log(r) / log(d)`` and *s* are both rounded, so when ``d**s`` is an
+    integer (``32**0.4 == 4``) they can differ in the last digit.  Distinct
+    exponents of one node are more than ``1e-12`` apart for any realistic
+    degree.
+    """
+    return math.isclose(exponent, s, rel_tol=0.0, abs_tol=1e-12)
 
 
 def _critical_exponents(views, rounding):

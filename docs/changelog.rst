@@ -19,7 +19,26 @@ change on graphs where the old solver stopped early; see below.
   p-values could be far off: on the graph of #135, 21 edges below 0.05 where
   the converged fit has 1. The message names a node whose degree or strength
   is furthest off. Pass ``nonconvergence="warn"`` for the old behavior.
-
+- ``modularity_backbone`` now follows Rajeh et al. (2022) (#155). It ran
+  Louvain again on every node-deleted graph, so a node's vitality mixed in
+  the noise of the optimizer, and it kept the edges between nodes of
+  *positive* vitality, which drops every node that bridges communities. Now
+  Louvain runs once, the vitality is computed with that partition held fixed
+  (Magelinski et al., 2021), and the nodes with the largest *absolute*
+  vitality are kept. The new ``fraction`` argument sets their share; the
+  default, 0.3, is the size used in the paper. ``"vitality"`` is still
+  signed. Negative weights now raise :class:`~networkx.NetworkXError`. On Les
+  Misérables with ``seed=42`` the backbone goes from 72 to 63 edges, and
+  over ten shuffled rebuilds from between 26 and 93 edges to 63 in nine and
+  73 in one; on the karate club it goes from 3 to 9.
+- The structural scorers that ranked or filtered NaN and infinite weights
+  without complaint (``global_threshold_filter``, ``strongest_n_ties``,
+  ``global_sparsification``, ``primary_linkage_analysis`` and
+  ``edge_betweenness_filter``) now raise :class:`~networkx.NetworkXError`
+  for any weight that is not a finite number, and
+  ``maximum_spanning_tree_backbone`` raises it instead of ``ValueError``.
+  Their siblings now reject infinite weights as well as NaN, and the MDL
+  hypergraph backbones raise ``ValueError`` for both (#154).
 - :func:`~nx_backbone.kalman_backbone` refuses LANS p-values
   (``lans_filter``, or ``multiple_linkage_analysis(method="lans")``) with a
   ``ValueError``, also with ``discrete="raw"`` (#150). The heaviest link of
@@ -50,6 +69,41 @@ change on graphs where the old solver stopped early; see below.
   NetworkX graph atlas, with three weightings) and 2,853 random digraphs of up
   to 8 nodes, the fits that do not converge go from 1,055 to 0 (both fixes).
   With ``missing_as_zero=True``, such pairs get both tails 1.
+- The structural scorers no longer lose edges when a graph mixes Python and
+  NumPy integer labels, as after ``add_nodes_from(range(n))`` and edges from a
+  NumPy array (#154). On the karate club built that way, ``strongest_n_ties``
+  keeps 45 edges instead of 25, ``primary_linkage_analysis`` 30 instead of 19,
+  and ``high_salience_skeleton`` no longer raises ``KeyError``.
+- Self-loops no longer take a place in a backbone (#154):
+  ``planar_maximally_filtered_graph`` kept them and counted them toward its
+  edge limit (a complete graph on 6 nodes with loops: 12 edges between
+  different nodes instead of 6), and in ``strongest_n_ties`` and
+  ``primary_linkage_analysis`` a heavy loop displaced a node's strongest link
+  to another node.
+- ``edge_betweenness_filter`` leaves edges of non-positive weight out of the
+  shortest paths and scores them 0. They were given infinite length, which
+  produced scores above 1 (#154).
+- ``doubly_stochastic_filter`` no longer underflows where both scaled entries
+  are representable (#154). This matters only when Sinkhorn-Knopp does not
+  converge: ``ds_keep`` has 220 edges instead of 187 on Les Misérables and 58
+  instead of 45 on the karate club.
+- ``local_path_index(weight=...)`` computes in floating point. Products of
+  integer weights overflowed: 4.5e16 instead of 1.9e18 on a complete graph of
+  4 nodes with weights of 3,000,000 (#154).
+- ``sparsify``, ``lspar`` and ``local_degree`` keep exactly the documented
+  number of edges per node when ``d**s`` is an integer, such as
+  ``32**0.4 = 4``, where rounding could keep one rank too many or too few
+  (#154).
+- ``high_salience_skeleton`` stays within [0, 1] when weights differ by a
+  factor of 1e16 or more (#154).
+- Smaller fixes (#154): ``compare_backbones`` accepts a generator of measures
+  (it returned empty results); ``graph_difference`` and ``compare_graphs``
+  match edges between frozenset labels; ``graph_distance_proximity(all_pairs=True)``
+  keeps the graph's attributes; ``mdl_hypergraph_backbone(method="node")``
+  breaks ties toward the larger hyperedge, as the paper does, instead of by
+  input order; ``describe_backbone`` states the rule that
+  ``lspar(convention="r")`` and ``sparsify(filter="threshold")`` apply, and
+  reports the weight share for NumPy integer weights.
 - Temporal conversions keep every event and span whose edge has an attribute
   named ``key`` (#149). NetworkX read it as the multigraph edge key, so later
   events of a pair overwrote earlier ones: two snapshots of an edge with
@@ -243,6 +297,12 @@ change on graphs where the old solver stopped early; see below.
 - The README links the method gallery instead of a missing image and lists
   ``edge_persistence_hmm``, which shipped in 0.3.0, instead of calling it
   planned.
+- :doc:`user_guide/complexity` again matches the docstrings it summarizes, and
+  now lists the hypergraph functions, ``polya_filter``, ``gloss_filter`` and
+  ``transform_weights``; a test compares the two. The examples on
+  :doc:`user_guide/evaluation` and :doc:`tutorials/comparing_methods` wrap
+  ``reachability``, which takes one graph; as written they raised
+  ``TypeError`` (#154).
 
 *Testing*
 

@@ -272,9 +272,10 @@ def compare_backbones(
         The original NetworkX graph.
     backbones : dict
         Mapping ``{name: backbone_graph}``.
-    measures : list of callable, optional
+    measures : iterable of callable, optional
         Each callable has signature ``(original, backbone)`` and returns a
-        float.  Defaults to ``[node_fraction, edge_fraction,
+        float; wrap a measure of one graph such as :func:`reachability` in a
+        function of both.  Defaults to ``[node_fraction, edge_fraction,
         weight_fraction]``.
     weight : string, optional (default="weight")
         Weight attribute, forwarded to every measure that accepts a
@@ -304,6 +305,7 @@ def compare_backbones(
     """
     if measures is None:
         measures = [node_fraction, edge_fraction, weight_fraction]
+    measures = list(measures)  # it is iterated once per backbone
 
     takes_weight = {m: _accepts_weight(m) for m in measures}
     results: dict[Hashable, dict[str, float]] = {}

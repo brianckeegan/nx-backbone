@@ -41,7 +41,8 @@ Edge scoring methods
 The ``escore`` parameter controls how edges are scored:
 
 - ``"jaccard"``: Jaccard similarity of endpoint neighborhoods (default)
-- ``"degree"``: Sum of endpoint degrees
+- ``"degree"``: Degree of the neighbor (each endpoint scores the edge by the
+  degree of the *other* endpoint)
 - ``"triangles"``: Number of triangles containing the edge
 - ``"quadrangles"``: Number of quadrangles containing the edge
 - ``"random"``: Random scores (baseline)
