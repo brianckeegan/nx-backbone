@@ -67,6 +67,8 @@ def test_references_exist_and_are_used():
     used = {k for entry in METHODS.values() for k in entry.refs}
     used |= {"neal2023", "holm1979", "hochberg1988", "benjamini1995"}
     used |= {"benjamini2001", "vandepol1990"}
+    for entry in METHODS.values():  # cited only when tested with null=
+        used |= {k for _, keys in entry.nulls.values() for k in keys}
     assert used <= set(REFERENCES)
     assert set(REFERENCES) <= used, set(REFERENCES) - used
     for key, ref in REFERENCES.items():
@@ -78,14 +80,15 @@ def test_references_exist_and_are_used():
 def test_citations_match_docstring_references():
     # The registry's references come from each function's References section.
     for name, entry in METHODS.items():
+        keys = entry.refs + sum((k for _, k in entry.nulls.values()), ())
         doc = _ascii(inspect.getdoc(getattr(nb, name)) or "")
         section = doc.split("References\n----------", 1)
         if len(section) == 1:
-            assert not entry.refs, f"{name}: cites papers its docstring does not"
+            assert not keys, f"{name}: cites papers its docstring does not"
             continue
         refs_text = section[1]
-        assert entry.refs, f"{name}: its docstring has References; add them"
-        for key in entry.refs:
+        assert keys, f"{name}: its docstring has References; add them"
+        for key in keys:
             ref = REFERENCES[key]
             surname = _ascii(ref.authors[0].split(",")[0])
             assert surname in refs_text, f"{name}: {key} not in its References"

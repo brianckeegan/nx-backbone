@@ -114,24 +114,32 @@ breaking changes:
 - CI now runs tests on every push and pull request (Python 3.12-3.14 and a
   NetworkX-only job), along with ruff lint and format checks and doctests.
 
-Next release (0.4.0): temporal backbones
-----------------------------------------
+Released in 0.4.0
+-----------------
 
-0.3.0 added ``nx_backbone.temporal`` for filtering networks observed over
-time: it accepts snapshots (a list or dict of graphs), timestamped events, and
-time spans equally, bins events and spans into steps, and returns one scored
-static graph, so the usual filters apply (the work released so far is listed
-under *Released in 0.3.0* below). 0.4.0 extends it. The design and the method
-proposals are in the `temporal backbones proposal
+Released 2026-12-25: fixes from a full review of 0.3.0, new temporal features,
+release hygiene, and the ``fdsm`` Monte Carlo diagnostics and refinement. It
+also published the second round of documentation (figures on every how-to and
+user guide page and three new narrative tutorials, #126). There is no 0.3.1
+release: its changes are part of this one.
+
+Temporal networks
+~~~~~~~~~~~~~~~~~
+
+The design and the method proposals are in the `temporal backbones proposal
 <https://github.com/brianckeegan/nx-backbone/blob/main/docs/design/temporal-backbones.md>`_;
 `#78 <https://github.com/brianckeegan/nx-backbone/issues/78>`_ tracks the work.
 
-- **next** (`#70 <https://github.com/brianckeegan/nx-backbone/issues/70>`_): Interop with pandas event tables, DyNetX,
-  teneto, and pathpy. Done so far: pandas event tables
-  (``from_event_table``, ``to_event_table``). Remaining: the DyNetX, teneto,
-  and pathpy adapters.
-- **next** (`#71 <https://github.com/brianckeegan/nx-backbone/issues/71>`_): Null-model significance tests for the simple
-  filters.
+- **done** (`#70 <https://github.com/brianckeegan/nx-backbone/issues/70>`_): Interop with pandas event tables (released in
+  0.3.0), DyNetX, teneto, and pathpy (``from_dynetx``, ``to_dynetx``,
+  ``from_teneto``, ``to_teneto``, ``from_pathpy``, ``to_pathpy``), tested
+  against the real libraries by the Interop workflow. Supported versions are
+  listed in :doc:`install`.
+- **done** (`#71 <https://github.com/brianckeegan/nx-backbone/issues/71>`_): Null-model significance tests for the simple
+  filters: ``observation_fraction(null="configuration")`` tests how often an
+  edge is observed given its endpoints' degrees in every step, and
+  ``persistence(null="permutation")`` is an exact runs test of how its
+  observations cluster in time.
 - **done** (`#112 <https://github.com/brianckeegan/nx-backbone/issues/112>`_): Latent edge classes for
   ``edge_persistence_hmm`` (``n_classes=``), so that persistent and
   flickering edges need not share one chain. The number of active steps still
@@ -139,28 +147,12 @@ proposals are in the `temporal backbones proposal
   or more.
   Classes given by an edge attribute were evaluated and not adopted, as was,
   for 0.3.0, a Beta prior on the error rates (MAP-EM).
-
-Two research ideas each got a `feasibility study
-<https://github.com/brianckeegan/nx-backbone/blob/main/docs/design/temporal-feasibility.md>`_
-with build criteria fixed in advance, and neither will be built for 0.4.0:
-
-- **idea** (`#75 <https://github.com/brianckeegan/nx-backbone/issues/75>`_): ``poisson_lift_filter``: a Gamma-Poisson
-  state-space filter for count weights. It ranks bursts better than anything
-  in the library, but its p-values fail when a node's heavy tie stops (false
-  bursts at 3 to 12 times the nominal rate) or counts are overdispersed. It
-  waits for an exposure that avoids this.
+- **done** (`#163 <https://github.com/brianckeegan/nx-backbone/issues/163>`_): ``edge_persistence_hmm`` reaches the maximum likelihood
+  with its default settings.
 - ``wavelet_denoise`` (`#74 <https://github.com/brianckeegan/nx-backbone/issues/74>`_), wavelet shrinkage of
   edge-weight time series, was closed: in six conditions it gained at most
   0.01 in average precision over ``kalman_backbone`` and
   ``edge_persistence_hmm``, and lost up to 0.25.
-
-Released in 0.3.1
------------------
-
-A patch release (2026-12-25): fixes from a full review of 0.3.0, release
-hygiene, and the ``fdsm`` Monte Carlo diagnostics and refinement. It also published the second round of
-documentation (figures on every how-to and user guide page and three new
-narrative tutorials, #126).
 
 Found in the full review of 0.3.0
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -189,7 +181,7 @@ Fixes and release hygiene
   workflow now drops it, and a manual run of ``publish-to-conda.yml`` with
   ``tag`` set builds and uploads an existing tag, since a re-run uses the
   workflow file as it was at the tag; the recipe builds and passes its tests
-  locally for ``v0.3.0``. Release runs upload from 0.3.1 on; the 0.3.0
+  locally for ``v0.3.0``. Release runs upload from 0.4.0 on; the 0.3.0
   package is a manual run with ``tag=v0.3.0``.
 - **done** (`#135 <https://github.com/brianckeegan/nx-backbone/issues/135>`_): ``ecm_filter`` did not converge on a small
   directed graph with a heavy hub. The solution exists; the solver treated
@@ -424,6 +416,11 @@ Methods
   a calibration test harness, and an explicit count ``unit=`` for MLF, ECM,
   and the noise-corrected filter.  Not scheduled: a continuous-weight ECM,
   an overdispersed MLF, and user-supplied weight distributions for GloSS.
+- **idea** (`#75 <https://github.com/brianckeegan/nx-backbone/issues/75>`_): ``poisson_lift_filter``: a Gamma-Poisson
+  state-space filter for count weights. It ranks bursts better than anything
+  in the library, but its p-values fail when a node's heavy tie stops (false
+  bursts at 3 to 12 times the nominal rate) or counts are overdispersed. It
+  waits for an exposure that avoids this.
 
 Documentation
 ~~~~~~~~~~~~~

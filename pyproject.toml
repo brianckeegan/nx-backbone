@@ -53,6 +53,27 @@ hat = [
 interop = [
     "nx-backbone[xgi,hypernetx,hypergraphx,hat]",
 ]
+# Temporal network libraries for the temporal_io adapters, tested by
+# tests/test_temporal_interop.py (see docs/install.rst).  Not part of interop:
+# teneto has had no release since 2021 and holds nilearn back.
+dynetx = [
+    "dynetx>=0.3.2",
+]
+# teneto 0.5.3 (2021, the latest release) imports nilearn.input_data, which
+# nilearn 0.14 removed, and Matplotlib, which it does not declare.
+teneto = [
+    "teneto>=0.5.3",
+    "nilearn<0.14",
+    "matplotlib>=3.10",
+]
+# pathpy 2 (AGPL-3.0-or-later).  PyPI also has it as pathpy2; pathpy3 is
+# another, unsupported API.
+pathpy = [
+    "pathpy>=2.2.0,<3",
+]
+temporal-interop = [
+    "nx-backbone[dynetx,teneto,pathpy]",
+]
 test = [
     "pytest>=7.0",
     "numpy>=2.2",
@@ -110,7 +131,7 @@ testpaths = ["tests"]
 # Run docstring examples too: `pytest --doctest-modules nx_backbone tests`.
 doctest_optionflags = ["NORMALIZE_WHITESPACE", "ELLIPSIS"]
 markers = [
-    "interop: round trips against the real xgi/HyperNetX/HypergraphX/HAT (pip install -e '.[interop]'; select with -m interop)",
+    "interop: round trips against the real hypergraph and temporal network libraries (pip install -e '.[interop,temporal-interop]'; select with -m interop)",
 ]
 filterwarnings = [
     # Methods warn when a filter keeps every edge; tests check for it explicitly.

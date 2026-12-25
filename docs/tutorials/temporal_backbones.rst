@@ -109,6 +109,51 @@ observed most often:
 
 .. page-figure:: temporal_backbones/edge-activity
 
+.. _temporal-null-tests:
+
+More often, or more steadily, than chance
+-----------------------------------------
+
+The cutoffs above are choices. With ``null=``, both functions also test their
+score and add a p-value, so the cutoff becomes a significance level and a
+correction for the number of edges.
+
+``observation_fraction(null="configuration")`` asks whether an edge is
+observed in more steps than the activity of its endpoints explains. Every step
+is compared with random networks that have that step's degrees:
+
+>>> H = nb.observation_fraction(snaps, null="configuration")
+>>> B = nb.threshold_filter(H, "obs_pvalue", 0.05, mtc="bh",
+...                         include_all_nodes=False)
+>>> sorted(tuple(sorted(e)) for e in B.edges) == sorted(block + flicker)
+True
+
+``persistence(null="permutation")`` asks whether an edge's observations
+cluster in time more than they would in a random order of its steps. It is a
+runs test, and does not depend on how often the edge is observed, so it finds
+the block edges and not the flicker:
+
+>>> P = nb.persistence(snaps, null="permutation")
+>>> B = nb.threshold_filter(P, "persistence_pvalue", 0.05, mtc="bh",
+...                         include_all_nodes=False)
+>>> sorted(tuple(sorted(e)) for e in B.edges)
+[(0, 1), (2, 3), (4, 5), (6, 7), (8, 9)]
+
+The two questions are different, and so are their limits:
+
+- **Contacts that last several steps** break the first test: one long contact
+  counts as many observations. Use bins (``freq=``) several times longer than
+  a typical contact.
+- **Nodes that are active in bursts** do not affect the first test, which
+  looks at every step given its own degrees, but they make the edges of those
+  nodes cluster in time, which the second test reports.
+- **An edge observed once** has p-value 1 in both tests. Both tests are
+  conservative, more so in short series.
+
+The Notes of :func:`~nx_backbone.observation_fraction` and
+:func:`~nx_backbone.persistence` give the null models, the formulas and
+measured error rates.
+
 How often a backbone keeps an edge: backbone stability
 ------------------------------------------------------
 

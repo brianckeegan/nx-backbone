@@ -2,9 +2,10 @@
 
 Each test needs one of xgi, HyperNetX, HypergraphX, or HAT and is skipped when
 it is missing.  Install them all with ``pip install -e ".[interop,test]"`` and
-run just these tests with ``pytest -m interop`` (the "Interop" CI workflow does
-this on pull requests and weekly).  ``tests/test_hypergraph_io.py`` covers the
-adapter logic with stand-in modules, so it runs without the libraries.
+run just these tests with ``pytest -m interop tests/test_hypergraph_interop.py``
+(the "Interop" CI workflow does this in a job of its own, on pull requests and
+weekly).  ``tests/test_hypergraph_io.py`` covers the adapter logic with stand-in
+modules, so it runs without the libraries.
 
 Set ``NX_BACKBONE_REQUIRE_INTEROP=1`` (as CI does) to make a library
 that fails to import an error instead of a skip.

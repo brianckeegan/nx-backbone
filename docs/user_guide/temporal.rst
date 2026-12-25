@@ -215,7 +215,8 @@ The flattened graph keeps no order beyond ``first``, ``last`` and
 ``active_time``; the temporal backbone scores
 (:func:`~nx_backbone.observation_fraction`,
 :func:`~nx_backbone.persistence`, ...) score edges by how they behave
-over time instead.
+over time instead, and with ``null=`` test it
+(:ref:`temporal-null-tests`).
 
 Datetimes and pandas
 --------------------
@@ -242,6 +243,23 @@ True
 
 Bins start at ``origin``, here midnight; by default they would start at the
 earliest event, 9:00. Duplicate rows are kept as separate events.
+
+Other temporal network libraries
+--------------------------------
+
+DyNetX, teneto, and pathpy have their own temporal network classes.
+:func:`~nx_backbone.from_dynetx`, :func:`~nx_backbone.from_teneto`, and
+:func:`~nx_backbone.from_pathpy` return events (or, for DyNetX interactions
+with an end, spans), and the matching ``to_*`` functions take any form the
+library can hold. All need integer times, except that teneto takes snapshots
+with any keys, so bin and number the steps first::
+
+    M = nb.from_dynetx(DG)                            # events or spans
+    daily = nb.snapshots_from_events(events, freq="1D")
+    tnet = nb.to_teneto(daily)                        # days as time labels
+    tn = nb.to_pathpy(list(daily.values()))           # days numbered 0, 1, ...
+
+:ref:`temporal-interop` lists the extras and supported versions.
 
 What each conversion keeps
 --------------------------
@@ -282,3 +300,13 @@ What each conversion keeps
      - Endpoints, times, ends, weights and edge attributes
      - Node and graph attributes, isolated nodes, the
        ``graph["temporal"]`` record
+   * - ``to_dynetx``, then ``from_dynetx``
+     - Nodes, times, ends, weights, node and graph attributes, the
+       ``graph["temporal"]`` record
+     - Other edge attributes; the boundary between touching unweighted spans
+   * - ``to_teneto``, then ``from_teneto``
+     - Nodes, times and weights
+     - Node, graph and other edge attributes, empty snapshots
+   * - ``to_pathpy``, then ``from_pathpy``
+     - Nodes, times and whole weights (as repeated edges)
+     - Node, graph and other edge attributes, empty snapshots
