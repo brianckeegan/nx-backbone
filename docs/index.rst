@@ -3,7 +3,7 @@ nx-backbone
 
 **Backbone extraction algorithms for complex networks, built on NetworkX.**
 
-``nx-backbone`` provides about 110 functions across 14 modules for
+``nx-backbone`` provides about 110 functions across 15 modules for
 extracting backbone structures from weighted, unweighted, bipartite,
 temporal, and higher-order (hypergraph) networks. The public API is
 type-annotated, and the graph-in, graph-out functions dispatch to NetworkX

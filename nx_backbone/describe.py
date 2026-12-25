@@ -25,8 +25,8 @@ own *References* sections).  The coverage policy is:
   of ``temporal`` (that module also holds the temporal backbone methods, so
   it is not a helper module).
 - The helper modules ``filters``, ``measures``, ``hypergraph_io``,
-  ``visualization``, ``describe`` and ``convert`` are not methods and are
-  skipped.
+  ``temporal_io``, ``visualization``, ``describe`` and ``convert`` are not
+  methods and are skipped.
 
 :data:`SCORE_KEYS` maps each static weighted or unweighted method to the
 edge attribute a cut uses (its p-value, score or ``*_keep`` flag);
@@ -62,7 +62,15 @@ REPOSITORY = "https://github.com/brianckeegan/nx-backbone"
 
 #: Modules whose public functions are helpers rather than backbone methods.
 HELPER_MODULES = frozenset(
-    {"filters", "measures", "hypergraph_io", "visualization", "describe", "convert"}
+    {
+        "filters",
+        "measures",
+        "hypergraph_io",
+        "temporal_io",
+        "visualization",
+        "describe",
+        "convert",
+    }
 )
 
 
