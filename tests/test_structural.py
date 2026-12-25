@@ -11,6 +11,7 @@ import warnings
 import networkx as nx
 import pytest
 
+import nx_backbone as nb
 from nx_backbone import (
     boolean_filter,
     doubly_stochastic_filter,
@@ -929,3 +930,40 @@ def test_ds_weight_does_not_underflow():
         warnings.simplefilter("ignore", RuntimeWarning)
         H = doubly_stochastic_filter(G, max_iter=5)
     assert 1e-202 < H[0][1]["ds_weight"] < 1e-198
+
+
+def test_fraction_of_edges_is_safe_from_rounding():
+    # #153: 0.07 * 100 is 7.000000000000001 and kept 8 edges.
+    G = nx.path_graph(101)
+    nx.set_edge_attributes(G, {e: i + 1 for i, e in enumerate(G.edges)}, "weight")
+    for scorer, flag in (
+        (nb.global_sparsification, "global_sparsification_keep"),
+        (nb.edge_betweenness_filter, "edge_betweenness_keep"),
+    ):
+        for pct in range(1, 101):
+            H = scorer(G, s=pct / 100)
+            kept = sum(keep for *_, keep in H.edges(data=flag))
+            assert kept == pct, (scorer.__name__, pct)
+        # Other shares still round up.
+        H = scorer(G, s=0.0701)
+        assert sum(keep for *_, keep in H.edges(data=flag)) == 8
+
+
+def test_modularity_backbone_small_numpy_weights(request):
+    # #153: NetworkX sums degrees in the weights' own type, so uint8 and int8
+    # weights wrapped around.
+    if request.config.nx_test_backend:
+        pytest.skip("the backend test harness rejects NumPy scalar attributes")
+    np = pytest.importorskip("numpy")
+    G = nx.karate_club_graph()
+    for i, (*_, d) in enumerate(G.edges(data=True)):
+        d["weight"] = 40 + 7 * i % 80
+    want = nb.modularity_backbone(G, seed=1)
+    for dtype in (np.uint8, np.int8, np.float16):
+        N = G.copy()
+        for *_, d in N.edges(data=True):
+            d["weight"] = dtype(d["weight"])
+        got = nb.modularity_backbone(N, seed=1)
+        assert dict(got.nodes.items()) == dict(want.nodes.items()), dtype
+        assert dict(got.edges.items()) == dict(want.edges.items()), dtype
+        assert all(type(w) is dtype for *_, w in got.edges(data="weight"))

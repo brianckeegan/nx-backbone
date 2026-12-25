@@ -212,7 +212,8 @@ instead of 126 edges for MLF at ``alpha = 0.05``, 89 instead of 72 for the ECM,
 and 215 instead of 126 for the noise-corrected filter.
 
 The three scorers warn when ``weight / unit`` is not an integer count.  MLF
-rounds a count below 0.5 to 0 (the edge then gets p-value 1), and the ECM
+rounds a count below 0.5 to 0 (the edge then gets an upper-tail p-value of
+1; with ``signed=True`` it is tested as a weight of 0), and the ECM
 raises a count below 1.5 to 1.
 
 .. page-figure:: weight_transforms/edge-counts

@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import math
 import warnings
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from typing import TYPE_CHECKING, Literal
 
 import networkx as nx
@@ -37,6 +37,7 @@ import networkx as nx
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._typing import not_implemented_for
+from nx_backbone._weights import python_number, strengths
 
 if TYPE_CHECKING:
     from collections.abc import Hashable
@@ -86,6 +87,7 @@ def _validate_unit(unit):
 
 def _as_count(w, unit):
     """Weight *w* in counts of *unit*; the weight itself when ``unit == 1``."""
+    w = python_number(w)
     return w if unit == 1 else w / unit
 
 
@@ -219,7 +221,7 @@ def _add_zero_edges(H, dyads, weight, tails, pvalue_attr, signed):
             attrs[pvalue_attr], attrs["sign"] = _combine_tails(p_hi, p_lo, *z)
         else:
             attrs[pvalue_attr] = min(max(p_hi, 0.0), 1.0)
-        H.add_edge(u, v, **attrs)
+        H.add_edges_from([(u, v, attrs)])
 
 
 # =====================================================================
@@ -441,13 +443,11 @@ def disparity_filter(
     H = G.copy()
     _validate_weights(H, weight)
 
+    s_out, s_in = strengths(G, weight)
     if G.is_directed():
-        s_out = dict(G.out_degree(weight=weight))  # type: ignore[attr-defined]
         k_out = dict(G.out_degree())  # type: ignore[attr-defined]
-        s_in = dict(G.in_degree(weight=weight))  # type: ignore[attr-defined]
         k_in = dict(G.in_degree())  # type: ignore[attr-defined]
     else:
-        s_out = s_in = dict(G.degree(weight=weight))
         k_out = k_in = dict(G.degree())
 
     if a == "ml":
@@ -460,8 +460,9 @@ def disparity_filter(
     else:
         tests = set()
         for u, v, data in G.edges(data=True):
-            tests.add((data[weight], s_out[u], k_out[u]))
-            tests.add((data[weight], s_in[v], k_in[v]))
+            w = python_number(data[weight])
+            tests.add((w, s_out[u], k_out[u]))
+            tests.add((w, s_in[v], k_in[v]))
         table = _disparity_beta_tails(tests, 1.0 / a_value)
 
         def node_tails(w, s, k):
@@ -482,7 +483,7 @@ def disparity_filter(
     dyads = _absent_dyads(G, "disparity_filter") if missing_as_zero else []
 
     for u, v, data in H.edges(data=True):
-        p_hi, p_lo = tails(u, v, data[weight])
+        p_hi, p_lo = tails(u, v, python_number(data[weight]))
         if signed:
             data["disparity_pvalue"], data["sign"] = _combine_tails(p_hi, p_lo)
         else:
@@ -541,7 +542,7 @@ def _disparity_profiles(G, weight):
     """
     profiles = {}
     for u, v, d in G.edges(data=True):
-        w = d[weight]
+        w = python_number(d[weight])
         profiles.setdefault(("out", u), []).append(w)
         side = "in" if G.is_directed() else "out"
         profiles.setdefault((side, v), []).append(w)
@@ -1001,6 +1002,10 @@ def _nc_score_sdev(n_ij, n_i, n_j, n):
     return score, math.sqrt(variance)
 
 
+# From this variance on, binomial tails use the normal approximation.
+_BINOMIAL_NORMAL_VARIANCE = 1e13
+
+
 def _binomial_tails(k, n, p, betainc):
     """Tails ``(P(X >= k), P(X <= k))`` of ``X ~ B(n, p)`` for real ``k``.
 
@@ -1008,9 +1013,30 @@ def _binomial_tails(k, n, p, betainc):
     tails for integer ``0 <= k <= n`` and interpolates them for real counts
     (and a real number of trials *n*).
     """
+    if n * p * (1.0 - p) >= _BINOMIAL_NORMAL_VARIANCE:
+        return _binomial_normal_tails(k, n, p)
     p_hi = 1.0 if k <= 0.0 else betainc(k, n - k + 1.0, p)
     p_lo = 1.0 if k >= n else betainc(n - k, k + 1.0, 1.0 - p)
+    if math.isnan(p_hi) or math.isnan(p_lo):
+        return _binomial_normal_tails(k, n, p)
     return min(max(p_hi, 0.0), 1.0), min(max(p_lo, 0.0), 1.0)
+
+
+def _binomial_normal_tails(k, n, p):
+    """Normal approximation of the binomial tails, with continuity correction.
+
+    For huge counts SciPy's incomplete beta function returns NaN (about 1e17
+    trials) or, in older releases, silently wrong values: SciPy 1.15 gives
+    0.84 for a tail of 0.5 at 1e16 trials and is off by 3e-3 at 1e15.  At the
+    variance where this function takes over, its relative error is about 5e-8
+    near the mean and 1e-3 for a tail of 1e-198.
+    """
+    sd = math.sqrt(n * p * (1.0 - p))
+    if sd == 0.0:
+        return float(k <= n * p), float(k >= n * p)
+    p_hi, _ = _normal_tails((k - n * p - 0.5) / sd)
+    _, p_lo = _normal_tails((k - n * p + 0.5) / sd)
+    return p_hi, p_lo
 
 
 def _betainc_function():
@@ -1081,12 +1107,7 @@ def _noise_corrected_zscore(G, H, weight, signed, dyads, unit=1):
     weights are divided by *unit*.
     """
     W = sum(_as_count(d[weight], unit) for _, _, d in G.edges(data=True))
-    if G.is_directed():
-        s_out = dict(G.out_degree(weight=weight))
-        s_in = dict(G.in_degree(weight=weight))
-    else:
-        s_out = dict(G.degree(weight=weight))
-        s_in = s_out
+    s_out, s_in = strengths(G, weight)
     if unit != 1:
         s_out = {node: s / unit for node, s in s_out.items()}
         s_in = {node: s / unit for node, s in s_in.items()}
@@ -1189,7 +1210,8 @@ def marginal_likelihood_filter(
     UserWarning
         If a count ``weight / unit`` is not an integer, so that rounding
         changes it.  A count below 0.5 rounds to 0: the edge then adds
-        nothing to *T* or the strengths and gets p-value 1.
+        nothing to *T* or the strengths, and its upper-tail p-value is 1
+        (with ``signed=True`` it is tested as a weight of 0).
     RuntimeWarning
         If ``missing_as_zero=True`` would add more than one million edges.
 
@@ -1253,7 +1275,7 @@ def marginal_likelihood_filter(
         unit,
         "marginal_likelihood_filter",
         "they are rounded to the nearest integer, and a count below 0.5 "
-        "becomes 0 (p-value 1).",
+        "becomes 0 (upper-tail p-value 1).",
     )
     # Strengths of the rounded (integer) weights.
     s_out: dict[Hashable, int] = {}
@@ -1275,8 +1297,14 @@ def marginal_likelihood_filter(
     def tails(u, v, k):
         if T > 0 and u != v:
             p_param = min(s_out.get(u, 0) * s_in.get(v, 0) / norm, 1.0)
-            p_hi = float(sp_stats.binom.sf(k - 1, T, p_param))
-            p_lo = float(sp_stats.binom.cdf(k, T, p_param))
+            # Floats: SciPy rejects Python integers beyond 64 bits.
+            k, n = float(k), float(T)
+            if n * p_param * (1.0 - p_param) >= _BINOMIAL_NORMAL_VARIANCE:
+                return _binomial_normal_tails(k, n, p_param)
+            p_hi = float(sp_stats.binom.sf(k - 1.0, n, p_param))
+            p_lo = float(sp_stats.binom.cdf(k, n, p_param))
+            if math.isnan(p_hi) or math.isnan(p_lo):
+                return _binomial_normal_tails(k, n, p_param)
             return p_hi, p_lo
         return 1.0, 1.0
 
@@ -1496,12 +1524,7 @@ def ecm_filter(
 
     nodes = list(G)
     n = len(nodes)
-    if n == 0 or G.number_of_edges() == 0:
-        for _, _, data in H.edges(data=True):
-            if signed:
-                data["ecm_pvalue"], data["sign"] = _combine_tails(1.0, 1.0)
-            else:
-                data["ecm_pvalue"] = 1.0
+    if G.number_of_edges() == 0:
         return H
 
     _warn_non_integer_counts(
@@ -1512,6 +1535,17 @@ def ecm_filter(
         "they are rounded to the nearest integer, and a count below 1.5 becomes 1.",
     )
     dyads = _absent_dyads(G, "ecm_filter") if missing_as_zero else []
+    if G.number_of_edges() == nx.number_of_selfloops(G):
+        # Nothing to fit: self-loops are not tested, and no pair is linked.
+        for _, _, data in H.edges(data=True):
+            if signed:
+                data["ecm_pvalue"], data["sign"] = _combine_tails(1.0, 1.0)
+            else:
+                data["ecm_pvalue"] = 1.0
+        _add_zero_edges(
+            H, dyads, weight, lambda u, v: (1.0, 1.0, {}), "ecm_pvalue", signed
+        )
+        return H
     idx = {v: i for i, v in enumerate(nodes)}
     k_out = np.zeros(n)
     k_in = np.zeros(n)
@@ -1532,7 +1566,7 @@ def ecm_filter(
         k_out = k_in = k_out + k_in
         s_out = s_in = s_out + s_in
 
-    a_out, b_out, a_in, b_in, act_out, act_in, never, worst, err = _fit_ecm(
+    a_out, b_out, a_in, b_in, act_out, act_in, never, worst, stalled, err = _fit_ecm(
         k_out, s_out, k_in, s_in, G.is_directed(), max_iter, tol, links
     )
     if not err <= tol:
@@ -1552,10 +1586,19 @@ def ecm_filter(
             f"relative error of the fitted degrees and strengths is "
             f"{err:.2e} > tol={tol:g}, in {where}."
         )
+        if stalled:
+            message += (
+                " The line search found no further improvement, so a larger "
+                "max_iter would not help."
+            )
         if nonconvergence == "raise":
+            advice = (
+                "Try a coarser unit= (smaller counts)"
+                if stalled
+                else f"Try a larger max_iter (now {max_iter}) or tol"
+            )
             raise nx.ExceededMaxIterations(
-                f"{message} Its p-values would be inaccurate. Try a larger "
-                f"max_iter (now {max_iter}) or tol, or pass "
+                f"{message} Its p-values would be inaccurate. {advice}, or pass "
                 f"nonconvergence='warn' to return them with a warning."
             )
         warnings.warn(
@@ -1702,13 +1745,14 @@ def _fit_ecm(k_out, s_out, k_in, s_in, directed, max_iter, tol, links=()):
     :data:`_ECM_FORCED_MAX_PAIRS`.
 
     Returns ``(a_out, b_out, a_in, b_in, active_out, active_in, never,
-    worst, max_relative_error)`` with one entry per node in the first six.
+    worst, stalled, max_relative_error)`` with one entry per node in the first six.
     ``never(i, j)`` tells whether the pair ``(i, j)`` was found never to be
     linked (``p_ij = 0``).
     ``worst = (margin, nodes)`` locates the largest relative error: *margin*
     is 0-3 for out-degree, out-strength, in-degree and in-strength (the
     same margins twice for undirected graphs), and *nodes* are the indices
-    of the nodes of that class.
+    of the nodes of that class.  *stalled* tells whether the line search
+    stopped the fit before *max_iter*.
     """
     import numpy as np
 
@@ -1830,7 +1874,7 @@ def _fit_ecm(k_out, s_out, k_in, s_in, directed, max_iter, tol, links=()):
                     fit = refit
                 else:
                     never_cls = None
-    a_o, b_o, a_i, b_i, err, (margin, cls) = fit
+    a_o, b_o, a_i, b_i, err, (margin, cls), stalled = fit
     key = (rows if margin < 2 else cols)[cls]
     worst = (margin, np.flatnonzero(node_class == key))
 
@@ -1853,6 +1897,7 @@ def _fit_ecm(k_out, s_out, k_in, s_in, directed, max_iter, tol, links=()):
         act_in,
         never,
         worst,
+        stalled,
         err,
     )
 
@@ -1874,10 +1919,11 @@ def _ecm_newton(out_side, in_side, self_pairs, directed, theta0, max_iter, tol):
     :data:`_ECM_NEWTON_MAX_PARAMS` parameters and by block-Jacobi-preconditioned
     conjugate gradients (Hessian-vector products) above.
 
-    Returns ``(a_out, b_out, a_in, b_in, max_relative_error, worst)``: the
-    multipliers per class, and ``worst = (margin, class)`` for the largest
-    relative error, with *margin* 0-3 for out-degree, out-strength,
-    in-degree and in-strength.
+    Returns ``(a_out, b_out, a_in, b_in, max_relative_error, worst,
+    stalled)``: the multipliers per class, ``worst = (margin, class)`` for the
+    largest relative error, with *margin* 0-3 for out-degree, out-strength,
+    in-degree and in-strength, and whether the line search found no
+    acceptable step.
     """
     import numpy as np
     from scipy.linalg import LinAlgWarning, solve
@@ -2081,9 +2127,13 @@ def _ecm_newton(out_side, in_side, self_pairs, directed, theta0, max_iter, tol):
         total = max(mo @ ko, 1.0)
 
         def start(k, s):
-            # Chung-Lu-like guess for x*y, and mean link weight 1/(1-y) ~ s/k.
-            a = -np.log(k / np.sqrt(total))
+            # Mean link weight 1/(1-y) ~ s/k, and a Chung-Lu-like guess
+            # q_ij = x_i x_j y_i y_j / (1 - y_i y_j) ~ k_i k_j / total, with
+            # 1 - y_i y_j ~ (k_i k_j / (s_i s_j))**0.5.  Without that factor
+            # every p_ij starts near 1 when the weights are large, where the
+            # Hessian is nearly singular.
             ratio = np.maximum(s / k, 1.0 + 1e-3)
+            a = -np.log(k / np.sqrt(total)) + 0.5 * np.log(ratio)
             return a, -np.log1p(-1.0 / ratio)
 
         theta[ao], theta[bo] = start(ko, so)
@@ -2111,7 +2161,7 @@ def _ecm_newton(out_side, in_side, self_pairs, directed, theta0, max_iter, tol):
             u[in_idx] = -1.0
             u[~free] = 0.0
             if u.any():
-                gauge.append(u[idx] / np.linalg.norm(u))
+                gauge.append(u[idx])
 
     # Damped Newton.  The negative log-likelihood is convex and grows
     # without bound as any y_i y_j -> 1, so with a backtracking line search
@@ -2121,6 +2171,7 @@ def _ecm_newton(out_side, in_side, self_pairs, directed, theta0, max_iter, tol):
     with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
         f, grad, err = evaluate(theta)
         polish = True
+        stalled = False
         for _ in range(max_iter):
             # Once within tol, one more (quadratically convergent) step makes
             # the result essentially independent of where the solver stopped.
@@ -2132,18 +2183,26 @@ def _ecm_newton(out_side, in_side, self_pairs, directed, theta0, max_iter, tol):
                 Hm = dense_hessian(theta)
                 if len(idx) < n_par:
                     Hm = Hm[np.ix_(idx, idx)]
-                shift = np.trace(Hm) / max(len(idx), 1)
+                # Scale to a unit diagonal: the curvatures of a and b differ
+                # by about the squared mean link weight.
+                scaling = np.sqrt(np.diag(Hm))
+                scaling[~(scaling > 0)] = 1.0
+                Hm /= scaling[:, None]
+                Hm /= scaling
                 for u in gauge:
-                    Hm += shift * np.outer(u, u)
+                    u = u * scaling
+                    u /= np.linalg.norm(u)
+                    Hm += np.outer(u, u)
+                rhs = grad[idx] / scaling
                 step = np.zeros(n_par)
                 try:
                     # Positive definite: a Cholesky solve.  An ill-conditioned
                     # Hessian is fine here; the line search guards the step.
                     with warnings.catch_warnings():
                         warnings.simplefilter("ignore", LinAlgWarning)
-                        step[idx] = solve(Hm, grad[idx], assume_a="pos")
+                        step[idx] = solve(Hm, rhs, assume_a="pos") / scaling
                 except (np.linalg.LinAlgError, ValueError):
-                    step[idx] = np.linalg.lstsq(Hm, grad[idx], rcond=None)[0]
+                    step[idx] = np.linalg.lstsq(Hm, rhs, rcond=None)[0] / scaling
             else:
                 # Inexact Newton: solve more accurately as the margins
                 # converge, for superlinear convergence.
@@ -2154,14 +2213,16 @@ def _ecm_newton(out_side, in_side, self_pairs, directed, theta0, max_iter, tol):
                 cand = theta - t * step
                 f_new, grad_new, err_new = evaluate(cand)
                 # Near the optimum f is flat to rounding error; then accept
-                # a step that reduces the error in the margins.
-                if np.isfinite(f_new) and (
+                # a step that reduces the error in the margins.  A step that
+                # changes neither is no progress.
+                if (f_new < f or err_new < err) and (
                     f_new <= f - 1e-4 * t * (grad @ step)
                     or (f_new - f <= 1e-12 * abs(f) and err_new < err)
                 ):
                     break
                 t *= 0.5
             else:
+                stalled = True
                 break
             theta, f, grad, err = cand, f_new, grad_new, err_new
 
@@ -2177,7 +2238,7 @@ def _ecm_newton(out_side, in_side, self_pairs, directed, theta0, max_iter, tol):
         ]
     margin = max(range(4), key=lambda q: np.nanmax(rel_errors[q], initial=0.0))
     worst = (margin, int(np.nanargmax(rel_errors[margin])))
-    return theta[ao], theta[bo], theta[ai], theta[bi], err, worst
+    return theta[ao], theta[bo], theta[ai], theta[bi], err, worst, stalled
 
 
 # =====================================================================
@@ -2314,16 +2375,10 @@ def lans_filter(
         }
 
     def tails(u, v, w):
-        ecdf_u = _empirical_cdf(w, out_weights[u])
-        ecdf_v = _empirical_cdf(w, in_weights[v])
-        # The lower tail #{weights < w} / k mirrors the upper tail
-        # #{weights > w} / k = 1 - F(w); neither counts the link itself.
-        # Both are written as 1 - (fraction) so that equal counts give
-        # bitwise-equal tails, and an exact tie is always signed -1 (#59).
-        geq_u = _fraction_at_least(w, out_weights[u])
-        geq_v = _fraction_at_least(w, in_weights[v])
+        above_u, below_u = _rank_tails(w, out_weights[u])
+        above_v, below_v = _rank_tails(w, in_weights[v])
         # OR rule: strong/weak if significant from either side of the edge.
-        return 1.0 - max(ecdf_u, ecdf_v), 1.0 - max(geq_u, geq_v)
+        return min(above_u, above_v), min(below_u, below_v)
 
     dyads = _absent_dyads(G, "lans_filter") if missing_as_zero else []
 
@@ -2332,7 +2387,7 @@ def lans_filter(
         if signed:
             data["lans_pvalue"], data["sign"] = _combine_tails(p_hi, p_lo)
         else:
-            data["lans_pvalue"] = max(p_hi, 0.0)
+            data["lans_pvalue"] = p_hi
 
     def zero_tails(u, v):
         if not out_weights[u] or not in_weights[v]:
@@ -2386,7 +2441,10 @@ def multiple_linkage_analysis(
         variance of Weaver's crop-combination method [3]_.  The smallest
         value wins.
 
-    Each node keeps at least one link.  For a directed graph the profile is
+    Each node with a link to another node keeps at least one.  Self-loops
+    are not links to another node: they are left out of the profiles (and,
+    with ``method="lans"``, of the empirical distributions) and are never
+    kept.  For a directed graph the profile is
     built from each node's out-links (the setting of [1]_) and an edge is kept
     when it is dominant for its source.  For an undirected graph each node
     uses all of its links, and an edge is kept when it is dominant for
@@ -2420,7 +2478,8 @@ def multiple_linkage_analysis(
         attribute, the number of dominant links it keeps (0 for a node with
         no links, or no out-links in a directed graph).  With
         ``method="lans"`` every edge gets ``"lans_pvalue"``, ``"mla_pvalue"``
-        and boolean ``"mla_keep"``.
+        and boolean ``"mla_keep"``.  A self-loop gets ``mla_keep=False`` (and
+        p-values of 1).
 
     Raises
     ------
@@ -2473,7 +2532,7 @@ def multiple_linkage_analysis(
     keeps: a node with one overwhelming link keeps one, a node whose weight is
     spread evenly keeps all of them.
 
-    netbone [2]_ (version 0.2.3, ``mlam``) fits the same ideal distributions
+    netbone [4]_ (version 0.2.3, ``mlam``) fits the same ideal distributions
     by the squared correlation (rounded to two decimals) and stops at the
     first fit that does not improve; neither method here reproduces it.  It
     keeps fewer links than ``method="dominance"``: 134 on Les Misérables
@@ -2547,12 +2606,18 @@ def multiple_linkage_analysis(
         raise ValueError("alpha must be in [0, 1]")
 
     if method == "lans":
+        H = G.copy()
+        _validate_weights(H, weight)
+        loops = list(nx.selfloop_edges(G))
+        if loops:
+            G = G.copy()
+            G.remove_edges_from(loops)
         scored = lans_filter(G, weight=weight)
-        for _, _, data in scored.edges(data=True):
-            pvalue = data["lans_pvalue"]
-            data["mla_pvalue"] = pvalue
-            data["mla_keep"] = pvalue <= alpha
-        return scored
+        for u, v, data in H.edges(data=True):
+            pvalue = scored[u][v]["lans_pvalue"] if u != v else 1.0
+            data["lans_pvalue"] = data["mla_pvalue"] = pvalue
+            data["mla_keep"] = u != v and pvalue <= alpha
+        return H
 
     H = G.copy()
     _validate_weights(H, weight)
@@ -2561,17 +2626,18 @@ def multiple_linkage_analysis(
     others = G.number_of_nodes() - 1
     cutoff = {}
     for node in G:
-        weights = sorted((d[weight] for d in neighbors[node].values()), reverse=True)
-        k = _dominance_rank(weights, deviation, max(others, len(weights)))
+        weights = sorted(
+            (python_number(d[weight]) for v, d in neighbors[node].items() if v != node),
+            reverse=True,
+        )
+        k = _dominance_rank(weights, deviation, others)
         H.nodes[node]["mla_rank"] = k
         cutoff[node] = weights[k - 1] if k else math.inf
 
     for u, v, data in H.edges(data=True):
         w = data[weight]
-        keep = w >= cutoff[u]
-        if not G.is_directed():
-            keep = keep or w >= cutoff[v]
-        data["mla_keep"] = bool(keep)
+        keep = w >= cutoff[u] or (not G.is_directed() and w >= cutoff[v])
+        data["mla_keep"] = bool(keep and u != v)
     return H
 
 
@@ -2584,62 +2650,68 @@ def _dominance_rank(weights, deviation="cod", n=None):
     the length of the profile once padded with zero flows (``"cod"`` only;
     defaults to ``len(weights)``).
 
-    Each measure is reduced to a loss that is minimized:
+    Each measure is reduced to a loss that is minimized, written so that it
+    keeps full relative precision when the weights are nearly equal.  With
+    ``W_k`` the sum of the *k* largest weights and ``W`` the sum of all:
 
     - ``"profile"``: ``sum_r (p_r - t_r)**2`` minus the constant
-      ``sum_r p_r**2``, i.e. ``(1 - 2 S_k) / k``.
-    - ``"weaver"``: ``sum_{r<=k} (p_r - 1/k)**2 / k``.
-    - ``"cod"``: minus ``(S_k / k - 1/n)**2 / (1/k - 1/n)``, which is the
-      squared correlation times the constant ``n * var(p)``.
+      ``sum_r p_r**2``, i.e. ``(1 - 2 W_k / W) / k``.
+    - ``"weaver"``: ``sum_{r<=k} (p_r - 1/k)**2 / k``, split into the
+      deviations from the mean of the *k* weights (Welford's recurrence) and
+      the weight left out, ``(W - W_k)**2 / k``, over ``k W**2``.
+    - ``"cod"``: minus the squared correlation.  It does not change when a
+      constant is subtracted from the weights, so the smallest entry of the
+      profile is.
 
-    Here ``S_k`` is the sum of the *k* largest shares.
+    Two losses are equal if they differ by at most a relative 1e-12.
     """
     m = len(weights)
     if m == 0:
         return 0
     if n is None:
         n = m
-    total = math.fsum(weights)
+    # Smallest entry of the profile, 0 if it is padded.
+    base = weights[-1] if deviation == "cod" and n <= m else 0.0
+    values = [w - base for w in weights]
+    total = math.fsum(values)
+    tails = [0.0] * (m + 1)  # tails[k]: sum of all but the k largest
+    for k in range(m - 1, -1, -1):
+        tails[k] = tails[k + 1] + values[k]
+    mean_all = total / n
+    var = math.fsum((x - mean_all) ** 2 for x in values) + (n - m) * mean_all**2
     best_k, best_loss = m, math.inf
-    cum = sq = 0.0
-    for k in range(1, m + 1):
-        share = weights[k - 1] / total
-        cum += share
-        sq += share * share
+    cum = mean = squares = 0.0
+    for k, x in enumerate(values, start=1):
+        cum += x
+        delta = x - mean
+        mean += delta / k
+        squares += delta * (x - mean)
         if k < m and weights[k] == weights[k - 1]:
             continue  # would split a group of tied weights
         if deviation == "profile":
-            loss = (1.0 - 2.0 * cum) / k
+            loss = (1.0 - 2.0 * (cum / total)) / k
         elif deviation == "weaver":
-            loss = (sq - 2.0 * cum / k + 1.0 / k) / k
+            loss = (squares + tails[k] ** 2 / k) / (k * total * total)
         else:
             if k >= n:
                 continue  # constant ideal: correlation undefined
-            loss = -((cum / k - 1.0 / n) ** 2) / (1.0 / k - 1.0 / n)
-        if loss < best_loss - 1e-12:
+            loss = -((cum - k * mean_all) ** 2) / (var * k * (1.0 - k / n))
+        if best_loss == math.inf or loss < best_loss - 1e-12 * abs(best_loss):
             best_k, best_loss = k, loss
     return best_k
 
 
-def _empirical_cdf(w, sorted_weights):
-    """Compute the empirical CDF value F(w) from a sorted list."""
-    n = len(sorted_weights)
-    if n == 0:
-        return 0.0
-    lo, hi = 0, n
-    while lo < hi:
-        mid = (lo + hi) // 2
-        if sorted_weights[mid] <= w:
-            lo = mid + 1
-        else:
-            hi = mid
-    return lo / n
+def _rank_tails(w, sorted_weights):
+    """Tails ``(#{weights > w} / k, #{weights < w} / k)`` of a sorted list.
 
-
-def _fraction_at_least(w, sorted_weights):
-    """Fraction ``#{weights >= w} / k`` of a sorted list (0 if it is empty)."""
-    n = len(sorted_weights)
-    return (n - bisect_left(sorted_weights, w)) / n if n else 0.0
+    The upper tail is 1 - F(w) for the empirical CDF F; neither tail counts
+    the link itself.  Each is one division of counts, so it is the float
+    nearest to the fraction (``1 - 19/20`` is not the float ``0.05``), and
+    equal fractions are equal floats: an exact tie is always signed -1 (#59).
+    """
+    k = len(sorted_weights)
+    above = k - bisect_right(sorted_weights, w)
+    return above / k, bisect_left(sorted_weights, w) / k
 
 
 # =====================================================================
@@ -2884,14 +2956,32 @@ def polya_filter(
     return H
 
 
+# Below this a, the beta-binomial is computed as a product over the urn's draws.
+_POLYA_SMALL_A = 1e-4
+
+
 def _polya_logpmf(x, k, s, a):
     """Log of Eq. (1) of Marcaccioli & Livan (2019) at array *x*; binomial at a=0."""
     import numpy as np
     from scipy.special import betaln, gammaln
 
     log_binom = gammaln(s + 1) - gammaln(x + 1) - gammaln(s - x + 1)
-    if a == 0:
-        return log_binom + x * np.log(1.0 / k) + (s - x) * np.log1p(-1.0 / k)
+    if a < _POLYA_SMALL_A:
+        logpmf = log_binom + x * np.log(1.0 / k) + (s - x) * np.log1p(-1.0 / k)
+        if a > 0:
+            # For small a the beta functions below are huge and cancel.  Their
+            # ratio is a product over the draws of an urn that starts with 1
+            # and k - 1 balls and gains a after each draw; dividing it by the
+            # binomial term leaves factors 1 + a i, 1 + a i / (k - 1) and
+            # 1 + a i / k.
+            i = np.arange(int(s), dtype=float)
+            red, black, both = (
+                np.concatenate([[0.0], np.cumsum(np.log1p(i * (a / m)))])
+                for m in (1.0, k - 1.0, k)
+            )
+            n = x.astype(np.int64)
+            logpmf += red[n] + black[int(s) - n] - both[-1]
+        return logpmf
     alpha, beta = 1.0 / a, (k - 1) / a
     return log_binom + betaln(alpha + x, beta + s - x) - betaln(alpha, beta)
 
@@ -3054,7 +3144,8 @@ def gloss_filter(
         spacing that represents them exactly (the greatest common divisor of
         their differences from the smallest weight), and other weights use
         the smallest gap between two distinct weights, as in Appendix A of
-        [1]_.  A coarser lattice is faster but rounds the weights more.
+        [1]_ (weights that differ by a relative 1e-9 or less, such as 0.3
+        and ``0.1 + 0.2``, count as equal).  A coarser lattice is faster but rounds the weights more.
 
     Returns
     -------
@@ -3070,7 +3161,9 @@ def gloss_filter(
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
     ValueError
-        If *resolution* is not a positive finite number.
+        If *resolution* is not a positive finite number, or if the lattice
+        it implies (or the default one) is too fine to compute with; the
+        message suggests a coarser *resolution*.
 
     See Also
     --------
@@ -3165,6 +3258,7 @@ def gloss_filter(
     strength = np.zeros(n_rows, dtype=np.int64)
     np.add.at(strength, a, x)
     np.add.at(strength, b, x)
+    _check_gloss_lattice(w, int(values[-1]), int(degree.max()) - 1)
 
     # log F(s_r - w, k_r - 1) for every row r and every distinct weight w.
     log_f = _gloss_log_windows(degree - 1, strength, values, logp)
@@ -3191,7 +3285,8 @@ def _gloss_lattice(w, resolution):
 
     With ``resolution=None``, integer weights use the gcd of their offsets
     from the minimum (exact); other weights use the smallest gap between
-    distinct weights (Radicchi et al., 2011, Appendix A).
+    distinct weights (Radicchi et al., 2011, Appendix A), where weights within
+    a relative 1e-9 of the next smaller one are not distinct.
     """
     import numpy as np
 
@@ -3202,8 +3297,40 @@ def _gloss_lattice(w, resolution):
         if np.all(w == np.floor(w)) and w.max() < 2**53:
             ints = offset.astype(np.int64)
             return ints // np.gcd.reduce(ints)
-        resolution = float(np.diff(np.unique(w)).min())
+        distinct, group = np.unique(w, return_inverse=True)
+        gaps = np.diff(distinct)
+        new = np.concatenate([[True], gaps > _GLOSS_SAME * distinct[1:]])
+        if new.sum() == 1:
+            return np.zeros(len(w), dtype=np.int64)
+        distinct = distinct[new]
+        resolution = float(np.diff(distinct).min())
+        offset = (distinct - distinct[0])[(np.cumsum(new) - 1)[group.reshape(-1)]]
+    if offset.max() / resolution >= 2**53:
+        raise ValueError(_gloss_lattice_message(offset.max() / resolution))
     return np.floor(offset / resolution + 0.5).astype(np.int64)
+
+
+# Weights that differ by at most this relative amount are equal up to rounding.
+_GLOSS_SAME = 1e-9
+# Limits on the lattice: length of the longest probability array, and number
+# of multiplications of all convolutions together.
+_GLOSS_MAX_LENGTH = 1 << 28
+_GLOSS_MAX_WORK = 10**14
+
+
+def _gloss_lattice_message(steps):
+    return (
+        f"gloss_filter: the weights span {steps:.3g} lattice steps, too many "
+        "to convolve; pass a coarser resolution= (its cost grows with the "
+        "square of the number of steps between the smallest and largest weight)."
+    )
+
+
+def _check_gloss_lattice(w, steps, free):
+    """Raise if convolving up to *free* weights on *steps* steps is infeasible."""
+    length = free * steps
+    if length > _GLOSS_MAX_LENGTH or length * (free - 1) * steps > 2 * _GLOSS_MAX_WORK:
+        raise ValueError(_gloss_lattice_message(steps))
 
 
 def _gloss_log_windows(free, strength, values, logp):

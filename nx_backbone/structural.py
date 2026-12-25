@@ -49,6 +49,7 @@ import networkx as nx
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._typing import not_implemented_for
+from nx_backbone._weights import python_weights
 
 if TYPE_CHECKING:
     from nx_backbone._typing import PySeed
@@ -175,6 +176,18 @@ def _h_index(values):
         else:
             break
     return h
+
+
+def _ceil_share(s, m):
+    """``ceil(s * m)``, at least 1 if ``m > 0``, safe from rounding.
+
+    ``0.07 * 100`` is 7.000000000000001, which stands for 7.
+    """
+    exact = s * m
+    nearest = round(exact)
+    if not math.isclose(exact, nearest, rel_tol=1e-12):
+        nearest = math.ceil(exact)
+    return max(1, nearest) if m > 0 else 0
 
 
 def _at_least(x, h):
@@ -422,7 +435,7 @@ def global_sparsification(
     if m == 0:
         return H
 
-    keep = max(1, math.ceil(s * m))
+    keep = _ceil_share(s, m)
     ranked_edges = sorted(
         G.edges(data=True),
         key=lambda x: (x[2].get(weight, 0.0), *_str_tie_key(G, x[0], x[1])),
@@ -594,7 +607,7 @@ def edge_betweenness_filter(
         data["edge_betweenness"] = scores.get(_edge_key(G, u, v), 0.0)
 
     m = scored.number_of_edges()
-    keep = max(1, math.ceil(s * m)) if m > 0 else 0
+    keep = _ceil_share(s, m)
     ranked_edges = sorted(
         scored.edges(data=True),
         key=lambda x: (x[2]["edge_betweenness"], *_str_tie_key(scored, x[0], x[1])),
@@ -1495,6 +1508,7 @@ def modularity_backbone(
     if not len(G):
         return H
 
+    G = python_weights(G, weight)
     if G.size(weight=weight) > 0:
         communities = nx.community.louvain_communities(
             G,

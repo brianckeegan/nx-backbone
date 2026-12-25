@@ -9,6 +9,7 @@ import math
 import networkx as nx
 import pytest
 
+import nx_backbone as nb
 from nx_backbone import (
     adamic_adar_index,
     cosine_backbone,
@@ -189,3 +190,18 @@ def test_graph_distance_all_pairs_keeps_attributes():
     assert H.graph == {"name": "path"}
     assert H[0][1] == {5: "non-string key", "dist": 1.0}
     assert H[0][2] == {"dist": 0.5}
+
+
+def test_local_path_index_small_numpy_weights(request):
+    # #153: sums of products of uint8 weights wrapped around at 256.
+    if request.config.nx_test_backend:
+        pytest.skip("the backend test harness rejects NumPy scalar attributes")
+    np = pytest.importorskip("numpy")
+    G = nx.complete_graph(4)
+    nx.set_edge_attributes(G, 100, "weight")
+    want = nb.local_path_index(G, weight="weight")
+    for dtype in (np.uint8, np.int8, np.float16):
+        N = G.copy()
+        nx.set_edge_attributes(N, dtype(100), "weight")
+        got = nb.local_path_index(N, weight="weight")
+        assert dict(got.edges.items()) == dict(want.edges.items()), dtype
