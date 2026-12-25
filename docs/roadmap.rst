@@ -135,7 +135,8 @@ proposals are in the `temporal backbones proposal
 - **done** (`#112 <https://github.com/brianckeegan/nx-backbone/issues/112>`_): Latent edge classes for
   ``edge_persistence_hmm`` (``n_classes=``), so that persistent and
   flickering edges need not share one chain. The number of active steps still
-  cannot separate them; the longest active run can, given 20 steps or more.
+  cannot separate them; the longest active run usually can, given 20 steps
+  or more.
   Classes given by an edge attribute were evaluated and not adopted, as was,
   for 0.3.0, a Beta prior on the error rates (MAP-EM).
 

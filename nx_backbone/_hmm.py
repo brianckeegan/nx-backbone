@@ -69,13 +69,15 @@ Algorithms
   edges, so every edge shares one parameter set.  Any subset of parameters
   can be fixed.  Convergence is declared when no free parameter moves by
   more than ``tol`` in one iteration; otherwise a :class:`RuntimeWarning` is
-  emitted after ``max_iter`` iterations.  With the default stationary
-  initial distribution the transition update is the usual Baum-Welch ratio
-  of expected counts, which ignores the dependence of ``pi1`` on
-  ``(a01, a10)``; the update is then not an exact M-step, so the
-  log-likelihood is not guaranteed to increase at every iteration (the
-  initial-step term is one of ``T`` and the effect is small).  With
-  ``initial="fit"`` or a fixed ``pi1`` the M-step is exact.
+  emitted after ``max_iter`` iterations.  The M-step is exact, so the
+  log-likelihood never decreases (unless a free emission parameter is
+  clipped to the identifiability constraint).  With ``initial="fit"`` or a
+  fixed ``pi1`` the transition update is the usual Baum-Welch ratio of
+  expected counts.  With the default stationary initial distribution
+  ``pi1`` depends on ``(a01, a10)``, so the first step's state is evidence
+  on them too and the ratio is not the maximum;
+  :func:`_transition_step` maximizes the expected log-likelihood with that
+  term (issue #163).
 * :func:`fit_hmm_classes`: EM for a mixture of K chains over the edges, whose
   classes have their own transitions and share the emissions (issue #112).
 """
@@ -263,9 +265,10 @@ def _forward_backward(B, A, pi, *, want_xi=False):
     With this scaling ``fwd[t] @ bwd[t] = 1`` at every step.  If a forward
     probability underflows to 0, either it does not matter (its backward
     factor is a finite float, so the lost product is below 1e-15) or that
-    factor overflows and the identity fails.  Rows in which it fails, and
-    rows that look impossible (which an underflow can also cause), are
-    recomputed in log space.  Normalizing the backward vectors separately
+    factor overflows and the identity fails.  Rows in which it fails (or in
+    which the transition counts do not sum to ``T - 1``), and rows that look
+    impossible (which an underflow can also cause), are recomputed in log
+    space.  Normalizing the backward vectors separately
     would not do: then both factors can underflow, and 0 / 0 remains.
     """
     import numpy as np
@@ -299,6 +302,9 @@ def _forward_backward(B, A, pi, *, want_xi=False):
                 xi = np.einsum("eti,ij,etj->eij", fwd[:, :-1], A, nxt)
             else:
                 xi = np.zeros((E, 2, 2))
+            # An overflow here can miss gamma; the counts sum to T - 1.
+            off = np.abs(xi.sum(axis=(1, 2)) - max(T - 1, 0))
+            redo |= ~(off <= 1e-8 * T)
     if redo.any():
         gamma[redo], loglik[redo], xi_redo = _log_forward_backward(
             B[redo], A, pi, want_xi=want_xi
@@ -466,18 +472,140 @@ def _canonicalize(p, observation, fixed, swappable):
     return swapped, True
 
 
-def _m_step(o, m, gamma, xi, p, observation, fit_pi1):
-    """Pooled maximization step; returns the updated parameter dict."""
-    new = dict(p)
+# Smallest value of a01 + a10 that a stationary fit returns.  At exactly 0 the
+# chain is frozen and pi1 is no longer defined by the two probabilities.
+_MIN_SWITCHING = 1e-12
+# Below this expected number of edges a class of a mixture is empty and keeps its
+# transitions: counts this small lose their precision, then overflow as ratios.
+_EMPTY = 1e-290
+
+
+def _one_transition(up, stay, other):
+    """Maximize ``up log(x) + stay log(1 - x) - log(other + x)`` on [0, 1].
+
+    The M-step for one of ``(a01, a10)`` when the *other* is fixed and above
+    0.  The derivative is zero at the roots of a quadratic, of which exactly
+    one is the maximum.
+    """
+    q2 = 1.0 - up - stay
+    q1 = up * (1.0 - other) - stay * other - 1.0
+    q0 = up * other
+    root = math.sqrt(max(q1 * q1 - 4.0 * q2 * q0, 0.0))
+    # Two forms of the same root; each avoids cancellation for its sign of q1.
+    x = 2.0 * q0 / (root - q1) if q1 < 0.0 else (-q1 - root) / (2.0 * q2)
+    return min(max(x, 0.0), 1.0)
+
+
+def _one_free(up, stay, switches, other, old):
+    """The free one of ``(a01, a10)`` when the *other* is fixed."""
+    if other > 0.0:
+        return _one_transition(up, stay, other)
+    # The other state is never left.  Either the chain is frozen (pi1 = 1/2),
+    # and any switching would make the first state impossible for some edges,
+    # or every edge starts in the other state and the first step says nothing.
+    if old == 0.0:
+        return old
+    if switches + stay <= 0.0:
+        return old
+    return max(switches / (switches + stay), _MIN_SWITCHING)
+
+
+def _two_transitions(up0, stay0, up1, stay1, switches, old):
+    """Maximize the M-step objective over both ``a01`` and ``a10``.
+
+    The objective is ``up0 log(a01) + stay0 log(1 - a01) + up1 log(a10) +
+    stay1 log(1 - a10) - log(a01 + a10)``, with counts per edge, where ``up0 +
+    up1`` is 1 plus the expected number of *switches*.  With ``lam = 1 / (a01 +
+    a10)`` held fixed, each probability solves its own quadratic; ``lam`` is
+    then the root of a monotone function, found by bisection from the *old*
+    value of ``a01 + a10``.
+    """
+
+    def solve(up, stay, lam):
+        """The probability x at *lam*, and ``up - lam x``, without rounding."""
+        if up == 0.0:
+            return 0.0, 0.0
+        if stay == 0.0:
+            return min(1.0, up / lam), max(up - lam, 0.0)
+        q = up + stay - lam
+        root = math.sqrt(q * q + 4.0 * lam * stay)
+        x = min(2.0 * up / (up + stay + lam + root), 1.0)
+        # up - lam x = stay x / (1 - x), from the form that does not cancel.
+        if q > 0.0:
+            return x, 0.5 * x * (q + root)
+        return x, 2.0 * lam * stay * x / (root - q) if root > q else 0.0
+
+    def excess(lam):
+        return solve(up0, stay0, lam)[1] + solve(up1, stay1, lam)[1] - switches
+
+    lo, hi = 0.5, 1.0 / _MIN_SWITCHING
+    lam = min(max(1.0 / old, lo), hi)
+    gap = excess(lam)
+    if gap > 0.0:
+        lo, step = lam, 2.0
+        while lo * step < hi and excess(lo * step) > 0.0:
+            lo, step = lo * step, step * step
+        hi = min(lo * step, hi)
+    elif gap < 0.0:
+        hi, step = lam, 2.0
+        while hi / step > lo and excess(hi / step) < 0.0:
+            hi, step = hi / step, step * step
+        lo = max(hi / step, lo)
+    if gap != 0.0:
+        while True:
+            lam = 0.5 * (lo + hi) if hi < 4.0 * lo else math.sqrt(lo * hi)
+            if not lo < lam < hi:
+                lam = hi
+                break
+            if excess(lam) > 0.0:
+                lo = lam
+            else:
+                hi = lam
+    return solve(up0, stay0, lam)[0], solve(up1, stay1, lam)[0]
+
+
+def _transition_step(gamma, xi, p, fixed, stationary):
+    """Maximize the expected log-likelihood over the free transitions.
+
+    If ``pi1`` is a parameter of its own, the maximum is the ratio of expected
+    counts.  If it is *stationary*, ``a01 / (a01 + a10)``, the first step's
+    state is evidence on the transitions too.
+    """
+    a01, a10 = p["a01"], p["a10"]
+    free01, free10 = "a01" not in fixed, "a10" not in fixed
+    trans = xi.sum(axis=0)
+    if not stationary:
+        out0, out1 = trans[0].sum(), trans[1].sum()
+        if free01 and out0 > 0.0:
+            a01 = float(trans[0, 1] / out0)
+        if free10 and out1 > 0.0:
+            a10 = float(trans[1, 0] / out1)
+        return a01, a10
+    first = gamma[:, 0].sum(axis=0) if gamma.shape[1] else gamma.sum(axis=(0, 1))
+    n = float(first.sum())
+    if n < _EMPTY or not (free01 or free10):
+        return a01, a10
+    # Counts per edge: the first state adds to the switches into it.
+    (stay0, up0), (up1, stay1) = (trans / n).tolist()
+    switches = up0 + up1
+    up0 += float(first[1]) / n
+    up1 += float(first[0]) / n
+    if free01 and free10:
+        if a01 + a10 == 0.0:
+            a01 = a10 = 0.5 * _MIN_SWITCHING
+        return _two_transitions(up0, stay0, up1, stay1, switches, a01 + a10)
+    if free01:
+        a01 = _one_free(up0, stay0, switches, a10, a01)
+    else:
+        a10 = _one_free(up1, stay1, switches, a01, a10)
+    return a01, a10
+
+
+def _emission_step(o, m, gamma, p, observation):
+    """Pooled maximization step for the emission parameters."""
+    new = {n: p[n] for n in _EMISSION_NAMES[observation]}
     g0 = gamma[..., 0] * m
     g1 = gamma[..., 1] * m
-    trans = xi.sum(axis=0)
-    out0 = trans[0].sum()
-    if out0 > 0.0:
-        new["a01"] = float(trans[0, 1] / out0)
-    out1 = trans[1].sum()
-    if out1 > 0.0:
-        new["a10"] = float(trans[1, 0] / out1)
     if observation == "binary":
         n0 = g0.sum()
         if n0 > 0.0:
@@ -490,8 +618,18 @@ def _m_step(o, m, gamma, xi, p, observation, fit_pi1):
         s = -(g1 * _log_p(o, m)).sum()
         if n1 > 0.0:
             new["a"] = float(n1 / s) if s > 0.0 else 1.0
+    return new
+
+
+def _m_step(o, m, gamma, xi, p, observation, fixed, fit_pi1):
+    """Pooled maximization step; returns the updated parameter dict."""
+    new = dict(p)
+    stationary = p.get("pi1") is None
+    new["a01"], new["a10"] = _transition_step(gamma, xi, p, fixed, stationary)
+    new.update(_emission_step(o, m, gamma, p, observation))
     if fit_pi1 and gamma.shape[0] and gamma.shape[1]:
         new["pi1"] = float(gamma[:, 0, 1].mean())
+    new.update(fixed)
     return new
 
 
@@ -527,9 +665,7 @@ def _em(o, m, start, fixed, observation, fit_pi1, max_iter, tol):
                 f"The HMM posteriors are not finite under the parameters {p}."
             )
         history.append(total)
-        new = _m_step(o, m, gamma, xi, p, observation, fit_pi1)
-        for name, value in fixed.items():
-            new[name] = value
+        new = _m_step(o, m, gamma, xi, p, observation, fixed, fit_pi1)
         s, c = _canonicalize(new, observation, fixed, swappable)
         swapped |= s
         constrained = c  # whether the final parameters sit on the constraint
@@ -813,22 +949,17 @@ def _em_classes(o, m, start, fixed, observation, fit_pi1, max_iter, tol):
         size = resp.sum(axis=0)
         gammas = [g * resp[:, k, None, None] for k, g in enumerate(gammas)]
         # Emissions from the counts of all classes; transitions per class.
-        pooled = _m_step(
-            o, m, sum(gammas), np.zeros((1, 2, 2)), classes[0], observation, False
-        )
+        emissions = _emission_step(o, m, sum(gammas), classes[0], observation)
         new = []
         for k, p in enumerate(classes):
-            q = _m_step(
-                o,
-                m,
+            q = {**p, **emissions}
+            q["a01"], q["a10"] = _transition_step(
                 gammas[k],
                 xis[k] * resp[:, k, None, None],
                 p,
-                observation,
-                False,
+                fixed,
+                p.get("pi1") is None,
             )
-            for name in _EMISSION_NAMES[observation]:
-                q[name] = pooled[name]
             if fit_pi1 and size[k] > 0.0:
                 q["pi1"] = float(gammas[k][:, 0, 1].sum() / size[k])
             q.update(fixed)

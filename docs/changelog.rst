@@ -17,18 +17,36 @@ Unreleased (0.4.0)
 
   In simulations (10 networks per setting, 20 persistent and 20 flickering
   edges, flicker rate 0.5, 20 steps, 5% misses), 97% of the 20 edges with the
-  longest active run were persistent ones with two classes, against 31% with
+  longest active run were persistent ones with two classes, against 42% with
   one. ``hmm_n_active`` does **not** separate the two kinds even with classes
-  (45%), and series of 10 steps are too short (64%). The model-free
-  :func:`~nx_backbone.persistence` score did as well at 5% misses (96%),
-  worse at 15% (84% against 92%), and better on short series (87%).
+  (45%). The model-free :func:`~nx_backbone.persistence` score did as well at
+  5% misses (96%), worse at 15% (84% against 93%) and 25% (75% against 84%),
+  and better with 10 steps (87% against 81%). The Notes list the cases in
+  which two classes fail.
 
   :func:`~nx_backbone.describe_backbone` reports the classes, and now cites
   Rabiner (1989) for the hidden Markov model.
 
-  The default, ``n_classes=1``, gives the same results as before. Classes
+  The default, ``n_classes=1``, fits the same model as before (its fitted
+  values change through the fix of #163 below). Classes
   given by an edge attribute were tried and not added: a coarse attribute did
   not help, and groups known in advance can be fitted separately already.
+
+**Changes in results (bug fixes)**
+
+- :func:`~nx_backbone.edge_persistence_hmm` reaches the maximum of its
+  likelihood with the default ``initial="stationary"`` (#163). There the
+  probability of being active in the first step, ``a01 / (a01 + a10)``,
+  depends on the switching rates, but the EM update of the rates ignored it
+  and stopped short. **Fitted values change, most on short series**: on 15
+  steady and 15 flickering edges over 20 steps, ``a10`` goes from 0.079 to
+  0.129, ``beta`` from 0.346 to 0.293 and the log-likelihood from -378.3 to
+  -376.5. EM can take more iterations than before, so a fit on a short series
+  may now warn that it stopped at ``max_iter``. Fits with ``initial="fit"``, a
+  fixed ``pi1``, or both ``a01`` and ``a10`` fixed do not change.
+- The same function recomputes an edge in log space also when only its expected
+  transition counts overflow, which needs error rates of about 1e-300. It
+  could stop such a fit with an error.
 
 Version 0.3.1 (2026-11-03)
 --------------------------

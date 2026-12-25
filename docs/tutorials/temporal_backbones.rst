@@ -166,7 +166,7 @@ by expectation-maximization (EM):
 >>> M = nb.edge_persistence_hmm(snaps)
 >>> model = M.graph["temporal"]["hmm"]
 >>> {k: round(model[k], 3) for k in ("a01", "a10", "alpha", "beta")}
-{'a01': 0.001, 'a10': 0.166, 'alpha': 0.112, 'beta': 0.0}
+{'a01': 0.001, 'a10': 0.165, 'alpha': 0.112, 'beta': 0.0}
 
 The fit reads the noise as the inactive state, seen in 11% of its steps, and
 active spells as lasting about six steps (``1 / a10``). Each edge gets
@@ -246,7 +246,7 @@ which class it belongs to is inferred along with the rest:
 >>> round(mixed["beta"], 2)
 0.0
 >>> [(round(c["a10"], 2), c["n_edges"]) for c in mixed["classes"]]
-[(0.08, 377), (0.51, 5)]
+[(0.1, 377), (0.49, 5)]
 >>> {MC.edges[e]["hmm_class"] for e in block}, {MC.edges[e]["hmm_class"] for e in flicker}
 ({0}, {1})
 
@@ -266,14 +266,14 @@ the runs. The record compares the fit with the one-class model by the Bayesian
 information criterion (lower is better):
 
 >>> round(mixed["bic"]), round(mixed["bic_pooled"])
-(344, 368)
+(344, 367)
 
 Treat that as a guide to the number of classes, not a test.
 ``persistence`` separates the block from the flicker without a model, so start
 with it. In simulations it did as well as two classes when few steps were
-missed, and better with only 10 steps, where most flicker edges landed in the
-block's class; the classes did better when about 15% of the active steps were
-missed and the series had 20 steps or more (see the Notes of
+missed, and better with only 10 steps, where half of the flicker edges landed
+in the block's class. With 20 steps and 15% to 25% of the active steps missed,
+the classes usually did better, but not always (see the Notes of
 :func:`~nx_backbone.edge_persistence_hmm`).
 
 The model can also smooth the per-step backbones. With ``observe="keep"`` it

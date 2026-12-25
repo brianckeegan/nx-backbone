@@ -3053,7 +3053,8 @@ def edge_persistence_hmm(
         ``hmm_keep`` is true when the most likely state path has the edge
         active in at least this many eligible steps.
     max_iter : int, optional (default=500)
-        Maximum number of EM iterations.
+        Maximum number of EM iterations.  Short series can need more than
+        the default; a warning says so.
     tol : float, optional (default=1e-6)
         EM stops when no fitted parameter changes by more than *tol*.
     n_init : int, optional (default=1)
@@ -3177,7 +3178,9 @@ def edge_persistence_hmm(
 
     Forward-backward recursions give the exact posteriors, the Viterbi
     algorithm the most likely path (ties go to the inactive state), and EM
-    the parameters, pooling the expected counts over all edges [1]_.  Swapping
+    the parameters, pooling the expected counts over all edges [1]_.  With
+    ``initial="stationary"`` the state in the first step also counts as
+    evidence on ``a01`` and ``a10``.  Swapping
     the two states' labels leaves the likelihood unchanged, so
     ``alpha < 1 - beta`` (an active edge is seen more often than an
     inactive one) is imposed: a fit that violates it is relabeled, which is
@@ -3240,15 +3243,17 @@ def edge_persistence_hmm(
       tied, with or without classes.  What differs is the class and the
       longest active run.  In simulations (10 networks with 20 edges of each
       kind, 20 steps, 5% misses), 97% of the 20 edges with the longest active
-      run were persistent with two classes, 31% with one; by
-      ``hmm_n_active``, 45% and 7%.
+      run were persistent with two classes, 42% with one; by
+      ``hmm_n_active``, 45% and 22%.
     - *The gain over* :func:`persistence` *comes from missed steps, and needs
-      data.*  At 5% misses the ``persistence`` score did as well (96%).  At
-      15% misses two classes did better (92% against 84%; with 40 steps, 99%
-      against 94%).  With 10 steps, or 20 steps and 25% misses, they did
-      worse (64% against 87%, 50% against 75%): over half of the flickering
-      edges landed in the persistent edges' class.  Short series stay
-      ambiguous, with classes or without.
+      data.*  At 5% misses the ``persistence`` score did as well (96%).  Two
+      classes did better at 15% misses (93% against 84%) and at 25% (84%
+      against 75%).  They did worse with 10 steps (81% against 87%), where half
+      of the flickering edges landed in the persistent edges' class, and with
+      6 persistent, 6 flickering and 200 rarely seen edges at 15% misses (71%
+      against 82%).  They failed when the flickering edges were seen nearly
+      as often as an active edge (70% and 75% of steps; 1% against 54%, with
+      40 steps).  Such cases stay ambiguous, with classes or without.
     - *A class is a switching rate, not a backbone.*  Edges that are almost
       never seen switch rarely too, and usually join the persistent ones in
       class 0.  Combine the class with ``hmm_max_run`` or ``hmm_n_active``.
@@ -3327,7 +3332,7 @@ def edge_persistence_hmm(
     >>> H = nb.edge_persistence_hmm(S, n_classes=2, n_init=5, seed=1)
     >>> model = H.graph["temporal"]["hmm"]
     >>> [(round(c["a10"], 2), c["n_edges"]) for c in model["classes"]]
-    [(0.08, 6), (0.46, 6)]
+    [(0.1, 6), (0.47, 6)]
     >>> model["bic"] < model["bic_pooled"]
     True
     >>> for u, v in [(0, 1), (12, 13)]:

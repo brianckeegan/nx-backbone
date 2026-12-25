@@ -473,6 +473,179 @@ def test_mixture_loglik_increases_and_handles_unknown_steps():
     assert same["loglik"] == fit["loglik"]
 
 
+def _short_series(observation, seed=0):
+    """12 steady and 12 flickering edges over 12 steps, some steps unknown."""
+    rng = np.random.default_rng(seed)
+    active = rng.random((24, 12)) < 0.5
+    for row in active[:12]:
+        start = rng.integers(0, 7)
+        row[:] = False
+        row[start : start + 6] = True
+    if observation == "binary":
+        o = np.where(rng.random(active.shape) < 0.1, ~active, active).astype(float)
+    else:
+        o = rng.random(active.shape) ** np.where(active, 5.0, 1.0)
+    return o, rng.random(o.shape) < 0.9
+
+
+def _fit_k(o, m, n_classes, **options):
+    if n_classes == 1:
+        return _hmm.fit_hmm(o, m, **options)
+    return _hmm.fit_hmm_classes(o, m, n_classes=n_classes, **options)
+
+
+@pytest.mark.parametrize("fixed", [{}, {"a01": 0.15}, {"a10": 0.3}])
+@pytest.mark.parametrize("n_classes", [1, 2])
+@pytest.mark.parametrize("observation", ["binary", "pvalue"])
+def test_stationary_fit_climbs_to_the_maximum(observation, n_classes, fixed):
+    # The first step's probability a01 / (a01 + a10) is part of the M-step
+    # (#163): EM never loses likelihood, and a direct maximization from its
+    # solution gains nothing.
+    optimize = pytest.importorskip("scipy.optimize")
+    o, m = _short_series(observation)
+    fit = _fit_k(
+        o, m, n_classes, observation=observation, fixed=fixed, max_iter=20000, tol=1e-9
+    )
+    assert fit["converged"] and not fit["constrained"]
+    assert (np.diff([*fit["loglik_history"], fit["loglik"]]) >= -1e-9).all()
+
+    emissions = ["alpha", "beta"] if observation == "binary" else ["a"]
+    free = [n for n in ("a01", "a10") if n not in fixed]
+    if n_classes == 1:
+        classes, weights = [fit["params"]], [1.0]
+    else:
+        classes, weights = fit["classes"], [c["weight"] for c in fit["classes"]]
+    x0 = [fit["params"][n] for n in emissions]
+    x0 += [c[n] for c in classes for n in free] + weights[1:]
+
+    def loss(x):
+        x = list(x)
+        shared = {n: x.pop(0) for n in emissions}
+        new = [{**fixed, **shared, **{n: x.pop(0) for n in free}} for _ in classes]
+        w = np.array([1.0 - sum(x), *x])
+        if (w < 0.0).any():
+            return 1e10
+        lik = 0.0
+        for p, share in zip(new, w):
+            _, ll = _hmm.forward_backward(o, m, p, observation=observation)
+            lik = lik + share * np.exp(ll)
+        return -np.log(lik).sum()
+
+    assert -loss(x0) == pytest.approx(fit["loglik"], abs=1e-8)
+    best = optimize.minimize(
+        loss, x0, method="L-BFGS-B", bounds=[(1e-9, 1 - 1e-6)] * len(x0)
+    )
+    assert -best.fun <= fit["loglik"] + 1e-4
+
+
+def test_stationary_m_step_maximizes_the_expected_log_likelihood():
+    rng = np.random.default_rng(3)
+    grid = np.concatenate([np.linspace(0, 1, 201), np.logspace(-9, -2.5, 60)])
+    a, b = np.meshgrid(grid, grid, indexing="ij")
+
+    def objective(trans, first, a01, a10):
+        def term(count, x):
+            with np.errstate(divide="ignore"):
+                return count * np.log(x) if count > 0.0 else 0.0
+
+        with np.errstate(divide="ignore", invalid="ignore"):
+            pi1 = np.where(a01 + a10 > 0.0, a01 / (a01 + a10), 0.5)
+        return (
+            term(trans[0, 0], 1 - a01)
+            + term(trans[0, 1], a01)
+            + term(trans[1, 0], a10)
+            + term(trans[1, 1], 1 - a10)
+            + term(first[0], 1 - pi1)
+            + term(first[1], pi1)
+        )
+
+    old = {"a01": 0.2, "a10": 0.4}
+    for _ in range(60):
+        # Counts over many magnitudes, some of them zero.
+        trans = 10.0 ** rng.uniform(-6, 2, (2, 2)) * (rng.random((2, 2)) > 0.15)
+        first = rng.choice([0.0, 1.0, 5.0], 2)
+        if not first.any():
+            continue
+        gamma = np.zeros((1, 1, 2))
+        gamma[0, 0] = first
+        for fixed in ({}, {"a01": 0.2}, {"a10": 0.4}):
+            a01, a10 = _hmm._transition_step(gamma, trans[None], old, fixed, True)
+            assert 0.0 <= a01 <= 1.0 and 0.0 <= a10 <= 1.0
+            assert all({"a01": a01, "a10": a10}[n] == v for n, v in fixed.items())
+            on = (a == fixed.get("a01", a)) & (b == fixed.get("a10", b))
+            assert on.any()
+            best = np.max(objective(trans, first, a, b)[on])
+            assert objective(trans, first, a01, a10) >= best - 1e-9
+
+
+def test_stationary_m_step_edge_cases():
+    def step(o, start, fixed=None, **options):
+        o = np.asarray(o, dtype=float)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            fit = _hmm.fit_hmm(o, init=start, fixed=fixed, **options)
+        assert (np.diff([*fit["loglik_history"], fit["loglik"]]) >= -1e-9).all()
+        assert np.isfinite(fit["posterior"]).all()
+        return fit
+
+    # One step: only the ratio of a01 to a10 is identified.
+    clean = {"alpha": 0.0, "beta": 0.0}
+    one = step([[1], [1], [1], [0]], {"a01": 0.3, "a10": 0.3}, clean)["params"]
+    assert (one["a01"], one["a10"]) == pytest.approx((0.45, 0.15))
+    # Edges that never switch: a01 and a10 shrink but keep the share of edges
+    # that start active, which a01 = a10 = 0 would lose.
+    o = [[1] * 5] * 3 + [[0] * 5]
+    still = step(o, {"a01": 0.3, "a10": 0.3}, clean)
+    a01, a10 = still["params"]["a01"], still["params"]["a10"]
+    assert 0.0 < a01 + a10 < 1e-11
+    assert a01 / (a01 + a10) == pytest.approx(0.75)
+    assert still["loglik"] == pytest.approx(3 * math.log(0.75) + math.log(0.25))
+    # A chain that starts frozen leaves that state for the same solution.
+    thawed = step(o, {"a01": 0.0, "a10": 0.0}, clean)
+    assert thawed["loglik"] == pytest.approx(still["loglik"])
+    # Every step switches: both probabilities reach 1.
+    flip = step([[0, 1, 0, 1], [1, 0, 1, 0]], {"a01": 0.5, "a10": 0.5}, clean)
+    assert (flip["params"]["a01"], flip["params"]["a10"]) == pytest.approx((1, 1))
+    # The active state is never left, so every edge starts in it (pi1 = 1) and
+    # nothing is known about leaving the inactive one: a01 stays put.
+    noisy = {"alpha": 0.1, "beta": 0.1, "a10": 0.0}
+    kept = step([[0, 1, 1, 1], [1, 1, 1, 1]], {"a01": 0.3}, noisy)
+    assert kept["params"]["a01"] == 0.3
+    np.testing.assert_allclose(kept["posterior"], 1.0)
+
+
+def test_stationary_term_leaves_other_fits_alone():
+    # With pi1 fitted or fixed the update is the ratio of expected counts.
+    rng = np.random.default_rng(0)
+    gamma, xi = rng.random((5, 4, 2)), rng.random((5, 2, 2))
+    trans = xi.sum(axis=0)
+    ratios = (trans[0, 1] / trans[0].sum(), trans[1, 0] / trans[1].sum())
+    p = {"a01": 0.1, "a10": 0.2, "pi1": 0.3}
+    assert _hmm._transition_step(gamma, xi, p, {}, False) == ratios
+    fixed = {"a01": 0.1}
+    assert _hmm._transition_step(gamma, xi, p, fixed, False) == (0.1, ratios[1])
+    # Counts at the smallest float do not divide by zero.
+    tiny = np.array([[[5e-324, 1.0], [1.0, 5e-324]]])
+    got = _hmm._transition_step(gamma[:1], tiny, p, {}, True)
+    assert 0.0 < got[0] <= 1.0 and 0.0 < got[1] <= 1.0
+    # An empty class keeps its transitions.
+    for scale in (0.0, 1e-310):
+        got = _hmm._transition_step(gamma * scale, xi * scale, p, {}, True)
+        assert got == (0.1, 0.2)
+
+
+def test_overflowing_transition_counts_are_recomputed():
+    # alpha is so small that the scaled counts of a 1-to-0 switch overflow
+    # while the posteriors look fine (found by a stress test for #163).
+    p = {"a01": 0.1, "a10": 1.0, "alpha": 6e-310, "beta": 8.6e-161}
+    o = np.array([[0.0, 0, 0], [1, 1, 1], [0, 1, 1], [1, 1, 0], [0, 0, 1]])
+    B = _hmm._emissions(o, np.ones(o.shape, bool), p, "binary")
+    A = _hmm._transition_matrix(p)
+    pi1 = _hmm._initial_pi1(p)
+    _, _, xi = _hmm._forward_backward(B, A, np.array([1 - pi1, pi1]), want_xi=True)
+    np.testing.assert_allclose(xi.sum(axis=(1, 2)), 2.0)
+
+
 def _late_joiner():
     """Six steps; "c" joins at step 2 and "d" is present only at step 1."""
     S = {t: nx.Graph() for t in range(6)}
