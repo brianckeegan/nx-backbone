@@ -9,14 +9,16 @@ independent splitting estimates of ``P(C_01 >= x)`` (each with its own
 initial particles from the curveball chain) and reports the mean relative
 bias, the relative standard deviation, the coverage of the 95% interval
 ``p +- 1.96 se`` and of the one-sided 95% upper bound ``p exp(1.645 se /
-p)`` that ``fdsm`` stores, and the seconds per run.
+p)`` that ``fdsm`` stores, how many runs were unresolved (no particle could
+reach ``x``; they are left out of the other columns, as ``fdsm`` leaves them
+unrefined, and counted as 0 in the last bias), and the seconds per run.
 
 Usage::
 
     PYTHONPATH=. python scripts/fdsm_splitting_validation.py --reps 100 --workers 3
 
-The numbers in the ``fdsm`` Notes and in the changelog for #77 come from
-this script with ``--reps 100`` and the default settings.
+The numbers in the ``fdsm`` Notes and in the changelog for #77 and #152 come
+from this script with ``--reps 100`` and the default settings.
 """
 
 from __future__ import annotations
@@ -41,6 +43,8 @@ CASES = {
     "D": (20, 30, (12, 10), 10, (1, 4), 4),
     "E": (24, 40, (14, 13), 13, (1, 3), 5),
     "F": (20, 32, (10, 13), 10, (1, 3), 6),
+    # Sparse: P(C >= x + 1 | C >= x) is far below 1 / particles (#152).
+    "G": (38, 120, (3, 3), 3, (3, 3), 7),
 }
 TARGETS = [
     ("A", 6),
@@ -57,6 +61,8 @@ TARGETS = [
     ("E", 13),
     ("F", 9),
     ("F", 10),
+    ("G", 2),
+    ("G", 3),
 ]
 
 
@@ -85,7 +91,7 @@ def one_run(job):
     t0 = time.perf_counter()
     init = _initial_particles(R, n_particles, rng)
     res = _splitting_tail(init, 0, 1, x, rng=rng, level_frac=level_frac)
-    return name, x, res.pvalue_rb, res.se_rb, time.perf_counter() - t0
+    return name, x, res.pvalue, res.se, time.perf_counter() - t0
 
 
 def main():
@@ -107,20 +113,24 @@ def main():
         out = pool.map(one_run, jobs, chunksize=1)
     print(
         f"{'case':>4} {'x':>3} {'exact p':>9} {'bias':>12} {'rel. SD':>8} "
-        f"{'95% CI':>7} {'upper':>6} {'s/run':>6}"
+        f"{'95% CI':>7} {'upper':>6} {'unres.':>6} {'bias, all runs':>14} {'s/run':>6}"
     )
     for name, x in TARGETS:
         rows = [o for o in out if o[0] == name and o[1] == x]
         p = np.array([o[2] for o in rows])
         se = np.array([o[3] for o in rows])
         ex = exact[name][x]
+        rel_all = np.mean(p / ex - 1)
+        n_unresolved = int((p == 0).sum())
+        p, se = p[p > 0], se[p > 0]
         rel = p / ex - 1
         bias_se = rel.std(ddof=1) / np.sqrt(len(rel))
         cover = np.mean(np.abs(p - ex) <= 1.96 * se)
-        upper = np.where(p > 0, p * np.exp(1.6448536 * se / np.where(p > 0, p, 1)), 0)
+        upper = p * np.exp(1.6448536 * se / p)
         print(
             f"{name:>4} {x:>3} {ex:>9.2e} {100 * rel.mean():>+5.1f}%({100 * bias_se:3.1f})"
             f" {rel.std(ddof=1):>8.3f} {cover:>7.2f} {np.mean(upper >= ex):>6.2f}"
+            f" {n_unresolved:>6d} {100 * rel_all:>+13.1f}%"
             f" {np.mean([o[4] for o in rows]):>6.2f}"
         )
 

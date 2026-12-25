@@ -28,15 +28,15 @@ Unreleased (0.4.0)
   anti-conservative, and nodes active in bursts give their edges small
   ``persistence_pvalue``\ s. See :ref:`temporal-null-tests`.
 
-Version 0.3.1 (2026-11-03)
+Version 0.3.1 (2026-12-25)
 --------------------------
 
-A patch release: the ``ecm_filter`` convergence fix, Monte Carlo resolution
-diagnostics and splitting refinement for ``fdsm``, a working conda workflow,
-and the second round of documentation (figures on every how-to and user guide
-page and three new narrative tutorials). Note the change in behavior:
-``ecm_filter`` now raises when its fit does not converge, and its p-values
-change on graphs where the old solver stopped early; see below.
+A patch release: fixes from a full review of 0.3.0, among them the
+``ecm_filter`` convergence fixes, Monte Carlo resolution diagnostics and
+splitting refinement for ``fdsm``, a working conda workflow, and the second
+round of documentation (figures on every how-to and user guide page and three
+new narrative tutorials). **Several methods return different results or raise
+where they returned a wrong one**; see the next two sections.
 
 **Changes in behavior**
 
@@ -46,6 +46,19 @@ change on graphs where the old solver stopped early; see below.
   p-values could be far off: on the graph of #135, 21 edges below 0.05 where
   the converged fit has 1. The message names a node whose degree or strength
   is furthest off. Pass ``nonconvergence="warn"`` for the old behavior.
+- :func:`~nx_backbone.backbone_from_weighted` (and
+  :func:`~nx_backbone.backbone` with a weighted method) raises ``TypeError``
+  for a keyword argument that the method does not take, as the other
+  ``backbone_from_*`` wrappers do (#152). It used to ignore it: a misspelled
+  ``alhpa=1e-9``, or ``a="ml"`` for the disparity filter, returned the
+  default backbone.
+- ``consensus_backbone`` raises :class:`~networkx.NetworkXError` when directed
+  and undirected graphs are mixed; it returned an empty graph (#153).
+- ``multiple_linkage_analysis`` leaves self-loops out of each node's profile
+  and never keeps them: they are not links to another node. A heavy self-loop
+  used to take the place of the node's strongest link (#153).
+- ``gloss_filter`` raises :class:`ValueError`, suggesting a coarser
+  ``resolution=``, when its weight lattice is too fine to compute with (#153).
 - ``modularity_backbone`` now follows Rajeh et al. (2022) (#155). It ran
   Louvain again on every node-deleted graph, so a node's vitality mixed in
   the noise of the optimizer, and it kept the edges between nodes of
@@ -81,13 +94,21 @@ change on graphs where the old solver stopped early; see below.
   out- and in-multipliers can have :math:`y_i y_j > 1` at the optimum, since
   no node is linked to itself, but the solver treated that self-pair as a
   pair and its line search stopped there. On the 18-node directed graph of
-  #135 the largest relative error goes from 1.37 to 8e-16, and the edges at
+  #135 the largest relative error goes from 1.37 to below 1e-15, and the edges at
   ``ecm_pvalue < 0.05`` from 21 to 1 (below 0.01, from 1 to 0); on its
   undirected version (weights of both directions summed), from 1.33 and 16
   edges to converged and 1 edge (below 0.01, 14 -> 1). The converged p-values
   agree with an independent fit of the same likelihood to 1e-15. Graphs on
-  which the solver converged before get bit-for-bit the same p-values (Les
-  Misérables: 72 edges, unchanged).
+  which the solver converged before keep their p-values to within the solver's
+  tolerance (Les Misérables: 72 edges, unchanged; largest change 2e-14).
+- ``ecm_filter`` converges on large weights (#153). Its starting point put
+  every link probability near 1 when the mean link weight was large, and its
+  Newton system mixed curvatures that differ by the squared mean weight.
+  Les Misérables with weights × 1,000 failed with a relative error of 25; it
+  now converges at every factor tried, up to 10\ :sup:`12` (90 edges at 0.05,
+  as at × 100). On twelve graphs with mean link
+  weights from 3 to 3.7 million, the p-values agree with an independent SciPy fit to 3e-10. A graph whose only
+  edges are self-loops gets p-values of 1 instead of a :class:`ValueError`.
 - ``ecm_filter`` now handles degree sequences that never allow some pairs to
   be linked, such as the two ends of a path on four nodes (#135). The
   maximum-likelihood multipliers are then infinite, and the solver stalled;
@@ -96,6 +117,54 @@ change on graphs where the old solver stopped early; see below.
   NetworkX graph atlas, with three weightings) and 2,853 random digraphs of up
   to 8 nodes, the fits that do not converge go from 1,055 to 0 (both fixes).
   With ``missing_as_zero=True``, such pairs get both tails 1.
+- ``ycn_projection`` (and ``projection="ycn"``) is exact on every graph
+  (#152). It uses the closed form of the walk's stationary distribution in
+  each connected component instead of a power iteration, which stopped after
+  1,000 steps without a warning where the walk mixes slowly: on a path of 401
+  nodes with 20 leaves at one end, the weight at that end was 0.000882 and is
+  now 0.001190. Against a dense eigendecomposition on 300 random graphs,
+  connected or not, directed or not, the largest difference is 2e-16.
+  ``max_iter`` and ``tol`` (``projection_max_iter`` and ``projection_tol`` in
+  the scorers) are still accepted and have no effect.
+- ``sdsm`` on an incidence matrix without edges returns every agent pair with
+  p-value 1, as ``fdsm`` does, instead of no pairs (#152).
+- Agents and artifacts whose labels have the same ``str`` (``4`` and
+  ``"4"``) keep the graph's node order, so seeded ``fdsm`` p-values no longer
+  depend on ``PYTHONHASHSEED`` (#152).
+- ``glab_filter`` counts paths as equally short when their lengths agree to a
+  relative 1e-9 (#153). Rounding in the sums of ``1 / weight`` hid ties: on the
+  karate club 5 of 78 p-values change, by up to 0.034 (9 edges at 0.05 before
+  and after); Les Misérables is unchanged. Self-loops no longer count in the
+  degree, which could take a leaf's edge from 0.679 to 0, and get p-value 1.
+  Weights that differ by a factor above about 1e16 no longer raise
+  :class:`KeyError`.
+- Small NumPy weights (``uint8``, ``int8``, ``int16``, ``float16``, ...) no
+  longer overflow or lose digits when node strengths are summed, in the
+  statistical filters, ``glab_filter``, ``modularity_backbone``,
+  ``weight_fraction`` and ``multigraph_to_weighted`` (#153). Four links of
+  ``uint8(100)`` got ``disparity_pvalue`` 0.029, not 0.422.
+- ``lans_filter`` p-values are the floats nearest to their fractions (#153).
+  1/20 was 0.050000000000000044, so ``multiple_linkage_analysis(method="lans",
+  alpha=0.05)`` dropped such a link, and 1/10 was below 0.1, so
+  ``threshold_filter`` at 0.1 kept it.
+- ``fraction_filter`` no longer loses an element to rounding: ``fraction=0.29``
+  of 100 edges keeps 29, not 28 (#153). ``global_sparsification`` and
+  ``edge_betweenness_filter`` no longer gain one: ``s=0.07`` keeps 7, not 8.
+- ``multiple_linkage_analysis`` compares fits with a relative tolerance and
+  without cancellation (#153). For nearly equal weights it took different fits
+  for ties: eleven links of weight 1,000,000 to 1,000,010 now keep 5 links (1
+  before), the first of the two best fits.
+- ``gloss_filter`` treats weights within a relative 1e-9 as equal, so 0.3 and
+  ``0.1 + 0.2`` no longer ask for a 76.8 PiB lattice (#153).
+- ``polya_filter`` is accurate for ``a`` near 0 (#153). On Les Misérables,
+  ``a=1e-15`` kept 112 edges at 0.05; it now keeps 24, as ``a=0`` does.
+- ``marginal_likelihood_filter`` accepts integer weights beyond 64 bits
+  (:class:`TypeError` before). For binomial variances of 1e13 or more, it and
+  ``noise_corrected_filter`` use a normal approximation: SciPy returns NaN
+  there or, in older releases, wrong tails (0.84 instead of 0.5) (#153).
+- ``threshold_filter``, ``fraction_filter``, ``boolean_filter`` and
+  ``consensus_backbone`` accept attributes named ``key`` and attribute names
+  that are not strings (:class:`TypeError` before) (#153).
 - The structural scorers no longer lose edges when a graph mixes Python and
   NumPy integer labels, as after ``add_nodes_from(range(n))`` and edges from a
   NumPy array (#154). On the karate club built that way, ``strongest_n_ties``
@@ -218,20 +287,28 @@ change on graphs where the old solver stopped early; see below.
   2) of the ``trials`` samples at or above its observed co-occurrence is
   re-estimated by adaptive multilevel splitting: ``refine_particles``
   (default 1,000) particles follow the curveball chain through increasing
-  co-occurrence levels, each reached by about ``refine_level_frac`` (default
+  co-occurrence levels, each holding about ``refine_level_frac`` (default
   0.1) of them, moving by curveball trades conditioned on the level, with a
-  standard error from the particles' genealogy. Refined pairs get
+  standard error from the particles' genealogy. The probability of the next
+  level is averaged over one trade of every particle, so levels far rarer
+  than one in ``refine_particles`` are reached too (#152): on 40 agents of
+  degree 3, two of them with the same three artifacts, the exact p-value is
+  1.2e-10 and eight seeds give 5.5e-11 to 2.0e-10. Refined pairs get
   ``fdsm_refined=True``, the estimate as ``fdsm_pvalue``, and its standard
   error and a one-sided 95% upper bound as ``fdsm_pvalue_se`` and
   ``fdsm_pvalue_upper``; the graph records ``fdsm_refine`` and
   ``fdsm_refined_pairs`` instead of ``fdsm_pvalue_floor``, and the floor
-  warning does not fire. On six small matrices with exact p-values from
-  7e-3 to 1e-9 (100 runs each), the mean estimate was within -1% to +6% of
-  the exact p-value, the relative standard error 0.09 to 0.33, and the
-  upper bound covered the exact p-value in 92% to 97% of runs. On the
+  warning does not fire. A pair that no particle could reach (possible with
+  very few particles) keeps its Monte Carlo p-value with
+  ``fdsm_refined=False``; the graph then keeps its floor, and a
+  ``RuntimeWarning`` counts such pairs (#152). On seven small matrices with
+  exact p-values from 7e-3 to 1e-9 (100 runs each), the mean estimate was
+  within -1% to +3% of the exact p-value, the relative standard error 0.07 to
+  0.19, the upper bound covered the exact p-value in 89% to 97% of runs, and
+  no run was unresolved. On the
   bipartite tutorial's planted-block matrix (640 trials), the 28 pairs of
   the planted block are refined from the floor 1.6e-3 to p-values between
-  1e-12 and 3e-4, and Holm at alpha = 0.05 keeps 27 of them instead of
+  8e-13 and 2e-4, and Holm at alpha = 0.05 keeps 27 of them instead of
   none.
   ``refine`` needs ``signed=False``; without it, results are unchanged.
 
@@ -239,6 +316,12 @@ change on graphs where the old solver stopped early; see below.
 
 *Documentation*
 
+- :doc:`tutorials/bipartite_backbone` said that ``sdsm`` approximates its
+  tail by a normal distribution; it is exact by default. The complexity notes
+  give the right block size (2^20 agent pairs, not 2^22), and
+  :func:`~nx_backbone.backbone` says that the weighted and unweighted methods
+  read a ``DataFrame`` as an edge list only. The BiCM convergence warning now
+  points at the caller's line (#152).
 - One way to put light and dark figures on every kind of docs page (#126).
   The executed tutorials use a shared figure helper
   (``docs/_figures/tutorial.py``) that links the two image files lazily,
@@ -306,6 +389,11 @@ change on graphs where the old solver stopped early; see below.
   and a joint null, a signed backbone read edge by edge, and how each scorer
   signs an edge, with exact ties signed -1 and the signed LANS lower tail.
   Linked from :doc:`user_guide/directed_graphs`.
+- Corrections (#153): :doc:`user_guide/workflow` lists the scores of
+  ``polya_filter`` and ``gloss_filter``; ``transform_weights`` no longer says
+  that ``polya_filter`` takes ``unit=``; the netbone comparison of
+  ``multiple_linkage_analysis`` cites the right paper; and a marginal
+  likelihood count below 0.5 is said to get an *upper-tail* p-value of 1.
 - Two numbers on the how-to pages were wrong and are fixed (#137):
   :doc:`tutorials/validating_backbones` said a signed test keeps 106 strong
   edges where the one-tailed test keeps 126 (it keeps 105; the 106th is the
@@ -1114,6 +1202,7 @@ Davis counts are significant woman-woman pairs at alpha = 0.05.
   and structural APIs; corrected citations (Van Nuffel, 2007; Lü et
   al., 2009; Lindner et al., 2015); the docs version is taken from the package
   metadata.
+
 
 Version 0.2.0 (2026-02-14)
 --------------------------

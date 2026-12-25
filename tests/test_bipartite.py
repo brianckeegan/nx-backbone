@@ -7,6 +7,9 @@ graphs, mixed labels, no input mutation) is covered by ``test_api_contract.py``.
 
 import importlib.util
 import itertools
+import os
+import subprocess
+import sys
 import warnings
 
 import networkx as nx
@@ -195,6 +198,19 @@ def test_fastball_preserves_marginals():
     assert randomized.shape == m.shape
     assert np.array_equal(randomized.sum(axis=1), m.sum(axis=1))
     assert np.array_equal(randomized.sum(axis=0), m.sum(axis=0))
+
+
+def test_nonconvergence_warning_points_at_the_caller():
+    R = np.array([[1, 1, 1, 0], [1, 1, 0, 1], [1, 0, 0, 0], [0, 1, 0, 0]])
+    for call in (
+        lambda: nb.bicm(R, max_iter=2),
+        lambda: nb.sdsm(R),
+        lambda: nb.sdsm(R, prohibited=[(2, 2)]),
+        lambda: backbone_from_projection(R),
+    ):
+        with pytest.warns(RuntimeWarning, match="did not converge") as record:
+            call()
+        assert record[0].filename == __file__
 
 
 # ---------------------------------------------------------------------------
@@ -821,6 +837,15 @@ def _planted_pair(n_others, n_cols, degree, other_max, seed):
     return R
 
 
+def _one_shared_block(n, degree):
+    """Rows 0 and 1 share *degree* columns; every other row has its own."""
+    R = np.zeros((n, degree * (n - 1)), dtype=int)
+    R[:2, :degree] = 1
+    for r in range(2, n):
+        R[r, degree * (r - 1) : degree * r] = 1
+    return R
+
+
 def _all_matrices(rows, cols):
     """Every binary matrix with these margins, as tuples of row sets."""
     out = []
@@ -902,7 +927,7 @@ class TestFDSMSplitting:
             np.testing.assert_array_equal(M.sum(axis=1), R.sum(axis=1))
 
     def test_rao_blackwell_phi_matches_one_move(self):
-        from nx_backbone._splitting import _Rand, _rb_phi, _restricted_trade
+        from nx_backbone._splitting import _Rand, _reach_probs, _restricted_trade
 
         R = _planted_pair(8, 12, 5, 4, seed=2)
         rows = [set(np.flatnonzero(r).tolist()) for r in R]
@@ -915,7 +940,8 @@ class TestFDSMSplitting:
             b = 2 + int(prng.random() * (len(rows) - 2))
             _restricted_trade(cur, a, b, 0, 1, level, prng)
             hits += len(cur[0] & cur[1]) >= x
-        phi = _rb_phi(rows, 0, 1, level, x)
+        probs = _reach_probs(rows, 0, 1, level, x)
+        phi = sum(probs) / len(probs)
         assert 0 < phi < 1
         assert abs(hits / draws - phi) < 4 * np.sqrt(phi * (1 - phi) / draws)
 
@@ -935,8 +961,110 @@ class TestFDSMSplitting:
         rng = np.random.default_rng(5)
         res = _splitting_tail(_initial_particles(R, 300, rng), 0, 1, x, rng=rng)
         assert res.levels[-1] == x and len(res.levels) >= 3
-        assert abs(res.pvalue_rb - exact) < 3 * res.se_rb
-        assert 0 < res.se_rb < res.pvalue_rb
+        assert res.resolved
+        assert abs(res.pvalue - exact) < 3 * res.se
+        assert 0 < res.se < res.pvalue
+
+    def test_level_factor_and_advance_are_exact(self):
+        """The two halves of a level step, against enumeration.
+
+        Over all matrices of a level set, the mean one-trade probability of
+        reaching the next level is exactly the conditional probability, and
+        resampling by it plus the conditioned trade gives the uniform law on
+        the next level set.
+        """
+        from nx_backbone._splitting import _advance, _Rand, _reach_probs
+
+        states = _all_matrices([4, 4, 4, 3], [2, 2, 3, 3, 2, 3])
+        counts = np.array([len(s[0] & s[1]) for s in states])
+        for level, x in itertools.combinations(range(5), 2):
+            L = np.flatnonzero(counts >= level)
+            probs = [_reach_probs(states[k], 0, 1, level, x) for k in L]
+            phi = np.array([np.mean(p) for p in probs])
+            assert phi.mean() == pytest.approx(np.mean(counts[L] >= x), abs=1e-12)
+        # Last pair: from {C >= 3} to {C >= 4}.
+        target = np.flatnonzero(counts >= x)
+        index = {states[k]: t for t, k in enumerate(target)}
+        rng = np.random.default_rng(0)
+        prng = _Rand(rng)
+        draws = 12000
+        freq = np.zeros(len(target))
+        for t in rng.choice(len(L), size=draws, p=phi / phi.sum()):
+            cur = [set(r) for r in states[L[t]]]
+            _advance(cur, probs[t], 0, 1, x, [2, 3], prng)
+            freq[index[tuple(frozenset(r) for r in cur)]] += 1
+        expected = draws / len(target)
+        chi2 = ((freq - expected) ** 2 / expected).sum()
+        df = len(target) - 1
+        assert abs(chi2 - df) < 5 * np.sqrt(2 * df)
+
+    def test_sparse_pair_reaches_observed_count(self):
+        """A level far rarer than 1 / particles is still reached (#152).
+
+        P(C >= 3) = 2.8e-9 here, against 1.9e-5 for C >= 2, the last level
+        that particles reached before: the estimate was then the tail of that
+        lower count, thousands of times too large.
+        """
+        from nx_backbone._splitting import _exact_upper_tail
+
+        R = _one_shared_block(24, 3)
+        exact = _exact_upper_tail(R.sum(1), R.sum(0), 0, 1, 3)
+        assert exact == pytest.approx(2.789e-9, rel=1e-3)
+        for seed in range(3):
+            H = nb.fdsm(
+                R, trials=100, seed=seed, refine="splitting", refine_particles=300
+            )
+            e = H.edges[0, 1]
+            assert e["fdsm_refined"]
+            assert abs(np.log(e["fdsm_pvalue"] / exact)) < np.log(5)
+
+    def test_unresolved_pairs_keep_floor(self):
+        """Pairs that splitting cannot resolve keep their p-value and floor."""
+        # With two particles, seed 0 never reaches the observed count.
+        R = _one_shared_block(16, 3)
+        plain = nb.fdsm(R, trials=200, seed=0)
+        kw = {"refine": "splitting", "refine_particles": 2, "refine_moves": 1}
+        with pytest.warns(RuntimeWarning, match=r"could not resolve 1 of 1 pair") as w:
+            H = nb.fdsm(R, trials=200, seed=0, **kw)
+        assert w[0].filename == __file__
+        floor = 1 / 201
+        assert plain.edges[0, 1]["fdsm_pvalue"] == floor
+        assert H.edges[0, 1] == {**plain.edges[0, 1], "fdsm_refined": False}
+        assert H.graph == {
+            "fdsm_trials": 200,
+            "fdsm_pvalue_floor": floor,
+            "fdsm_refine": "splitting",
+            "fdsm_refined_pairs": 0,
+        }
+        with pytest.warns(RuntimeWarning, match="no pair can be significant"):
+            nb.threshold_filter(H, "fdsm_pvalue", floor)
+        with pytest.warns(RuntimeWarning) as record:
+            backbone_from_projection(
+                R, method="fdsm", alpha=floor, trials=200, seed=0, **kw
+            )
+        assert len(record) == 2 and len(_floor_warnings(record)) == 1
+
+    def test_floor_warning_silent_when_a_refined_pair_is_below(self, monkeypatch):
+        """With some pairs resolved, "no pair can be significant" is false."""
+        from nx_backbone import _splitting
+
+        real = _splitting._refine_pairs
+
+        def drop_last(*args, **kwargs):
+            return tuple(a[:-1] for a in real(*args, **kwargs))
+
+        monkeypatch.setattr(_splitting, "_refine_pairs", drop_last)
+        kw = {"refine": "splitting", "refine_particles": 200, "trials": 20, "seed": 4}
+        kw["refine_max_count"] = 10  # more pairs than (0, 1), the first one
+        R = _planted_pair(10, 16, 7, 4, seed=3)
+        with pytest.warns(RuntimeWarning) as record:
+            H = nb.fdsm(R, **kw)
+            nb.threshold_filter(H, "fdsm_pvalue", 0.05, mtc="holm")
+            backbone_from_projection(R, method="fdsm", alpha=0.05, mtc="holm", **kw)
+        assert H.graph["fdsm_pvalue_floor"] == 1 / 21
+        assert H.edges[0, 1]["fdsm_pvalue"] < 1 / 21
+        assert len(record) == 2
+        assert all("could not resolve 1 of" in str(w.message) for w in record)
 
     def test_fdsm_refines_pairs_at_the_floor(self):
         R = _planted_pair(10, 16, 7, 4, seed=3)
@@ -1022,6 +1150,43 @@ def _random_bipartite(n_agents, n_artifacts, density, seed):
     B.add_nodes_from(artifacts)
     B.add_edges_from((agents[i], artifacts[k]) for i, k in zip(*np.nonzero(R)))
     return B, agents, artifacts, R
+
+
+@pytest.mark.parametrize("signed", [False, True])
+@pytest.mark.parametrize("shape", [(4, 5), (3, 0)])
+def test_sdsm_and_fdsm_score_every_pair_of_an_edgeless_matrix(shape, signed):
+    """``sdsm`` used to return no pairs at all (#152)."""
+    M = np.zeros(shape, dtype=int)
+    pairs = list(itertools.combinations(range(shape[0]), 2))
+    S = nb.sdsm(M, signed=signed)
+    F = nb.fdsm(M, trials=5, signed=signed)
+    assert sorted(S.edges) == sorted(F.edges) == pairs
+    for e in pairs:
+        assert S.edges[e]["sdsm_pvalue"] == F.edges[e]["fdsm_pvalue"] == 1.0
+        assert S.edges[e]["weight"] == 0.0
+        assert S.edges[e].get("sign") == F.edges[e].get("sign")
+
+
+def test_label_order_does_not_depend_on_hashing():
+    """Labels with equal ``str`` keep the graph's order (#152)."""
+    script = (
+        "import networkx as nx, nx_backbone as nb\n"
+        "A = [1, '1', 2, '2', 3, '3', 4, '4']\n"
+        "B = nx.Graph((a, f'z{(i * j) % 7}') for i, a in enumerate(A)"
+        " for j in range(1, 4))\n"
+        "print(nb.bicm(B, A, return_labels=True)[1])\n"
+    )
+    seen = set()
+    for hash_seed in ("1", "2", "3", "4"):
+        out = subprocess.run(
+            [sys.executable, "-c", script],
+            env={**os.environ, "PYTHONHASHSEED": hash_seed},
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        seen.add(out.stdout.strip())
+    assert seen == {"[1, '1', 2, '2', 3, '3', 4, '4']"}
 
 
 class TestFixedModels:
@@ -1270,6 +1435,25 @@ class TestWeightedMissingAsZero:
             )
 
 
+@pytest.mark.parametrize(
+    "kw",
+    [
+        {"method": "disparity", "alhpa": 1e-9},
+        {"method": "disparity", "a": "ml"},
+        {"method": "mlf", "threshold": 2},
+        {"method": "global", "threshold": 2, "seed": 1},
+    ],
+)
+@pytest.mark.parametrize("wrapper", [backbone_from_weighted, nb.backbone])
+def test_backbone_from_weighted_rejects_unused_arguments(
+    weighted_triangle, wrapper, kw
+):
+    """They used to be ignored, giving the default result (#152)."""
+    unused = [k for k in kw if k not in ("method", "threshold")] or ["threshold"]
+    with pytest.raises(TypeError, match=f"unexpected keyword.*'{unused[0]}'"):
+        wrapper(weighted_triangle, **kw)
+
+
 def test_backbone_from_weighted_multigraph_auto_collapse():
     G = nx.MultiGraph()
     G.add_edge(0, 1, edge_type="a")
@@ -1502,6 +1686,49 @@ def test_ycn_directed_is_stationary_flow():
         assert P[u][v]["weight"] == pytest.approx(pi[u] * t, rel=1e-12)
 
 
+def test_ycn_is_exact_on_slowly_mixing_graph():
+    """Power iteration stopped 26% off here, without a warning (#152)."""
+    B = nx.path_graph(401)
+    B.add_edges_from((0, 1000 + i) for i in range(20))
+    agents = list(range(0, 401, 2))
+    ycn = _weights(ycn_projection(B, agents))
+    hyper = _weights(hyper_projection(B, agents))
+    E = B.number_of_edges()
+    assert ycn == pytest.approx({e: w / E for e, w in hyper.items()}, rel=1e-12)
+    D = ycn_projection(B, agents, directed=True)
+    for u, v, w in D.edges(data="weight"):
+        assert w == pytest.approx(D[v][u]["weight"], rel=1e-12)
+
+
+@pytest.mark.parametrize("directed", [False, True])
+def test_ycn_equals_eigen_solution_on_disconnected_graphs(directed):
+    """Against the limit of the walk from a dense eigendecomposition."""
+    rng = np.random.default_rng(0)
+    several = 0
+    for _ in range(40):
+        shape = rng.integers(2, 12, size=2)
+        R = (rng.random(shape) < rng.uniform(0.05, 0.5)).astype(int)
+        n, deg, d = len(R), R.sum(axis=1), R.sum(axis=0)
+        linked = deg > 0
+        T = np.eye(n)
+        T[linked] = ((R / np.maximum(d, 1)) @ R.T)[linked] / deg[linked, None]
+        # S is symmetric, and its eigenvectors at eigenvalue 1 give T^k, k -> oo.
+        s = np.sqrt(np.maximum(deg, 1))
+        S = s[:, None] * T / s
+        vals, vecs = np.linalg.eigh((S + S.T) / 2)
+        V = vecs[:, vals > 1 - 1e-9]
+        several += V.shape[1] > 1
+        pi = np.full(n, 1 / n) @ ((V @ V.T) * s / s[:, None])
+        U = np.where(linked[:, None], pi[:, None] * T, 0.0)
+        np.fill_diagonal(U, 0.0)
+        if not directed:
+            U = (U + U.T) / 2
+        P = ycn_projection(R, directed=directed)
+        W = nx.to_numpy_array(P, nodelist=range(n))
+        np.testing.assert_allclose(W, U, rtol=0, atol=1e-14)
+    assert several > 10
+
+
 def test_ycn_equals_hyper_over_edges_on_connected_graph(
     davis_southern_women_graph, davis_women_nodes
 ):
@@ -1636,12 +1863,8 @@ def _dense_weights(R, method):
             W = 0.5 * (T + T.T)
         else:  # ycn: power iteration from the uniform vector
             pi = np.full(len(R), 1 / len(R))
-            for _ in range(1000):
-                nxt = pi @ T
-                done = np.abs(nxt - pi).sum() <= 1e-12
-                pi = nxt
-                if done:
-                    break
+            for _ in range(1000):  # no early stop: converged to rounding error
+                pi = pi @ T
             U = (pi / pi.sum())[:, None] * T
             W = 0.5 * (U + U.T)
     np.fill_diagonal(W, 0.0)
