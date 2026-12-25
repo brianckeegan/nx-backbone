@@ -41,14 +41,14 @@ Unreleased (0.4.0)
   and stopped short. **Fitted values change, most on short series**: on 15
   steady and 15 flickering edges over 20 steps, ``a10`` goes from 0.079 to
   0.129, ``beta`` from 0.346 to 0.293 and the log-likelihood from -378.3 to
-  -376.5. EM can take more iterations than before, so a fit on a short series
-  may now warn that it stopped at ``max_iter``. Fits with ``initial="fit"``, a
+  -376.5. EM can take more iterations than before on short series, so the
+  default ``max_iter`` goes from 500 to 2,000. Fits with ``initial="fit"``, a
   fixed ``pi1``, or both ``a01`` and ``a10`` fixed do not change.
 - The same function recomputes an edge in log space also when only its expected
   transition counts overflow, which needs error rates of about 1e-300. It
   could stop such a fit with an error.
 
-Version 0.3.1 (2026-11-03)
+Version 0.3.1 (2026-12-25)
 --------------------------
 
 A patch release: fixes from a full review of 0.3.0, among them the
@@ -66,6 +66,12 @@ where they returned a wrong one**; see the next two sections.
   p-values could be far off: on the graph of #135, 21 edges below 0.05 where
   the converged fit has 1. The message names a node whose degree or strength
   is furthest off. Pass ``nonconvergence="warn"`` for the old behavior.
+- :func:`~nx_backbone.backbone_from_weighted` (and
+  :func:`~nx_backbone.backbone` with a weighted method) raises ``TypeError``
+  for a keyword argument that the method does not take, as the other
+  ``backbone_from_*`` wrappers do (#152). It used to ignore it: a misspelled
+  ``alhpa=1e-9``, or ``a="ml"`` for the disparity filter, returned the
+  default backbone.
 - ``consensus_backbone`` raises :class:`~networkx.NetworkXError` when directed
   and undirected graphs are mixed; it returned an empty graph (#153).
 - ``multiple_linkage_analysis`` leaves self-loops out of each node's profile
@@ -131,6 +137,20 @@ where they returned a wrong one**; see the next two sections.
   NetworkX graph atlas, with three weightings) and 2,853 random digraphs of up
   to 8 nodes, the fits that do not converge go from 1,055 to 0 (both fixes).
   With ``missing_as_zero=True``, such pairs get both tails 1.
+- ``ycn_projection`` (and ``projection="ycn"``) is exact on every graph
+  (#152). It uses the closed form of the walk's stationary distribution in
+  each connected component instead of a power iteration, which stopped after
+  1,000 steps without a warning where the walk mixes slowly: on a path of 401
+  nodes with 20 leaves at one end, the weight at that end was 0.000882 and is
+  now 0.001190. Against a dense eigendecomposition on 300 random graphs,
+  connected or not, directed or not, the largest difference is 2e-16.
+  ``max_iter`` and ``tol`` (``projection_max_iter`` and ``projection_tol`` in
+  the scorers) are still accepted and have no effect.
+- ``sdsm`` on an incidence matrix without edges returns every agent pair with
+  p-value 1, as ``fdsm`` does, instead of no pairs (#152).
+- Agents and artifacts whose labels have the same ``str`` (``4`` and
+  ``"4"``) keep the graph's node order, so seeded ``fdsm`` p-values no longer
+  depend on ``PYTHONHASHSEED`` (#152).
 - ``glab_filter`` counts paths as equally short when their lengths agree to a
   relative 1e-9 (#153). Rounding in the sums of ``1 / weight`` hid ties: on the
   karate club 5 of 78 p-values change, by up to 0.034 (9 edges at 0.05 before
@@ -287,20 +307,28 @@ where they returned a wrong one**; see the next two sections.
   2) of the ``trials`` samples at or above its observed co-occurrence is
   re-estimated by adaptive multilevel splitting: ``refine_particles``
   (default 1,000) particles follow the curveball chain through increasing
-  co-occurrence levels, each reached by about ``refine_level_frac`` (default
+  co-occurrence levels, each holding about ``refine_level_frac`` (default
   0.1) of them, moving by curveball trades conditioned on the level, with a
-  standard error from the particles' genealogy. Refined pairs get
+  standard error from the particles' genealogy. The probability of the next
+  level is averaged over one trade of every particle, so levels far rarer
+  than one in ``refine_particles`` are reached too (#152): on 40 agents of
+  degree 3, two of them with the same three artifacts, the exact p-value is
+  1.2e-10 and eight seeds give 5.5e-11 to 2.0e-10. Refined pairs get
   ``fdsm_refined=True``, the estimate as ``fdsm_pvalue``, and its standard
   error and a one-sided 95% upper bound as ``fdsm_pvalue_se`` and
   ``fdsm_pvalue_upper``; the graph records ``fdsm_refine`` and
   ``fdsm_refined_pairs`` instead of ``fdsm_pvalue_floor``, and the floor
-  warning does not fire. On six small matrices with exact p-values from
-  7e-3 to 1e-9 (100 runs each), the mean estimate was within -1% to +6% of
-  the exact p-value, the relative standard error 0.09 to 0.33, and the
-  upper bound covered the exact p-value in 92% to 97% of runs. On the
+  warning does not fire. A pair that no particle could reach (possible with
+  very few particles) keeps its Monte Carlo p-value with
+  ``fdsm_refined=False``; the graph then keeps its floor, and a
+  ``RuntimeWarning`` counts such pairs (#152). On seven small matrices with
+  exact p-values from 7e-3 to 1e-9 (100 runs each), the mean estimate was
+  within -1% to +3% of the exact p-value, the relative standard error 0.07 to
+  0.19, the upper bound covered the exact p-value in 89% to 97% of runs, and
+  no run was unresolved. On the
   bipartite tutorial's planted-block matrix (640 trials), the 28 pairs of
   the planted block are refined from the floor 1.6e-3 to p-values between
-  1e-12 and 3e-4, and Holm at alpha = 0.05 keeps 27 of them instead of
+  8e-13 and 2e-4, and Holm at alpha = 0.05 keeps 27 of them instead of
   none.
   ``refine`` needs ``signed=False``; without it, results are unchanged.
 
@@ -308,6 +336,12 @@ where they returned a wrong one**; see the next two sections.
 
 *Documentation*
 
+- :doc:`tutorials/bipartite_backbone` said that ``sdsm`` approximates its
+  tail by a normal distribution; it is exact by default. The complexity notes
+  give the right block size (2^20 agent pairs, not 2^22), and
+  :func:`~nx_backbone.backbone` says that the weighted and unweighted methods
+  read a ``DataFrame`` as an edge list only. The BiCM convergence warning now
+  points at the caller's line (#152).
 - One way to put light and dark figures on every kind of docs page (#126).
   The executed tutorials use a shared figure helper
   (``docs/_figures/tutorial.py``) that links the two image files lazily,

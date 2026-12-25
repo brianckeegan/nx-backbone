@@ -9,7 +9,9 @@ of columns of row ``r``.  :func:`_splitting_tail` estimates
 ``P(C_ij >= x_obs)`` by sequential Monte Carlo over the nested level sets
 ``{C_ij >= l_1} > ... > {C_ij >= l_n = x_obs}`` (Cerou, Del Moral, Furon &
 Guyader 2012, Algorithm 2, with integer levels), moving particles inside a
-level set with a restricted curveball kernel.
+level set with a restricted curveball kernel.  The probability of the next
+level is averaged over one trade of that kernel (Rao-Blackwellized), so a
+level is reached even when no particle is there yet.
 
 :func:`_exact_cooccurrence_pmf` computes the exact null distribution of
 ``C_ij`` for small matrices by dynamic programming over columns; it is the
@@ -18,6 +20,7 @@ reference the estimator is validated against.
 
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import dataclass
 
@@ -288,67 +291,91 @@ def _move(rows, i, j, level, n_moves, prng, focus=0.5, block=0.2, others=None):
 class SplittingResult:
     """Output of :func:`_splitting_tail`."""
 
-    pvalue_rb: float  # estimate with the Rao-Blackwellized last stage
-    se_rb: float  # its Lee-Whiteley standard error
-    pvalue: float  # plain estimate (product of survival fractions)
+    pvalue: float  # product of the level factors, 0 if unresolved
     se: float  # its Lee-Whiteley standard error
-    se_ideal: float  # standard error of the idealized algorithm
     levels: list[int]
-    fractions: list[float]
+    fractions: list[float]  # estimated factor of each level
     n_moves: int
-    extinct: bool
+    resolved: bool  # whether the levels reached the observed count
     eve_survivors: int
 
 
-def _rb_phi(rows, i, j, level, x):
-    """``K 1{C_ij >= x}`` at one particle, for a one-trade kernel ``K``.
+@functools.lru_cache(maxsize=1 << 16)
+def _trade_tail(hot, cold, k, lo, need):
+    """``P(H >= need)`` for ``H`` as in :func:`_truncated_hypergeometric`.
 
-    ``K`` picks ``a`` in ``{i, j}`` and a partner ``b`` outside ``{i, j}``
-    uniformly and applies :func:`_restricted_trade` for the level set
-    ``{C_ij >= level}``.  ``K`` keeps the uniform law on that level set, so
-    the mean of ``K 1{C_ij >= x}`` over particles estimates the same
-    probability as the mean of the indicator, with less variance (a
-    Rao-Blackwellization of the last stage).  For each ``(a, b)`` the new
-    count is ``base + h`` with ``h`` hypergeometric truncated to the level
-    set, so ``K 1{C_ij >= x}`` is a finite sum.
+    ``H`` has weight ``C(hot, h) C(cold, k - h)`` on ``lo <= h <= min(hot,
+    k)``.
+    """
+    num = den = 0
+    for h in range(lo, min(hot, k) + 1):
+        w = math.comb(hot, h) * math.comb(cold, k - h)
+        den += w
+        if h >= need:
+            num += w
+    return num / den
+
+
+def _reach_probs(rows, i, j, level, x):
+    """Probability that one trade takes a particle to ``C_ij >= x``.
+
+    The kernel ``K`` picks ``a`` in ``{i, j}`` and a partner ``b`` outside
+    ``{i, j}`` uniformly and applies :func:`_restricted_trade` for the level
+    set ``{C_ij >= level}``.  Returns that probability for each choice, for
+    ``a = i`` and then ``a = j`` with ``b`` in row order: the new count is
+    ``base + h`` with ``h`` hypergeometric truncated to the level set.  The
+    mean over the choices is ``K 1{C_ij >= x}`` at this particle.
     """
     c_now = len(rows[i] & rows[j])
-    total = 0.0
-    count = 0
+    stay = float(c_now >= x)
+    out = []
     for a in (i, j):
         partner = rows[j] if a == i else rows[i]
         sa = rows[a]
         for b, sb in enumerate(rows):
             if b == i or b == j:
                 continue
-            count += 1
             only_a = sa - sb
             only_b = sb - sa
             if not only_a or not only_b:
-                total += c_now >= x
+                out.append(stay)
                 continue
-            pool = only_a | only_b
             ka = len(only_a)
-            hot = len(pool & partner)
-            cold = len(pool) - hot
+            hot = len(only_a & partner) + len(only_b & partner)
+            cold = ka + len(only_b) - hot
             base = len(sa & sb & partner)
             lo = max(level - base, 0, ka - cold)
-            hi = min(hot, ka)
-            num = den = 0
-            for h in range(lo, hi + 1):
-                w = math.comb(hot, h) * math.comb(cold, ka - h)
-                den += w
-                if base + h >= x:
-                    num += w
-            total += num / den
-    return total / count if count else float(c_now >= x)
+            out.append(_trade_tail(hot, cold, ka, lo, x - base))
+    return out or [stay]
+
+
+def _advance(rows, probs, i, j, x, others, prng):
+    """Apply the trade of :func:`_reach_probs` conditioned on ``C_ij >= x``.
+
+    The choice ``(a, b)`` is drawn with weight *probs*, and the restricted
+    trade for the level set ``{C_ij >= x}`` is the original trade
+    conditioned on reaching it.
+    """
+    if not others:
+        return
+    u = prng.random() * sum(probs)
+    pick = 0
+    for t, p in enumerate(probs):
+        if p > 0:
+            pick = t
+            u -= p
+            if u < 0:
+                break
+    a = i if pick < len(others) else j
+    _restricted_trade(rows, a, others[pick % len(others)], i, j, x, prng)
 
 
 def _lee_whiteley(phi, eve, G, n_steps):
     """Estimate and standard error of ``G * mean(phi)`` from the genealogy.
 
     Lee & Whiteley (2018), eq. (4): with ``N`` particles, ``n`` resampling
-    steps and ``E^a`` the initial ancestor ("Eve") of particle ``a``,
+    steps, ``G`` the product of the mean weights before each of them, and
+    ``E^a`` the initial ancestor ("Eve") of particle ``a``,
     ``var = p^2 - G^2 (N / (N - 1))^(n + 1) / N^2 sum_{E^a != E^b} phi_a
     phi_b``, an unbiased estimate of the variance for fixed levels.
     """
@@ -385,9 +412,9 @@ def _splitting_tail(
     rng : numpy.random.Generator
         Source of randomness.
     level_frac : float
-        Target survival fraction ``rho`` per level.  The next level is the
-        largest integer ``l <= x_obs`` that at least ``rho * N`` particles
-        reach, but at least one more than the current level.
+        Target factor ``rho`` per level.  The next level is the largest
+        integer ``l <= x_obs`` that at least ``rho * N`` particles are
+        already at or above, but at least one more than the current level.
     n_moves : int or None
         Moves (:func:`_move`) per particle after each resampling step
         (default: the number of rows).
@@ -401,14 +428,24 @@ def _splitting_tail(
 
     Notes
     -----
+    Each step from level ``l`` to level ``l'`` estimates ``P(C_ij >= l' |
+    C_ij >= l)`` by the mean over particles of ``K 1{C_ij >= l'}``, where
+    ``K`` is one restricted trade on the current level set
+    (:func:`_reach_probs`).  ``K`` keeps the uniform law on that set, so the
+    mean has the same expectation as the share of particles already at
+    ``l'``, with less variance, and it is positive even when no particle is
+    there yet: a conditional probability far below ``1 / N`` is still
+    estimated.  Particles are resampled with these probabilities as weights
+    and take the trade conditioned on reaching ``l'`` (:func:`_advance`),
+    which together is the step "trade, then keep the particles at ``l'``"
+    integrated over the trade (a fully adapted particle filter, Pitt &
+    Shephard 1999).
+
     Resampling is multinomial and every particle keeps the index of its
     initial ancestor, so the variance estimate of Lee & Whiteley (2018)
-    applies (:func:`_lee_whiteley`).  The plain estimate is the product of
-    the survival fractions; the Rao-Blackwellized one replaces the last
-    fraction by the mean of :func:`_rb_phi`, which has the same expectation
-    because the one-trade kernel keeps the particles' law.  ``se_ideal`` is
-    the asymptotic standard error of the idealized algorithm, ``p sqrt(sum_k
-    (1 - p_k) / (N p_k))`` (Cerou et al. 2012, section 2.3).
+    applies (:func:`_lee_whiteley`).  If no particle can reach the next level
+    in one trade, the levels stop and the result is unresolved (``pvalue``
+    0).
     """
     import numpy as np
 
@@ -420,58 +457,43 @@ def _splitting_tail(
     if n_moves is None:
         n_moves = n_rows
     eve = np.arange(N)
-    scores = np.array([len(p[i] & p[j]) for p in particles])
     levels = []
     fractions = []
-    current = -1
-    step = 0
+    current = 0  # every matrix has C_ij >= 0
     fixed = list(fixed_levels) if fixed_levels is not None else None
     k_rho = min(max(math.ceil(level_frac * N), 1), N) - 1
+    G = 1.0
     while True:
         if fixed is not None:
-            nxt = fixed[step]
+            nxt = int(fixed[len(levels)])
         else:
+            scores = np.array([len(p[i] & p[j]) for p in particles])
             q = int(np.partition(scores, N - 1 - k_rho)[N - 1 - k_rho])
             nxt = min(x_obs, max(q, current + 1))
-        alive = scores >= nxt
-        levels.append(int(nxt))
-        fractions.append(float(alive.mean()))
-        step += 1
-        if nxt >= x_obs or not alive.any():
+        probs = [_reach_probs(p, i, j, current, nxt) for p in particles]
+        phi = np.array([sum(p) / len(p) for p in probs])
+        levels.append(nxt)
+        fractions.append(float(phi.mean()))
+        if nxt >= x_obs or fractions[-1] == 0.0:
             break
-        idx = np.flatnonzero(alive)
-        pick = idx[rng.integers(0, len(idx), size=N)]
+        G *= fractions[-1]
+        pick = rng.choice(N, size=N, p=phi / phi.sum())
         particles = [[set(s) for s in particles[k]] for k in pick.tolist()]
         eve = eve[pick]
-        for p in particles:
+        for p, k in zip(particles, pick.tolist()):
+            _advance(p, probs[k], i, j, nxt, others, prng)
             _move(p, i, j, nxt, n_moves, prng, focus=focus, block=block, others=others)
-        scores = np.array([len(p[i] & p[j]) for p in particles])
         current = nxt
 
-    n_steps = len(fractions) - 1
-    G = float(np.prod(fractions[:-1]))
-    extinct = fractions[-1] == 0.0
-    phi = (scores >= levels[-1]).astype(float)
+    n_steps = len(levels) - 1
     p_hat, se, eves = _lee_whiteley(phi, eve, G, n_steps)
-    restrict = levels[-2] if n_steps else -1
-    phi_rb = np.array([_rb_phi(p, i, j, restrict, levels[-1]) for p in particles])
-    p_rb, se_rb, _ = _lee_whiteley(phi_rb, eve, G, n_steps)
-    fr = np.array(fractions)
-    se_ideal = (
-        float("nan")
-        if extinct
-        else p_hat * math.sqrt(float(((1 - fr) / (N * fr)).sum()))
-    )
     return SplittingResult(
-        pvalue_rb=p_rb,
-        se_rb=se_rb,
         pvalue=p_hat,
         se=se,
-        se_ideal=se_ideal,
         levels=levels,
         fractions=fractions,
-        n_moves=n_steps * N * n_moves,
-        extinct=extinct,
+        n_moves=n_steps * N * (n_moves + 1),
+        resolved=p_hat > 0,
         eve_survivors=eves,
     )
 
@@ -502,9 +524,9 @@ def _refine_pairs(
 
     ``row_sets`` is the last state of the plain FDSM curveball chain; the
     chain continues for ``n_particles`` more samples, ``thin`` trades apart,
-    which are the initial particles of every refined pair.  A pair whose
-    estimate is 0 (no particle reached the observed count) keeps its plain
-    Monte Carlo p-value.
+    which are the initial particles of every refined pair.  An unresolved
+    pair (no particle could reach the observed count) is left out, and keeps
+    its plain Monte Carlo p-value.
 
     Returns
     -------
@@ -534,13 +556,13 @@ def _refine_pairs(
             res = _splitting_tail(
                 initial, i, j, int(x), rng=rng, level_frac=level_frac, n_moves=n_moves
             )
-            p = min(res.pvalue_rb, 1.0)
-            if not p > 0:
+            if not res.resolved:
                 continue
+            p = min(res.pvalue, 1.0)
             out_k.append(key)
             out_p.append(p)
-            out_se.append(min(res.se_rb, 1.0))
-            out_up.append(min(1.0, p * math.exp(z * res.se_rb / p)))
+            out_se.append(min(res.se, 1.0))
+            out_up.append(min(1.0, p * math.exp(z * res.se / p)))
     return (
         np.array(out_k, dtype=np.int64),
         np.array(out_p, dtype=float),

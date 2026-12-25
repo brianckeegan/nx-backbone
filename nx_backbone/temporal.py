@@ -2964,7 +2964,7 @@ def edge_persistence_hmm(
     initial: Literal["stationary", "fit"] = "stationary",
     n_classes: int = 1,
     min_steps: int = 1,
-    max_iter: int = 500,
+    max_iter: int = 2000,
     tol: float = 1e-6,
     n_init: int = 1,
     seed: Any = None,
@@ -3052,9 +3052,9 @@ def edge_persistence_hmm(
     min_steps : int, optional (default=1)
         ``hmm_keep`` is true when the most likely state path has the edge
         active in at least this many eligible steps.
-    max_iter : int, optional (default=500)
-        Maximum number of EM iterations.  Short series can need more than
-        the default; a warning says so.
+    max_iter : int, optional (default=2000)
+        Maximum number of EM iterations.  Series of 10 to 20 steps can need
+        more than 1,000; longer ones usually need fewer than 100.
     tol : float, optional (default=1e-6)
         EM stops when no fitted parameter changes by more than *tol*.
     n_init : int, optional (default=1)

@@ -157,10 +157,29 @@ with build criteria fixed in advance, and neither will be built for 0.4.0:
 Released in 0.3.1
 -----------------
 
-A patch release (2026-11-03): fixes, release hygiene, and the ``fdsm`` Monte
-Carlo diagnostics and refinement. It also published the second round of
+A patch release (2026-12-25): fixes from a full review of 0.3.0, release
+hygiene, and the ``fdsm`` Monte Carlo diagnostics and refinement. It also published the second round of
 documentation (figures on every how-to and user guide page and three new
 narrative tutorials, #126).
+
+Found in the full review of 0.3.0
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- **done** (`#149 <https://github.com/brianckeegan/nx-backbone/issues/149>`_): Temporal conversions and binning: events whose edge has an attribute
+  named ``key`` were overwritten, and a float ``freq`` could put the latest
+  events one bin early.
+- **done** (`#150 <https://github.com/brianckeegan/nx-backbone/issues/150>`_): ``kalman_backbone`` refuses LANS p-values and corrects the raw
+  Pólya filter's.
+- **done** (`#151 <https://github.com/brianckeegan/nx-backbone/issues/151>`_): ``edge_persistence_hmm`` underflowed on long chains that never
+  switch.
+- **done** (`#152 <https://github.com/brianckeegan/nx-backbone/issues/152>`_): Bipartite methods: splitting reaches levels far rarer than one in
+  ``refine_particles``, ``ycn_projection`` uses its closed form, and the
+  weighted wrapper rejects unknown arguments.
+- **done** (`#153 <https://github.com/brianckeegan/nx-backbone/issues/153>`_): Statistical and hybrid methods: ``ecm_filter`` on large weights,
+  overflow of small integer weights, ties in ``glab_filter``, exact cutoffs.
+- **done** (`#154 <https://github.com/brianckeegan/nx-backbone/issues/154>`_): Structural scorers: mixed label types, self-loops, infinite weights,
+  rounding in the number of edges to keep.
+- **done** (`#155 <https://github.com/brianckeegan/nx-backbone/issues/155>`_): ``modularity_backbone`` follows Rajeh et al. (2022).
 
 Fixes and release hygiene
 ~~~~~~~~~~~~~~~~~~~~~~~~~
