@@ -2962,6 +2962,7 @@ def edge_persistence_hmm(
     min_weight: float = 0,
     params: Mapping[str, float] | None = None,
     initial: Literal["stationary", "fit"] = "stationary",
+    n_classes: int = 1,
     min_steps: int = 1,
     max_iter: int = 500,
     tol: float = 1e-6,
@@ -2984,7 +2985,8 @@ def edge_persistence_hmm(
     inside an active spell and discounts isolated blips, which
     :func:`observation_fraction` and :func:`persistence` count at face value.
     One set of parameters is shared by all edges and fitted by Baum-Welch
-    (EM) pooled over the edges, or fixed with *params*.
+    (EM) pooled over the edges, or fixed with *params*; with *n_classes* above
+    1, the edges fall into latent classes that switch at different rates.
 
     Parameters
     ----------
@@ -3039,6 +3041,14 @@ def edge_persistence_hmm(
         The probability ``pi1`` that an edge is active in the first step: the
         stationary probability of the chain, ``a01 / (a01 + a10)``, or a
         parameter fitted by EM.
+    n_classes : int, optional (default=1)
+        Number of latent edge classes.  With more than one, the model is a
+        mixture of chains (a mixed Markov model [2]_): each edge belongs to one
+        class in all steps, each class has its own ``a01``, ``a10`` and
+        ``pi1``, and the emission parameters are shared, so that "active"
+        means the same in every class.  The classes are inferred, not given;
+        see Notes for what they can and cannot tell apart.  Use *n_init* of
+        10 or more with them.
     min_steps : int, optional (default=1)
         ``hmm_keep`` is true when the most likely state path has the edge
         active in at least this many eligible steps.
@@ -3047,8 +3057,9 @@ def edge_persistence_hmm(
     tol : float, optional (default=1e-6)
         EM stops when no fitted parameter changes by more than *tol*.
     n_init : int, optional (default=1)
-        Number of EM starts; the first uses fixed default starting values,
-        the others random ones drawn with *seed*.  The fit with the highest
+        Number of EM starts; the first uses fixed default starting values
+        (with *n_classes*, switching rates spread from slow to fast), the
+        others random ones drawn with *seed*.  The fit with the highest
         likelihood wins.
     seed : integer, random_state, or None (default)
         Indicator of random number generation state for the extra starts.
@@ -3090,6 +3101,17 @@ def edge_persistence_hmm(
           likely (Viterbi) state path has the edge active;
         - ``hmm_keep``: ``hmm_n_active >= min_steps``.
 
+        With *n_classes* above 1, the posteriors average over the classes, the
+        state path is that of the edge's most probable class, and each edge
+        also gets
+
+        - ``hmm_class``: its most probable class; class 0 has the longest
+          active spells (the smallest ``a10``);
+        - ``hmm_class_posterior``: a dict ``{class: probability}``;
+        - ``hmm_max_run``: the longest run of consecutive eligible steps that
+          the most likely state path marks active, the score that separates
+          persistent from flickering edges (see Notes).
+
         Nodes are as in :func:`observation_fraction`.
         ``H.graph["temporal"]`` records the method, the input form, the step
         times, ``n_steps``, *freq*, *origin* and the parameters, and its
@@ -3102,6 +3124,13 @@ def edge_persistence_hmm(
         edges, and ``unobserved_active_share``, the share of those steps in
         which the edge was not observed (its flag was 0; ``None`` for
         p-value observations or when no step is active).  See Notes.
+        With *n_classes* above 1, ``a01``, ``a10`` and ``pi1`` are given per
+        class in ``classes``, a list of dicts that also hold the class's
+        ``weight`` (its fitted share of the edges) and ``n_edges`` (the edges
+        assigned to it), and the entry adds ``n_params``, ``bic``,
+        ``loglik_pooled`` and ``bic_pooled`` (those of the one-class model on
+        the same data) and ``start_logliks`` (the log-likelihood that each EM
+        start reached).
 
     Raises
     ------
@@ -3110,8 +3139,10 @@ def edge_persistence_hmm(
     ValueError
         If *observe* is unknown, *method* is missing or given with
         ``observe="presence"``, an option does not fit *observe* or *key*,
-        *min_steps* is not a positive integer, *freq* or *origin* is given
-        with snapshots, or the input has no steps.
+        *min_steps* or *n_classes* is not a positive integer, *n_classes*
+        exceeds the number of edges or every parameter that differs between
+        classes is fixed, *freq* or *origin* is given with snapshots, or the
+        input has no steps.
     NetworkXError
         If a fixed parameter is out of range or unknown, the fixed
         parameters make the observations impossible, a weight is not numeric,
@@ -3122,9 +3153,11 @@ def edge_persistence_hmm(
     Warns
     -----
     RuntimeWarning
-        If EM does not converge in *max_iter* iterations, or if fixed
+        If EM does not converge in *max_iter* iterations, if fixed
         parameters force a fitted emission parameter onto the
-        identifiability constraint.
+        identifiability constraint, or if, with *n_classes* above 1, a class
+        ends up with no edges or the fit has a lower likelihood than the
+        one-class model.
 
     See Also
     --------
@@ -3144,7 +3177,7 @@ def edge_persistence_hmm(
 
     Forward-backward recursions give the exact posteriors, the Viterbi
     algorithm the most likely path (ties go to the inactive state), and EM
-    the parameters, pooling the expected counts over all edges.  Swapping
+    the parameters, pooling the expected counts over all edges [1]_.  Swapping
     the two states' labels leaves the likelihood unchanged, so
     ``alpha < 1 - beta`` (an active edge is seen more often than an
     inactive one) is imposed: a fit that violates it is relabeled, which is
@@ -3153,7 +3186,8 @@ def edge_persistence_hmm(
 
     ``hmm_score`` is a persistence-smoothed membership score, **not** a
     p-value: it is a posterior probability under a model fitted to the same
-    data, and it assumes every edge follows the same chain.  Applied to keep
+    data, and it assumes every edge follows the same chain (or, with
+    *n_classes*, one of a few).  Applied to keep
     flags, ``alpha`` and ``beta`` are the rates at which the per-step
     backbone disagrees with the smoothed state, not physical measurement
     errors.
@@ -3186,12 +3220,64 @@ def edge_persistence_hmm(
     the fitted values with the backbone.  Fixing ``beta`` is not a cure-all:
     the transitions are still fitted and shared, and when most of the edges
     in the fit are persistent they come out slow enough that a flickering
-    edge can still read as active.  The model assumes one chain for all
-    edges; when the edges are of different kinds, read its scores next to
-    :func:`persistence`.  A weak Beta prior on the error rates (MAP-EM) was
-    evaluated for issue #112 and not adopted: a prior weak enough not to
+    edge can still read as active.  By default the model assumes one chain for
+    all edges; when the edges are of different kinds, use *n_classes* (below)
+    or read its scores next to :func:`persistence`.  A weak Beta prior on the
+    error rates (MAP-EM) was evaluated for issue #112 and not adopted: a prior weak enough not to
     bias fits with a genuinely high miss rate barely moved this case, and
     its pull fades as the number of edges and steps grows.
+
+    **Edge classes.**  With ``n_classes=K`` the likelihood of an edge is the
+    weighted average of its likelihoods under K chains with different
+    switching rates, and EM also estimates each edge's probabilities of the
+    classes [2]_.  Persistent and flickering edges no longer have to share one
+    chain, so the flicker is explained by fast switching instead of a large
+    miss rate.  Three things to know before using it:
+
+    - *Read* ``hmm_max_run``, *not* ``hmm_n_active``.  An edge seen at random
+      in half of its steps is decoded as active in about half of its steps,
+      as is an edge active in one run of that length: their active counts stay
+      tied, with or without classes.  What differs is the class and the
+      longest active run.  In simulations (10 networks with 20 edges of each
+      kind, 20 steps, 5% misses), 97% of the 20 edges with the longest active
+      run were persistent with two classes, 31% with one; by
+      ``hmm_n_active``, 45% and 7%.
+    - *The gain over* :func:`persistence` *comes from missed steps, and needs
+      data.*  At 5% misses the ``persistence`` score did as well (96%).  At
+      15% misses two classes did better (92% against 84%; with 40 steps, 99%
+      against 94%).  With 10 steps, or 20 steps and 25% misses, they did
+      worse (64% against 87%, 50% against 75%): over half of the flickering
+      edges landed in the persistent edges' class.  Short series stay
+      ambiguous, with classes or without.
+    - *A class is a switching rate, not a backbone.*  Edges that are almost
+      never seen switch rarely too, and usually join the persistent ones in
+      class 0.  Combine the class with ``hmm_max_run`` or ``hmm_n_active``.
+
+    Class numbers are arbitrary in the likelihood, so the classes are sorted by
+    ``a10``.  The likelihood has local optima: compare ``start_logliks``, and
+    raise *n_init* if few starts reach the best value.  In the simulations three
+    classes needed more starts and more iterations than two.  To choose K, compare ``bic`` (``n_params * log(m) - 2 *
+    loglik`` with m edges [3]_, lower is better) with ``bic_pooled`` and with
+    the fits of other K.  Take it as a guide, not a test: BIC assumes
+    independent edges and a regular model, but edges share nodes, a mixture
+    with a superfluous class is not regular, and edges never seen in any step
+    are missing from the data.  Groups known in advance, for example from an
+    edge attribute, need no mixture: call the function once per group, on
+    snapshots with all the nodes and only that group's edges.  That helps only
+    if the groups differ in how they switch; a group that mixes persistent and
+    flickering edges has the same trouble as the whole network.
+
+    References
+    ----------
+    .. [1] Rabiner, L. R. (1989). A tutorial on hidden Markov models and
+       selected applications in speech recognition. *Proceedings of the IEEE*,
+       77(2), 257-286. https://doi.org/10.1109/5.18626
+    .. [2] van de Pol, F., & Langeheine, R. (1990). Mixed Markov latent class
+       models. *Sociological Methodology*, 20, 213.
+       https://doi.org/10.2307/271087
+    .. [3] Schwarz, G. (1978). Estimating the dimension of a model. *The
+       Annals of Statistics*, 6(2), 461-464.
+       https://doi.org/10.1214/aos/1176344136
 
     Examples
     --------
@@ -3226,6 +3312,29 @@ def edge_persistence_hmm(
     >>> B = nb.boolean_filter(H, "hmm_keep")
     >>> sorted(B.edges)
     [('a', 'b')]
+
+    Six edges are active in one run of 12 steps, six in 12 steps picked at
+    random.  Two classes separate them; the number of active steps does not:
+
+    >>> import random
+    >>> rng = random.Random(2)
+    >>> S = [nx.empty_graph(24) for _ in range(24)]
+    >>> for e in range(6):
+    ...     for t in range(2 * e, 2 * e + 12):
+    ...         S[t].add_edge(2 * e, 2 * e + 1)
+    ...     for t in rng.sample(range(24), 12):
+    ...         S[t].add_edge(2 * e + 12, 2 * e + 13)
+    >>> H = nb.edge_persistence_hmm(S, n_classes=2, n_init=5, seed=1)
+    >>> model = H.graph["temporal"]["hmm"]
+    >>> [(round(c["a10"], 2), c["n_edges"]) for c in model["classes"]]
+    [(0.08, 6), (0.46, 6)]
+    >>> model["bic"] < model["bic_pooled"]
+    True
+    >>> for u, v in [(0, 1), (12, 13)]:
+    ...     d = H[u][v]
+    ...     print(d["hmm_class"], d["hmm_n_active"], d["hmm_max_run"])
+    0 12 12
+    1 12 4
     """
     np = _require_numpy("edge_persistence_hmm")
     from nx_backbone import _hmm
@@ -3234,6 +3343,13 @@ def edge_persistence_hmm(
         raise ValueError(f"observe must be one of {_OBSERVE}; got {observe!r}.")
     if isinstance(min_steps, bool) or not isinstance(min_steps, int) or min_steps < 1:
         raise ValueError(f"min_steps must be a positive integer; got {min_steps!r}.")
+    if isinstance(n_classes, bool) or not isinstance(n_classes, int) or n_classes < 1:
+        raise ValueError(f"n_classes must be a positive integer; got {n_classes!r}.")
+    if n_classes > 1 and {"a01", "a10"} <= set(params or ()):
+        raise ValueError(
+            "n_classes > 1 fits transition probabilities per class; params= "
+            "cannot fix both a01 and a10."
+        )
     if sign not in (1, -1, None):
         raise ValueError(f"sign must be 1, -1 or None; got {sign!r}.")
     parameters: dict[str, Any] = {"observe": observe}
@@ -3312,17 +3428,24 @@ def edge_persistence_hmm(
                     "no sign attribute; pass signed=True if the method has it."
                 )
     obs = np.asarray(obs, dtype=float)
-    fit = _hmm.fit_hmm(
-        obs,
-        table.eligible,
-        observation=observation,
-        fixed=params,
-        initial=initial,
-        max_iter=max_iter,
-        tol=tol,
-        n_init=n_init,
-        seed=seed,
-    )
+    m = len(table.ends)
+    fit_options: dict[str, Any] = {
+        "observation": observation,
+        "fixed": params,
+        "initial": initial,
+        "max_iter": max_iter,
+        "tol": tol,
+        "n_init": n_init,
+        "seed": seed,
+    }
+    if n_classes == 1:
+        fit = _hmm.fit_hmm(obs, table.eligible, **fit_options)
+    else:
+        if n_classes > m:
+            raise ValueError(f"n_classes={n_classes} exceeds the number of edges, {m}.")
+        fit = _hmm.fit_hmm_classes(
+            obs, table.eligible, n_classes=n_classes, **fit_options
+        )
     elig = table.eligible
     post = fit["posterior"]
     n_elig = elig.sum(axis=1)
@@ -3340,8 +3463,17 @@ def edge_persistence_hmm(
             "hmm_n_active": int(n_active[j]),
             "hmm_keep": bool(n_active[j] >= min_steps),
         }
-        for j in range(len(table.ends))
+        for j in range(m)
     ]
+    if n_classes > 1:
+        max_run = _runs(table, (fit["path"] == 1) & elig, skip=True)[1]
+        for j, d in enumerate(attrs):
+            d["hmm_class"] = int(fit["label"][j])
+            d["hmm_class_posterior"] = dict(
+                enumerate(fit["class_posterior"][j].tolist())
+            )
+            d["hmm_max_run"] = max_run[j]
+        parameters["n_classes"] = n_classes
     parameters.update(
         params=None if params is None else dict(params),
         initial=initial,
@@ -3374,8 +3506,52 @@ def edge_persistence_hmm(
         n_active_steps=n_active_steps,
         unobserved_active_share=unobserved_share,
     )
+    if n_classes > 1:
+        model.update(_class_record(fit, m, obs, elig, fit_options))
     H.graph[RECORD]["hmm"] = model
     return H
+
+
+def _class_record(fit, m, obs, elig, options):
+    """The class part of the ``"hmm"`` record, with the one-class comparison."""
+    import math
+
+    from nx_backbone import _hmm
+
+    sizes = [int((fit["label"] == k).sum()) for k in range(len(fit["classes"]))]
+    if 0 in sizes:
+        warnings.warn(
+            f"HMM classes {[k for k, n in enumerate(sizes) if n == 0]} are the "
+            "most probable class of no edge; use fewer classes.",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+    with warnings.catch_warnings():
+        # A poor one-class fit is a reason to use classes, not a problem here.
+        warnings.simplefilter("ignore", RuntimeWarning)
+        pooled = _hmm.fit_hmm(obs, elig, **options)
+    if pooled["loglik"] > fit["loglik"] + 0.01:
+        warnings.warn(
+            f"The {len(sizes)}-class HMM fit has a lower likelihood than the "
+            "one-class model it contains, so EM stopped at a local optimum; "
+            "increase n_init.",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+    # The one-class model has the same parameters without the class copies.
+    k = len(sizes)
+    n_shared = len(
+        {"alpha", "beta", "a"} & set(fit["params"]) - set(options["fixed"] or ())
+    )
+    n_pooled = n_shared + (fit["n_params"] - n_shared - (k - 1)) // k
+    return {
+        "classes": [{**c, "n_edges": n} for c, n in zip(fit["classes"], sizes)],
+        "n_params": fit["n_params"],
+        "bic": fit["n_params"] * math.log(m) - 2 * fit["loglik"],
+        "loglik_pooled": pooled["loglik"],
+        "bic_pooled": n_pooled * math.log(m) - 2 * pooled["loglik"],
+        "start_logliks": fit["start_logliks"],
+    }
 
 
 #: Static scorers that give an edge the smaller of its two endpoints'
@@ -4100,7 +4276,7 @@ _COMPLEXITY = {
         "space": "O(n T + m T)",
         "notes": (
             "T steps, m distinct edges, I EM iterations (at most max_iter); "
-            "plus binning for events and spans.  The method runs only with "
+            "times n_classes; plus binning for events and spans.  The method runs only with "
             'observe="keep" or "pvalue".'
         ),
     },

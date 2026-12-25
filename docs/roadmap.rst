@@ -132,12 +132,12 @@ proposals are in the `temporal backbones proposal
   and pathpy adapters.
 - **next** (`#71 <https://github.com/brianckeegan/nx-backbone/issues/71>`_): Null-model significance tests for the simple
   filters.
-- **next** (`#112 <https://github.com/brianckeegan/nx-backbone/issues/112>`_): Edge classes or a mixture over edges for
-  ``edge_persistence_hmm``, so that persistent and flickering edges need not
-  share one chain. Done for 0.3.0: Notes on the trade-off between miss rate
-  and switching rate, and an ``unobserved_active_share`` diagnostic in the
-  fitted record; a Beta prior on the error rates (MAP-EM) was evaluated and
-  not adopted.
+- **done** (`#112 <https://github.com/brianckeegan/nx-backbone/issues/112>`_): Latent edge classes for
+  ``edge_persistence_hmm`` (``n_classes=``), so that persistent and
+  flickering edges need not share one chain. The number of active steps still
+  cannot separate them; the longest active run can, given 20 steps or more.
+  Classes given by an edge attribute were evaluated and not adopted, as was,
+  for 0.3.0, a Beta prior on the error rates (MAP-EM).
 
 Research ideas, each to get a short feasibility study (method, prior art,
 value over the existing temporal methods, cost, validation) before deciding

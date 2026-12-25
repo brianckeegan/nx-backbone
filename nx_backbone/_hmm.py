@@ -76,6 +76,8 @@ Algorithms
   log-likelihood is not guaranteed to increase at every iteration (the
   initial-step term is one of ``T`` and the effect is small).  With
   ``initial="fit"`` or a fixed ``pi1`` the M-step is exact.
+* :func:`fit_hmm_classes`: EM for a mixture of K chains over the edges, whose
+  classes have their own transitions and share the emissions (issue #112).
 """
 
 import math
@@ -102,6 +104,15 @@ _DEFAULT_START = {
     "beta": 0.1,
     "a": 0.2,
     "pi1": 0.5,
+}
+# Ranges of the random starting values of the extra EM starts.
+_START_RANGES = {
+    "a01": (0.01, 0.5),
+    "a10": (0.01, 0.5),
+    "alpha": (0.01, 0.3),
+    "beta": (0.01, 0.3),
+    "a": (0.05, 0.8),
+    "pi1": (0.1, 0.9),
 }
 
 
@@ -537,6 +548,61 @@ def _em(o, m, start, fixed, observation, fit_pi1, max_iter, tol):
     }
 
 
+def _check_fit_options(fixed, observation, initial, max_iter, tol, n_init):
+    """Validate the options of a fit and return *fixed* as a dict of floats."""
+    if initial not in _INITIALS:
+        raise nx.NetworkXError(f"initial must be one of {_INITIALS}, not {initial!r}.")
+    if max_iter < 1:
+        raise nx.NetworkXError(f"max_iter must be at least 1, not {max_iter}.")
+    if not tol >= 0.0:
+        raise nx.NetworkXError(f"tol must be non-negative, not {tol}.")
+    if n_init < 1:
+        raise nx.NetworkXError(f"n_init must be at least 1, not {n_init}.")
+    fixed = {} if fixed is None else dict(fixed)
+    _check_values(fixed, observation)
+    fixed = {k: float(v) for k, v in fixed.items()}
+    if (
+        observation == "binary"
+        and {"alpha", "beta"} <= set(fixed)
+        and not fixed["alpha"] < 1.0 - fixed["beta"]
+    ):
+        raise nx.NetworkXError(
+            "Fixed HMM parameters must satisfy alpha < 1 - beta; got "
+            f"alpha={fixed['alpha']}, beta={fixed['beta']}."
+        )
+    for name in ("alpha", "beta"):
+        if name in fixed and fixed[name] >= 1.0 - _MARGIN:
+            raise nx.NetworkXError(f"Fixed {name!r} must be below 1.")
+    return fixed
+
+
+def _warn_fit(best, observation, max_iter, tol):
+    """Warn if a fit did not converge or sits on the identifiability boundary."""
+    if not best["converged"]:
+        warnings.warn(
+            f"HMM EM did not converge in {max_iter} iterations "
+            f"(tol={tol:g}); the fitted parameters may be inaccurate.",
+            RuntimeWarning,
+            stacklevel=4,
+        )
+    if best["constrained"]:
+        if observation == "pvalue":
+            message = (
+                "HMM identifiability constraint a < 1 was enforced by clipping: "
+                "the fitted active state does not concentrate p-values near 0, "
+                "so the two states are nearly indistinguishable; try n_init > 1 "
+                "or fix some parameters."
+            )
+        else:
+            message = (
+                "HMM identifiability constraint alpha < 1 - beta was enforced "
+                "by clipping a free parameter: the two states are nearly "
+                "indistinguishable, or fixed parameters push the fit onto the "
+                "boundary; try n_init > 1 or other fixed parameters."
+            )
+        warnings.warn(message, RuntimeWarning, stacklevel=4)
+
+
 def fit_hmm(
     obs,
     mask=None,
@@ -595,31 +661,9 @@ def fit_hmm(
     import numpy as np
 
     o, m = _prepare(obs, mask, observation)
-    if initial not in _INITIALS:
-        raise nx.NetworkXError(f"initial must be one of {_INITIALS}, not {initial!r}.")
-    if max_iter < 1:
-        raise nx.NetworkXError(f"max_iter must be at least 1, not {max_iter}.")
-    if not tol >= 0.0:
-        raise nx.NetworkXError(f"tol must be non-negative, not {tol}.")
-    if n_init < 1:
-        raise nx.NetworkXError(f"n_init must be at least 1, not {n_init}.")
-    fixed = {} if fixed is None else dict(fixed)
+    fixed = _check_fit_options(fixed, observation, initial, max_iter, tol, n_init)
     init = {} if init is None else dict(init)
-    _check_values(fixed, observation)
     _check_values(init, observation)
-    fixed = {k: float(v) for k, v in fixed.items()}
-    if (
-        observation == "binary"
-        and {"alpha", "beta"} <= set(fixed)
-        and not fixed["alpha"] < 1.0 - fixed["beta"]
-    ):
-        raise nx.NetworkXError(
-            "Fixed HMM parameters must satisfy alpha < 1 - beta; got "
-            f"alpha={fixed['alpha']}, beta={fixed['beta']}."
-        )
-    for name in ("alpha", "beta"):
-        if name in fixed and fixed[name] >= 1.0 - _MARGIN:
-            raise nx.NetworkXError(f"Fixed {name!r} must be below 1.")
     fit_pi1 = initial == "fit" and "pi1" not in fixed
     names = list(_param_names(observation)) + (["pi1"] if fit_pi1 else [])
 
@@ -635,16 +679,10 @@ def fit_hmm(
         from nx_backbone.bipartite import _as_generator
 
         rng = _as_generator(seed)
-        ranges = {
-            "a01": (0.01, 0.5),
-            "a10": (0.01, 0.5),
-            "alpha": (0.01, 0.3),
-            "beta": (0.01, 0.3),
-            "a": (0.05, 0.8),
-            "pi1": (0.1, 0.9),
-        }
         for _ in range(n_init - 1):
-            starts.append(start_from({n: rng.uniform(*ranges[n]) for n in names}))
+            starts.append(
+                start_from({n: rng.uniform(*_START_RANGES[n]) for n in names})
+            )
 
     best = None
     for start in starts:
@@ -662,31 +700,275 @@ def fit_hmm(
         if best is None or run["loglik"] > best["loglik"]:
             best = run
 
-    if not best["converged"]:
-        warnings.warn(
-            f"HMM EM did not converge in {max_iter} iterations "
-            f"(tol={tol:g}); the fitted parameters may be inaccurate.",
-            RuntimeWarning,
-            stacklevel=3,
-        )
-    if best["constrained"]:
-        if observation == "pvalue":
-            message = (
-                "HMM identifiability constraint a < 1 was enforced by clipping: "
-                "the fitted active state does not concentrate p-values near 0, "
-                "so the two states are nearly indistinguishable; try n_init > 1 "
-                "or fix some parameters."
-            )
-        else:
-            message = (
-                "HMM identifiability constraint alpha < 1 - beta was enforced "
-                "by clipping a free parameter: the two states are nearly "
-                "indistinguishable, or fixed parameters push the fit onto the "
-                "boundary; try n_init > 1 or other fixed parameters."
-            )
-        warnings.warn(message, RuntimeWarning, stacklevel=3)
+    _warn_fit(best, observation, max_iter, tol)
     params = dict(best["params"])
     params["pi1"] = _initial_pi1(params)
     best["params"] = params
     best["path"] = viterbi(o, m, params, observation=observation)
     return best
+
+
+# ---------------------------------------------------------------------------
+# Mixture of chains: edge classes
+# ---------------------------------------------------------------------------
+
+# Range of a10 over the classes in the first EM start: from spells of about 20
+# steps to spells of about 2.
+_CLASS_A10 = (0.05, 0.6)
+
+
+def _class_starts(K, names, fixed, fit_pi1, observation, rng):
+    """One EM start: a list of K parameter dicts that share the emissions.
+
+    Without *rng* the classes get equally spaced (in log a10) switching rates,
+    from slow to fast; with it, random values from the single-chain ranges.
+    """
+    import numpy as np
+
+    emissions = _EMISSION_NAMES[observation]
+    if rng is None:
+        a10 = np.geomspace(*_CLASS_A10, K)
+        shared = {n: _DEFAULT_START[n] for n in emissions}
+        classes = [{"a01": min(x, 0.5), "a10": x} for x in a10]
+    else:
+        shared = {n: rng.uniform(*_START_RANGES[n]) for n in emissions}
+        classes = [
+            {n: rng.uniform(*_START_RANGES[n]) for n in _TRANSITION_NAMES}
+            for _ in range(K)
+        ]
+    out = []
+    for c in classes:
+        p = {n: float(x) for n, x in {**c, **shared}.items()}
+        if fit_pi1:
+            p["pi1"] = _DEFAULT_START["pi1"]
+        p.update(fixed)
+        out.append(p)
+    return out
+
+
+def _canonicalize_classes(classes, observation, fixed, swappable):
+    """:func:`_canonicalize` for classes that share their emissions."""
+    flags = [_canonicalize(p, observation, fixed, swappable) for p in classes]
+    # The emissions are equal, so every class is treated alike.
+    return flags[0]
+
+
+def _mixture_e_step(o, m, classes, weights, observation, *, want_xi):
+    """Responsibilities, per-class posteriors and counts, and log-likelihoods."""
+    import numpy as np
+
+    B = _emissions(o, m, classes[0], observation)  # shared by the classes
+    gammas, xis, logliks = [], [], []
+    for p in classes:
+        pi1 = _initial_pi1(p)
+        gamma, loglik, xi = _forward_backward(
+            B, _transition_matrix(p), np.array([1.0 - pi1, pi1]), want_xi=want_xi
+        )
+        gammas.append(gamma)
+        xis.append(xi)
+        logliks.append(loglik)
+    with np.errstate(divide="ignore"):
+        joint = np.stack(logliks, axis=1) + np.log(weights)
+    top = joint.max(axis=1, initial=-np.inf, keepdims=True)
+    possible = np.isfinite(top)
+    rel = np.exp(np.where(possible, joint - np.where(possible, top, 0.0), -np.inf))
+    norm = rel.sum(axis=1, keepdims=True)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        resp = rel / norm
+        loglik = np.where(possible, top + np.log(norm), -np.inf)[:, 0]
+    # A class that cannot produce an edge's observations has NaN posteriors
+    # and no responsibility for it.
+    for k in range(len(classes)):
+        none = resp[:, k] == 0.0
+        gammas[k][none] = 0.0
+        if want_xi:
+            xis[k][none] = 0.0
+    return resp, gammas, xis, loglik
+
+
+def _em_classes(o, m, start, fixed, observation, fit_pi1, max_iter, tol):
+    """EM for a mixture of chains with shared emissions, from one start."""
+    import numpy as np
+
+    K = len(start)
+    names = list(_param_names(observation)) + (["pi1"] if fit_pi1 else [])
+    swappable = not (set(fixed) & {"a01", "a10", "alpha", "beta", "pi1"})
+    classes = [dict(p) for p in start]
+    weights = np.full(K, 1.0 / K)
+    swapped, constrained = _canonicalize_classes(classes, observation, fixed, swappable)
+    converged = False
+    n_iter = 0
+    history = []
+    for n_iter in range(1, max_iter + 1):  # noqa: B007 - used after the loop
+        resp, gammas, xis, loglik = _mixture_e_step(
+            o, m, classes, weights, observation, want_xi=True
+        )
+        total = float(loglik.sum())
+        if not math.isfinite(total):
+            raise nx.NetworkXError(
+                "Some observations have probability zero under every class of "
+                f"the HMM ({classes}); free or change the fixed parameters."
+            )
+        history.append(total)
+        size = resp.sum(axis=0)
+        gammas = [g * resp[:, k, None, None] for k, g in enumerate(gammas)]
+        # Emissions from the counts of all classes; transitions per class.
+        pooled = _m_step(
+            o, m, sum(gammas), np.zeros((1, 2, 2)), classes[0], observation, False
+        )
+        new = []
+        for k, p in enumerate(classes):
+            q = _m_step(
+                o,
+                m,
+                gammas[k],
+                xis[k] * resp[:, k, None, None],
+                p,
+                observation,
+                False,
+            )
+            for name in _EMISSION_NAMES[observation]:
+                q[name] = pooled[name]
+            if fit_pi1 and size[k] > 0.0:
+                q["pi1"] = float(gammas[k][:, 0, 1].sum() / size[k])
+            q.update(fixed)
+            new.append(q)
+        s, constrained = _canonicalize_classes(new, observation, fixed, swappable)
+        swapped |= s
+        new_weights = size / size.sum()
+        change = max(
+            float(np.abs(new_weights - weights).max()),
+            *(abs(q[n] - p[n]) for p, q in zip(classes, new) for n in names),
+        )
+        classes, weights = new, new_weights
+        if change <= tol:
+            converged = True
+            break
+    return {
+        "classes": classes,
+        "weights": weights,
+        "n_iter": n_iter,
+        "converged": converged,
+        "label_swapped": swapped,
+        "constrained": constrained,
+        "loglik_history": history,
+    }
+
+
+def fit_hmm_classes(
+    obs,
+    mask=None,
+    *,
+    n_classes=2,
+    observation="binary",
+    fixed=None,
+    initial="stationary",
+    max_iter=500,
+    tol=1e-6,
+    n_init=1,
+    seed=None,
+):
+    """Fit a mixture of *n_classes* chains over the edges by EM.
+
+    Every edge belongs to one of K latent classes for all of its steps (a
+    mixed Markov model).  A class has its own transition probabilities (and
+    ``pi1``) and a share ``weight`` of the edges; the emission parameters are
+    shared, so that "active" means the same thing in every class.  EM
+    alternates the posterior probabilities of the classes given each edge's
+    observations (its *responsibilities*) with the weighted updates of
+    :func:`fit_hmm`.
+
+    Parameters
+    ----------
+    obs, mask, observation, initial, max_iter, tol
+        As in :func:`fit_hmm`; *tol* also applies to the class weights.
+    n_classes : int
+        Number of classes K.
+    fixed : dict or None
+        As in :func:`fit_hmm`; a fixed value holds in every class.
+    n_init : int
+        Number of starts.  In the first, the classes' switching rates are
+        spread from slow to fast; the others are random.
+    seed : integer, random_state, or None
+        Random number generation state for the extra starts.
+
+    Returns
+    -------
+    result : dict
+        As :func:`fit_hmm`, with ``params`` holding only the shared emission
+        parameters and ``classes`` a list of dicts (``a01``, ``a10``,
+        ``pi1``, ``weight``) in order of increasing ``a10`` (longest active
+        spells first).  Also ``class_posterior`` ``(E, K)``, ``label``
+        ``(E,)`` (the most probable class, the first of tied ones),
+        ``n_params`` and ``start_logliks`` (the final log-likelihood of each
+        start).  ``posterior`` averages over the classes; ``path`` is the
+        Viterbi path of each edge's most probable class.
+    """
+    import numpy as np
+
+    o, m = _prepare(obs, mask, observation)
+    K = int(n_classes)
+    fixed = _check_fit_options(fixed, observation, initial, max_iter, tol, n_init)
+    fit_pi1 = initial == "fit" and "pi1" not in fixed
+    names = list(_param_names(observation)) + (["pi1"] if fit_pi1 else [])
+    rng = None
+    if n_init > 1:
+        from nx_backbone.bipartite import _as_generator
+
+        rng = _as_generator(seed)
+
+    best = None
+    start_logliks = []
+    for i in range(n_init):
+        start = _class_starts(K, names, fixed, fit_pi1, observation, rng if i else None)
+        run = _em_classes(o, m, start, fixed, observation, fit_pi1, max_iter, tol)
+        resp, gammas, _, loglik = _mixture_e_step(
+            o, m, run["classes"], run["weights"], observation, want_xi=False
+        )
+        run["loglik"] = float(loglik.sum())
+        start_logliks.append(run["loglik"])
+        if best is None or run["loglik"] > best["loglik"]:
+            best = run
+            best.update(resp=resp, gammas=gammas, loglik_edges=loglik)
+    _warn_fit(best, observation, max_iter, tol)
+
+    # Class labels are arbitrary: put the longest active spells first.
+    order = sorted(range(K), key=lambda k: (best["classes"][k]["a10"], k))
+    resp = best["resp"][:, order]
+    posterior = sum(best["resp"][:, k, None] * best["gammas"][k][..., 1] for k in order)
+    label = resp.argmax(axis=1)
+    path = np.zeros(o.shape, dtype=np.int8)
+    classes = []
+    for j, k in enumerate(order):
+        p = dict(best["classes"][k])
+        p["pi1"] = _initial_pi1(p)
+        rows = label == j
+        if rows.any():
+            path[rows] = viterbi(o[rows], m[rows], p, observation=observation)
+        classes.append(
+            {
+                "a01": p["a01"],
+                "a10": p["a10"],
+                "pi1": p["pi1"],
+                "weight": float(best["weights"][k]),
+            }
+        )
+    emissions = _EMISSION_NAMES[observation]
+    per_class = len(set(names) - set(emissions) - set(fixed))
+    return {
+        "params": {n: best["classes"][0][n] for n in emissions},
+        "classes": classes,
+        "class_posterior": resp,
+        "label": label,
+        "posterior": posterior,
+        "path": path,
+        "loglik": best["loglik"],
+        "loglik_edges": best["loglik_edges"],
+        "loglik_history": best["loglik_history"],
+        "start_logliks": start_logliks,
+        "n_params": K * per_class + (K - 1) + len(set(emissions) - set(fixed)),
+        "n_iter": best["n_iter"],
+        "converged": best["converged"],
+        "label_swapped": best["label_swapped"],
+        "constrained": best["constrained"],
+    }

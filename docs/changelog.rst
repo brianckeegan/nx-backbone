@@ -1,6 +1,35 @@
 Changelog
 =========
 
+Unreleased (0.4.0)
+------------------
+
+**New features**
+
+- :func:`~nx_backbone.edge_persistence_hmm` has ``n_classes=`` (#112). With
+  more than one class the model is a mixture over the edges: each edge belongs
+  to one latent class, each class has its own switching rates, and the
+  emission rates are shared. Persistent and flickering edges then need not
+  share one chain. Edges get ``hmm_class``, ``hmm_class_posterior`` and
+  ``hmm_max_run`` (their longest decoded active run), and
+  ``H.graph["temporal"]["hmm"]`` the parameters of each class, ``bic``, and
+  the log-likelihood and BIC of the one-class model on the same data.
+
+  In simulations (10 networks per setting, 20 persistent and 20 flickering
+  edges, flicker rate 0.5, 20 steps, 5% misses), 97% of the 20 edges with the
+  longest active run were persistent ones with two classes, against 31% with
+  one. ``hmm_n_active`` does **not** separate the two kinds even with classes
+  (45%), and series of 10 steps are too short (64%). The model-free
+  :func:`~nx_backbone.persistence` score did as well at 5% misses (96%),
+  worse at 15% (84% against 92%), and better on short series (87%).
+
+  :func:`~nx_backbone.describe_backbone` reports the classes, and now cites
+  Rabiner (1989) for the hidden Markov model.
+
+  The default, ``n_classes=1``, gives the same results as before. Classes
+  given by an edge attribute were tried and not added: a coarse attribute did
+  not help, and groups known in advance can be fitted separately already.
+
 Version 0.3.1 (2026-11-03)
 --------------------------
 

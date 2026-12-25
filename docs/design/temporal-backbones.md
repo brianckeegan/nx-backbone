@@ -305,6 +305,12 @@ models". The parameters (a₀₁, a₁₀, α, β) are estimated
 by Baum–Welch (EM, as in WS Eqs 76–77 with exact rather than particle smoothing), **pooled across
 all edges**, or fixed by the user.
 
+**Added for 0.4.0 (issue #112).** Pooling one chain over persistent and flickering edges can turn the
+flicker into a large miss rate. `n_classes=K` fits a mixture of K chains over the edges (a mixed Markov
+latent class model; van de Pol & Langeheine 1990, doi:10.2307/271087) with transitions per class and
+shared emissions. Emissions per class were tried in a prototype and dropped: far fewer EM starts
+converged, and the block was recovered less well or no better.
+
 **Outputs.** On each snapshot copy: `hmm_score` = P(s_t = 1 | o_{1:T}) and `hmm_keep` (Viterbi
 state, or `hmm_score > 0.5`). On `H.graph`: the fitted parameters. An optional
 `observation="pvalue"` uses continuous emissions: p ~ Uniform under s = 0 and Beta(a, 1) under

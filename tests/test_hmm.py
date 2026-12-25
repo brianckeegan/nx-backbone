@@ -377,6 +377,102 @@ def test_invalid_input_raises():
 FIXED = {"a01": 0.2, "a10": 0.3, "alpha": 0.1, "beta": 0.2}
 
 
+def _brute_force_mixture(o, m, classes, weights, observation="binary"):
+    """Class posterior, activity posterior and likelihood by enumeration."""
+    posts, liks = [], []
+    for p in classes:
+        post, loglik, _ = _brute_force(o, m, p, observation)
+        posts.append(post)
+        liks.append(math.exp(loglik))
+    joint = np.array(weights) * np.array(liks)
+    resp = joint / joint.sum()
+    return resp, resp @ np.array(posts), math.log(joint.sum())
+
+
+@pytest.mark.parametrize("observation", ["binary", "pvalue"])
+def test_mixture_e_step_matches_brute_force(observation):
+    rng = np.random.default_rng(11)
+    shared = {"alpha": 0.1, "beta": 0.2} if observation == "binary" else {"a": 0.3}
+    classes = [
+        {"a01": a01, "a10": a10, **shared}
+        for a01, a10 in ((0.1, 0.05), (0.5, 0.6), (0.02, 0.9))
+    ]
+    weights = np.array([0.5, 0.3, 0.2])
+    o = rng.random((6, 7))
+    if observation == "binary":
+        o = (o < 0.5).astype(float)
+    m = rng.random(o.shape) < 0.8
+    resp, gammas, _, loglik = _hmm._mixture_e_step(
+        np.where(m, o, 0.0), m, classes, weights, observation, want_xi=True
+    )
+    post = sum(resp[:, k, None] * gammas[k][..., 1] for k in range(3))
+    for e in range(len(o)):
+        r, p, ll = _brute_force_mixture(o[e], m[e], classes, weights, observation)
+        np.testing.assert_allclose(resp[e], r, rtol=1e-9)
+        np.testing.assert_allclose(post[e], p, rtol=1e-9)
+        assert loglik[e] == pytest.approx(ll, rel=1e-10)
+
+
+def _simulate_classes(classes, sizes, T, seed):
+    blocks = [
+        _simulate(p, n, T, seed + k)[0] for k, (p, n) in enumerate(zip(classes, sizes))
+    ]
+    return np.concatenate(blocks), np.repeat(np.arange(len(sizes)), sizes)
+
+
+def test_mixture_recovers_classes_and_parameters():
+    shared = {"alpha": 0.05, "beta": 0.1}
+    classes = [{"a01": 0.05, "a10": 0.05, **shared}, {"a01": 0.5, "a10": 0.6, **shared}]
+    o, truth = _simulate_classes(classes, (150, 100), 40, seed=2)
+    order = np.random.default_rng(0).permutation(len(o))
+    fit = _hmm.fit_hmm_classes(o[order], n_classes=2, n_init=3, seed=0)
+    assert fit["converged"] and not fit["constrained"]
+    assert fit["n_params"] == 2 * 2 + 1 + 2
+    assert fit["params"] == pytest.approx(shared, abs=0.03)
+    for got, true, weight in zip(fit["classes"], classes, (0.6, 0.4)):
+        assert got["a01"] == pytest.approx(true["a01"], abs=0.05)
+        assert got["a10"] == pytest.approx(true["a10"], abs=0.05)
+        assert got["weight"] == pytest.approx(weight, abs=0.05)
+        assert got["pi1"] == pytest.approx(got["a01"] / (got["a01"] + got["a10"]))
+    assert np.mean(fit["label"] == truth[order]) > 0.97
+    np.testing.assert_allclose(fit["class_posterior"].sum(axis=1), 1.0)
+    # Classes are ordered by a10 whatever order EM found them in, and the
+    # result does not depend on the order of the edges.
+    again = _hmm.fit_hmm_classes(o, n_classes=2, n_init=3, seed=5)
+    assert again["loglik"] == pytest.approx(fit["loglik"], abs=1e-3)
+    np.testing.assert_array_equal(again["label"][order], fit["label"])
+    # The richer model fits better, and a third class adds next to nothing.
+    pooled = _hmm.fit_hmm(o)["loglik"]
+    assert fit["loglik"] > pooled + 50
+
+
+def test_mixture_of_one_class_is_the_pooled_model():
+    o, _ = _simulate(TRUE_BINARY, 200, 12, seed=8)
+    for options in ({}, {"initial": "fit"}, {"fixed": {"beta": 0.1}}):
+        one = _hmm.fit_hmm_classes(o, n_classes=1, tol=1e-9, max_iter=5000, **options)
+        ref = _hmm.fit_hmm(o, tol=1e-9, max_iter=5000, **options)
+        assert one["loglik"] == pytest.approx(ref["loglik"], abs=1e-6)
+        got = {**one["params"], **one["classes"][0]}
+        assert got.pop("weight") == 1.0
+        assert got == pytest.approx(ref["params"], abs=1e-4)
+        np.testing.assert_array_equal(one["path"], ref["path"])
+
+
+def test_mixture_loglik_increases_and_handles_unknown_steps():
+    classes = [
+        {"a01": 0.1, "a10": 0.1, "alpha": 0.1, "beta": 0.1},
+        {"a01": 0.5, "a10": 0.5, "alpha": 0.1, "beta": 0.1},
+    ]
+    o, _ = _simulate_classes(classes, (40, 40), 15, seed=4)
+    m = np.random.default_rng(1).random(o.shape) < 0.7
+    # With a fitted pi1 the M-step is exact, so EM never loses likelihood.
+    fit = _hmm.fit_hmm_classes(o, m, n_classes=2, initial="fit", max_iter=3000)
+    assert (np.diff(fit["loglik_history"]) >= -1e-8).all()
+    garbage = np.where(m, o, np.nan)
+    same = _hmm.fit_hmm_classes(garbage, m, n_classes=2, initial="fit", max_iter=3000)
+    assert same["loglik"] == fit["loglik"]
+
+
 def _late_joiner():
     """Six steps; "c" joins at step 2 and "d" is present only at step 1."""
     S = {t: nx.Graph() for t in range(6)}
@@ -582,6 +678,98 @@ def test_edge_persistence_hmm_pooled_miss_rate_tradeoff(
         return np.mean([H.edges[e]["hmm_n_active"] for e in edges])
 
     assert bool(n_active(flicker) > n_active(block)) is flicker_wins
+
+
+def test_edge_persistence_hmm_classes_separate_flicker_from_the_block():
+    S, block, flicker = _block_and_flicker(seed=0)
+    pooled = nb.edge_persistence_hmm(S)
+    H = nb.edge_persistence_hmm(S, n_classes=2, n_init=3, seed=0)
+    meta = H.graph["temporal"]
+    model = meta["hmm"]
+    assert meta["parameters"]["n_classes"] == 2
+    assert "a01" not in model and model["beta"] < 0.05
+    slow, fast = model["classes"]
+    assert slow["a10"] < 0.3 < fast["a10"]
+    assert {H.edges[e]["hmm_class"] for e in block} == {0}
+    assert {H.edges[e]["hmm_class"] for e in flicker} == {1}
+    assert slow["n_edges"] + fast["n_edges"] == H.number_of_edges()
+    # hmm_max_run tells the groups apart; hmm_n_active cannot, since both were
+    # active in 10 steps.
+    runs = {
+        n: [H.edges[e]["hmm_max_run"] for e in g]
+        for n, g in (("block", block), ("flicker", flicker))
+    }
+    assert min(runs["block"]) == 10 and max(runs["flicker"]) <= 5
+    assert {H.edges[e]["hmm_n_active"] for e in block + flicker} == {10}
+    for _, _, d in H.edges(data=True):
+        probs = d["hmm_class_posterior"]
+        assert set(probs) == {0, 1}
+        assert sum(probs.values()) == pytest.approx(1.0)
+        assert d["hmm_class"] == max(probs, key=probs.get)
+        assert d["hmm_max_run"] <= d["hmm_n_active"]
+    # The record compares the fit with the one-class model.
+    one = pooled.graph["temporal"]["hmm"]
+    log_m = math.log(H.number_of_edges())
+    assert model["loglik_pooled"] == pytest.approx(one["loglik"])
+    assert model["bic_pooled"] == pytest.approx(4 * log_m - 2 * one["loglik"])
+    assert model["bic"] == pytest.approx(7 * log_m - 2 * model["loglik"])
+    assert model["bic"] < model["bic_pooled"]
+    assert max(model["start_logliks"]) == model["loglik"]
+    assert len(model["start_logliks"]) == 3
+    text = nb.describe_backbone("edge_persistence_hmm", backbone=H)
+    assert "2 latent classes" in text and "with one class" in text
+    assert "van de Pol & Langeheine, 1990" in text
+    text = nb.describe_backbone("edge_persistence_hmm", backbone=pooled)
+    assert "Rabiner, 1989" in text and "Langeheine" not in text
+    # The default is untouched: no class attributes, no class record.
+    assert one["fixed"] == [] and "classes" not in one and "bic" not in one
+    assert "n_classes" not in pooled.graph["temporal"]["parameters"]
+    assert not any(
+        "class" in a or "run" in a for *_, d in pooled.edges(data=True) for a in d
+    )
+    explicit = nb.edge_persistence_hmm(S, n_classes=1)
+    assert dict(explicit.edges) == dict(pooled.edges)
+    assert explicit.graph == pooled.graph
+
+
+@pytest.mark.filterwarnings("ignore:HMM:RuntimeWarning")
+def test_edge_persistence_hmm_classes_options_and_degenerate_fits():
+    S = _late_joiner()
+    # A fixed parameter holds in every class.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        H = nb.edge_persistence_hmm(
+            S, n_classes=2, params={"alpha": 0.1, "beta": 0.2, "pi1": 0.5}
+        )
+    model = H.graph["temporal"]["hmm"]
+    assert (model["alpha"], model["beta"]) == (0.1, 0.2)
+    assert [c["pi1"] for c in model["classes"]] == [0.5, 0.5]
+    assert model["n_params"] == 2 * 2 + 1  # a01 and a10 per class, one weight
+    assert model["bic_pooled"] == pytest.approx(
+        2 * math.log(3) - 2 * model["loglik_pooled"]
+    )
+    # b-c is unknown in steps 0 and 1; runs pass over unknown steps.
+    assert set(H["b"]["c"]["hmm_posterior"]) == {2, 3, 4, 5}
+    # Edges that are always present carry no information on classes.
+    G = nx.path_graph(5)
+    with pytest.warns(RuntimeWarning, match="most probable class of no edge"):
+        H = nb.edge_persistence_hmm([G] * 6, n_classes=2)
+    assert 0 in [c["n_edges"] for c in H.graph["temporal"]["hmm"]["classes"]]
+    assert all(np.isfinite(d["hmm_score"]) for *_, d in H.edges(data=True))
+    # EM can stop at a local optimum below the one-class model it contains.
+    with pytest.warns(RuntimeWarning, match="lower likelihood than the one-class"):
+        nb.edge_persistence_hmm(
+            _perturbed_les_mis(), n_classes=2, observe="pvalue", method="disparity"
+        )
+    for kwargs, match in (
+        ({"n_classes": 0}, "n_classes must be"),
+        ({"n_classes": 2.0}, "n_classes must be"),
+        ({"n_classes": True}, "n_classes must be"),
+        ({"n_classes": 4}, "exceeds the number of edges"),
+        ({"n_classes": 2, "params": {"a01": 0.1, "a10": 0.1}}, "cannot fix both"),
+    ):
+        with pytest.raises(ValueError, match=match):
+            nb.edge_persistence_hmm(_late_joiner(), **kwargs)
 
 
 def test_edge_persistence_hmm_errors():

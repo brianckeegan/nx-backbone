@@ -1183,6 +1183,44 @@ assert fit["unobserved_active_share"] > 2 * fit_fixed["unobserved_active_share"]
 # Fixing it is not a cure-all: the switching rates are still shared, and
 # when nearly every edge in the fit is persistent they come out so slow
 # that a flickering edge can still read as active.
+#
+# The other way out is to stop sharing the switching rates.  With
+# ``n_classes=2`` every edge belongs to one of two latent **classes**, each
+# with its own rates, and the fit infers which:
+
+hmm_classes = nb.edge_persistence_hmm(snaps, n_classes=2, n_init=3, seed=0)
+classes = hmm_classes.graph["temporal"]["hmm"]["classes"]
+table(
+    ["Group mean", *GROUPS],
+    [
+        [attr, *(f"{group_mean(hmm_classes, attr, e):.1f}" for e in GROUPS.values())]
+        for attr in ("hmm_class", "hmm_n_active", "hmm_max_run")
+    ],
+)
+
+# sphinx_gallery_start_ignore
+assert all(hmm_classes.edges[e]["hmm_class"] == 0 for e in block)
+assert group_mean(hmm_classes, "hmm_class", flicker) > 0.8
+assert min(hmm_classes.edges[e]["hmm_max_run"] for e in block) > max(
+    hmm_classes.edges[e]["hmm_max_run"] for e in flicker
+)
+assert (
+    abs(
+        group_mean(hmm_classes, "hmm_n_active", block)
+        - group_mean(hmm_classes, "hmm_n_active", flicker)
+    )
+    < 1.5
+)
+assert classes[0]["a10"] < 0.3 < classes[1]["a10"]
+# sphinx_gallery_end_ignore
+
+# %%
+# Class 0 switches slowly and class 1 fast.  The flicker now reads as fast
+# switching, not as misses.  Two cautions.  The number of active steps
+# still cannot separate the two groups, since both were seen equally often;
+# the longest active run (``hmm_max_run``) can.  And the noise shares the
+# slow class with the block, because an edge that is almost never active
+# does not switch either: a class is a switching rate, not a backbone.
 
 # %%
 # The figure compares the raw presence of three edges with both models'
@@ -1278,7 +1316,7 @@ figures.show(
 # ``hmm_score`` (an edge's largest posterior) and ``hmm_active_fraction``
 # (its mean posterior) are **membership scores, not p-values**: they are
 # probabilities under a model fitted to the same data, which assumes that
-# every edge follows one shared chain.  Cut them with
+# every edge follows one shared chain (or one of a few).  Cut them with
 # :func:`~nx_backbone.threshold_filter`, or use ``hmm_keep``
 # (``min_steps=``), but do not read the cut as a significance level.
 
@@ -1421,7 +1459,8 @@ for _n in ("Weight trend (slope)", "Kalman (edge z-score)"):
 #        stray observations?
 #      - Posterior probabilities (membership scores, not p-values)
 #      - Observations are noisy and you can say what an active tie looks
-#        like (fix ``params=`` if the fit's idea differs from yours).
+#        like (fix ``params=`` if the fit's idea differs from yours, or use
+#        ``n_classes=`` if some edges switch much faster than others).
 #    * - :func:`~nx_backbone.kalman_backbone`
 #      - Is the edge's weight significant around each step, pooling
 #        neighboring steps?
