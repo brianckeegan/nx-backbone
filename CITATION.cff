@@ -12,7 +12,7 @@ url: "https://www.brianckeegan.com/nx-backbone/"
 abstract: >-
   Backbone extraction algorithms for complex networks, built on NetworkX:
   statistical, structural, proximity, hybrid, bipartite-projection,
-  unweighted and hypergraph backbones, with filters, multiple-testing
+  unweighted, hypergraph and temporal backbones, with filters, multiple-testing
   correction and evaluation measures.
 keywords:
   - network backbone
@@ -20,3 +20,4 @@ keywords:
   - NetworkX
   - graph sparsification
   - hypergraphs
+  - temporal networks
