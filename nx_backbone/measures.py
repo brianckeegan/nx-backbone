@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 import networkx as nx
 
 from nx_backbone._docstrings import append_complexity_docstrings
+from nx_backbone._weights import python_number
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Hashable, Iterable, Mapping
@@ -89,6 +90,11 @@ def edge_fraction(original: nx.Graph, backbone: nx.Graph) -> float:
     return backbone.number_of_edges() / original.number_of_edges()
 
 
+def _total_weight(G, weight):
+    """Sum of the edge weights (0 where missing), without NumPy overflow."""
+    return sum(python_number(d.get(weight, 0)) for _, _, d in G.edges(data=True))
+
+
 def weight_fraction(
     original: nx.Graph, backbone: nx.Graph, weight: str = "weight"
 ) -> float:
@@ -124,10 +130,10 @@ def weight_fraction(
     >>> 0.0 < weight_fraction(G, H) <= 1.0
     True
     """
-    total_orig = sum(d.get(weight, 0) for _, _, d in original.edges(data=True))
+    total_orig = _total_weight(original, weight)
     if total_orig == 0:
         return 0.0
-    total_bb = sum(d.get(weight, 0) for _, _, d in backbone.edges(data=True))
+    total_bb = _total_weight(backbone, weight)
     return total_bb / total_orig
 
 
@@ -272,9 +278,10 @@ def compare_backbones(
         The original NetworkX graph.
     backbones : dict
         Mapping ``{name: backbone_graph}``.
-    measures : list of callable, optional
+    measures : iterable of callable, optional
         Each callable has signature ``(original, backbone)`` and returns a
-        float.  Defaults to ``[node_fraction, edge_fraction,
+        float; wrap a measure of one graph such as :func:`reachability` in a
+        function of both.  Defaults to ``[node_fraction, edge_fraction,
         weight_fraction]``.
     weight : string, optional (default="weight")
         Weight attribute, forwarded to every measure that accepts a
@@ -304,6 +311,7 @@ def compare_backbones(
     """
     if measures is None:
         measures = [node_fraction, edge_fraction, weight_fraction]
+    measures = list(measures)  # it is iterated once per backbone
 
     takes_weight = {m: _accepts_weight(m) for m in measures}
     results: dict[Hashable, dict[str, float]] = {}

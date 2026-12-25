@@ -139,14 +139,19 @@ proposals are in the `temporal backbones proposal
   Classes given by an edge attribute were evaluated and not adopted, as was,
   for 0.3.0, a Beta prior on the error rates (MAP-EM).
 
-Research ideas, each to get a short feasibility study (method, prior art,
-value over the existing temporal methods, cost, validation) before deciding
-to build, keep, or close it:
+Two research ideas each got a `feasibility study
+<https://github.com/brianckeegan/nx-backbone/blob/main/docs/design/temporal-feasibility.md>`_
+with build criteria fixed in advance, and neither will be built for 0.4.0:
 
-- **next** (`#74 <https://github.com/brianckeegan/nx-backbone/issues/74>`_): ``wavelet_denoise``: wavelet shrinkage of
-  edge-weight time series before backboning.
-- **next** (`#75 <https://github.com/brianckeegan/nx-backbone/issues/75>`_): ``poisson_lift_filter``: a Gamma-Poisson
-  state-space filter for count weights.
+- **idea** (`#75 <https://github.com/brianckeegan/nx-backbone/issues/75>`_): ``poisson_lift_filter``: a Gamma-Poisson
+  state-space filter for count weights. It ranks bursts better than anything
+  in the library, but its p-values fail when a node's heavy tie stops (false
+  bursts at 3 to 12 times the nominal rate) or counts are overdispersed. It
+  waits for an exposure that avoids this.
+- ``wavelet_denoise`` (`#74 <https://github.com/brianckeegan/nx-backbone/issues/74>`_), wavelet shrinkage of
+  edge-weight time series, was closed: in six conditions it gained at most
+  0.01 in average precision over ``kalman_backbone`` and
+  ``edge_persistence_hmm``, and lost up to 0.25.
 
 Released in 0.3.1
 -----------------

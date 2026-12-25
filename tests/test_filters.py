@@ -213,6 +213,41 @@ class TestFractionFilter:
         G.add_edges_from([(0, 1), (2, 3), (4, 5)], s=1.0)
         assert list(fraction_filter(G, "s", 0.5).edges()) == [(0, 1)]
 
+    def test_fraction_is_safe_from_rounding(self):
+        # #153: 100 * 0.29 is 28.999999999999996 and kept 28 edges.
+        for m in (100, 200, 1000):
+            G = nx.path_graph(m + 1)
+            nx.set_edge_attributes(G, {e: i for i, e in enumerate(G.edges)}, "s")
+            for v in G:
+                G.nodes[v]["s"] = v
+            for pct in range(1, 101):
+                got = fraction_filter(G, "s", pct / 100).number_of_edges()
+                assert got == pct * m // 100, (m, pct)
+            H = fraction_filter(G.subgraph(range(m)), "s", 0.29, filter_on="nodes")
+            assert len(H) == 29 * m // 100
+        G = nx.path_graph(11)  # other fractions still round down
+        nx.set_edge_attributes(G, 1, "s")
+        assert fraction_filter(G, "s", 0.2999).number_of_edges() == 2
+        assert fraction_filter(G, "s", 0.01).number_of_edges() == 1
+
+
+def test_filters_copy_any_attribute_name():
+    # #153: attributes named "key" (or like another argument of add_edge) and
+    # non-string names raised TypeError.
+    attrs = {"key": "x", "u_for_edge": 1, "node_for_adding": 2, 7: "y", "s": 0.01}
+    for cls in (nx.Graph, nx.DiGraph, nx.MultiGraph, nx.MultiDiGraph):
+        G = cls()
+        G.add_nodes_from([(0, dict(attrs)), (1, {})])
+        G.add_edges_from([(0, 1, dict(attrs))])
+        for H in (
+            threshold_filter(G, "s", 0.05),
+            threshold_filter(G, "s", 0.05, include_all_nodes=False),
+            fraction_filter(G, "s", 1.0),
+            boolean_filter(G, "s"),
+            consensus_backbone(G, G),
+        ):
+            assert nx.utils.graphs_equal(H, G), cls.__name__
+
 
 class TestBooleanFilter:
     def test_filters_by_boolean_and_keeps_nodes(self):
@@ -280,6 +315,17 @@ class TestMultigraphToWeighted:
         with pytest.raises(ValueError):
             multigraph_to_weighted(nx.MultiGraph(), aggregate="median")
 
+    def test_aggregate_small_numpy_integers(self):
+        # #153: uint8 weights wrapped around at 256.
+        np = pytest.importorskip("numpy")
+        M = nx.MultiGraph()
+        M.add_weighted_edges_from([(0, 1, np.uint8(200))] * 3)
+        got = {
+            a: multigraph_to_weighted(M, aggregate=a)[0][1]["weight"]
+            for a in ("sum", "mean", "max", "min")
+        }
+        assert got == {"sum": 600, "mean": 200, "max": 200, "min": 200}
+
 
 class TestConsensusBackbone:
     def test_intersection_of_edges(self):
@@ -292,6 +338,13 @@ class TestConsensusBackbone:
     def test_requires_at_least_two(self):
         with pytest.raises(ValueError):
             consensus_backbone(nx.Graph([(0, 1)]))
+
+    def test_mixed_directedness_raises(self):
+        # #153: this returned an empty graph.
+        U = nx.path_graph(4)
+        for graphs in ((U, nx.DiGraph(U)), (nx.DiGraph(U), U), (U, U, nx.DiGraph(U))):
+            with pytest.raises(nx.NetworkXError, match="directed and undirected"):
+                consensus_backbone(*graphs)
 
     def test_mixed_type_nodes(self):
         B1 = nx.Graph([(1, "a"), (2, "b")])
