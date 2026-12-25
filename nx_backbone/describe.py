@@ -411,8 +411,8 @@ REFERENCES = _refs(
     ),
     Reference(
         "godard2022", "article", ("Godard, K.", "Neal, Z. P."), 2022,
-        "fastball: A fast algorithm to sample bipartite graphs with fixed "
-        "degree sequences", "Journal of Complex Networks", "10", "6",
+        "fastball: a fast algorithm to randomly sample bipartite graphs with "
+        "fixed degree sequences", "Journal of Complex Networks", "10", "6",
         "cnac049", doi="10.1093/comnet/cnac049",
     ),
     # --- hypergraph --------------------------------------------------------
@@ -1315,7 +1315,8 @@ def _kalman_sentences(fit):
         sentences.append(
             f"Each step's smoothed estimate used {used}; an edge's p-value tests "
             "the largest standardized smoothed score over its steps against "
-            "a simulated null distribution."
+            "a simulated null distribution, with a Bonferroni bound over the "
+            "steps for scores beyond every simulated one."
         )
     if fit.get("absent") == "unknown":
         sentences.append(
