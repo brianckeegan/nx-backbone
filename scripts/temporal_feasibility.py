@@ -16,7 +16,7 @@ Usage::
     PYTHONPATH=. python scripts/temporal_feasibility.py
     PYTHONPATH=. python scripts/temporal_feasibility.py --reps 20
 
-The default run takes about a minute on an idle core and only checks that the
+The default run takes one to two minutes of CPU time and only checks that the
 script works: its averages over two networks are noisy.  The note quotes
 ``--reps 20``, which takes about ten times as long.
 """
