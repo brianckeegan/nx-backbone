@@ -557,7 +557,8 @@ def _warn_monte_carlo_floor(G, score, alpha, mtc, values):
     ``"<method>_pvalue"``).
     """
     floor = G.graph.get(f"{score}_floor")
-    if floor is None:
+    # ``values`` can go below the floor when some pairs were refined.
+    if floor is None or any(_is_score(val) and val < floor for val in values):
         return
     from nx_backbone._montecarlo import warn_if_unreachable
 
