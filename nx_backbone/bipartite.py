@@ -241,8 +241,10 @@ def _incidence(B, agent_nodes=None, agent_labels=None, artifact_labels=None):
         if agent_nodes is None:
             agent_nodes = _infer_agent_nodes(B)
         agent_set = set(_validate_bipartite(B, agent_nodes))
-        agents = sorted(agent_set, key=str)
-        artifacts = sorted(set(B) - agent_set, key=str)
+        # Sorting B's own node order, not a set, keeps labels with the same
+        # ``str`` (4 and "4") in an order that does not depend on hashing.
+        agents = sorted((v for v in B if v in agent_set), key=str)
+        artifacts = sorted((v for v in B if v not in agent_set), key=str)
         a_idx = {v: i for i, v in enumerate(agents)}
         f_idx = {v: i for i, v in enumerate(artifacts)}
         rows, cols = [], []
@@ -700,7 +702,7 @@ class _ProjectionWeights:
     rows is densified at a time.
     """
 
-    def __init__(self, R, method="simple", directed=False, max_iter=1000, tol=1e-12):
+    def __init__(self, R, method="simple", directed=False):
         import numpy as np
         import scipy.sparse as sp
 
@@ -722,31 +724,34 @@ class _ProjectionWeights:
         if self.method == "probs":
             self.scale = inv_deg
         elif self.method == "ycn":
-            self.scale = self._stationary(row_deg, inv_deg, max_iter, tol) * inv_deg
+            self.scale = self._stationary(row_deg) * inv_deg
 
-    def _stationary(self, row_deg, inv_deg, max_iter, tol):
+    def _stationary(self, row_deg):
         """Stationary distribution of the two-step walk ``T = D^-1 H``.
 
-        Power iteration from the uniform vector, as in Yildirim & Coscia
-        (2014, Eq. 4).  Agents without artifacts keep their mass (``T_uu = 1``).
+        The limit of the power iteration of Yildirim & Coscia (2014, Eq. 4)
+        from the uniform vector, in closed form.  The walk is reversible and
+        ``T`` has no negative eigenvalues, so within a component with ``n_c``
+        agents and ``E_c`` edges it converges to ``d(u) / E_c`` and keeps the
+        component's initial mass ``n_c / n``.  Agents without artifacts keep
+        their mass too.
         """
         import numpy as np
+        import scipy.sparse as sp
 
         n = self.n
         if n == 0:
             return np.zeros(0)
-        isolated = row_deg <= 0
+        # Components of the bipartite graph; the first n labels are agents'.
+        # (Its adjacency has O(e_b) entries, unlike the projection's.)
+        graph = sp.block_array([[None, self.R], [self.RT, None]], format="csr")
+        _, label = sp.csgraph.connected_components(graph, directed=False)
+        label = label[:n]
+        agents = np.bincount(label)[label]
+        edges = np.bincount(label, weights=row_deg)[label]
         pi = np.full(n, 1.0 / n)
-        for _ in range(max_iter):
-            nxt = self.Rw @ (self.RT @ (pi * inv_deg))  # pi @ T, H symmetric
-            nxt[isolated] += pi[isolated]
-            if np.abs(nxt - pi).sum() <= tol:
-                pi = nxt
-                break
-            pi = nxt
-        total = pi.sum()
-        if total > 0:
-            pi = pi / total
+        linked = row_deg > 0
+        pi[linked] = (agents * row_deg)[linked] / (n * edges[linked])
         return pi
 
     def cooccurrence(self, start, stop):
@@ -773,11 +778,11 @@ class _ProjectionWeights:
         return W
 
 
-def _projection_graph(inc, method, weight="weight", directed=False, **kwargs):
+def _projection_graph(inc, method, weight="weight", directed=False):
     """Weighted projection graph on the agents of ``inc``."""
     import numpy as np
 
-    weights = _ProjectionWeights(inc.R, method, directed=directed, **kwargs)
+    weights = _ProjectionWeights(inc.R, method, directed=directed)
     agents = inc.agents
     n = len(agents)
     G = nx.DiGraph() if directed else nx.Graph()
@@ -1081,8 +1086,8 @@ def ycn_projection(
     YCN (Yildirim & Coscia [1]_, who call it BPR) extends ProbS to random
     walks of unbounded length.  With the ProbS transition matrix
     ``T_{uv} = w_{u \to v}`` (including the walk's return to ``u``) and its
-    stationary distribution ``pi``, reached by power iteration from the
-    uniform vector, the directed weight is the stationary flow
+    stationary distribution ``pi``, reached from the uniform vector, the
+    directed weight is the stationary flow
 
     .. math::
 
@@ -1093,7 +1098,8 @@ def ycn_projection(
     hyperbolic weight divided by the number of bipartite edges ``|E|`` and is
     already symmetric.  On a disconnected graph the walk keeps each
     component's initial mass, ``pi_u = (n_c / n) d(u) / |E_c|`` for a
-    component with ``n_c`` of the ``n`` agents and ``|E_c|`` edges.  Agents
+    component with ``n_c`` of the ``n`` agents and ``|E_c|`` edges.  These
+    closed forms are what is computed, so the weights are exact.  Agents
     without artifacts get no edges.
 
     Parameters
@@ -1112,9 +1118,10 @@ def ycn_projection(
         If ``True`` return the asymmetric flows as a :class:`~networkx.DiGraph`;
         otherwise the two directions are averaged.
     max_iter : int, optional (default=1000)
-        Maximum power iterations for the stationary distribution.
+        No effect: the stationary distribution is computed in closed form.
+        Accepted for compatibility with earlier versions, which iterated.
     tol : float, optional (default=1e-12)
-        L1 convergence tolerance for the stationary distribution.
+        No effect, as for *max_iter*.
     agent_labels, artifact_labels : sequence or None, optional
         Row and column labels of a matrix *B*.  Only valid with a matrix *B*.
 
@@ -1156,9 +1163,7 @@ def ycn_projection(
     0.0833
     """
     inc = _incidence(B, agent_nodes, agent_labels, artifact_labels)
-    return _projection_graph(
-        inc, "ycn", weight=weight, directed=directed, max_iter=max_iter, tol=tol
-    )
+    return _projection_graph(inc, "ycn", weight=weight, directed=directed)
 
 
 @_graph_or_matrix
@@ -1197,9 +1202,9 @@ def bipartite_projection(
     directed : bool, optional (default=False)
         Return directed scores; only supported for ``"probs"`` and ``"ycn"``.
     max_iter : int, optional (default=1000)
-        Maximum iterations for ``method="ycn"``.
+        No effect; accepted for compatibility (see :func:`ycn_projection`).
     tol : float, optional (default=1e-12)
-        Convergence tolerance for ``method="ycn"``.
+        No effect; accepted for compatibility (see :func:`ycn_projection`).
     agent_labels, artifact_labels : sequence or None, optional
         Row and column labels of a matrix *B*.  Only valid with a matrix *B*.
 
@@ -1236,9 +1241,7 @@ def bipartite_projection(
     if directed and method_l not in ("probs", "ycn"):
         raise ValueError(f"{method} projection does not support directed=True")
     inc = _incidence(B, agent_nodes, agent_labels, artifact_labels)
-    return _projection_graph(
-        inc, method_l, weight=weight, directed=directed, max_iter=max_iter, tol=tol
-    )
+    return _projection_graph(inc, method_l, weight=weight, directed=directed)
 
 
 # =====================================================================
@@ -1257,8 +1260,6 @@ def _score_pairs(
     projection="simple",
     projection_weight="weight",
     projection_directed=False,
-    projection_max_iter=1000,
-    projection_tol=1e-12,
     missing_as_zero=True,
     mc_trials=None,
 ):
@@ -1281,7 +1282,10 @@ def _score_pairs(
     (:func:`nx_backbone._montecarlo.pvalue_resolution`), the graph gets
     ``"<method>_trials"`` and ``"<attr>_floor"``, and with ``alpha`` a
     ``RuntimeWarning`` says when the floor leaves no pair able to pass
-    (:func:`nx_backbone._montecarlo.warn_if_unreachable`).
+    (:func:`nx_backbone._montecarlo.warn_if_unreachable`).  With refined
+    p-values (``tails.refined``) the floor is recorded only if
+    ``tails.unresolved`` pairs could not be refined and stayed near it, and
+    the warning also needs that no refined p-value is below it.
     """
     import numpy as np
 
@@ -1291,9 +1295,7 @@ def _score_pairs(
         raise ValueError(
             "projection_directed=True is not supported for undirected backbones"
         )
-    weights = _ProjectionWeights(
-        inc.R, projection, max_iter=projection_max_iter, tol=projection_tol
-    )
+    weights = _ProjectionWeights(inc.R, projection)
     use_mtc = mtc.lower() != "none"
     if use_mtc:
         _adjust_array([], mtc)  # validate the method name early
@@ -1307,15 +1309,18 @@ def _score_pairs(
         method = attr.removesuffix("_pvalue")
         floor = _montecarlo.pvalue_floor(mc_trials, sides)
         G.graph[f"{method}_trials"] = mc_trials
-        if refined is None:
+        # A refined p-value has no floor, and a pair that did not need
+        # refinement is not at it; an unresolved pair still can be.
+        has_floor = refined is None or tails.unresolved > 0
+        if has_floor:
             G.graph[f"{attr}_floor"] = floor
-        else:
-            # Refined pairs have no floor; the plain ones are not at it.
+        if refined is not None:
             G.graph[f"{method}_refine"] = "splitting"
             G.graph[f"{method}_refined_pairs"] = len(refined[0])
+            has_floor = has_floor and not (refined[1] < floor).any()
 
         def warn_floor(m):
-            if alpha is not None and m > 0 and refined is None:
+            if alpha is not None and m > 0 and has_floor:
                 _montecarlo.warn_if_unreachable(
                     method, trials=mc_trials, floor=floor, m=m, alpha=alpha, mtc=mtc
                 )
@@ -1529,11 +1534,13 @@ def _bicm_fit(R, required=None, prohibited=None, tol=1e-8, max_iter=10000):
                 break
 
     if not err < tol:
+        from nx_backbone.statistical import _external_stacklevel
+
         warnings.warn(
             f"BiCM fit did not converge in {max_iter} iterations "
             f"(max margin error {err:.3g} > tol={tol:g}).",
             RuntimeWarning,
-            stacklevel=3,
+            stacklevel=_external_stacklevel(),
         )
 
     block = P[np.ix_(rows, cols)]
@@ -1626,11 +1633,13 @@ def _bicm_classes(row_deg, col_deg, tol=1e-8, max_iter=10000):
             if err < tol:
                 break
         if not err < tol:
+            from nx_backbone.statistical import _external_stacklevel
+
             warnings.warn(
                 f"BiCM fit did not converge in {max_iter} iterations "
                 f"(max margin error {err:.3g} > tol={tol:g}).",
                 RuntimeWarning,
-                stacklevel=3,
+                stacklevel=_external_stacklevel(),
             )
         r_pos = np.zeros(n_rows, dtype=np.intp)
         c_pos = np.zeros(n_cols, dtype=np.intp)
@@ -2144,9 +2153,9 @@ def fixedfill(
     projection_directed : bool, optional (default=False)
         Not supported for the undirected backbone (raises if ``True``).
     projection_max_iter : int, optional (default=1000)
-        Maximum iterations for ``projection="ycn"``.
+        No effect; accepted for compatibility (see :func:`ycn_projection`).
     projection_tol : float, optional (default=1e-12)
-        Convergence tolerance for ``projection="ycn"``.
+        No effect; accepted for compatibility (see :func:`ycn_projection`).
     agent_labels, artifact_labels : sequence or None, optional
         Row and column labels of a matrix *B*.  Only valid with a matrix *B*.
 
@@ -2196,8 +2205,6 @@ def fixedfill(
         projection=projection,
         projection_weight=projection_weight,
         projection_directed=projection_directed,
-        projection_max_iter=projection_max_iter,
-        projection_tol=projection_tol,
     )
 
 
@@ -2245,9 +2252,9 @@ def fixedrow(
     projection_directed : bool, optional (default=False)
         Not supported for the undirected backbone (raises if ``True``).
     projection_max_iter : int, optional (default=1000)
-        Maximum iterations for ``projection="ycn"``.
+        No effect; accepted for compatibility (see :func:`ycn_projection`).
     projection_tol : float, optional (default=1e-12)
-        Convergence tolerance for ``projection="ycn"``.
+        No effect; accepted for compatibility (see :func:`ycn_projection`).
     agent_labels, artifact_labels : sequence or None, optional
         Row and column labels of a matrix *B*.  Only valid with a matrix *B*.
 
@@ -2308,8 +2315,6 @@ def fixedrow(
         projection=projection,
         projection_weight=projection_weight,
         projection_directed=projection_directed,
-        projection_max_iter=projection_max_iter,
-        projection_tol=projection_tol,
     )
 
 
@@ -2360,9 +2365,9 @@ def fixedcol(
     projection_directed : bool, optional (default=False)
         Not supported for the undirected backbone (raises if ``True``).
     projection_max_iter : int, optional (default=1000)
-        Maximum iterations for ``projection="ycn"``.
+        No effect; accepted for compatibility (see :func:`ycn_projection`).
     projection_tol : float, optional (default=1e-12)
-        Convergence tolerance for ``projection="ycn"``.
+        No effect; accepted for compatibility (see :func:`ycn_projection`).
     agent_labels, artifact_labels : sequence or None, optional
         Row and column labels of a matrix *B*.  Only valid with a matrix *B*.
 
@@ -2418,8 +2423,6 @@ def fixedcol(
         projection=projection,
         projection_weight=projection_weight,
         projection_directed=projection_directed,
-        projection_max_iter=projection_max_iter,
-        projection_tol=projection_tol,
     )
 
 
@@ -2481,9 +2484,9 @@ def backbone_from_projection(
     projection_directed : bool, optional (default=False)
         Not supported for the undirected backbone (raises if ``True``).
     projection_max_iter : int, optional (default=1000)
-        Maximum iterations for ``projection="ycn"``.
+        No effect; accepted for compatibility (see :func:`ycn_projection`).
     projection_tol : float, optional (default=1e-12)
-        Convergence tolerance for ``projection="ycn"``.
+        No effect; accepted for compatibility (see :func:`ycn_projection`).
     mtc : string, optional (default="none")
         Multiple-testing correction (see
         :func:`~nx_backbone.adjust_pvalues`) applied to the p-values
@@ -2615,8 +2618,6 @@ def backbone_from_projection(
         projection=projection,
         projection_weight=projection_weight,
         projection_directed=projection_directed,
-        projection_max_iter=projection_max_iter,
-        projection_tol=projection_tol,
         missing_as_zero=missing_as_zero,
         mc_trials=kwargs.get("trials", _FDSM_TRIALS) if method_l == "fdsm" else None,
     )
@@ -2695,7 +2696,8 @@ def backbone_from_weighted(
     source, target : str, optional (default="source", "target")
         Columns of an edge-list *G* holding the endpoints of each edge.
     **kwargs
-        ``threshold=...`` for ``method="global"``.
+        ``threshold=...``, required for ``method="global"`` and accepted by
+        no other method.
 
     Returns
     -------
@@ -2704,6 +2706,8 @@ def backbone_from_weighted(
 
     Raises
     ------
+    TypeError
+        If *kwargs* holds an argument that *method* does not take.
     ValueError
         If *method* is unknown, ``method="global"`` lacks ``threshold``,
         ``missing_as_zero=True`` is combined with ``method="global"``, or
@@ -2775,12 +2779,15 @@ def backbone_from_weighted(
         G = multigraph_to_weighted(G, weight=weight, edge_type_attr=edge_type_attr)
 
     method_l = method.lower()
+    is_global = method_l in ("global", "global_threshold", "global_threshold_filter")
+    threshold = kwargs.pop("threshold", None) if is_global else None
+    if kwargs:
+        raise TypeError(
+            f"backbone_from_weighted() with method={method!r} got unexpected "
+            f"keyword argument(s) {', '.join(map(repr, kwargs))}"
+        )
 
-    if missing_as_zero and method_l in (
-        "global",
-        "global_threshold",
-        "global_threshold_filter",
-    ):
+    if missing_as_zero and is_global:
         raise ValueError(
             "missing_as_zero=True is only supported for the statistical "
             "methods 'disparity', 'mlf' and 'lans'."
@@ -2805,8 +2812,7 @@ def backbone_from_weighted(
         scored = lans_filter(G, **score_kw)
         return threshold_filter(scored, "lans_pvalue", alpha, mode="below", mtc=mtc)
 
-    if method_l in ("global", "global_threshold", "global_threshold_filter"):
-        threshold = kwargs.get("threshold")
+    if is_global:
         if threshold is None:
             raise ValueError("global threshold method requires `threshold=...`")
         scored = global_threshold_filter(G, threshold=threshold, weight=weight)
@@ -2923,10 +2929,12 @@ def backbone(G: GraphInput, method: str | None = None, **kwargs: Any) -> nx.Grap
         ``DataFrame``.  A matrix is read as an agents x artifacts incidence
         matrix for the projection methods (and when *method* is ``None``),
         and as an adjacency matrix for the weighted and unweighted methods.
-        A ``DataFrame`` with the *source* and *target* columns (default
-        ``"source"`` and ``"target"``) is an edge list.  Non-graph input to
-        the weighted and unweighted methods is converted with
-        :func:`~nx_backbone.to_graph`.
+        For those a ``DataFrame`` must be an edge list, with the *source*
+        and *target* columns (default ``"source"`` and ``"target"``); pass an
+        adjacency ``DataFrame`` as ``df.to_numpy()`` with
+        ``nodelist=df.index``.  Without a *method* a ``DataFrame`` with those
+        columns is an edge list too.  Non-graph input to the weighted and
+        unweighted methods is converted with :func:`~nx_backbone.to_graph`.
     method : string or None, optional (default=None)
         Any method name accepted by :func:`backbone_from_projection`,
         :func:`backbone_from_weighted` or :func:`backbone_from_unweighted`.
@@ -2949,6 +2957,8 @@ def backbone(G: GraphInput, method: str | None = None, **kwargs: Any) -> nx.Grap
 
     Raises
     ------
+    TypeError
+        If *kwargs* holds an argument that the selected method does not take.
     ValueError
         If *method* is not recognized, or non-graph *G* is invalid.
 
@@ -3169,7 +3179,7 @@ def _sdsm_tails(
         )
         constrained = bool(req_mask.any() or pro_mask.any())
 
-    if na < 2 or R.nnz == 0:
+    if na < 2:
         return None
     n_pairs = na * (na - 1) // 2
 
@@ -3337,7 +3347,8 @@ def _fdsm_tails(
     ``refine_particles`` further states of the same chain.  The returned
     function then has a ``refined`` attribute ``(keys, p, se, upper)``
     (sorted pair keys ``i * n_agents + j``), and its upper tails use the
-    refined p-values.
+    refined p-values.  Its ``unresolved`` attribute is the number of chosen
+    pairs that splitting could not resolve, which keep their plain p-value.
     """
     import numpy as np
     import scipy.sparse as sp
@@ -3376,6 +3387,7 @@ def _fdsm_tails(
             )
     zero_keys, zero_counts = _sorted_upper_keys(zero_hits, na)
     refined = None
+    unresolved = 0
     if refine is not None:
         from nx_backbone._splitting import _refine_pairs
 
@@ -3391,6 +3403,20 @@ def _fdsm_tails(
             n_moves=refine_moves,
             thin=5 * na if thin is None else thin,
         )
+        n_chosen = int(chosen.sum())
+        unresolved = n_chosen - len(refined[0])
+        if unresolved:
+            from nx_backbone.statistical import _external_stacklevel
+
+            warnings.warn(
+                f"fdsm: refine='splitting' could not resolve {unresolved} of "
+                f"{n_chosen} pair(s): no particle could reach the observed "
+                "co-occurrence. They keep their Monte Carlo p-value "
+                "(fdsm_refined=False). Use more than "
+                f"refine_particles={refine_particles}, or more refine_moves.",
+                RuntimeWarning,
+                stacklevel=_external_stacklevel(),
+            )
 
     def tails(i, j, k):
         keys = i.astype(np.int64) * na + j
@@ -3411,6 +3437,7 @@ def _fdsm_tails(
         return p_hi, (below_ij + 1) / (trials + 1)
 
     tails.refined = refined
+    tails.unresolved = unresolved
     return tails
 
 
@@ -3496,9 +3523,9 @@ def sdsm(
         Whether to use directed projection scores. Not supported for the
         undirected backbone output.
     projection_max_iter : int, optional (default=1000)
-        Maximum iterations for ``projection="ycn"``.
+        No effect; accepted for compatibility (see :func:`ycn_projection`).
     projection_tol : float, optional (default=1e-12)
-        Convergence tolerance for ``projection="ycn"``.
+        No effect; accepted for compatibility (see :func:`ycn_projection`).
     pvalue_method : {"auto", "exact", "rna"}, optional (default="auto")
         How to evaluate Poisson-binomial tails.  ``"exact"``: convolution,
         truncated at the largest count that can be observed, so
@@ -3636,8 +3663,6 @@ def sdsm(
         projection=projection,
         projection_weight=projection_weight,
         projection_directed=projection_directed,
-        projection_max_iter=projection_max_iter,
-        projection_tol=projection_tol,
     )
 
 
@@ -3725,9 +3750,9 @@ def fdsm(
         Whether to use directed projection scores. Not supported for the
         undirected backbone output.
     projection_max_iter : int, optional (default=1000)
-        Maximum iterations for ``projection="ycn"``.
+        No effect; accepted for compatibility (see :func:`ycn_projection`).
     projection_tol : float, optional (default=1e-12)
-        Convergence tolerance for ``projection="ycn"``.
+        No effect; accepted for compatibility (see :func:`ycn_projection`).
     burn_in : int or None, optional (default=None)
         Curveball trades before the first sample (default ``10 * n_agents``).
     thin : int or None, optional (default=None)
@@ -3778,10 +3803,12 @@ def fdsm(
         ``True`` for a refined pair, whose ``"fdsm_pvalue"`` is the
         splitting estimate, ``"fdsm_pvalue_se"`` its estimated standard
         error and ``"fdsm_pvalue_upper"`` the one-sided 95% upper bound
-        ``p exp(1.645 se / p)``.  The graph then has no
-        ``"fdsm_pvalue_floor"``, since no p-value is held at the floor, but
-        ``"fdsm_refine"`` (the method) and ``"fdsm_refined_pairs"`` (how
-        many pairs were refined).
+        ``p exp(1.645 se / p)``.  The graph has ``"fdsm_refine"`` (the
+        method) and ``"fdsm_refined_pairs"`` (how many pairs were refined).
+        It has no ``"fdsm_pvalue_floor"``, since no p-value is held at the
+        floor, unless some pairs could not be resolved: those keep their
+        Monte Carlo attributes, with ``"fdsm_refined"`` ``False``, and the
+        floor applies to them.
 
     Raises
     ------
@@ -3794,6 +3821,13 @@ def fdsm(
         invalid, *refine* is not ``None`` or ``"splitting"``, *refine* is
         combined with ``signed=True``, or a ``refine_*`` argument is out of
         range.
+
+    Warns
+    -----
+    RuntimeWarning
+        If ``refine="splitting"`` could not resolve some pairs, because no
+        particle could reach their observed co-occurrence.  One warning per
+        call gives their number.
 
     See Also
     --------
@@ -3859,29 +3893,43 @@ def fdsm(
 
     1. The ``N`` particles are further states of the curveball chain.
     2. The next level is the largest integer at most ``x`` that at least a
-       share *refine_level_frac* of the particles reach (and at least one
-       more than the current level); the share that reaches it estimates
-       the factor.
-    3. The particles that reach it are resampled back to ``N``, and each
-       moves *refine_moves* times by curveball trades conditioned on
-       staying at or above the level.  These moves keep the uniform law on
-       the level set, as curveball trades keep the uniform law on all
-       matrices with the observed margins [4]_.  They include trades that
-       move the columns rows ``i`` and ``j`` share to other columns, which
-       the chain needs when the two rows must be identical.
-    4. The last factor is averaged over one more move of every particle (a
-       Rao-Blackwellized estimate), and the standard error is estimated
-       from the particles' genealogy [5]_.
+       share *refine_level_frac* of the particles are at (and at least one
+       more than the current level).  The factor is the mean over particles
+       of the probability that one curveball trade on row ``i`` or ``j``,
+       conditioned on staying at or above the current level, ends at the
+       next one (a Rao-Blackwellized estimate).  It does not need any
+       particle to be there yet, so on sparse data, where a factor can be
+       far below ``1 / N``, the levels still reach ``x``.
+    3. Particles are resampled with these probabilities as weights, and
+       each takes the trade conditioned on reaching the level (a fully
+       adapted particle filter [6]_).  Each then moves *refine_moves* times
+       by curveball trades conditioned on staying at or above the level.
+       These moves keep the uniform law on the level set, as curveball
+       trades keep the uniform law on all matrices with the observed
+       margins [4]_.  They include trades that move the columns rows ``i``
+       and ``j`` share to other columns, which the chain needs when the two
+       rows must be identical.
+    4. The standard error is estimated from the particles' genealogy [5]_.
 
-    The relative standard error is about ``sqrt(n (1 - rho) / (N rho))``
-    for ``n`` levels, so it grows like ``sqrt(log(1 / p))`` rather than as
-    the ``1 / sqrt(p trials)`` of plain Monte Carlo.  On six matrices of 10
-    to 26 agents whose exact p-values (from 7e-3 down to 1e-9) were computed
+    With fixed levels the estimate is unbiased.  If no particle can reach
+    the next level in one trade, which takes very few particles, the pair is
+    *unresolved*: it keeps its plain Monte Carlo p-value, and a
+    ``RuntimeWarning`` counts such pairs.
+
+    The relative standard error is at most about ``sqrt(n (1 - rho) / (N
+    rho))`` for ``n`` levels near ``rho``, so it grows like ``sqrt(log(1 / p))`` rather than as
+    the ``1 / sqrt(p trials)`` of plain Monte Carlo.  On seven matrices of 10
+    to 40 agents whose exact p-values (from 7e-3 down to 1e-9) were computed
     by enumeration, 100 runs with the defaults per p-value gave a mean
-    estimate within -1% to +6% of the exact p-value (adaptive levels have a
-    small upward bias), a relative standard error of 0.09 to 0.33, growing
-    as the p-value shrinks, and an upper bound that covered the exact
-    p-value in 92% to 97% of the runs.  Each refined pair costs about ``N
+    estimate within -1% to +3% of the exact p-value (adaptive levels can
+    have a small upward bias), a relative standard error of 0.07 to 0.19,
+    and an upper bound that covered the exact p-value in 89% to 97% of the
+    runs; every run was resolved.  When each level is far rarer than ``1 /
+    N`` only a few initial particles have descendants at the end, and the
+    error is larger and underestimated: for two of 40 agents sharing three
+    otherwise unused artifacts (exact p-value 1.2e-10), 300 runs had a mean
+    within 3% (one standard error is 5%), a relative standard error of 0.80
+    and an upper bound that covered in 77%.  Each refined pair costs about ``N
     n`` times *refine_moves* moves, so refining suits tens to hundreds of
     pairs.  All pairs start from the same particles, so their refined
     p-values are not independent.
@@ -3902,6 +3950,9 @@ def fdsm(
        algorithm. *Physical Review E*, 91, 042812.
     .. [5] Lee, A., & Whiteley, N. (2018). Variance estimation in the
        particle filter. *Biometrika*, 105(3), 609-625.
+    .. [6] Pitt, M. K., & Shephard, N. (1999). Filtering via simulation:
+       Auxiliary particle filters. *Journal of the American Statistical
+       Association*, 94(446), 590-599.
 
     Examples
     --------
@@ -3969,8 +4020,6 @@ def fdsm(
         projection=projection,
         projection_weight=projection_weight,
         projection_directed=projection_directed,
-        projection_max_iter=projection_max_iter,
-        projection_tol=projection_tol,
         mc_trials=trials,
     )
 
@@ -3981,7 +4030,7 @@ _COMPLEXITY = {
         "space": "O(e_b + B)",
         "notes": (
             "n_a=agents, n_f=artifacts, e_b=bipartite edges, d(z)=artifact "
-            "degree; sparse products over blocks of B = 2^22 agent-pair cells."
+            "degree; sparse products over blocks of B = 2^20 agent-pair cells."
         ),
     },
     "hyper_projection": {
@@ -3993,12 +4042,12 @@ _COMPLEXITY = {
         "space": "O(e_b + B)",
     },
     "ycn_projection": {
-        "time": "O(I e_b + n_a^2 + sum_z d(z)^2)",
+        "time": "O(e_b + n_a^2 + sum_z d(z)^2)",
         "space": "O(e_b + B)",
-        "notes": "I=max_iter for stationary-flow convergence.",
+        "notes": "The stationary flow has a closed form per connected component.",
     },
     "bipartite_projection": {
-        "time": "O(I e_b + n_a^2 + sum_z d(z)^2)",
+        "time": "O(e_b + n_a^2 + sum_z d(z)^2)",
         "space": "O(e_b + B)",
         "notes": "Worst-case over supported projection methods.",
     },
@@ -4016,7 +4065,7 @@ _COMPLEXITY = {
         "space": "O(e_b + nnz(R R^T) + B) plus the n_a^2 output edges",
         "notes": (
             "T=trials, S=curveball trades per sample, d=max agent degree.  "
-            'refine="splitting" adds O(K N L M d) for K refined pairs, N '
+            'refine="splitting" adds O(K N L (M + n_a) d) for K refined pairs, N '
             "particles, L levels (about log(1/p) / log(1/rho)) and M moves "
             "per particle and level, plus O(N e_b) memory for the particles."
         ),

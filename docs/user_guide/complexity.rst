@@ -233,7 +233,7 @@ Bipartite
      - ``O(n_a n_f)``
      - 
    * - ``bipartite_projection``
-     - ``O(n_a^2 n_f + I n_a^2 + e_b)``
+     - ``O(n_a^2 n_f + e_b)``
      - ``O(n_a n_f + n_a^2)``
      - Worst-case over supported projection methods.
    * - ``fastball``
@@ -273,9 +273,9 @@ Bipartite
      - ``O(n_a n_f + n_a^2)``
      - n_a=agents, n_f=artifacts, e_b=bipartite edges.
    * - ``ycn_projection``
-     - ``O(n_a^2 n_f + I n_a^2 + e_b)``
+     - ``O(n_a^2 n_f + e_b)``
      - ``O(n_a n_f + n_a^2)``
-     - I=max_iter for stationary-flow convergence.
+     - The stationary flow has a closed form per connected component.
 
 Unweighted
 ----------

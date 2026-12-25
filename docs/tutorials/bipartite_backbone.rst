@@ -90,8 +90,8 @@ YCN scores::
 SDSM: Stochastic Degree Sequence Model
 ----------------------------------------
 
-The SDSM (Neal, 2014) uses an analytical approximation (Poisson-binomial via
-normal distribution) to compute p-values for each co-occurrence. It returns the
+The SDSM (Neal, 2014) computes the p-value of each co-occurrence analytically,
+from the exact tail of a Poisson-binomial distribution. It returns the
 full projection with ``"sdsm_pvalue"`` on each edge. You can choose which
 projection weights to attach to those edges via ``projection=``::
 
@@ -239,7 +239,10 @@ Refined pairs have ``fdsm_refined=True``, the splitting estimate as
 ``fdsm_pvalue``, its estimated standard error as ``fdsm_pvalue_se`` (a
 relative error that grows slowly as the p-value shrinks) and a one-sided 95%
 upper bound as ``fdsm_pvalue_upper``. The graph then records no floor, and
-the floor warning no longer fires; ``refine`` passes through
+the floor warning no longer fires. If the particles could not reach a pair's
+observed co-occurrence (only likely with very few particles), a
+``RuntimeWarning`` says so, and the pair keeps its Monte Carlo p-value and the
+graph its floor. ``refine`` passes through
 :func:`~nx_backbone.backbone_from_projection` and
 :func:`~nx_backbone.backbone` like ``trials``. Every refined pair runs its
 own particle system, so refining suits tens to hundreds of pairs, not all of
