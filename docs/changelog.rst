@@ -237,6 +237,9 @@ change on graphs where the old solver stopped early; see below.
   0.047) on undirected ones, and 0.767 (was 0.790) with the ``"delta"``
   rule on the sparse graphs (0.080, was 0.081, over all pairs). The
   library's results do not change.
+- A design note (``docs/design/temporal-feasibility.md``) studies two proposed
+  temporal methods by simulation: wavelet denoising (#74, closed) and a
+  Gamma-Poisson lift filter (#75, kept as an idea).
 - The README links the method gallery instead of a missing image and lists
   ``edge_persistence_hmm``, which shipped in 0.3.0, instead of calling it
   planned.
