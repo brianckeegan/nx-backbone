@@ -1,8 +1,9 @@
 API Reference
 =============
 
-Complete API documentation for backbone functions across 14 modules
-(the hypergraph page covers both ``hypergraph`` and ``hypergraph_io``).
+Complete API documentation for backbone functions across 15 modules
+(the hypergraph page covers both ``hypergraph`` and ``hypergraph_io``, and the
+temporal page both ``temporal`` and ``temporal_io``).
 API examples are standardized on ``nx.les_miserables_graph()`` for
 non-bipartite methods and ``nx.davis_southern_women_graph()`` for
 bipartite methods.
@@ -56,7 +57,7 @@ an aggregate summary in :doc:`../user_guide/complexity`.
      - NumPy/SciPy adjacency matrices and pandas edge lists to NetworkX graphs (``to_graph``)
    * - :doc:`temporal`
      - 15
-     - Temporal networks as snapshots, events, or spans: form detection, conversions, binning, pandas event tables, and temporal backbone scores (observation fraction, persistence, backbone stability, weight trend, hidden Markov model of edge activity)
+     - Temporal networks as snapshots, events, or spans: form detection, conversions, binning, pandas event tables, and temporal backbone scores (observation fraction, persistence, backbone stability, weight trend, hidden Markov model of edge activity); DyNetX, teneto, and pathpy adapters
 
 .. toctree::
    :maxdepth: 1

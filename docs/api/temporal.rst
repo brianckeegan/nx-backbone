@@ -86,3 +86,26 @@ every edge in every step and returns p-values.
 .. autofunction:: from_event_table
 
 .. autofunction:: to_event_table
+
+.. rubric:: Interoperability
+
+Convert to and from the temporal network classes of DyNetX, teneto, and
+pathpy.  The libraries are optional and imported lazily; :ref:`temporal-interop`
+lists the supported versions and the extras that install them.
+
+.. automodule:: nx_backbone.temporal_io
+   :no-members:
+
+.. currentmodule:: nx_backbone
+
+.. autofunction:: from_dynetx
+
+.. autofunction:: to_dynetx
+
+.. autofunction:: from_teneto
+
+.. autofunction:: to_teneto
+
+.. autofunction:: from_pathpy
+
+.. autofunction:: to_pathpy

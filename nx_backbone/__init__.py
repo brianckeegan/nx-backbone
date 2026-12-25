@@ -21,7 +21,8 @@ networks, organized into the following submodules:
 - **temporal**: Temporal networks as snapshots, events or spans, conversions
   between the three forms, pandas event tables, and temporal backbone scores
   (observation fraction, persistence, backbone stability, weight trend,
-  hidden Markov model of edge activity)
+  hidden Markov model of edge activity); interoperability helpers live in
+  ``temporal_io`` (DyNetX, teneto, pathpy)
 """
 
 from nx_backbone.bipartite import *
@@ -36,6 +37,7 @@ from nx_backbone.proximity import *
 from nx_backbone.statistical import *
 from nx_backbone.structural import *
 from nx_backbone.temporal import *
+from nx_backbone.temporal_io import *
 from nx_backbone.unweighted import *
 from nx_backbone.visualization import *
 
@@ -174,4 +176,11 @@ __all__ = [
     "edge_persistence_hmm",
     "kalman_backbone",
     "kalman_snapshots",
+    # Temporal network interoperability
+    "from_dynetx",
+    "to_dynetx",
+    "from_teneto",
+    "to_teneto",
+    "from_pathpy",
+    "to_pathpy",
 ]
