@@ -522,7 +522,7 @@ Temporal
    * - ``edge_persistence_hmm``
      - ``O(n_S + m_S + n_init I m T) plus T runs of the method``
      - ``O(n T + m T)``
-     - T steps, m distinct edges, I EM iterations (at most max_iter); plus binning for events and spans.  The method runs only with observe="keep" or "pvalue".
+     - T steps, m distinct edges, I EM iterations (at most max_iter); times n_classes; plus binning for events and spans.  The method runs only with observe="keep" or "pvalue".
    * - ``kalman_backbone``
      - ``O(n_S + m_S + I m T + P n_sim T) plus T runs of the method``
      - ``O(n T + m T + n_sim T)``

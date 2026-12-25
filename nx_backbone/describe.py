@@ -497,6 +497,19 @@ REFERENCES = _refs(
         doi="10.1115/1.3662552",
     ),
     Reference(
+        "rabiner1989", "article", ("Rabiner, L. R.",), 1989,
+        "A tutorial on hidden Markov models and selected applications in "
+        "speech recognition",
+        "Proceedings of the IEEE", "77", "2", "257--286",
+        doi="10.1109/5.18626",
+    ),
+    Reference(
+        "vandepol1990", "article", ("van de Pol, F.", "Langeheine, R."), 1990,
+        "Mixed Markov latent class models",
+        "Sociological Methodology", "20", pages="213",
+        doi="10.2307/271087",
+    ),
+    Reference(
         "rauch1965", "article",
         ("Rauch, H. E.", "Tung, F.", "Striebel, C. T."), 1965,
         "Maximum likelihood estimates of linear dynamic systems",
@@ -951,10 +964,10 @@ METHODS = {
         "a two-state hidden Markov model of edge activity",
         "in which each edge switches between an inactive and an active state "
         "as a Markov chain and is observed with false-positive and miss "
-        "rates, all parameters being shared by the edges, and which scores "
+        "rates shared by the edges, and which scores "
         "each edge by its posterior probability of being active in each of "
         "its eligible steps",
-        kind=TEMPORAL,
+        ("rabiner1989",), TEMPORAL,
     ),
     "kalman_backbone": Method(
         "Kalman smoothing of per-step edge significance",
@@ -1390,6 +1403,8 @@ def _temporal_sentences(name, params, original, backbone, md):
             sentences.append(text)
     if name == "edge_persistence_hmm":
         sentences += _hmm_sentences(meta.get("hmm"), observe)
+        if "classes" in (meta.get("hmm") or {}):
+            keys.append("vandepol1990")
     if name == "kalman_backbone":
         sentences += _kalman_sentences(meta.get("kalman", {}))
     return sentences, keys, params
@@ -1439,6 +1454,8 @@ def _hmm_sentences(model, observe):
         f"In each eligible step the model observed {what}; the other steps "
         "carried no evidence."
     ]
+    if isinstance(model, dict) and "classes" in model:
+        return sentences + _hmm_class_sentences(model)
     if not isinstance(model, dict) or "a01" not in model:
         return sentences
     names = ["a01", "a10", *(("a",) if "a" in model else ("alpha", "beta"))]
@@ -1456,6 +1473,27 @@ def _hmm_sentences(model, observe):
         f"and emission parameters {how} {values}."
     )
     return sentences
+
+
+def _hmm_class_sentences(model):
+    """Sentences on a mixture of chains (``n_classes`` above 1)."""
+    names = ("a",) if "a" in model else ("alpha", "beta")
+    shared = ", ".join(f"{n} = {model[n]:.3g}" for n in names)
+    classes = "; ".join(
+        f"class {k}: a01 = {c['a01']:.3g}, a10 = {c['a10']:.3g}, {c['n_edges']} edges"
+        for k, c in enumerate(model["classes"])
+    )
+    fixed = [n for n in model.get("fixed", ()) if n != "pi1"]
+    how = f" (with {', '.join(fixed)} fixed)" if fixed else ""
+    return [
+        f"The edges were assigned to {len(model['classes'])} latent classes that "
+        "switch at different rates and share the emission parameters "
+        f"({REFERENCES['vandepol1990'].cite()}), "
+        f"estimated by expectation-maximization{how}: {shared}; {classes} (a01 "
+        "is the transition probability from inactive to active, a10 back).",
+        f"The Bayesian information criterion was {model['bic']:.1f}, against "
+        f"{model['bic_pooled']:.1f} with one class.",
+    ]
 
 
 def _transform_sentences(original, backbone, md):

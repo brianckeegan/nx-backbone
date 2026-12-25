@@ -66,7 +66,7 @@ def test_registry_matches_public_api():
 def test_references_exist_and_are_used():
     used = {k for entry in METHODS.values() for k in entry.refs}
     used |= {"neal2023", "holm1979", "hochberg1988", "benjamini1995"}
-    used |= {"benjamini2001"}
+    used |= {"benjamini2001", "vandepol1990"}
     for entry in METHODS.values():  # cited only when tested with null=
         used |= {k for _, keys in entry.nulls.values() for k in keys}
     assert used <= set(REFERENCES)

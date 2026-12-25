@@ -1,57 +1,16 @@
 Changelog
 =========
 
-Unreleased (0.4.0)
-------------------
-
-**New features**
-
-*Temporal networks*
-
-- New adapters in ``nx_backbone.temporal_io`` convert snapshots, events, and
-  spans to and from three temporal network libraries (#70):
-  :func:`~nx_backbone.from_dynetx` and :func:`~nx_backbone.to_dynetx`
-  (DyNetX 0.3.2), :func:`~nx_backbone.from_teneto` and
-  :func:`~nx_backbone.to_teneto` (teneto 0.5.3), and
-  :func:`~nx_backbone.from_pathpy` and :func:`~nx_backbone.to_pathpy`
-  (pathpy 2.2). Node labels, times, and weights survive a round trip, and so
-  do ends with DyNetX; input a library cannot hold raises an error instead of
-  losing data. The libraries are optional and imported lazily, with extras
-  ``[dynetx]``, ``[teneto]``, and ``[pathpy]``, or all three with
-  ``[temporal-interop]``. The "Interop" workflow tests them in a job of their
-  own. See :ref:`temporal-interop` for versions, limits, and pathpy's AGPL
-  license.
-- Significance tests for two temporal scores, on request (#71). Without
-  ``null=`` nothing changes.
-
-  - ``observation_fraction(T, null="configuration")`` adds ``obs_pvalue``: is
-    an edge observed in more steps than its endpoints' activity explains?
-    Every step is an independent draw from the binary configuration model with
-    that step's degrees, so ``n_obs`` is Poisson-binomial and its tail is
-    exact. The p-value is conditional on the edge being observed at all,
-    because only observed edges are listed: on 10 random networks of 1,000
-    nodes and 250 edges, the unconditional tail with ``mtc="bh"`` keeps more
-    than 90% of the edges, and ``obs_pvalue`` keeps none. Needs numpy.
-  - ``persistence(T, null="permutation")`` adds ``persistence_pvalue``: do an
-    edge's observations cluster in time? An exact one-sided runs test given
-    ``n_obs`` and ``n_eligible``. Works with NetworkX alone.
-
-  Both p-values work with ``threshold_filter(mtc=...)``, and
-  :func:`~nx_backbone.describe_backbone` reports the null model. The
-  docstrings give the assumptions and simulated error rates, including where
-  the tests fail: contacts that last several steps make ``obs_pvalue``
-  anti-conservative, and nodes active in bursts give their edges small
-  ``persistence_pvalue``\ s. See :ref:`temporal-null-tests`.
-
-Version 0.3.1 (2026-12-25)
+Version 0.4.0 (2026-12-25)
 --------------------------
 
-A patch release: fixes from a full review of 0.3.0, among them the
-``ecm_filter`` convergence fixes, Monte Carlo resolution diagnostics and
-splitting refinement for ``fdsm``, a working conda workflow, and the second
-round of documentation (figures on every how-to and user guide page and three
-new narrative tutorials). **Several methods return different results or raise
-where they returned a wrong one**; see the next two sections.
+Fixes from a full review of 0.3.0, new temporal features (significance tests,
+latent edge classes, and adapters for three temporal network libraries), Monte
+Carlo resolution diagnostics and splitting refinement for ``fdsm``, a working
+conda workflow, and the second round of documentation (figures on every how-to
+and user guide page and three new narrative tutorials). **Several methods
+return different results or raise where they returned a wrong one**; see the
+next two sections. There is no 0.3.1 release: its changes are part of this one.
 
 **Changes in behavior**
 
@@ -273,11 +232,86 @@ where they returned a wrong one**; see the next two sections.
   this, goes from ``alpha`` = ``beta`` = 0.1 after 1 iteration to 0.020 and
   0.314. Only edges for which the usual recursions fail are recomputed, in log
   space; the other results are bit-for-bit unchanged.
+- :func:`~nx_backbone.edge_persistence_hmm` reaches the maximum of its
+  likelihood with the default ``initial="stationary"`` (#163). There the
+  probability of being active in the first step, ``a01 / (a01 + a10)``,
+  depends on the switching rates, but the EM update of the rates ignored it
+  and stopped short. **Fitted values change, most on short series**: on 15
+  steady and 15 flickering edges over 20 steps, ``a10`` goes from 0.079 to
+  0.129, ``beta`` from 0.346 to 0.293 and the log-likelihood from -378.3 to
+  -376.5. EM can take more iterations than before on short series, so the
+  default ``max_iter`` goes from 500 to 2,000. Fits with ``initial="fit"``, a
+  fixed ``pi1``, or both ``a01`` and ``a10`` fixed do not change.
+- The same function recomputes an edge in log space also when only its expected
+  transition counts overflow, which needs error rates of about 1e-300. It
+  could stop such a fit with an error.
 - :func:`~nx_backbone.write_hif` and :func:`~nx_backbone.read_hif` open files
   as UTF-8, as JSON requires, instead of in the platform's default encoding.
   On Windows, labels such as "Müller" in files from other tools were misread.
 
 **New features**
+
+*Temporal networks*
+
+- New adapters in ``nx_backbone.temporal_io`` convert snapshots, events, and
+  spans to and from three temporal network libraries (#70):
+  :func:`~nx_backbone.from_dynetx` and :func:`~nx_backbone.to_dynetx`
+  (DyNetX 0.3.2), :func:`~nx_backbone.from_teneto` and
+  :func:`~nx_backbone.to_teneto` (teneto 0.5.3), and
+  :func:`~nx_backbone.from_pathpy` and :func:`~nx_backbone.to_pathpy`
+  (pathpy 2.2). Node labels, times, and weights survive a round trip, and so
+  do ends with DyNetX; input a library cannot hold raises an error instead of
+  losing data. The libraries are optional and imported lazily, with extras
+  ``[dynetx]``, ``[teneto]``, and ``[pathpy]``, or all three with
+  ``[temporal-interop]``. The "Interop" workflow tests them in a job of their
+  own. See :ref:`temporal-interop` for versions, limits, and pathpy's AGPL
+  license.
+- Significance tests for two temporal scores, on request (#71). Without
+  ``null=`` nothing changes.
+
+  - ``observation_fraction(T, null="configuration")`` adds ``obs_pvalue``: is
+    an edge observed in more steps than its endpoints' activity explains?
+    Every step is an independent draw from the binary configuration model with
+    that step's degrees, so ``n_obs`` is Poisson-binomial and its tail is
+    exact. The p-value is conditional on the edge being observed at all,
+    because only observed edges are listed: on 10 random networks of 1,000
+    nodes and 250 edges, the unconditional tail with ``mtc="bh"`` keeps more
+    than 90% of the edges, and ``obs_pvalue`` keeps none. Needs numpy.
+  - ``persistence(T, null="permutation")`` adds ``persistence_pvalue``: do an
+    edge's observations cluster in time? An exact one-sided runs test given
+    ``n_obs`` and ``n_eligible``. Works with NetworkX alone.
+
+  Both p-values work with ``threshold_filter(mtc=...)``, and
+  :func:`~nx_backbone.describe_backbone` reports the null model. The
+  docstrings give the assumptions and simulated error rates, including where
+  the tests fail: contacts that last several steps make ``obs_pvalue``
+  anti-conservative, and nodes active in bursts give their edges small
+  ``persistence_pvalue``\ s. See :ref:`temporal-null-tests`.
+- :func:`~nx_backbone.edge_persistence_hmm` has ``n_classes=`` (#112). With
+  more than one class the model is a mixture over the edges: each edge belongs
+  to one latent class, each class has its own switching rates, and the
+  emission rates are shared. Persistent and flickering edges then need not
+  share one chain. Edges get ``hmm_class``, ``hmm_class_posterior`` and
+  ``hmm_max_run`` (their longest decoded active run), and
+  ``H.graph["temporal"]["hmm"]`` the parameters of each class, ``bic``, and
+  the log-likelihood and BIC of the one-class model on the same data.
+
+  In simulations (10 networks per setting, 20 persistent and 20 flickering
+  edges, flicker rate 0.5, 20 steps, 5% misses), 97% of the 20 edges with the
+  longest active run were persistent ones with two classes, against 42% with
+  one. ``hmm_n_active`` does **not** separate the two kinds even with classes
+  (45%). The model-free :func:`~nx_backbone.persistence` score did as well at
+  5% misses (96%), worse at 15% (84% against 93%) and 25% (75% against 84%),
+  and better with 10 steps (87% against 81%). The Notes list the cases in
+  which two classes fail.
+
+  :func:`~nx_backbone.describe_backbone` reports the classes, and now cites
+  Rabiner (1989) for the hidden Markov model.
+
+  The default, ``n_classes=1``, fits the same model as before (its fitted
+  values change through the fix of #163 below). Classes
+  given by an edge attribute were tried and not added: a coarse attribute did
+  not help, and groups known in advance can be fitted separately already.
 
 *Bipartite methods*
 

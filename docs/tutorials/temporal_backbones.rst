@@ -211,7 +211,7 @@ by expectation-maximization (EM):
 >>> M = nb.edge_persistence_hmm(snaps)
 >>> model = M.graph["temporal"]["hmm"]
 >>> {k: round(model[k], 3) for k in ("a01", "a10", "alpha", "beta")}
-{'a01': 0.001, 'a10': 0.166, 'alpha': 0.112, 'beta': 0.0}
+{'a01': 0.001, 'a10': 0.165, 'alpha': 0.112, 'beta': 0.0}
 
 The fit reads the noise as the inactive state, seen in 11% of its steps, and
 active spells as lasting about six steps (``1 / a10``). Each edge gets
@@ -280,9 +280,46 @@ steps than the block:
 0.05 17.2 10.0
 0.01 11.4 10.0
 
-The model assumes that every edge follows one chain. When the edges are of
-different kinds, as here, read its scores next to ``persistence``, which
-separates the block from the flicker without a model.
+The cause is that every edge follows one chain. With ``n_classes=2`` each
+edge belongs to one of two latent classes that switch at different rates, and
+which class it belongs to is inferred along with the rest:
+
+>>> MC = nb.edge_persistence_hmm(
+...     snaps, weight="weight", min_weight=1, n_classes=2, n_init=3, seed=0
+... )
+>>> mixed = MC.graph["temporal"]["hmm"]
+>>> round(mixed["beta"], 2)
+0.0
+>>> [(round(c["a10"], 2), c["n_edges"]) for c in mixed["classes"]]
+[(0.1, 377), (0.49, 5)]
+>>> {MC.edges[e]["hmm_class"] for e in block}, {MC.edges[e]["hmm_class"] for e in flicker}
+({0}, {1})
+
+The flicker edges are now explained by fast switching (spells of about two
+steps) instead of misses. ``hmm_n_active`` still cannot tell them from the
+block, because both really were seen in ten steps; the longest active run,
+``hmm_max_run``, can:
+
+>>> mean(MC, block, "hmm_n_active"), mean(MC, flicker, "hmm_n_active")
+(10.0, 10.0)
+>>> mean(MC, block, "hmm_max_run"), mean(MC, flicker, "hmm_max_run")
+(10.0, 3.8)
+
+Class 0, the slow one, also holds the 372 noise edges, which the model never
+sees active: a class is a switching rate, not a backbone, so use it together with
+the runs. The record compares the fit with the one-class model by the Bayesian
+information criterion (lower is better):
+
+>>> round(mixed["bic"]), round(mixed["bic_pooled"])
+(344, 367)
+
+Treat that as a guide to the number of classes, not a test.
+``persistence`` separates the block from the flicker without a model, so start
+with it. In simulations it did as well as two classes when few steps were
+missed, and better with only 10 steps, where half of the flicker edges landed
+in the block's class. With 20 steps and 15% to 25% of the active steps missed,
+the classes usually did better, but not always (see the Notes of
+:func:`~nx_backbone.edge_persistence_hmm`).
 
 The model can also smooth the per-step backbones. With ``observe="keep"`` it
 observes whether the disparity filter keeps each edge in each step (with the
