@@ -55,6 +55,7 @@ from nx_backbone.hypergraph import _sorted_labels
 from nx_backbone.hypergraph_io import _require
 from nx_backbone.temporal import (
     RECORD,
+    _add_edge,
     _missing,
     _pair,
     _pandas,
@@ -243,12 +244,12 @@ def from_dynetx(
                 data = {} if _missing(x) else {weight: x}
                 if form == "events":
                     for t in range(s, e):
-                        M.add_edge(u, v, **data, **{time: t})
+                        _add_edge(M, u, v, data, {time: t})
                 elif ends:
-                    M.add_edge(u, v, **data, **{start: s, end: e})
+                    _add_edge(M, u, v, data, {start: s, end: e})
                 else:
                     for t in range(s, e):
-                        M.add_edge(u, v, **data, **{start: t, end: t})
+                        _add_edge(M, u, v, data, {start: t, end: t})
     # Keep the record of the snapshots the graph was made from, but not one of
     # another form, nor the bare form marker unless M has no edge to show it.
     if recorded != form or (set(record) == {"form"} and M.number_of_edges()):
@@ -492,7 +493,7 @@ def from_teneto(tnet: Any, time: str = "time", weight: str = "weight") -> nx.Mul
                 )
             t = times[k]
         data = {time: t} if _missing(w) else {time: t, weight: w}
-        M.add_edge(labels[int(i)], labels[int(j)], **data)
+        _add_edge(M, labels[int(i)], labels[int(j)], data)
     return M
 
 
@@ -656,6 +657,12 @@ def from_pathpy(
     to_pathpy : The inverse conversion.
     snapshots_from_events
 
+    Notes
+    -----
+    pathpy 2 is licensed under the GNU AGPL, version 3 or later.  It is
+    optional and not bundled with nx-backbone, and this function does not
+    import it.
+
     Examples
     --------
     >>> import pathpy  # doctest: +SKIP
@@ -685,7 +692,7 @@ def from_pathpy(
     M.add_nodes_from(tn.nodes)
     for (u, v, t), n in counts.items():
         if weight is not None:
-            M.add_edge(u, v, **{time: t, weight: n})
+            _add_edge(M, u, v, {time: t, weight: n})
         else:
             M.add_edges_from((u, v, {time: t}) for _ in range(n))
     return M
@@ -742,6 +749,10 @@ def to_pathpy(
     as ``pathpy`` and as ``pathpy2`` (2.2.0, the same code).  The pathpy 3
     alpha (``pathpy3``) and its successor pathpyG have different classes and
     are not supported.
+
+    pathpy 2 is licensed under the GNU AGPL, version 3 or later, unlike
+    nx-backbone (BSD-3-Clause).  It is optional and not bundled: you install
+    it yourself, and only this function imports it.
 
     Examples
     --------

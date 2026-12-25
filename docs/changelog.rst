@@ -17,8 +17,10 @@ Unreleased (0.4.0)
   (pathpy 2.2). Node labels, times, and weights survive a round trip, and so
   do ends with DyNetX; input a library cannot hold raises an error instead of
   losing data. The libraries are optional and imported lazily, with extras
-  ``[dynetx]``, ``[teneto]``, and ``[pathpy]``, which are also part of
-  ``[interop]``. See :ref:`temporal-interop` for versions and limits.
+  ``[dynetx]``, ``[teneto]``, and ``[pathpy]``, or all three with
+  ``[temporal-interop]``. The "Interop" workflow tests them in a job of their
+  own. See :ref:`temporal-interop` for versions, limits, and pathpy's AGPL
+  license.
 
 Version 0.3.1 (2026-11-03)
 --------------------------

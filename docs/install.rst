@@ -61,11 +61,10 @@ Hypergraph interoperability
 
 The ``from_*``/``to_*`` adapters in :mod:`nx_backbone.hypergraph_io`
 import their target library lazily, so none of them is a dependency. Install
-the ones you use through an extra, or all four, with the temporal libraries
-below, with ``[interop]``::
+the ones you use through an extra, or all four with ``[interop]``::
 
     pip install "nx-backbone[xgi]"          # or [hypernetx], [hypergraphx], [hat]
-    pip install "nx-backbone[interop]"      # all of them
+    pip install "nx-backbone[interop]"      # all four
 
 Reading and writing the HIF interchange format
 (:func:`~nx_backbone.read_hif`, :func:`~nx_backbone.write_hif`) needs
@@ -124,12 +123,16 @@ Temporal network interoperability
 ---------------------------------
 
 The ``from_*``/``to_*`` adapters in :mod:`nx_backbone.temporal_io` work the
-same way: the library is imported only when you call them, and has an extra::
+same way: the libraries are imported lazily, and each has an extra. All three
+together are ``[temporal-interop]``, which ``[interop]`` does not include,
+because teneto has had no release since 2021 and holds nilearn back::
 
-    pip install "nx-backbone[dynetx]"       # or [teneto], [pathpy]
+    pip install "nx-backbone[dynetx]"            # or [teneto], [pathpy]
+    pip install "nx-backbone[temporal-interop]"  # all three
 
 ``tests/test_temporal_interop.py`` checks that node labels, times, ends (DyNetX)
-and weights survive ``from_X(to_X(T))``, and the "Interop" CI workflow runs it.
+and weights survive ``from_X(to_X(T))``. The "Interop" CI workflow runs it in a
+job of its own.
 
 .. list-table::
    :header-rows: 1
@@ -159,7 +162,10 @@ and weights survive ``from_X(to_X(T))``, and the "Interop" CI workflow runs it.
      - ``pathpy2`` on PyPI is the same code. Directed edges with integer times;
        weights are repeated edges. The pathpy 3 alpha (``pathpy3``, which
        installs under the same import name) and pathpyG (not on PyPI) have
-       different classes and are not supported.
+       different classes and are not supported. **License:** pathpy 2 is
+       licensed under the GNU AGPL, version 3 or later, not the BSD license of
+       nx-backbone. It is optional and not bundled: it is installed only if you
+       ask for it.
 
 These are the latest releases in December 2026. They were tested on Python
 3.12, 3.13, and 3.14 with the latest NetworkX, NumPy, SciPy, and pandas, on

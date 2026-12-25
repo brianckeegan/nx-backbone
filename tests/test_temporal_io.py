@@ -247,6 +247,43 @@ def check_pathpy_round_trips():
     assert_same(back, want)
 
 
+ADAPTERS = {
+    "dynetx": (nb.to_dynetx, nb.from_dynetx),
+    "teneto": (nb.to_teneto, nb.from_teneto),
+    "pathpy": (
+        nb.to_pathpy,
+        lambda tn, **names: nb.from_pathpy(tn, directed=False, **names),
+    ),
+}
+
+
+def check_attribute_names(library):
+    """Any attribute names work, also "key", which add_edge(**d) would misread."""
+    to_fn, from_fn = ADAPTERS[library]
+    for names in [
+        {"time": "when", "weight": "w"},
+        {"time": "time", "weight": "key"},
+        {"time": "key", "weight": "weight"},
+    ]:
+        M = nx.MultiGraph()
+        for t in (3, 5, 9):  # one pair and weight, so equal "key" values
+            M.add_edges_from([("a", "b", {names["time"]: t, names["weight"]: 2})])
+        assert M.number_of_edges() == 3
+        assert_same(from_fn(to_fn(M, **names), **names), M)
+    if library == "dynetx":
+        for names in ({"start": "key"}, {"end": "key"}, {"weight": "key"}):
+            s, e = names.get("start", "start"), names.get("end", "end")
+            data = {names.get("weight", "weight"): 2}
+            M = nx.MultiGraph()
+            M.add_edges_from([("a", "b", {s: t, e: t + 1, **data}) for t in (1, 4)])
+            assert M.number_of_edges() == 2
+            assert_same(from_fn(to_fn(M, **names), **names), M)
+    # An ordinary attribute named "key" is not written, but loses no contact.
+    G = nx.Graph([("a", "b", {"key": "x", "weight": 2})])
+    back = from_fn(to_fn([G, G.copy()]), weight="weight")
+    assert_same(back, events(False, ("a", "b", 0, 2), ("a", "b", 1, 2)))
+
+
 ROUND_TRIPS = {
     "dynetx": (check_dynetx_round_trips, check_dynetx_snapshots, check_dynetx_presence),
     "teneto": (check_teneto_round_trips,),
@@ -258,6 +295,7 @@ ROUND_TRIPS = {
 def test_round_trips_with_stand_ins(library):
     for check in ROUND_TRIPS[library]:
         check()
+    check_attribute_names(library)
 
 
 # ---------------------------------------------------------------------------
@@ -457,18 +495,7 @@ def test_to_pathpy_needs_version_2(monkeypatch):
 # All libraries
 # ---------------------------------------------------------------------------
 
-TO = {"dynetx": nb.to_dynetx, "teneto": nb.to_teneto, "pathpy": nb.to_pathpy}
-
-
-def test_attribute_names():
-    M = nx.MultiGraph([("a", "b", {"when": 3, "w": 2})])
-    for name, back in [
-        ("dynetx", nb.from_dynetx),
-        ("teneto", nb.from_teneto),
-        ("pathpy", lambda x, **k: nb.from_pathpy(x, directed=False, **k)),
-    ]:
-        X = TO[name](M, time="when", weight="w")
-        assert_same(back(X, time="when", weight="w"), M)
+TO = {name: to_fn for name, (to_fn, _) in ADAPTERS.items()}
 
 
 def test_times_must_be_integers():

@@ -1,10 +1,11 @@
 """Round-trip tests of the temporal adapters against the real libraries.
 
 Each test needs DyNetX, teneto, or pathpy and is skipped when it is missing.
-Install them with ``pip install -e ".[interop,test]"`` and run just these tests
-with ``pytest -m interop`` (the "Interop" CI workflow does this on pull requests
-and weekly).  ``tests/test_temporal_io.py`` covers the adapter logic with
-stand-in modules, so it runs without the libraries.
+Install them with ``pip install -e ".[temporal-interop,test]"`` and run just
+these tests with ``pytest -m interop tests/test_temporal_interop.py`` (the
+"Interop" CI workflow does this in a job of its own, on pull requests and
+weekly).  ``tests/test_temporal_io.py`` covers the adapter logic with stand-in
+modules, so it runs without the libraries.
 
 Set ``NX_BACKBONE_REQUIRE_INTEROP=1`` (as CI does) to make a library
 that fails to import an error instead of a skip.
@@ -17,7 +18,13 @@ import pytest
 
 import nx_backbone as nb
 from tests.test_hypergraph_interop import _import
-from tests.test_temporal_io import ROUND_TRIPS, assert_same, events, spans
+from tests.test_temporal_io import (
+    ROUND_TRIPS,
+    assert_same,
+    check_attribute_names,
+    events,
+    spans,
+)
 
 pytestmark = [
     pytest.mark.interop,
@@ -32,6 +39,7 @@ def test_round_trips(library):
     _import(library)
     for check in ROUND_TRIPS[library]:
         check()
+    check_attribute_names(library)
 
 
 # ---------------------------------------------------------------------------
