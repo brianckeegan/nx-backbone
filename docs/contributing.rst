@@ -459,18 +459,22 @@ itself was wrong, fix it on ``main`` first, then:
 
 Running the PyPI workflow by hand (``workflow_dispatch``), or the conda
 workflow without a ``tag``, is a dry run: it tests and builds the selected
-branch, but never uploads. Never publish a build of ``main`` itself; it
+branch, but never uploads. Pull requests that change the conda workflow or
+recipe get the same dry run. Never publish a build of ``main`` itself; it
 would carry a development version such as ``0.2.0.post1.dev9``.
 
 The conda workflow installs only ``conda-build`` and ``anaconda-client``,
-from conda-forge with strict channel priority. Do not add ``conda-verify``:
+from conda-forge with strict channel priority. ``conda-build`` goes into the
+*base* environment: ``conda build`` is a subcommand that recent versions of
+conda look for only there, and with it in another environment the 0.4.0
+release run failed with ``invalid choice: 'build'``. Do not add
+``conda-verify``:
 it is an optional linter for ``conda-build`` with no build for Python 3.12 or
 later, and installing it made the 0.3.0 release run fail before building. To
 check the recipe locally (it never uploads)::
 
-    conda create -n conda-build -c conda-forge --override-channels conda-build
-    conda activate conda-build
-    NX_BACKBONE_VERSION=0.3.0 SETUPTOOLS_SCM_PRETEND_VERSION=0.3.0 \
+    conda install -n base -c conda-forge --override-channels conda-build
+    NX_BACKBONE_VERSION=0.4.0 \
         conda build .github/workflows/conda-recipe/ --output-folder /tmp/conda-bld \
         --override-channels -c conda-forge --no-anaconda-upload
 

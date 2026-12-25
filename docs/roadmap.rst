@@ -181,8 +181,9 @@ Fixes and release hygiene
   workflow now drops it, and a manual run of ``publish-to-conda.yml`` with
   ``tag`` set builds and uploads an existing tag, since a re-run uses the
   workflow file as it was at the tag; the recipe builds and passes its tests
-  locally for ``v0.3.0``. Release runs upload from 0.4.0 on; the 0.3.0
-  package is a manual run with ``tag=v0.3.0``.
+  locally for ``v0.3.0``. The 0.4.0 release run failed as well, because
+  ``conda-build`` was not in the base environment; that is fixed, and the
+  0.4.0 and 0.3.0 packages are manual runs with ``tag`` set.
 - **done** (`#135 <https://github.com/brianckeegan/nx-backbone/issues/135>`_): ``ecm_filter`` did not converge on a small
   directed graph with a heavy hub. The solution exists; the solver treated
   the hub's own self-pair as a pair. The fit now also leaves out pairs that
