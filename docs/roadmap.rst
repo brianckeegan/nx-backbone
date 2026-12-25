@@ -130,8 +130,11 @@ proposals are in the `temporal backbones proposal
   teneto, and pathpy. Done so far: pandas event tables
   (``from_event_table``, ``to_event_table``). Remaining: the DyNetX, teneto,
   and pathpy adapters.
-- **next** (`#71 <https://github.com/brianckeegan/nx-backbone/issues/71>`_): Null-model significance tests for the simple
-  filters.
+- **done** (`#71 <https://github.com/brianckeegan/nx-backbone/issues/71>`_): Null-model significance tests for the simple
+  filters: ``observation_fraction(null="configuration")`` tests how often an
+  edge is observed given its endpoints' degrees in every step, and
+  ``persistence(null="permutation")`` is an exact runs test of how its
+  observations cluster in time.
 - **next** (`#112 <https://github.com/brianckeegan/nx-backbone/issues/112>`_): Edge classes or a mixture over edges for
   ``edge_persistence_hmm``, so that persistent and flickering edges need not
   share one chain. Done for 0.3.0: Notes on the trade-off between miss rate

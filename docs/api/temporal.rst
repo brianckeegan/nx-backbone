@@ -21,7 +21,9 @@ the methods.
 Each takes any of the three forms (``freq=`` and ``origin=`` bin events and
 spans into steps) and returns one scored static graph, filtered with
 :func:`~nx_backbone.threshold_filter` and the other filters. These
-scores are descriptive: they come without p-values. They are not dispatchable to
+scores are descriptive; with ``null=``, :func:`~nx_backbone.observation_fraction`
+and :func:`~nx_backbone.persistence` also test them and add p-values (see
+:ref:`temporal-null-tests`). They are not dispatchable to
 NetworkX backends, because they take several graphs or a multigraph of events
 rather than one graph.
 

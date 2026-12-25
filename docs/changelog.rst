@@ -1,6 +1,33 @@
 Changelog
 =========
 
+Unreleased (0.4.0)
+------------------
+
+**New features**
+
+- Significance tests for two temporal scores, on request (#71). Without
+  ``null=`` nothing changes.
+
+  - ``observation_fraction(T, null="configuration")`` adds ``obs_pvalue``: is
+    an edge observed in more steps than its endpoints' activity explains?
+    Every step is an independent draw from the binary configuration model with
+    that step's degrees, so ``n_obs`` is Poisson-binomial and its tail is
+    exact. The p-value is conditional on the edge being observed at all,
+    because only observed edges are listed: on 10 random networks of 1,000
+    nodes and 250 edges, the unconditional tail with ``mtc="bh"`` keeps more
+    than 90% of the edges, and ``obs_pvalue`` keeps none. Needs numpy.
+  - ``persistence(T, null="permutation")`` adds ``persistence_pvalue``: do an
+    edge's observations cluster in time? An exact one-sided runs test given
+    ``n_obs`` and ``n_eligible``. Works with NetworkX alone.
+
+  Both p-values work with ``threshold_filter(mtc=...)``, and
+  :func:`~nx_backbone.describe_backbone` reports the null model. The
+  docstrings give the assumptions and simulated error rates, including where
+  the tests fail: contacts that last several steps make ``obs_pvalue``
+  anti-conservative, and nodes active in bursts give their edges small
+  ``persistence_pvalue``\ s. See :ref:`temporal-null-tests`.
+
 Version 0.3.1 (2026-11-03)
 --------------------------
 

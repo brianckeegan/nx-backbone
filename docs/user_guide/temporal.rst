@@ -215,7 +215,8 @@ The flattened graph keeps no order beyond ``first``, ``last`` and
 ``active_time``; the temporal backbone scores
 (:func:`~nx_backbone.observation_fraction`,
 :func:`~nx_backbone.persistence`, ...) score edges by how they behave
-over time instead.
+over time instead, and with ``null=`` test it
+(:ref:`temporal-null-tests`).
 
 Datetimes and pandas
 --------------------
