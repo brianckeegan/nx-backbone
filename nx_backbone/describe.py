@@ -334,6 +334,13 @@ REFERENCES = _refs(
         doi="10.1093/comnet/cnab021",
     ),
     Reference(
+        "althofer1993", "article",
+        ("Althöfer, I.", "Das, G.", "Dobkin, D.", "Joseph, D.", "Soares, J."), 1993,
+        "On sparse spanners of weighted graphs",
+        "Discrete & Computational Geometry", "9", pages="81-100",
+        doi="10.1007/BF02189308",
+    ),
+    Reference(
         "slater2009", "article", ("Slater, P. B.",), 2009,
         "A two-stage algorithm for extracting the multiscale backbone of "
         "complex weighted networks",
@@ -765,6 +772,14 @@ METHODS = {
         "endpoints when path length is the largest edge distance on the path",
         ("simas2021",),
     ),
+    "spanner_backbone": Method(
+        "the greedy spanner",
+        "which visits the edges from the strongest to the weakest and keeps "
+        "each one unless the edges kept so far connect its endpoints by a "
+        "path of at most a chosen multiple of its length (the inverse of its "
+        "weight), so that no distance grows by more than that factor",
+        ("althofer1993",),
+    ),
     "doubly_stochastic_filter": Method(
         "the doubly stochastic filter",
         "which rescales the weight matrix to be doubly stochastic with the "
@@ -1086,6 +1101,7 @@ SCORE_KEYS = {
     "high_salience_skeleton": "salience",
     "metric_backbone": "metric_keep",
     "ultrametric_backbone": "ultrametric_keep",
+    "spanner_backbone": "spanner_keep",
     "doubly_stochastic_filter": "ds_keep",
     "effective_resistance_sparsifier": "resistance_keep",
     "h_backbone": "h_backbone_keep",

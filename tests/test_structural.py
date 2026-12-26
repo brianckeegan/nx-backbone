@@ -31,6 +31,7 @@ from nx_backbone import (
     planar_maximally_filtered_graph,
     primary_linkage_analysis,
     s_core_backbone,
+    spanner_backbone,
     strongest_n_ties,
     structural,
     threshold_filter,
@@ -62,6 +63,11 @@ def test_invalid_parameter_raises(weighted_triangle):
         (global_sparsification, {"s": 0.0}),
         (edge_betweenness_filter, {"s": 1.5}),
         (node_degree_filter, {"min_degree": -1}),
+        (spanner_backbone, {"stretch": 0.99}),
+        (spanner_backbone, {"stretch": math.nan}),
+        (spanner_backbone, {"stretch": "2"}),
+        (spanner_backbone, {"stretch": None}),
+        (spanner_backbone, {"stretch": True}),
     ]:
         with pytest.raises(ValueError):
             func(weighted_triangle, **kwargs)
@@ -485,6 +491,125 @@ class TestMetricUltrametric:
             H = func(G)
             assert H[0][0][attr] is False
             assert H[0][1][attr] is True and H[1][2][attr] is True
+
+
+class TestSpanner:
+    @staticmethod
+    def _random_graphs(count, seed=0):
+        """Sparse to dense, connected or not, with and without tied weights."""
+        for i in range(count):
+            rng = random.Random(f"{seed}-{i}")
+            G = nx.gnp_random_graph(
+                rng.randint(2, 20),
+                rng.choice([0.08, 0.2, 0.5]),
+                seed=i,
+                directed=i % 2 == 1,
+            )
+            for u, v in G.edges():
+                w = rng.randint(1, 3) if i % 4 < 2 else rng.lognormvariate(0, 1)
+                G[u][v].update(weight=w, length=1 / w)
+            yield G
+
+    @staticmethod
+    def _greedy(G, stretch):
+        """Algorithm 2 of Ahmed et al. (2020), with unlimited searches."""
+
+        def order(edge):
+            u, v, d = edge
+            pair = (str(u), str(v))
+            if not G.is_directed():
+                pair = tuple(sorted(pair, reverse=True))
+            return d["length"], pair
+
+        S = G.__class__()
+        S.add_nodes_from(G)
+        for u, v, d in sorted(G.edges(data=True), key=order):
+            limit = stretch * d["length"] * (1 + 1e-9)
+            if (
+                not nx.has_path(S, u, v)
+                or nx.dijkstra_path_length(S, u, v, "length") > limit
+            ):
+                S.add_edge(u, v, **d)
+        return S
+
+    def test_matches_literal_greedy_and_keeps_its_guarantee(self):
+        # The guarantee is checked over all pairs with NetworkX's Dijkstra.
+        for G in self._random_graphs(120):
+            full = dict(nx.all_pairs_dijkstra_path_length(G, weight="length"))
+            for stretch in (1, 1.3, 2, 3, math.inf):
+                B = boolean_filter(spanner_backbone(G, stretch), "spanner_keep")
+                assert nx.utils.graphs_equal(
+                    nx.create_empty_copy(B), nx.create_empty_copy(G)
+                )
+                expected = self._greedy(G, stretch)
+                assert all(expected.has_edge(u, v) for u, v in B.edges())
+                assert B.number_of_edges() == expected.number_of_edges()
+                for u, dist in nx.all_pairs_dijkstra_path_length(B, weight="length"):
+                    assert dist.keys() == full[u].keys()
+                    for v, d in dist.items():
+                        assert d <= stretch * full[u][v] * (1 + 1e-8) or u == v
+
+    def test_between_metric_backbone_and_spanning_forest(self):
+        for G in self._random_graphs(120, seed=1):
+            if G.is_directed():
+                continue
+            exact = _kept(spanner_backbone(G, 1), "spanner_keep")
+            metric = _kept(metric_backbone(G), "metric_keep")
+            assert exact <= metric
+            if len({w for *_, w in G.edges(data="weight")}) > 3:  # no ties
+                assert exact == metric
+            forest = boolean_filter(spanner_backbone(G, math.inf), "spanner_keep")
+            assert nx.is_forest(forest)
+            assert nx.number_connected_components(
+                forest
+            ) == nx.number_connected_components(G)
+            assert math.isclose(
+                forest.size("weight"), nx.maximum_spanning_tree(G).size("weight")
+            )
+
+    def test_no_short_cycles_and_smaller_than_networkx_spanner(self):
+        G = nx.gnp_random_graph(60, 0.4, seed=3)
+        rng = random.Random(0)
+        for u, v in G.edges():
+            w = rng.lognormvariate(0, 1)
+            G[u][v].update(weight=w, length=1 / w)
+        for k in (2, 3):
+            t = 2 * k - 1
+            B = boolean_filter(spanner_backbone(G, t), "spanner_keep")
+            assert nx.girth(B) > 2 * k
+            other = nx.spanner(G, t, weight="length", seed=0)
+            assert B.number_of_edges() < other.number_of_edges() / 2
+
+    def test_directed_distances(self):
+        # Every edge goes from one side to the other: none can be replaced.
+        G = nx.DiGraph((i, 10 + j) for i in range(4) for j in range(4))
+        nx.set_edge_attributes(G, 1, "weight")
+        H = spanner_backbone(G, math.inf)
+        assert all(keep for *_, keep in H.edges(data="spanner_keep"))
+        # The way back does not replace an edge.
+        G = nx.DiGraph()
+        G.add_weighted_edges_from([(0, 1, 2), (1, 2, 2), (0, 2, 1), (2, 0, 1)])
+        H = spanner_backbone(G, 1)
+        assert [e[:2] for e in H.edges(data="spanner_keep") if not e[2]] == [(0, 2)]
+
+    def test_ties_and_rounding(self):
+        # A path exactly as long as the limit replaces the edge, also when
+        # rounding makes it longer: 0.1 + 0.2 > 0.3 in floating point.
+        G = nx.Graph()
+        G.add_edge(0, 1, weight=1 / 0.1)
+        G.add_edge(1, 2, weight=1 / 0.2)
+        G.add_edge(0, 2, weight=1 / 0.3)
+        assert _kept(spanner_backbone(G, 1), "spanner_keep") == {
+            frozenset((0, 1)),
+            frozenset((1, 2)),
+        }
+        # Of three equal edges the one with the largest labels goes.
+        T = nx.cycle_graph(3)
+        nx.set_edge_attributes(T, 1, "weight")
+        T.add_edge(0, 0, weight=9)
+        H = spanner_backbone(T, 2)
+        assert H[2][1]["spanner_keep"] is False
+        assert H[0][0]["spanner_keep"] is False  # self-loop
 
 
 class TestDoublyStochastic:
@@ -1101,6 +1226,7 @@ def test_mixed_int_and_numpy_int_labels():
         high_salience_skeleton,
         metric_backbone,
         ultrametric_backbone,
+        spanner_backbone,
         h_backbone,
         planar_maximally_filtered_graph,
         maximum_spanning_tree_backbone,

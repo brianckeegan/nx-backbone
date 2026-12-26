@@ -33,6 +33,8 @@ Complexity classes are provided in each function docstring.
 
 .. autofunction:: ultrametric_backbone
 
+.. autofunction:: spanner_backbone
+
 .. autofunction:: doubly_stochastic_filter
 
 .. autofunction:: effective_resistance_sparsifier
@@ -58,6 +60,7 @@ Complexity classes are provided in each function docstring.
    nx_backbone.high_salience_skeleton
    nx_backbone.metric_backbone
    nx_backbone.ultrametric_backbone
+   nx_backbone.spanner_backbone
    nx_backbone.doubly_stochastic_filter
    nx_backbone.effective_resistance_sparsifier
    nx_backbone.h_backbone

@@ -67,6 +67,7 @@ ROWS = [
     Row(*_row("doubly_stochastic_filter")),
     Row(*_row("triangulated_maximally_filtered_graph")),
     Row(*_row("metric_backbone")),
+    Row(*_row("spanner_backbone")),
     Row(*_row("high_salience_skeleton")),
     Row(*_row("edge_betweenness_filter"), {"s": 0.5}),
     Row(*_row("glab_filter")),

@@ -40,6 +40,7 @@ EXPECTED_EDGES = {
     "high_salience_skeleton": 76,
     "metric_backbone": 163,
     "ultrametric_backbone": 118,
+    "spanner_backbone": 86,
     "doubly_stochastic_filter": 109,
     # Sinkhorn-Knopp does not converge here; see the Notes of the docstring.
     "doubly_stochastic_filter (ds_keep)": 220,

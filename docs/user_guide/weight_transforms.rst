@@ -140,6 +140,10 @@ checks that this table matches the tests.
      - no
      - Shortest paths on distances :math:`1/w`: a factor rescales every path
        alike, a nonlinear transform does not.
+   * - :func:`~nx_backbone.spanner_backbone`
+     - yes
+     - no
+     - Compares sums of distances :math:`1/w`.
    * - :func:`~nx_backbone.high_salience_skeleton`
      - yes
      - no

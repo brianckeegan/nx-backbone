@@ -165,6 +165,8 @@ REGISTRY = [
     Spec(nb.metric_backbone, W, keep=("metric_keep",), bad_weights=POSITIVE_BAD),
     Spec(nb.ultrametric_backbone, W, keep=("ultrametric_keep",),
          bad_weights=POSITIVE_BAD),
+    Spec(nb.spanner_backbone, W, keep=("spanner_keep",), directed=True,
+         label_ties=True, bad_weights=POSITIVE_BAD),
     Spec(nb.doubly_stochastic_filter, W, {"ds_weight": P}, keep=("ds_keep",),
          bad_weights=NONNEGATIVE_BAD),
     Spec(nb.effective_resistance_sparsifier, W,
