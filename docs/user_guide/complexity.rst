@@ -84,6 +84,10 @@ Structural
      - ``O(nm + n^2 log n)``
      - ``O(n + m)``
      - Dominated by weighted Brandes edge-betweenness.
+   * - ``effective_resistance_sparsifier``
+     - ``O(b^3 + m log m + q log m)``
+     - ``O(b^2 + m)``
+     - b=nodes of the largest biconnected component (exact resistances by dense Cholesky), q=samples.
    * - ``global_sparsification``
      - ``O(m log m)``
      - ``O(n + m)``

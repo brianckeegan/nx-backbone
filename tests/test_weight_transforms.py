@@ -74,6 +74,7 @@ ROWS = [
     Row(*_row("ecm_filter"), rescaling=False),
     Row(*_row("noise_corrected_filter"), rescaling=False),
     Row(*_row("polya_filter", "(exact p-values)"), rescaling=False),
+    Row(*_row("effective_resistance_sparsifier"), {"seed": 1}, rescaling=False),
     Row(*_row("h_backbone"), rescaling=False),
     Row(
         *_row("local_path_index", "(``weight=...``)"),
