@@ -215,6 +215,8 @@ REGISTRY = [
          directed=True),
     Spec(nb.graph_distance_proximity, U, {"dist": P}, directed=True),
     Spec(nb.local_path_index, U, {"lp": NONNEG}, directed=True),
+    Spec(nb.link_reliability, U, {"link_reliability": P},
+         kwargs={"seed": 1, "samples": 5, "burn_in": 5}, label_ties=True),
     # --- unweighted sparsification -------------------------------------------
     Spec(nb.sparsify, U, {"sparsify_score": ANY}, keep=("sparsify_keep",),
          allow_inf=True),

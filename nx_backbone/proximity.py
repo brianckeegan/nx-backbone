@@ -44,8 +44,17 @@ graph_distance_proximity
 local_path_index
     Local path index (second- and third-order path counts).
 
+Model-based methods
+-------------------
+link_reliability
+    Probability of the link under stochastic block models averaged over all
+    ways to group the nodes.  Undirected graphs only.
+
 References
 ----------
+Guimera, R. & Sales-Pardo, M. (2009). "Missing and spurious interactions
+and the reconstruction of complex networks." *PNAS*, 106(52), 22073-22078.
+
 Lu, L. & Zhou, T. (2011). "Link prediction in complex networks:
 A survey." *Physica A*, 390(6), 1150-1170.
 
@@ -56,12 +65,13 @@ for social networks." *JASIST*, 58(7), 1019-1031.
 from __future__ import annotations
 
 import math
+import operator
 
 import networkx as nx
 
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
-from nx_backbone._typing import not_implemented_for
+from nx_backbone._typing import PySeed, not_implemented_for, py_random_state
 
 __all__ = [
     "neighborhood_overlap",
@@ -76,6 +86,7 @@ __all__ = [
     "resource_allocation_index",
     "graph_distance_proximity",
     "local_path_index",
+    "link_reliability",
 ]
 
 
@@ -805,6 +816,314 @@ def local_path_index(
     return H
 
 
+# =====================================================================
+# Model-based methods
+# =====================================================================
+
+
+@not_implemented_for("directed")
+@not_implemented_for("multigraph")
+@py_random_state("seed")
+@_dispatchable
+def link_reliability(
+    G: nx.Graph,
+    samples: int = 50,
+    burn_in: int = 50,
+    chains: int = 4,
+    seed: PySeed = None,
+) -> nx.Graph:
+    r"""Score each edge by its reliability under stochastic block models.
+
+    A stochastic block model puts the nodes into groups and links two nodes
+    with a probability that depends only on their groups.  The *reliability*
+    of a link is the probability that such a model gives it, averaged over
+    every partition *P* of the nodes into groups, each weighted by how well it
+    explains the whole network (Guimera & Sales-Pardo, 2009 [1]_, eqs. 3
+    and 4):
+
+    .. math::
+
+        R_{uv} = \frac{1}{Z} \sum_P
+        \frac{l_{\sigma_u \sigma_v} + 1}{r_{\sigma_u \sigma_v} + 2}\, e^{-H(P)},
+        \qquad
+        H(P) = \sum_{\alpha \le \beta} \left[ \ln (r_{\alpha\beta} + 1)
+        + \ln \binom{r_{\alpha\beta}}{l_{\alpha\beta}} \right]
+
+    where :math:`\sigma_u` is the group of *u*, :math:`l_{\alpha\beta}` the
+    number of links between groups :math:`\alpha` and :math:`\beta`,
+    :math:`r_{\alpha\beta}` the number of node pairs between them, and *Z*
+    normalizes the weights.  Edges with a low reliability join nodes that are
+    otherwise rarely linked to each other's groups: they are candidates for
+    false or accidental links.
+
+    The sum over partitions is estimated by sampling, so scores vary with
+    *seed* (see Notes).
+
+    Parameters
+    ----------
+    G : graph
+        An undirected NetworkX graph.  Edge weights are ignored.
+    samples : int, optional (default=50)
+        Number of partitions drawn by each chain, at least 1.  Between two of
+        them every node is moved once.
+    burn_in : int, optional (default=50)
+        Number of sweeps over the nodes that each chain makes, and discards,
+        before its first sample.
+    chains : int, optional (default=4)
+        Number of independent chains, each from a random partition, whose
+        samples are averaged; at least 1.
+    seed : integer, random_state, or None (default)
+        Indicator of random number generation state.
+        See :ref:`Randomness<networkx:randomness>`.
+
+    Returns
+    -------
+    H : graph
+        A copy of *G* with the float ``"link_reliability"`` on every edge, in
+        [0, 1]; higher means better explained.  To drop the least reliable
+        tenth of the edges, use
+        ``fraction_filter(H, "link_reliability", 0.9, ascending=False)``.
+
+    Raises
+    ------
+    ValueError
+        If *samples* or *chains* is less than 1, or *burn_in* is negative.
+    NetworkXNotImplemented
+        If *G* is directed or a multigraph.  Collapse parallel edges first
+        with :func:`~nx_backbone.multigraph_to_weighted`.
+
+    See Also
+    --------
+    jaccard_backbone : Similarity of the endpoints' neighborhoods; faster,
+        and better when the structure is local (see Notes).
+
+    Notes
+    -----
+    **What it removes.**  Low scores go to the links that the rest of the
+    network does not lead one to expect.  Some of those are errors; others are
+    the most interesting links, such as the only bridge between two groups.
+    Do not use the score to find a backbone that must keep them.
+
+    **Read the scores as a ranking.**  A link inside a group where one pair in
+    five is linked has a reliability near 0.2, however real it is.  The
+    numbers depend on the density of the network, and no fixed cutoff
+    separates true links from false ones.
+
+    **When it works.**  As in [1]_, links were added to a network at random,
+    and each method was judged by the probability that a true link outranks an
+    added one (AUC; 0.5 is guessing).  Mean AUC, with 10 repetitions per
+    network (5 for the three with more than 120 nodes):
+
+    ================================  ===========  =======  =====  ==========
+    Networks                          reliability  Jaccard  RA     local path
+    ================================  ===========  =======  =====  ==========
+    15 simulated structures           0.92         0.83     0.82   0.83
+    14 real, links added uniformly    0.88         0.81     0.82   0.82
+    14 real, added in proportion to   0.82         0.76     0.75   0.71
+    the endpoints' degrees
+    ================================  ===========  =======  =====  ==========
+
+    (RA is :func:`resource_allocation_index`.)  The gain is largest where
+    linked nodes share few neighbors: two-mode networks (Davis Southern Women
+    0.90 against 0.29 for Jaccard), roles, a core and a periphery, sparse
+    groups.  Scores based on common neighbors do better when links are local,
+    as in a grid (0.88 against 0.97), the map of the contiguous United States
+    (0.86 against 0.94), because a block model describes such structure
+    poorly.  Jaccard was better by more than 0.01 in 11 of the 43 cases, and
+    worse in 27.
+
+    **The edge being scored is part of the fit.**  This raises its score, by
+    about a quarter on average in the 43 cases, but hardly changes the
+    ranking: scoring every edge by models fitted without it changed no AUC by
+    more than 0.02.  The number of groups is not a parameter, because it is
+    averaged over as well.
+
+    **Sampling.**  Each step takes one node out of its group and puts it into
+    a group, possibly a new one, with the probability that :math:`e^{-H}`
+    gives to each choice.  This has the same stationary distribution as
+    accepting or rejecting random moves, the scheme of [1]_, and wastes no
+    move.  Moving one node at a time rarely splits a group in two, so a chain
+    can stay with two groups merged: for nine separate cliques of six nodes,
+    the scores average about 0.7 with the default settings, whereas the
+    partition into the nine cliques gives each edge 16/17.  Independent
+    chains average over such accidents.  In the 43 cases, chains 40 times as
+    long did not rank better: the mean AUC of each row of the table changed by
+    less than 0.01, and that of a single network by at most 0.03.
+
+    The scores of single edges are less certain.  Two seeds agreed on 86% of
+    the lowest tenth of the edges on average (68% to 95%), and on 91% with
+    four times the *samples* and *burn_in*.  Compare two seeds before acting
+    on a single edge.  Structurally equivalent edges get slightly different
+    scores for the same reason.
+
+    **Conventions.**  Isolated nodes count: they belong to groups too.
+    Self-loops are ignored and get 0.  Nodes are visited in an order that
+    starts from the sorted string forms of their labels, so for a given *seed*
+    the result does not depend on the order of nodes and edges, provided the
+    labels have distinct string forms.
+
+    **Cost.**  The time of a step grows with the square of the number of
+    groups.  With the default settings, Les Misérables (77 nodes) took 2
+    seconds, a network of 297 nodes and 2,148 edges 10 seconds, and simulated
+    networks with groups of 50 took 40 seconds for 1,000 nodes and 100 seconds
+    for 2,000.  A table of logarithms takes :math:`4 n^2` bytes: 100 MB for
+    5,000 nodes.
+
+    References
+    ----------
+    .. [1] Guimera, R., & Sales-Pardo, M. (2009). Missing and spurious
+       interactions and the reconstruction of complex networks. *Proceedings
+       of the National Academy of Sciences*, 106(52), 22073-22078.
+       https://doi.org/10.1073/pnas.0908366106
+
+    Examples
+    --------
+    Women and the events they attended.  A link between two women does not
+    belong in this network, and is among the five least reliable of its 90
+    links.  The two attended many of the same events, so Jaccard similarity
+    ranks their link first:
+
+    >>> import networkx as nx
+    >>> from nx_backbone import jaccard_backbone, link_reliability
+    >>> G = nx.davis_southern_women_graph()
+    >>> false_link = ("Evelyn Jefferson", "Theresa Anderson")
+    >>> G.add_edge(*false_link)
+    >>> H = link_reliability(G, seed=1)
+    >>> score = nx.get_edge_attributes(H, "link_reliability")
+    >>> false_link in sorted(score, key=score.get)[:5]
+    True
+    >>> jaccard = nx.get_edge_attributes(jaccard_backbone(G), "jaccard")
+    >>> max(jaccard, key=jaccard.get)
+    ('Evelyn Jefferson', 'Theresa Anderson')
+    """
+    samples, burn_in, chains = map(operator.index, (samples, burn_in, chains))
+    if samples < 1:
+        raise ValueError(f"samples must be at least 1, got {samples}")
+    if burn_in < 0:
+        raise ValueError(f"burn_in must not be negative, got {burn_in}")
+    if chains < 1:
+        raise ValueError(f"chains must be at least 1, got {chains}")
+
+    H = G.copy()
+    # A fixed order, so that a seed does not depend on the input order.
+    index = {v: i for i, v in enumerate(sorted(G, key=str))}
+    edges = [(u, v) for u, v in G.edges() if u != v]
+    for _, _, data in H.edges(data=True):
+        data["link_reliability"] = 0.0
+    if not edges:
+        return H
+
+    import numpy as np
+
+    rows = np.array([index[u] for u, _ in edges])
+    cols = np.array([index[v] for _, v in edges])
+    scores = _block_model_chains(rows, cols, len(index), samples, burn_in, chains, seed)
+    for (u, v), x in zip(edges, scores.tolist(), strict=True):
+        H[u][v]["link_reliability"] = x
+    return H
+
+
+def _block_model_chains(rows, cols, n, samples, burn_in, chains, rng):
+    """Mean over sampled partitions of ``(l + 1) / (r + 2)`` for each edge.
+
+    Gibbs sampling over the partitions of *n* nodes with probability
+    proportional to ``exp(-H)``.  The chains run side by side, as the first
+    axis of every array, and share only the order in which they visit the
+    nodes.  ``size[c, a]`` and ``links[c, a, b]`` count the nodes of a group
+    and the links between two groups (within one on the diagonal).  Some of
+    the group numbers are unused: their size is 0.
+    """
+    import numpy as np
+
+    ends = np.concatenate([rows, cols])
+    order = np.argsort(ends, kind="stable")
+    neighbors = np.split(
+        np.concatenate([cols, rows])[order],
+        np.cumsum(np.bincount(ends, minlength=n))[:-1],
+    )
+    # ln x!, for x up to the number of node pairs plus one
+    log_factorial = np.zeros(n * (n - 1) // 2 + 2)
+    np.log(np.arange(1, len(log_factorial)), out=log_factorial[1:])
+    np.cumsum(log_factorial, out=log_factorial)
+
+    def cost(links, pairs):  # ln(r + 1) + ln C(r, l), one term of H
+        return (
+            log_factorial.take(pairs + 1)
+            - log_factorial.take(links)
+            - log_factorial.take(pairs - links)
+        )
+
+    # Too many groups at the start rather than too few: moving one node at a
+    # time merges groups more easily than it splits them.
+    start = min(n, 2 * math.isqrt(n))
+    k = start + 1  # group numbers, at least one of them unused
+    chain = np.arange(chains)
+    group = np.array(
+        [[int(start * rng.random()) for _ in range(n)] for _ in range(chains)]
+    )
+    size = np.zeros((chains, k), dtype=np.int64)
+    np.add.at(size, (chain[:, None], group), 1)
+    links = np.zeros((chains, k, k), dtype=np.int64)
+    np.add.at(links, (chain[:, None], group[:, rows], group[:, cols]), 1)
+    links += links.transpose(0, 2, 1)
+    links[:, range(k), range(k)] //= 2
+
+    def move(a, to, sign):
+        """Add a node with *to* links to each group to group *a*, or remove it."""
+        links[chain, a] += sign * to
+        links[chain, :, a] += sign * to
+        links[chain, a, a] -= sign * to[chain, a]  # counted twice
+        size[chain, a] += sign
+
+    nodes = list(range(n))
+    total = np.zeros(len(rows))
+    for sweep in range(burn_in + samples):
+        rng.shuffle(nodes)
+        for i in nodes:
+            to = np.bincount(
+                (group[:, neighbors[i]] + k * chain[:, None]).ravel(),
+                minlength=chains * k,
+            ).reshape(chains, k)
+            move(group[:, i], to, -1)
+
+            # Change of H if node i joins each group.  A new group is any of
+            # the empty ones, which share its probability.
+            pairs = size[:, :, None] * size[:, None, :]
+            pairs[:, range(k), range(k)] = size * (size - 1) // 2
+            change = cost(links + to[:, None, :], pairs + size[:, None, :])
+            change -= cost(links, pairs)
+            change = change.sum(axis=2)
+            empty = size == 0
+            change += empty * np.log(empty.sum(axis=1, keepdims=True))
+            p = np.exp(change.min(axis=1, keepdims=True) - change).cumsum(axis=1)
+            u = np.array([[rng.random()] for _ in range(chains)])
+            b = np.minimum((p <= u * p[:, -1:]).sum(axis=1), k - 1)
+            group[:, i] = b
+            move(b, to, 1)
+            if size.all(axis=1).any():
+                k += 1
+                size = np.pad(size, ((0, 0), (0, 1)))
+                links = np.pad(links, ((0, 0), (0, 1), (0, 1)))
+
+        if sweep >= burn_in:
+            c = chain[:, None]
+            a, b = group[:, rows], group[:, cols]
+            pairs = np.where(
+                a == b, size[c, a] * (size[c, a] - 1) // 2, size[c, a] * size[c, b]
+            )
+            total += ((links[c, a, b] + 1) / (pairs + 2)).sum(axis=0)
+
+        # Renumber the groups to drop most of the empty ones.
+        if (size == 0).all(axis=0).sum() > 1 or (size == 0).sum(axis=1).min() > 1:
+            new = np.argsort(size == 0, axis=1, kind="stable")
+            k = int((size > 0).sum(axis=1).max()) + 1
+            new, old = new[:, :k], np.argsort(new, axis=1)
+            group = np.take_along_axis(old, group, axis=1)
+            size = np.take_along_axis(size, new, axis=1)
+            links = links[chain[:, None, None], new[:, :, None], new[:, None, :]]
+    return total / (chains * samples)
+
+
 _COMPLEXITY = {
     "neighborhood_overlap": {
         "time": "O(mn)",
@@ -856,6 +1175,11 @@ _COMPLEXITY = {
         "time": "O(n^3)",
         "space": "O(n^2)",
         "notes": "Worst case; sparse matrix products are much cheaper on sparse graphs.",
+    },
+    "link_reliability": {
+        "time": "O(t(n k^2 + m))",
+        "space": "O(n^2 + m)",
+        "notes": "t sweeps in all, chains * (burn_in + samples); k groups.",
     },
 }
 

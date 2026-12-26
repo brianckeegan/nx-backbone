@@ -63,6 +63,7 @@ EXPECTED_EDGES = {
     "resource_allocation_index": 76,
     "graph_distance_proximity": 76,
     "local_path_index": 76,
+    "link_reliability": 76,
     "glab_filter": 56,
     # Unweighted sparsifiers
     "sparsify": 174,

@@ -219,7 +219,8 @@ because on Les Misérables it keeps a single tree under every transform.
 
 Methods that ignore weights, such as
 :func:`~nx_backbone.node_degree_filter`, the proximity indices without
-``weight=``, :func:`~nx_backbone.sparsify`,
+``weight=``, :func:`~nx_backbone.link_reliability`,
+:func:`~nx_backbone.sparsify`,
 :func:`~nx_backbone.lspar`, and :func:`~nx_backbone.local_degree`,
 are unaffected by any transform.
 :func:`~nx_backbone.global_threshold_filter` changes with the weights

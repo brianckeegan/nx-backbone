@@ -84,6 +84,18 @@ matrix powers::
 
     H = nb.local_path_index(G, epsilon=0.01)
 
+A model of the whole network
+----------------------------
+
+**Link reliability**: The probability of the link under models that divide the
+nodes into groups, averaged over many ways to divide them. Edges with the
+lowest scores are candidates for errors, or bridges between groups::
+
+    H = nb.link_reliability(G, seed=42)
+
+    # Drop the least reliable tenth of the edges
+    backbone = nb.fraction_filter(H, "link_reliability", 0.9, ascending=False)
+
 Filtering by proximity
 -----------------------
 

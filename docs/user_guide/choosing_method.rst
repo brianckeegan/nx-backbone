@@ -64,6 +64,13 @@ Decision guide
       :mod:`~nx_backbone.proximity` to score edges based on how
       similar the neighborhoods of their endpoints are.
 
+    - **Links that may be errors**: Use
+      :func:`~nx_backbone.link_reliability` to rank the edges by how well
+      models of groups in the whole network explain them, and check or drop
+      the lowest. It also ranks real links that bridge groups low. If links
+      are mostly local (a map, a grid), use
+      :func:`~nx_backbone.jaccard_backbone` instead.
+
     - **Combined approach**: Use :func:`~nx_backbone.glab_filter` from
       :mod:`~nx_backbone.hybrid` to combine betweenness and degree
       information.
@@ -267,9 +274,15 @@ Method comparison table
      - p-value
      - No guarantee
      - Hybrid
-   * - Proximity methods (12)
+   * - Neighborhood similarity methods (12)
      - No
      - Yes
+     - Score
+     - No guarantee
+     - Proximity
+   * - :func:`~nx_backbone.link_reliability`
+     - No
+     - No
      - Score
      - No guarantee
      - Proximity

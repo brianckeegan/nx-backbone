@@ -463,6 +463,12 @@ REFERENCES = _refs(
         "Similarity index based on local paths for link prediction of "
         "complex networks", "Physical Review E", "80", "4", "046122",
     ),
+    Reference(
+        "guimera2009", "article", ("Guimerà, R.", "Sales-Pardo, M."), 2009,
+        "Missing and spurious interactions and the reconstruction of complex "
+        "networks", "Proceedings of the National Academy of Sciences", "106",
+        "52", "22073--22078", "10.1073/pnas.0908366106",
+    ),
     # --- hybrid ------------------------------------------------------------
     Reference(
         "zhang2014", "article",
@@ -922,6 +928,12 @@ METHODS = {
         "its endpoints plus a down-weighted count of paths of length three",
         ("lu2009",), U,
     ),
+    "link_reliability": Method(
+        "link reliability",
+        "which scores each edge by the probability that stochastic block "
+        "models give it, averaged over the partitions of the nodes into groups",
+        ("guimera2009",), U,
+    ),
     # --- hybrid ------------------------------------------------------------
     "glab_filter": Method(
         "the globally and locally adaptive backbone (GLAB)",
@@ -1152,6 +1164,7 @@ SCORE_KEYS = {
     "resource_allocation_index": "resource_allocation",
     "graph_distance_proximity": "dist",
     "local_path_index": "lp",
+    "link_reliability": "link_reliability",
     "glab_filter": "glab_pvalue",
     "sparsify": "sparsify_keep",
     "lspar": "sparsify_keep",
