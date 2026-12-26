@@ -92,6 +92,10 @@ Structural
      - ``O(nm + n^2 log n)``
      - ``O(n + m)``
      - Dominated by weighted Brandes edge-betweenness.
+   * - ``edge_collapse_backbone``
+     - ``O(m log m + m k^3)``
+     - ``O(n + m)``
+     - k=maximum degree. persistent=True: O(m p k^2 log m), p=edges not dominated when they enter. Worst cases; fast when neighborhoods are small.
    * - ``effective_resistance_sparsifier``
      - ``O(b^3 + m log m + q log m)``
      - ``O(b^2 + m)``
@@ -132,6 +136,10 @@ Structural
      - ``O(n + m)``
      - ``O(n + m)``
      -
+   * - ``orthogonal_mst_backbone``
+     - ``O(T * nm log n)``
+     - ``O(n^2 + m)``
+     - T=trees tried (at most max_trees), each with one all-pairs shortest path computation.
    * - ``planar_maximally_filtered_graph``
      - ``O(mn + m log m)``
      - ``O(n + m)``
@@ -455,6 +463,10 @@ Measures
      - ``O(n)``
      - ``O(n)``
      -
+   * - ``qap_test``
+     - ``O(p * (n + m log m))``
+     - ``O(n + m + p)``
+     - p=permutations; m is the larger of the two edge counts.
    * - ``reachability``
      - ``O(n + m)``
      - ``O(n)``
@@ -507,6 +519,10 @@ Convert
      - ``O(n^3)``
      - ``O(n^2)``
      - Eigendecomposition; the graph has n(n - 1)/2 edges.
+   * - ``partial_correlation_filter``
+     - ``O(n^3)``
+     - ``O(n^2)``
+     - Eigendecomposition; the graph has up to n(n - 1)/2 edges.
 
 Temporal
 --------

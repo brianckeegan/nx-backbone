@@ -52,7 +52,7 @@ graph first, then filtering utilities extract the final sparse backbone.
      - :func:`~nx_backbone.threshold_filter`, :func:`~nx_backbone.fraction_filter`
    * - :doc:`api/measures`
      - Evaluation and comparison
-     - :func:`~nx_backbone.compare_backbones`, :func:`~nx_backbone.edge_fraction`
+     - :func:`~nx_backbone.compare_backbones`, :func:`~nx_backbone.edge_fraction`, :func:`~nx_backbone.qap_test`
    * - :doc:`api/visualization`
      - Comparison plotting
      - :func:`~nx_backbone.compare_graphs`, :func:`~nx_backbone.graph_difference`
@@ -61,7 +61,7 @@ graph first, then filtering utilities extract the final sparse backbone.
      - :func:`~nx_backbone.describe_backbone`
    * - :doc:`api/convert`
      - Array and data-frame input
-     - :func:`~nx_backbone.to_graph`, :func:`~nx_backbone.correlation_filter`
+     - :func:`~nx_backbone.to_graph`, :func:`~nx_backbone.correlation_filter`, :func:`~nx_backbone.partial_correlation_filter`
    * - :doc:`api/temporal`
      - Temporal networks: snapshots, events, and spans
      - :func:`~nx_backbone.convert_temporal`, :func:`~nx_backbone.flatten_temporal`, :func:`~nx_backbone.from_event_table`

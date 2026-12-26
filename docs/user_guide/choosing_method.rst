@@ -23,7 +23,11 @@ Decision guide
     models of the statistical methods do not apply to them. Turn the matrix
     into a graph with :func:`~nx_backbone.correlation_filter`, which removes
     noise and the global mode, then sparsify it; see
-    :ref:`workflow-correlations`.
+    :ref:`workflow-correlations`. If the problem is indirect links instead (A
+    drives B, B drives C, so A and C are correlated too), use
+    :func:`~nx_backbone.partial_correlation_filter`; see
+    :ref:`workflow-partial-correlations`. It needs several observations per
+    variable to be better than the plain correlations.
 
 **Is your graph unweighted?**
     Use the :mod:`~nx_backbone.unweighted` module:
@@ -47,6 +51,10 @@ Decision guide
       rather than to pick out its important edges, use
       :func:`~nx_backbone.effective_resistance_sparsifier`, which reweights
       the edges it keeps.
+      To keep the network's components and the holes around its sparse
+      regions, and nothing else, use :func:`~nx_backbone.edge_collapse_backbone`;
+      it reduces every dense group to almost a tree, so do not use it before
+      community detection.
 
     - **Hierarchy or circulation** (directed graphs): Use
       :func:`~nx_backbone.hodge_decomposition` to separate flows that follow a
@@ -205,6 +213,12 @@ Method comparison table
      - Scored graph + new weights
      - No guarantee
      - Structural
+   * - :func:`~nx_backbone.edge_collapse_backbone`
+     - Yes
+     - No
+     - Scored graph
+     - Keeps every component connected
+     - Structural
    * - :func:`~nx_backbone.hodge_decomposition`
      - Yes
      - Only
@@ -240,6 +254,12 @@ Method comparison table
      - No
      - Scored graph
      - Depends on filter
+     - Structural
+   * - :func:`~nx_backbone.orthogonal_mst_backbone`
+     - Yes
+     - No
+     - Scored graph
+     - Spans each component
      - Structural
    * - :func:`~nx_backbone.glab_filter`
      - Yes
