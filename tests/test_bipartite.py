@@ -686,6 +686,16 @@ class TestFDSMResolution:
         p = floor + (1 - floor) * rng.random((20, m)) ** 4
         p[:, 0] = floor
         assert all(bp._adjust_array(row, mtc).min() >= bound for row in p)
+        # The same with more tests than p-values.
+        bound = mc.min_adjusted_pvalue(floor, 3 * m, mtc, present=m)
+        adjusted = nb.adjust_pvalues([floor] * m, mtc, n_tests=3 * m)
+        assert min(adjusted) == pytest.approx(bound, rel=1e-14)
+        t = mc.trials_needed(3 * m, 0.05, mtc, present=m)
+        for trials, passes in ((t, True), (t - 1, False)):
+            if trials:
+                p = [mc.pvalue_floor(trials)] * m
+                best = min(nb.adjust_pvalues(p, mtc, n_tests=3 * m))
+                assert (best < 0.05) is passes
 
     @pytest.mark.parametrize("mtc", _MTC)
     @pytest.mark.parametrize("sides", [1, 2])

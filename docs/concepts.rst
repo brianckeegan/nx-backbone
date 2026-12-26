@@ -54,7 +54,12 @@ split that takes the fewest bits.
 P-values can be corrected for multiple comparisons with
 :func:`~nx_backbone.adjust_pvalues` or the ``mtc`` argument of
 :func:`~nx_backbone.threshold_filter` (Bonferroni, Holm, Hochberg,
-Benjamini-Hochberg, Benjamini-Yekutieli).  The ``disparity_filter``,
+Benjamini-Hochberg, Benjamini-Yekutieli).  The p-values of
+``noise_corrected_filter``, ``marginal_likelihood_filter``, and ``ecm_filter``
+are probabilities over all node pairs, so on a sparse graph most edges have a
+small one just because they exist.  Pass the number of pairs as ``n_tests=`` to
+count every pair as a test, or use ``disparity_filter``, which tests only how
+weight is divided among existing links.  The ``disparity_filter``,
 ``noise_corrected_filter``, ``marginal_likelihood_filter``, ``ecm_filter``, and
 ``lans_filter`` methods also accept ``signed=True`` for a two-tailed test that
 keeps significantly strong (``+1``) and significantly weak (``-1``) edges, each
