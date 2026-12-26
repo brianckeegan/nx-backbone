@@ -89,6 +89,9 @@ Unreleased
   sparse graphs (54% to 90% of the edges of simulated networks with nothing to
   find), what a correction over all pairs costs in power, and that
   ``disparity_filter`` is the better choice there (#192).
+- A section of :doc:`user_guide/workflow` on several networks of the same nodes:
+  add them and test once when their weights share a unit, otherwise combine the
+  p-values with SciPy, with the measured cost of each choice (#209).
 
 **Infrastructure**
 
