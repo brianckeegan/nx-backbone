@@ -1,12 +1,56 @@
 Installation
 ============
 
-Quick install
--------------
+nx-backbone needs Python 3.12 or later and NetworkX 3.4 or later. NumPy, SciPy
+and the other libraries below are optional.
 
-Install from PyPI::
+From PyPI
+---------
+
+With NumPy and SciPy, which many methods need (see :ref:`install-optional`)::
+
+    pip install "nx-backbone[full]"
+
+With NetworkX only::
 
     pip install nx-backbone
+
+Keep the quotes around names with square brackets: without them, zsh, the
+default shell on macOS, stops with "no matches found".
+
+With conda
+----------
+
+The package is on the ``brianckeegan`` channel of `anaconda.org
+<https://anaconda.org/brianckeegan/nx-backbone>`_. It is not on conda-forge, but
+its dependencies come from there, so name both channels::
+
+    conda install -c brianckeegan -c conda-forge nx-backbone numpy scipy
+
+conda has no extras such as ``[full]``. The package itself brings only
+NetworkX, so add the optional libraries you need by name: ``numpy`` and
+``scipy`` as above, ``matplotlib`` for plotting, ``pandas`` for data frames.
+
+From source on GitHub
+---------------------
+
+These commands need Git. The latest development version has changes that are not
+in a release yet and may still change::
+
+    pip install "nx-backbone[full] @ git+https://github.com/brianckeegan/nx-backbone.git"
+
+To get the same code every time, for a paper or a shared project, name a
+release by its tag (or install that version from PyPI, with
+``"nx-backbone[full]==0.4.0"``)::
+
+    pip install "nx-backbone[full] @ git+https://github.com/brianckeegan/nx-backbone.git@v0.4.0"
+
+To change the code, install an editable copy with the test dependencies::
+
+    git clone https://github.com/brianckeegan/nx-backbone.git
+    cd nx-backbone
+    pip install -e ".[full,test]"
+    pytest
 
 Upgrading from networkx-backbone
 --------------------------------
@@ -22,15 +66,19 @@ name. Replace the distribution, then change the imports in your code::
 Function names and arguments are unchanged. See the :doc:`changelog` for
 the other changes in 0.3.0.
 
-Full installation
------------------
+.. _install-optional:
 
-For full functionality, install with optional dependencies. NumPy and SciPy
-are needed for statistical methods (:func:`~nx_backbone.marginal_likelihood_filter`,
+Optional dependencies
+---------------------
+
+NumPy and SciPy are needed for statistical methods
+(:func:`~nx_backbone.marginal_likelihood_filter`,
 :func:`~nx_backbone.ecm_filter`), bipartite methods
 (:func:`~nx_backbone.sdsm`, :func:`~nx_backbone.fdsm`),
 :func:`~nx_backbone.doubly_stochastic_filter`,
-:func:`~nx_backbone.local_path_index`, and KS measures
+:func:`~nx_backbone.hodge_decomposition`,
+:func:`~nx_backbone.local_path_index`,
+:func:`~nx_backbone.ricci_curvature_backbone`, KS measures
 (:func:`~nx_backbone.ks_degree`, :func:`~nx_backbone.ks_weight`),
 :func:`~nx_backbone.check_null`, :func:`~nx_backbone.qap_test`,
 and statistically validated hypergraphs

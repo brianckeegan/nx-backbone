@@ -88,6 +88,28 @@ Unreleased
   edges on which the chosen part exceeds half of the net flow; the backbone of
   the hierarchy has no directed cycle. Reciprocal ties count by their net flow
   only, so a balanced one counts as zero.
+- :func:`~nx_backbone.hypergraph_resistance_sparsifier`: spectral
+  sparsification for hypergraphs (Lee, 2023), the hypergraph version of
+  :func:`~nx_backbone.effective_resistance_sparsifier` (#194). It draws
+  hyperedges in proportion to their weight times the largest effective
+  resistance between two of their nodes, and returns the kept ones with new
+  weights that preserve every cut in expectation. For hyperedges of size two
+  the two functions agree draw by draw.
+- :func:`~nx_backbone.local_scaling_backbone` compares each weight with the
+  ``k``-th largest weight of both endpoints (Berry & Sauer, 2019) (#208). It
+  lies between the two rules of :func:`~nx_backbone.strongest_n_ties` and gives
+  a score that can be cut anywhere.
+- :func:`~nx_backbone.direction_filter`, for directed graphs, tests whether an
+  edge outweighs its reverse by more than the two nodes' overall roles as
+  senders and receivers explain (#189). Given the total weight of a pair, its
+  split is binomial, with odds from a Bradley-Terry model fitted to the whole
+  network.
+- :func:`~nx_backbone.covariate_filter`: p-values given node strengths and
+  covariates of node pairs, such as distance (#187). Every pair of nodes needs a
+  value, and a missing one raises. Counts are negative binomial by default, since
+  Poisson p-values are too small for real counts. It helps in dense networks,
+  not in sparse ones; for known groups ``hypergeometric_filter`` stays the better
+  choice. :func:`~nx_backbone.check_null` can simulate its null.
 - :func:`~nx_backbone.ricci_curvature_backbone` scores edges by Ollivier-Ricci
   curvature (Ollivier, 2009; Ni et al., 2019): high inside densely linked groups,
   negative on bridges (#180). Unlike the other proximity scores it sees neighbors
@@ -100,6 +122,8 @@ Unreleased
   sparse graphs (54% to 90% of the edges of simulated networks with nothing to
   find), what a correction over all pairs costs in power, and that
   ``disparity_filter`` is the better choice there (#192).
+- The README and the installation page now cover PyPI, conda and GitHub, with
+  the extras in quotes so that the commands work in zsh (#214).
 
 **Infrastructure**
 
