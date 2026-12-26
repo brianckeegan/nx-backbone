@@ -15,7 +15,7 @@ is a sparser graph that preserves the essential structure of the original.
 Taxonomy of methods
 -------------------
 
-The 90 functions in ``nx-backbone`` are organized into ten modules based
+The 91 functions in ``nx-backbone`` are organized into ten modules based
 on the approach they take. The method taxonomy aligns with the categories used
 in ``netbone`` (Yassin et al., 2023; https://gitlab.liris.cnrs.fr/coregraphie/netbone),
 extended with a hypergraph module for higher-order networks.
@@ -23,13 +23,14 @@ extended with a hypergraph module for higher-order networks.
 Statistical methods
 ^^^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.statistical` module provides nine methods, most of which
+The :mod:`~nx_backbone.statistical` module provides ten methods, most of which
 test whether each edge's weight is statistically significant under a null
 model. These methods produce a p-value or score for each edge, or a keep flag.
 
 - :func:`~nx_backbone.disparity_filter` -- uniform null model (Serrano et al., 2009)
 - :func:`~nx_backbone.noise_corrected_filter` -- Bayesian noise-corrected lift score with a standard deviation (Coscia & Neffke, 2017)
 - :func:`~nx_backbone.marginal_likelihood_filter` -- binomial null considering both endpoints (Dianati, 2016)
+- :func:`~nx_backbone.hypergeometric_filter` -- urn (without replacement) null that can condition on known node groups (Casiraghi et al., 2017)
 - :func:`~nx_backbone.ecm_filter` -- maximum-entropy null model (Gemmetto et al., 2017)
 - :func:`~nx_backbone.lans_filter` -- nonparametric empirical CDF (Foti et al., 2011)
 - :func:`~nx_backbone.polya_filter` -- Pólya urn null with a reinforcement parameter that tolerates heterogeneous weights (Marcaccioli & Livan, 2019)
@@ -55,12 +56,13 @@ P-values can be corrected for multiple comparisons with
 :func:`~nx_backbone.adjust_pvalues` or the ``mtc`` argument of
 :func:`~nx_backbone.threshold_filter` (Bonferroni, Holm, Hochberg,
 Benjamini-Hochberg, Benjamini-Yekutieli).  The p-values of
-``noise_corrected_filter``, ``marginal_likelihood_filter``, and ``ecm_filter``
-are probabilities over all node pairs, so on a sparse graph most edges have a
-small one just because they exist.  Pass the number of pairs as ``n_tests=`` to
-count every pair as a test, or use ``disparity_filter``, which tests only how
-weight is divided among existing links.  The ``disparity_filter``,
-``noise_corrected_filter``, ``marginal_likelihood_filter``, ``ecm_filter``, and
+``noise_corrected_filter``, ``marginal_likelihood_filter``,
+``hypergeometric_filter``, and ``ecm_filter`` are probabilities over all node
+pairs, so on a sparse graph most edges have a small one just because they
+exist.  Pass the number of pairs as ``n_tests=`` to count every pair as a test,
+or use ``disparity_filter``, which tests only how weight is divided among
+existing links.  The ``disparity_filter``, ``noise_corrected_filter``,
+``marginal_likelihood_filter``, ``hypergeometric_filter``, ``ecm_filter``, and
 ``lans_filter`` methods also accept ``signed=True`` for a two-tailed test that
 keeps significantly strong (``+1``) and significantly weak (``-1``) edges, each
 tagged with a ``"sign"`` attribute.  The sign is ``+1`` when the upper-tail
@@ -76,8 +78,8 @@ Each null model assumes something about the weights.  The disparity filter
 assumes that a node's weight shares are uniform spacings, which holds for
 independent exponential weights; ``disparity_filter(a=...)`` relaxes this to
 a one-parameter family whose ``a`` can be fitted (``a="ml"``).  The marginal
-likelihood, ECM, and noise-corrected filters treat weights as counts of
-events, so their results depend on the unit, which ``unit=`` sets.
+likelihood, hypergeometric, ECM, and noise-corrected filters treat weights as
+counts of events, so their results depend on the unit, which ``unit=`` sets.
 :func:`~nx_backbone.transform_weights` applies a log, power, or other
 transform before scoring.  :doc:`user_guide/weight_transforms` lists which
 methods a rescaling or an increasing transform leaves unchanged.

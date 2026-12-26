@@ -216,6 +216,20 @@ REFERENCES = _refs(
         doi="10.1103/PhysRevE.93.012304",
     ),
     Reference(
+        "casiraghi2017", "inproceedings",
+        ("Casiraghi, G.", "Nanumyan, V.", "Scholtes, I.", "Schweitzer, F."),
+        2017,
+        "From relational data to graphs: Inferring significant links using "
+        "generalized hypergeometric ensembles",
+        "Social Informatics (SocInfo 2017)", pages="111--120",
+        doi="10.1007/978-3-319-67256-4_11",
+    ),
+    Reference(
+        "casiraghi2021", "article", ("Casiraghi, G.", "Nanumyan, V."), 2021,
+        "Configuration models as an urn problem", "Scientific Reports", "11",
+        pages="13416", doi="10.1038/s41598-021-92519-y",
+    ),
+    Reference(
         "gemmetto2017", "misc",
         ("Gemmetto, V.", "Cardillo, A.", "Garlaschelli, D."), 2017,
         "Irreducible network backbones: unbiased graph filtering via maximum "
@@ -645,6 +659,13 @@ METHODS = {
         "node strength",
         ("dianati2016",), test=True,
     ),
+    "hypergeometric_filter": Method(
+        "the hypergeometric filter",
+        "which tests each edge's weight against a hypergeometric null model "
+        "in which unit edges are drawn without replacement from all pairs of "
+        "edge ends that the nodes' strengths allow",
+        ("casiraghi2017", "casiraghi2021"), test=True,
+    ),
     "ecm_filter": Method(
         "the enhanced configuration model (ECM) filter",
         "which tests each edge's weight against the maximum-entropy ensemble "
@@ -1051,6 +1072,7 @@ SCORE_KEYS = {
     "disparity_filter": "disparity_pvalue",
     "noise_corrected_filter": "nc_pvalue",
     "marginal_likelihood_filter": "ml_pvalue",
+    "hypergeometric_filter": "hypergeometric_pvalue",
     "ecm_filter": "ecm_pvalue",
     "lans_filter": "lans_pvalue",
     "multiple_linkage_analysis": "mla_keep",
@@ -1359,6 +1381,7 @@ def _entry_for(name, entry, params):
 _UNIT_METHODS = frozenset(
     {
         "marginal_likelihood_filter",
+        "hypergeometric_filter",
         "ecm_filter",
         "noise_corrected_filter",
         "mdl_backbone",
@@ -1405,6 +1428,18 @@ def _model_sentences(name, params, backbone, md):
                 "approximation to each edge's lift score divided by its "
                 "posterior standard deviation (the paper's delta rule), which "
                 "is not calibrated on low-count graphs."
+            )
+    if name == "hypergeometric_filter" and "groups" in params:
+        groups = params.pop("groups")
+        if groups is not None:
+            known = (
+                f"the node groups given by the attribute {code(repr(groups))}"
+                if isinstance(groups, str)
+                else "known node groups"
+            )
+            sentences.append(
+                "The null model was conditioned on the total weight observed "
+                f"within and between {known}."
             )
     if name in _UNIT_METHODS and "unit" in params:
         unit = params.pop("unit")

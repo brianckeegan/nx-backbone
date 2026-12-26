@@ -122,6 +122,8 @@ REGISTRY = [
          kwargs={"method": "zscore"}, directed=True, bad_weights=STATISTICAL_BAD),
     Spec(nb.marginal_likelihood_filter, W, {"ml_pvalue": P}, directed=True,
          bad_weights=STATISTICAL_BAD),
+    Spec(nb.hypergeometric_filter, W, {"hypergeometric_pvalue": P}, directed=True,
+         bad_weights=STATISTICAL_BAD),
     Spec(nb.ecm_filter, W, {"ecm_pvalue": P}, directed=True,
          bad_weights=STATISTICAL_BAD),
     Spec(nb.lans_filter, W, {"lans_pvalue": P}, directed=True,

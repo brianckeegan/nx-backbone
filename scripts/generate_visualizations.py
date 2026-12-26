@@ -302,6 +302,7 @@ def method_specs():
         _pvalue("statistical", "disparity_filter", "disparity_pvalue"),
         _pvalue("statistical", "noise_corrected_filter", "nc_pvalue"),
         _pvalue("statistical", "marginal_likelihood_filter", "ml_pvalue"),
+        _pvalue("statistical", "hypergeometric_filter", "hypergeometric_pvalue"),
         _pvalue("statistical", "ecm_filter", "ecm_pvalue"),
         _pvalue("statistical", "lans_filter", "lans_pvalue"),
         _keep("statistical", "multiple_linkage_analysis", "mla_keep"),
