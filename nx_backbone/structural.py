@@ -1718,7 +1718,7 @@ def effective_resistance_sparsifier(
         if samples < 1:
             raise ValueError(f"samples must be at least 1, got {samples}")
     H = G.copy()
-    scores = _effective_resistances(G, weight)
+    scores = _effective_resistances(G, weight, "effective_resistance_sparsifier")
     drawn: Counter = Counter()
     if scores:
         # A fixed order, so that a seed does not depend on the input order.
@@ -1727,14 +1727,13 @@ def effective_resistance_sparsifier(
             key=lambda e: _str_tie_key(G, *e),
         )
         keys = [_edge_key(G, u, v) for u, v in edges]
-        cumulative = list(accumulate(scores[key][1] for key in keys))
+        leverages = [scores[key][1] for key in keys]
+        total = math.fsum(leverages)
         if samples is None:
             n = sum(any(v != u for v in G[u]) for u in G)
             samples = math.ceil(n * math.log(n))
-        last = len(keys) - 1
-        for _ in range(samples):
-            x = seed.random() * cumulative[-1]  # type: ignore[union-attr]
-            drawn[keys[min(bisect_right(cumulative, x), last)]] += 1
+        for i, k in _draws(leverages, samples, seed).items():
+            drawn[keys[i]] = k
 
     for u, v, data in H.edges(data=True):
         key = _edge_key(G, u, v)
@@ -1745,14 +1744,25 @@ def effective_resistance_sparsifier(
         data["resistance_keep"] = k > 0
         # w k / (q p) with p = leverage / total
         data["resistance_weight"] = (
-            float(data[weight]) * k * cumulative[-1] / (samples * leverage)
-            if k
-            else 0.0
+            float(data[weight]) * k * total / (samples * leverage) if k else 0.0
         )
     return H
 
 
-def _effective_resistances(G, weight):
+def _draws(scores, samples, seed):
+    """How often each position is drawn, with probability in proportion to *scores*.
+
+    Makes *samples* draws with replacement.
+    """
+    cumulative = list(accumulate(scores))
+    last = len(scores) - 1
+    return Counter(
+        min(bisect_right(cumulative, seed.random() * cumulative[-1]), last)
+        for _ in range(samples)
+    )
+
+
+def _effective_resistances(G, weight, func_name):
     """``{edge key: (effective resistance, leverage)}`` without self-loops.
 
     The current between the ends of an edge stays in the edge's biconnected
@@ -1800,7 +1810,7 @@ def _effective_resistances(G, weight):
             or abs(leverage.sum() - (n - 1)) > 1e-6 * (n - 1)
         ):
             raise nx.NetworkXError(
-                "effective_resistance_sparsifier: the weights of a component "
+                f"{func_name}: the weights of a component "
                 f"span too wide a range ({w.min():g} to {w.max():g}) to compute "
                 "effective resistances in double precision"
             )
