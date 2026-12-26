@@ -28,6 +28,8 @@ network, with figures.
 
 .. autofunction:: multiple_linkage_analysis
 
+.. autofunction:: mdl_backbone
+
 .. autofunction:: polya_filter
 
 .. autofunction:: gloss_filter
@@ -39,6 +41,7 @@ network, with figures.
    nx_backbone.ecm_filter
    nx_backbone.lans_filter
    nx_backbone.multiple_linkage_analysis
+   nx_backbone.mdl_backbone
    nx_backbone.polya_filter
    nx_backbone.gloss_filter
    :add-heading: Gallery Examples

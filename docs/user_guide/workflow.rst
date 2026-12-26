@@ -63,6 +63,10 @@ attribute name when calling a filter function.
    * - :func:`~nx_backbone.multiple_linkage_analysis`
      - ``mla_keep`` (node attribute ``mla_rank``)
      - Boolean keep flag; ``method="lans"`` gives ``mla_pvalue`` + ``mla_keep``
+   * - :func:`~nx_backbone.mdl_backbone`
+     - ``mdl_keep`` (graph attributes ``mdl_description_length``,
+       ``mdl_compression_ratio``)
+     - Boolean keep flag
    * - :func:`~nx_backbone.polya_filter`
      - ``polya_pvalue``
      - p-value (lower = more significant)
@@ -87,6 +91,11 @@ attribute name when calling a filter function.
    * - :func:`~nx_backbone.node_degree_filter`
      - ``node_degree_keep`` (node + edge)
      - Boolean keep flag
+   * - :func:`~nx_backbone.s_core_backbone`
+     - ``s_core`` (node + edge); ``s_core_keep`` (node + edge) when ``s`` is
+       given
+     - strength threshold at which the node or edge drops out (higher = deeper
+       core); boolean keep flag
    * - :func:`~nx_backbone.high_salience_skeleton`
      - ``salience``
      - Fraction in [0, 1] (higher = more important)
@@ -100,6 +109,12 @@ attribute name when calling a filter function.
      - ``ds_weight``, ``ds_keep``
      - Normalized weight (higher = more important); boolean keep flag from
        the connectivity stage
+   * - :func:`~nx_backbone.effective_resistance_sparsifier`
+     - ``effective_resistance``, ``resistance_leverage`` +
+       ``resistance_keep``, ``resistance_weight``
+     - scores (higher leverage = harder to replace) + boolean keep flag and
+       the kept edges' **new weight**, which replaces the original weight in
+       any analysis of the sparsifier
    * - :func:`~nx_backbone.h_backbone`
      - ``h_backbone_keep``
      - Boolean keep flag
@@ -274,14 +289,18 @@ the final backbone:
 - :func:`~nx_backbone.primary_linkage_analysis` -> ``primary_linkage_keep``
 - :func:`~nx_backbone.edge_betweenness_filter` -> ``edge_betweenness_keep``
 - :func:`~nx_backbone.node_degree_filter` -> ``node_degree_keep``
+- :func:`~nx_backbone.s_core_backbone` with ``s=...`` -> ``s_core_keep``
 - :func:`~nx_backbone.metric_backbone` -> ``metric_keep``
 - :func:`~nx_backbone.ultrametric_backbone` -> ``ultrametric_keep``
+- :func:`~nx_backbone.effective_resistance_sparsifier` -> ``resistance_keep``
+  (use the kept edges with ``weight="resistance_weight"``)
 - :func:`~nx_backbone.h_backbone` -> ``h_backbone_keep``
 - :func:`~nx_backbone.modularity_backbone` -> ``modularity_keep``
 - :func:`~nx_backbone.planar_maximally_filtered_graph` -> ``pmfg_keep``
 - :func:`~nx_backbone.triangulated_maximally_filtered_graph` -> ``tmfg_keep``
 - :func:`~nx_backbone.maximum_spanning_tree_backbone` -> ``mst_keep``
 - :func:`~nx_backbone.multiple_linkage_analysis` -> ``mla_keep``
+- :func:`~nx_backbone.mdl_backbone` -> ``mdl_keep``
 - :func:`~nx_backbone.sparsify` / :func:`~nx_backbone.lspar` /
   :func:`~nx_backbone.local_degree` -> ``sparsify_keep``
 

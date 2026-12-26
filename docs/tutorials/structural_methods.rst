@@ -69,6 +69,16 @@ highest edge-betweenness centrality::
     backbone = nb.boolean_filter(scored, "node_degree_keep")
     print(f"Node degree (>=2): {backbone.number_of_nodes()} nodes")
 
+**s-core** (Eidsaa & Almaas, 2013): Repeatedly remove every node whose strength
+among the nodes still present is not above a threshold ``s``. Unlike a single
+pass over the degrees, this keeps only nodes that are strongly tied to each
+other. The ``s_core`` score is the threshold at which a node or edge drops
+out, so one call covers every threshold::
+
+    scored = nb.s_core_backbone(G, s=20)
+    backbone = nb.boolean_filter(scored, "s_core_keep")
+    print(f"s-core (s=20): {backbone.number_of_edges()} edges")
+
 Shortest-path methods
 ---------------------
 
@@ -132,6 +142,25 @@ weights, since it spreads each row's unit sum over every node::
 On Les Misérables this keeps 220 edges and connects every node. Without
 smoothing the filter also keeps 220 edges, but only 211 of them are the same,
 and the backbone falls into 5 components, because some scores shrink to 0.
+
+Spectral
+--------
+
+**Effective-resistance sparsifier** (Spielman & Srivastava, 2011): Treats each
+edge as a resistor and draws edges, with replacement, in proportion to weight
+times effective resistance (the *leverage*: 1 for a bridge, small for an edge
+with many parallel paths). Each drawn edge gets a new weight, so that cuts and
+the graph Laplacian are preserved on average. Analyze the result with the new
+weight, not the original one::
+
+    scored = nb.effective_resistance_sparsifier(G, samples=150, seed=42)
+    sparsifier = nb.boolean_filter(scored, "resistance_keep")
+    print(f"Sparsifier: {sparsifier.number_of_edges()} edges")
+    print(sparsifier.size(weight="resistance_weight"), G.size(weight="weight"))
+
+The method is meant for dense graphs: the number of draws that a given accuracy
+needs grows with the number of nodes, not of edges. A sparse graph like this
+one has few edges to spare.
 
 Index-based
 -----------
