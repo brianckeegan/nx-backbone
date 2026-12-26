@@ -51,6 +51,11 @@ Unreleased
   :func:`~nx_backbone.adjust_pvalues` take ``n_tests=``, the number of tests to
   correct for, like ``n`` in R's ``p.adjust`` (#192). Use the number of node
   pairs for p-values that are probabilities over all pairs.
+- :func:`~nx_backbone.correlation_filter` turns a correlation matrix into a
+  weighted graph without the noise that random-matrix theory predicts and
+  without the global mode (MacMahon & Garlaschelli, 2015) (#174). The graph is
+  dense: sparsify it next. The Notes measure the spurious structure that
+  autocorrelated observations cause.
 
 **Documentation**
 
