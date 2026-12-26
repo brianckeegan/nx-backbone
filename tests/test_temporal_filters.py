@@ -448,8 +448,10 @@ def test_score_keys_and_describe():
         }.get(name, {})
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            X = D if name == "direction_filter" else G if kind == "weighted" else U
-            H = getattr(nb, name)(X, **kwargs)
+            graph = G if kind == "weighted" else U
+            if name in ("hodge_decomposition", "direction_filter"):
+                graph = D
+            H = getattr(nb, name)(graph, **kwargs)
         assert all(key in d for *_, d in H.edges(data=True)), name
 
     S = _hand_snapshots()

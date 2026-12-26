@@ -57,7 +57,8 @@ class Spec:
 
     kind
         ``"weighted"`` (Les Misérables), ``"unweighted"`` (Les Misérables
-        without weights), ``"bipartite"`` (Davis Southern Women; called as
+        without weights), ``"directed"`` (a directed Les Misérables; must raise
+        NetworkXNotImplemented for undirected graphs), ``"bipartite"`` (Davis Southern Women; called as
         ``func(B, agent_nodes, **kwargs)``) or ``"temporal"`` (called on
         snapshots of Les Misérables, see :func:`_check_temporal_scorer`).
     scores
@@ -68,9 +69,6 @@ class Spec:
         Attributes added to every node.
     directed
         Accepts directed graphs; otherwise must raise NetworkXNotImplemented.
-    undirected
-        Accepts undirected graphs; otherwise must raise NetworkXNotImplemented,
-        and every other check uses a directed graph.
     order_invariant
         Scores do not depend on node/edge insertion order (false when ties
         are broken by input order).  Checked by comparing *G* with a copy
@@ -94,7 +92,6 @@ class Spec:
     node_attrs: tuple = ()
     kwargs: dict = field(default_factory=dict)
     directed: bool = False
-    undirected: bool = True
     order_invariant: bool = True
     label_ties: bool = False
     allow_inf: bool = False
@@ -110,6 +107,7 @@ class Spec:
 
 
 W, U, B, TM = "weighted", "unweighted", "bipartite", "temporal"
+DI = "directed"
 
 REGISTRY = [
     # --- statistical -------------------------------------------------------
@@ -130,8 +128,9 @@ REGISTRY = [
          bad_weights=STATISTICAL_BAD),
     Spec(nb.ecm_filter, W, {"ecm_pvalue": P}, directed=True,
          bad_weights=STATISTICAL_BAD),
-    Spec(nb.direction_filter, W, {"direction_pvalue": P, "direction_expected": NONNEG},
-         directed=True, undirected=False, bad_weights=STATISTICAL_BAD),
+    Spec(nb.direction_filter, DI,
+         {"direction_pvalue": P, "direction_expected": NONNEG},
+         bad_weights=STATISTICAL_BAD),
     Spec(nb.lans_filter, W, {"lans_pvalue": P}, directed=True,
          bad_weights=STATISTICAL_BAD),
     Spec(nb.multiple_linkage_analysis, W, keep=("mla_keep",),
@@ -182,6 +181,13 @@ REGISTRY = [
     Spec(nb.edge_collapse_backbone, W, {"edge_collapse_weight": ANY},
          keep=("edge_collapse_keep",), kwargs={"persistent": True},
          label_ties=True, allow_inf=True, bad_weights=_NON_NUMERIC),
+    Spec(nb.hodge_decomposition, DI,
+         {"hodge_flow": ANY, "hodge_gradient": ANY, "hodge_curl": ANY,
+          "hodge_harmonic": ANY, "hodge_share": ANY}, keep=("hodge_keep",),
+         node_attrs=("hodge_potential",), bad_weights=NONNEGATIVE_BAD),
+    Spec(nb.hodge_decomposition, DI, {"hodge_flow": (-1.0, 1.0), "hodge_share": ANY},
+         keep=("hodge_keep",), kwargs={"flow": "mean", "part": "cyclic"},
+         bad_weights=NONNEGATIVE_BAD),
     Spec(nb.h_backbone, W, {"h_bridge": NONNEG}, keep=("h_backbone_keep",),
          bad_weights=_NON_NUMERIC),
     Spec(nb.modularity_backbone, W, keep=("modularity_keep",),
@@ -270,6 +276,14 @@ def _inputs(kind):
         U_.add_nodes_from(G.nodes(data=True))
         U_.add_edges_from(G.edges())
         return (U_,)
+    if kind == DI:
+        D_ = nx.DiGraph()
+        D_.add_nodes_from(G.nodes(data=True))
+        for i, (u, v, d) in enumerate(G.edges(data=True)):
+            D_.add_edge(u, v, **d)
+            if i % 4 == 0:  # some reciprocated edges, one in two balanced
+                D_.add_edge(v, u, weight=d["weight"] + i % 8 // 4)
+        return (D_,)
     return (G,)
 
 
@@ -302,19 +316,12 @@ def _reversed(G):
     """Same graph with nodes and edges inserted in reverse order."""
     R = G.__class__()
     R.add_nodes_from(reversed(list(G.nodes(data=True))))
-    R.add_edges_from(
-        (u, v, d) if G.is_directed() else (v, u, d)
-        for u, v, d in reversed(list(G.edges(data=True)))
-    )
+    edges = reversed(list(G.edges(data=True)))
+    if G.is_directed():
+        R.add_edges_from(edges)
+    else:
+        R.add_edges_from((v, u, d) for u, v, d in edges)
     return R
-
-
-def _directed(G):
-    """*G* with both directions of every edge, some of them heavier."""
-    D = nx.DiGraph(G)
-    for i, (_, _, d) in enumerate(D.edges(data=True)):
-        d["weight"] += i % 4
-    return D
 
 
 def _snapshot(G):
@@ -385,10 +392,6 @@ def _check_scored_graph(spec, G, H, nodes=None, edges=None):
 
 def _check_graph_scorer(spec, G):
     name = spec.name
-    if not spec.undirected:
-        with pytest.raises(nx.NetworkXNotImplemented):
-            spec(G)
-        G = _directed(G)
     before = _snapshot(G)
     H = spec(G)
     assert _snapshot(G) == before, f"{name}: input graph was mutated"
@@ -413,17 +416,18 @@ def _check_graph_scorer(spec, G):
         }
         _assert_same_scores(spec, relabeled, _scores(spec, HM), "with mixed labels")
 
-    D = nx.DiGraph(G)
+    other = nx.Graph(G) if G.is_directed() else nx.DiGraph(G)
     if spec.directed:
-        before = _snapshot(D)
-        HD = spec(D)
-        assert _snapshot(D) == before, f"{name}: directed input was mutated"
-        _check_scored_graph(spec, D, HD, edges=_edge_set(D))
+        before = _snapshot(other)
+        HD = spec(other)
+        assert _snapshot(other) == before, f"{name}: directed input was mutated"
+        _check_scored_graph(spec, other, HD, edges=_edge_set(other))
     else:
         with pytest.raises(nx.NetworkXNotImplemented):
-            spec(D)
+            spec(other)
 
-    for E in (type(G)(), nx.empty_graph(3, create_using=type(G))):
+    empty = G.__class__
+    for E in (empty(), nx.empty_graph(3, create_using=empty)):
         HE = spec(E)
         assert set(HE) == set(E), f"{name}: empty graph lost or gained nodes"
         assert HE.number_of_edges() == 0, f"{name}: empty graph gained edges"
@@ -524,7 +528,7 @@ def _check(spec):
 # scorer that broke the contract, with the first line of its error.
 # Les Misérables has leaves, so it cannot be scaled to a doubly stochastic matrix.
 @pytest.mark.filterwarnings("ignore:doubly_stochastic_filter:RuntimeWarning")
-@pytest.mark.parametrize("kind", [W, U, B, TM])
+@pytest.mark.parametrize("kind", [W, U, DI, B, TM])
 def test_contract(kind):
     specs = [spec for spec in REGISTRY if spec.kind == kind]
     assert specs
@@ -534,7 +538,7 @@ def test_contract(kind):
 
 def _check_rejects_invalid_weights(spec):
     for bad, pattern in spec.bad_weights.items():
-        G = nx.path_graph(4, create_using=nx.Graph if spec.undirected else nx.DiGraph)
+        G = nx.path_graph(4, create_using=nx.DiGraph if spec.kind == DI else nx.Graph)
         nx.set_edge_attributes(G, 1.0, "weight")
         if bad is MISSING:
             del G[1][2]["weight"]

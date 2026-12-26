@@ -39,6 +39,8 @@ Complexity classes are provided in each function docstring.
 
 .. autofunction:: edge_collapse_backbone
 
+.. autofunction:: hodge_decomposition
+
 .. autofunction:: h_backbone
 
 .. autofunction:: modularity_backbone
@@ -65,6 +67,7 @@ Complexity classes are provided in each function docstring.
    nx_backbone.doubly_stochastic_filter
    nx_backbone.effective_resistance_sparsifier
    nx_backbone.edge_collapse_backbone
+   nx_backbone.hodge_decomposition
    nx_backbone.h_backbone
    nx_backbone.modularity_backbone
    nx_backbone.planar_maximally_filtered_graph

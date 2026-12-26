@@ -189,6 +189,29 @@ backbone to study communities, clustering or path lengths. To keep the
 components and holes at every weight threshold, pass ``persistent=True`` and
 threshold the ``"edge_collapse_weight"`` score.
 
+Hierarchy and circulation
+-------------------------
+
+**Hodge decomposition** (Jiang et al., 2011): For directed graphs only. Splits
+the net flow of each pair of nodes into a *gradient*, the differences of one
+potential per node, and circulation around cycles. The backbone keeps the edges
+on which the chosen part exceeds half of the net flow. Here is a chain of command
+with a shortcut, followed by a triangle in which flow goes around::
+
+    D = nx.DiGraph()
+    D.add_weighted_edges_from([
+        ("a", "b", 1), ("b", "c", 1), ("a", "c", 2),   # hierarchy
+        ("c", "d", 3), ("d", "e", 3), ("e", "c", 3),   # circulation
+    ])
+    scored = nb.hodge_decomposition(D)
+    backbone = nb.boolean_filter(scored, "hodge_keep")
+    print(f"Hierarchy: {sorted(backbone.edges)}")
+    print(f"{scored.graph['hodge_gradient_share']:.0%} of the squared flow")
+
+    scored = nb.hodge_decomposition(D, part="cyclic")
+    backbone = nb.boolean_filter(scored, "hodge_keep")
+    print(f"Circulation: {sorted(backbone.edges)}")
+
 Index-based
 -----------
 

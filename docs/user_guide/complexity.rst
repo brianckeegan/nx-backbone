@@ -120,6 +120,10 @@ Structural
      - ``O(nm + n^2 log n)``
      - ``O(n + m)``
      - Runs a shortest-path tree from each root.
+   * - ``hodge_decomposition``
+     - ``O(sum_v deg(v)^2 + k (m + t))``
+     - ``O(n + m + t)``
+     - t=triangles, k=LSMR iterations, which grow with the condition number.  SciPy is required.
    * - ``maximum_spanning_tree_backbone``
      - ``O(m log n)``
      - ``O(n + m)``

@@ -9,9 +9,8 @@ methods work with directed graphs and how their behavior differs.
 Supported methods
 -----------------
 
-The following methods support directed graphs. All of them except
-:func:`~nx_backbone.direction_filter`, which needs one, also support undirected
-graphs:
+The following methods support both directed and undirected graphs, except
+where noted:
 
 **Statistical methods** (all 11):
     :func:`~nx_backbone.disparity_filter`,
@@ -19,21 +18,22 @@ graphs:
     :func:`~nx_backbone.marginal_likelihood_filter`,
     :func:`~nx_backbone.hypergeometric_filter`,
     :func:`~nx_backbone.ecm_filter`,
-    :func:`~nx_backbone.direction_filter`,
+    :func:`~nx_backbone.direction_filter` (directed graphs only),
     :func:`~nx_backbone.lans_filter`,
     :func:`~nx_backbone.multiple_linkage_analysis`,
     :func:`~nx_backbone.mdl_backbone`,
     :func:`~nx_backbone.polya_filter`,
     :func:`~nx_backbone.gloss_filter`
 
-**Structural (7 of 19)**:
+**Structural (8 of 20)**:
     :func:`~nx_backbone.global_threshold_filter`,
     :func:`~nx_backbone.strongest_n_ties`,
     :func:`~nx_backbone.global_sparsification`,
     :func:`~nx_backbone.primary_linkage_analysis`,
     :func:`~nx_backbone.edge_betweenness_filter`,
     :func:`~nx_backbone.node_degree_filter`,
-    :func:`~nx_backbone.s_core_backbone`
+    :func:`~nx_backbone.s_core_backbone`,
+    :func:`~nx_backbone.hodge_decomposition` (directed graphs only)
 
 For directed graphs :func:`~nx_backbone.strongest_n_ties` ranks each node's
 out-edges only; with ``rule="both"`` an edge must also be among the strongest
@@ -80,8 +80,11 @@ graph:
 One direction against the other
 -------------------------------
 
-Most methods score *u* → *v* and *v* → *u* separately and never compare them.
-:func:`~nx_backbone.direction_filter` does: it takes the total weight between
+Two methods compare *u* → *v* with *v* → *u*, and both need a directed graph;
+the others score the two edges separately.
+:func:`~nx_backbone.hodge_decomposition` starts from the net flow of each pair
+and asks whether it follows a hierarchy (see below).
+:func:`~nx_backbone.direction_filter` is a significance test: it takes the total weight between
 two nodes as given and tests whether one direction has more of it than the two
 nodes' overall roles, as senders or receivers, explain. Use it to find flows
 that are not returned, and a filter for weight to find flows that are heavy.
@@ -126,6 +129,17 @@ On a symmetric directed graph this equals the undirected p-value.
 :func:`~nx_backbone.node_degree_filter` and
 :func:`~nx_backbone.s_core_backbone` use a node's total degree and total
 strength, in plus out.
+
+:func:`~nx_backbone.hodge_decomposition` is about direction itself, so it raises
+``NetworkXNotImplemented`` for undirected graphs. It looks only at the **net**
+flow of each pair of nodes and splits it into a hierarchy (every node has a
+potential, and flow runs toward higher potential) and circulation around
+cycles. A reciprocal tie with equal weights has no net flow and is never kept::
+
+    H = nb.hodge_decomposition(G)                     # hierarchy
+    hierarchy = nb.boolean_filter(H, "hodge_keep")    # has no directed cycle
+    H = nb.hodge_decomposition(G, part="cyclic")      # circulation
+    print(H.graph["hodge_gradient_share"])            # how hierarchical is G?
 
 Example
 -------

@@ -2778,6 +2778,7 @@ def direction_filter(
     --------
     disparity_filter : Tests how heavy an edge is among its node's edges.
     marginal_likelihood_filter : Binomial null for the weight of an edge.
+    hodge_decomposition : Splits net flows into hierarchy and circulation.
 
     Notes
     -----

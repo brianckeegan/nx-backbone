@@ -76,6 +76,12 @@ Unreleased
   fill (Boissonnat & Pritam, 2020), weakest edges first (#179).
   ``persistent=True`` preserves them at every weight threshold. Dense groups
   shrink to almost a tree, so it is not for studying communities.
+- :func:`~nx_backbone.hodge_decomposition` splits the net flow of a directed
+  graph into hierarchy (one potential per node), circulation around triangles,
+  and circulation around longer cycles (Jiang et al., 2011) (#183). It keeps the
+  edges on which the chosen part exceeds half of the net flow; the backbone of
+  the hierarchy has no directed cycle. Reciprocal ties count by their net flow
+  only, so a balanced one counts as zero.
 - :func:`~nx_backbone.direction_filter`, for directed graphs, tests whether an
   edge outweighs its reverse by more than the two nodes' overall roles as
   senders and receivers explain (#189). Given the total weight of a pair, its
