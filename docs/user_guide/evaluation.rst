@@ -118,6 +118,7 @@ Both networks must have the same nodes; otherwise it raises an error, because
 only you know whether a missing node had no ties or was not observed. A small
 p-value can mean only that the same nodes are hubs in both networks: the test
 does not control for how active each node is.
+
 .. _check-null:
 
 Comparing the network with a null model
