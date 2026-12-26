@@ -88,6 +88,17 @@ Unreleased
   edges on which the chosen part exceeds half of the net flow; the backbone of
   the hierarchy has no directed cycle. Reciprocal ties count by their net flow
   only, so a balanced one counts as zero.
+- :func:`~nx_backbone.hypergraph_resistance_sparsifier`: spectral
+  sparsification for hypergraphs (Lee, 2023), the hypergraph version of
+  :func:`~nx_backbone.effective_resistance_sparsifier` (#194). It draws
+  hyperedges in proportion to their weight times the largest effective
+  resistance between two of their nodes, and returns the kept ones with new
+  weights that preserve every cut in expectation. For hyperedges of size two
+  the two functions agree draw by draw.
+- :func:`~nx_backbone.local_scaling_backbone` compares each weight with the
+  ``k``-th largest weight of both endpoints (Berry & Sauer, 2019) (#208). It
+  lies between the two rules of :func:`~nx_backbone.strongest_n_ties` and gives
+  a score that can be cut anywhere.
 - :func:`~nx_backbone.adaptive_flow_backbone`: the edges of the network that
   carries flow between all pairs of nodes at the least cost, after the leaf-vein
   model of Katifori et al. (2010) (#181). By default the solution is unique and
@@ -100,6 +111,8 @@ Unreleased
   sparse graphs (54% to 90% of the edges of simulated networks with nothing to
   find), what a correction over all pairs costs in power, and that
   ``disparity_filter`` is the better choice there (#192).
+- The README and the installation page now cover PyPI, conda and GitHub, with
+  the extras in quotes so that the commands work in zsh (#214).
 
 **Infrastructure**
 

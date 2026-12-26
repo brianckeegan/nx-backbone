@@ -23,7 +23,7 @@ an aggregate summary in :doc:`../user_guide/complexity`.
      - 9
      - Hypothesis-testing methods plus short alias names
    * - :doc:`structural`
-     - 21
+     - 22
      - Topology-based methods (threshold, sparsification, linkage, centrality, spanning tree, salience, metric, planarity)
    * - :doc:`proximity`
      - 12
@@ -35,8 +35,8 @@ an aggregate summary in :doc:`../user_guide/complexity`.
      - 16
      - Projection backbones, fixed null models, and high-level wrappers
    * - :doc:`hypergraph`
-     - 23
-     - MDL backbone, compression ratio, intersection / s-line graph, inclusion (toplex) reduction, order filter, s-components, and statistically validated hypergraphs / cores
+     - 25
+     - MDL backbone, compression ratio, intersection / s-line graph, inclusion (toplex) reduction, order filter, s-components, spectral sparsifier, and statistically validated hypergraphs / cores
    * - :doc:`unweighted`
      - 3
      - Sparsification for unweighted graphs (LSpar, local degree)

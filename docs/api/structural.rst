@@ -35,6 +35,8 @@ Complexity classes are provided in each function docstring.
 
 .. autofunction:: doubly_stochastic_filter
 
+.. autofunction:: local_scaling_backbone
+
 .. autofunction:: effective_resistance_sparsifier
 
 .. autofunction:: adaptive_flow_backbone
@@ -67,6 +69,7 @@ Complexity classes are provided in each function docstring.
    nx_backbone.metric_backbone
    nx_backbone.ultrametric_backbone
    nx_backbone.doubly_stochastic_filter
+   nx_backbone.local_scaling_backbone
    nx_backbone.effective_resistance_sparsifier
    nx_backbone.adaptive_flow_backbone
    nx_backbone.edge_collapse_backbone

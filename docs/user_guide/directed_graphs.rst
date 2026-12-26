@@ -24,7 +24,7 @@ where noted:
     :func:`~nx_backbone.polya_filter`,
     :func:`~nx_backbone.gloss_filter`
 
-**Structural (8 of 21)**:
+**Structural (9 of 22)**:
     :func:`~nx_backbone.global_threshold_filter`,
     :func:`~nx_backbone.strongest_n_ties`,
     :func:`~nx_backbone.global_sparsification`,
@@ -32,11 +32,13 @@ where noted:
     :func:`~nx_backbone.edge_betweenness_filter`,
     :func:`~nx_backbone.node_degree_filter`,
     :func:`~nx_backbone.s_core_backbone`,
+    :func:`~nx_backbone.local_scaling_backbone`,
     :func:`~nx_backbone.hodge_decomposition` (directed graphs only)
 
 For directed graphs :func:`~nx_backbone.strongest_n_ties` ranks each node's
 out-edges only; with ``rule="both"`` an edge must also be among the strongest
-in-edges of its target.
+in-edges of its target.  :func:`~nx_backbone.local_scaling_backbone` compares
+an edge with the source's out-edges and the target's in-edges.
 
 **Hybrid methods**:
     :func:`~nx_backbone.glab_filter`
