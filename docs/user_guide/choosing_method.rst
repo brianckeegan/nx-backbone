@@ -29,6 +29,11 @@ Decision guide
     :ref:`workflow-partial-correlations`. It needs several observations per
     variable to be better than the plain correlations.
 
+**Do you have several networks of the same nodes?**
+    Years, places or kinds of tie: if the weights are in the same unit, add the
+    networks and test once; otherwise test each and combine the p-values. See
+    :ref:`workflow-layers`.
+
 **Is your graph unweighted?**
     Use the :mod:`~nx_backbone.unweighted` module:
     :func:`~nx_backbone.sparsify` (generic framework),
