@@ -19,7 +19,9 @@ model, and :func:`test_or_rule_is_anti_conservative` documents that combining
 two calibrated endpoint tests by their minimum is not calibrated.
 """
 
+import itertools
 import math
+from collections import Counter
 
 import networkx as nx
 import pytest
@@ -368,3 +370,142 @@ def test_hypergeometric_small_groups_without_self_loops():
                 rejected += sum(p <= 0.05 for p in within)
             rates.append(rejected / (reps * n_groups * math.comb(size, 2)))
         assert rates == pytest.approx(expected, abs=0.02), per_node
+
+
+# ---------------------------------------------------------------------------
+# The simulators behind check_null (#188): one per null, next to its filter
+# ---------------------------------------------------------------------------
+
+
+def _count_graph(rng, directed=False, loops=False, n=9):
+    """A small graph with counts of very different sizes, and groups."""
+    G = nx.DiGraph() if directed else nx.Graph()
+    G.add_nodes_from((i, {"group": "abb"[i % 3]}) for i in range(n))
+    theta = rng.lognormal(0.0, 0.8, n)
+    for i in range(n):
+        for j in range(n) if directed else range(i, n):
+            w = int(rng.poisson(1.5 * theta[i] * theta[j]))
+            if w and (loops or i != j):
+                G.add_edge(i, j, weight=w)
+    return G
+
+
+def _simulate(method, G, reps, seed, **kwargs):
+    sampler, _ = nb.measures._null_models()[method]
+    return itertools.islice(sampler(G, np.random.default_rng(seed), **kwargs), reps)
+
+
+def test_simulated_tails_are_the_pvalues():
+    # The share of simulated networks in which a pair is at least as heavy as
+    # observed must be the p-value that the filter computes in closed form.
+    reps, failed = 1000, []
+    cases = [
+        (method, attr, kw, directed, loops)
+        for directed in (False, True)
+        for method, attr, kw, loops in [
+            ("marginal_likelihood_filter", "ml_pvalue", {}, False),
+            ("marginal_likelihood_filter", "ml_pvalue", {}, True),
+            ("hypergeometric_filter", "hypergeometric_pvalue", {}, False),
+            ("hypergeometric_filter", "hypergeometric_pvalue", {}, True),
+            (
+                "hypergeometric_filter",
+                "hypergeometric_pvalue",
+                {"groups": "group"},
+                False,
+            ),
+            ("ecm_filter", "ecm_pvalue", {}, False),
+        ]
+    ]
+    for case in cases:
+        method, attr, kw, directed, loops = case
+        G = _count_graph(np.random.default_rng(188), directed, loops)
+        H = getattr(nb, method)(G, **kw)
+        hits = Counter()
+        for S in _simulate(method, G, reps, 1, **kw):
+            hits.update(
+                (u, v)
+                for u, v, w in G.edges(data="weight")
+                if S.has_edge(u, v) and S[u][v]["weight"] >= w
+            )
+        for u, v, p in H.edges(data=attr):
+            # The filters give a self-loop a p-value of 1, or test it.
+            if u != v:
+                se = math.sqrt(p * (1 - p) / reps)
+                if abs(hits[u, v] / reps - p) > 4.5 * se + 2 / reps:
+                    failed.append((case, (u, v), hits[u, v] / reps, p))
+    assert not failed
+
+
+def test_simulated_projection_tails_are_the_pvalues():
+    B = nx.davis_southern_women_graph()
+    observed = nb.simple_projection(B)
+    reps, failed = 300, []
+    for method in ("sdsm", "fdsm", "fixedfill", "fixedrow", "fixedcol"):
+        kw = {"trials": 2000, "seed": 2} if method == "fdsm" else {"alpha": None}
+        H = getattr(nb, method)(B, **kw)
+        hits = Counter()
+        for S in _simulate(method, B, reps, 1):
+            hits.update(
+                (u, v)
+                for u, v, w in observed.edges(data="weight")
+                if S.has_edge(u, v) and S[u][v]["weight"] >= w
+            )
+        for u, v in observed.edges():
+            p = H[u][v][f"{method}_pvalue"]
+            # fdsm: its own Monte Carlo error, and the chain's autocorrelation.
+            se = math.sqrt(p * (1 - p) / reps) * (1.5 if method == "fdsm" else 1)
+            if abs(hits[u, v] / reps - p) > 4.5 * se + 2 / reps:
+                failed.append((method, (u, v), hits[u, v] / reps, p))
+    assert not failed
+
+
+def test_simulated_margins_are_the_observed_ones():
+    # MLF and hypergeometric: strengths; ECM: degrees and strengths.  The
+    # hypergeometric null also fixes the weight between groups, always.
+    reps, failed = 1000, []
+    for directed in (False, True):
+        G = _count_graph(np.random.default_rng(5), directed)
+        for method, kw, margins in [
+            ("marginal_likelihood_filter", {}, ("weight",)),
+            ("hypergeometric_filter", {"groups": "group"}, ("weight",)),
+            ("ecm_filter", {}, ("weight", None)),
+        ]:
+            sims = list(_simulate(method, G, reps, 3, **kw))
+            for margin in margins:
+                views = ["degree"] if not directed else ["in_degree", "out_degree"]
+                for view in views:
+                    draws = np.array(
+                        [[d for _, d in getattr(S, view)(weight=margin)] for S in sims]
+                    )
+                    target = [d for _, d in getattr(G, view)(weight=margin)]
+                    se = draws.std(axis=0) / math.sqrt(reps) + 1e-9
+                    z = np.abs(draws.mean(axis=0) - target) / se
+                    if z.max() > 4.5:
+                        failed.append((directed, method, margin, view, z.max()))
+            if method == "hypergeometric_filter":
+
+                def between(S):
+                    group = S.nodes(data="group")
+                    return sum(
+                        w for u, v, w in S.edges(data="weight") if group[u] != group[v]
+                    )
+
+                assert {between(S) for S in sims[:50]} == {between(G)}
+    assert not failed
+
+
+def test_filters_hold_their_level_on_their_own_simulations():
+    # Refitted to each simulated network, over all pairs of nodes.
+    G = nx.les_miserables_graph()
+    pairs = math.comb(len(G), 2)
+    for method, attr in [
+        ("marginal_likelihood_filter", "ml_pvalue"),
+        ("hypergeometric_filter", "hypergeometric_pvalue"),
+        ("ecm_filter", "ecm_pvalue"),
+    ]:
+        rates = []
+        for S in _simulate(method, G, 10, 4):
+            S.remove_edges_from(list(nx.selfloop_edges(S)))
+            H = getattr(nb, method)(S)
+            rates.append(sum(p <= 0.05 for *_, p in H.edges(data=attr)) / pairs)
+        assert 0.005 < np.mean(rates) < 0.05, (method, np.mean(rates))

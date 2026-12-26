@@ -123,6 +123,13 @@ attribute name when calling a filter function.
        ``persistent=True``
      - Boolean keep flag; the largest weight threshold at which the edge is
        needed (``-inf`` if removed)
+   * - :func:`~nx_backbone.hodge_decomposition`
+     - ``hodge_flow``, ``hodge_gradient``, ``hodge_curl``,
+       ``hodge_harmonic``, ``hodge_share`` + ``hodge_keep``;
+       ``hodge_potential`` (node)
+     - the net flow and its three parts, the chosen part's share of the net
+       flow (higher = more of it) + boolean keep flag; position in the
+       hierarchy
    * - :func:`~nx_backbone.h_backbone`
      - ``h_backbone_keep``
      - Boolean keep flag
@@ -384,6 +391,7 @@ the final backbone:
 - :func:`~nx_backbone.effective_resistance_sparsifier` -> ``resistance_keep``
   (use the kept edges with ``weight="resistance_weight"``)
 - :func:`~nx_backbone.edge_collapse_backbone` -> ``edge_collapse_keep``
+- :func:`~nx_backbone.hodge_decomposition` -> ``hodge_keep``
 - :func:`~nx_backbone.h_backbone` -> ``h_backbone_keep``
 - :func:`~nx_backbone.modularity_backbone` -> ``modularity_keep``
 - :func:`~nx_backbone.planar_maximally_filtered_graph` -> ``pmfg_keep``

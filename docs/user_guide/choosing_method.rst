@@ -57,6 +57,10 @@ Decision guide
       it reduces every dense group to almost a tree, so do not use it before
       community detection.
 
+    - **Hierarchy or circulation** (directed graphs): Use
+      :func:`~nx_backbone.hodge_decomposition` to separate flows that follow a
+      ranking of the nodes from flows that go around in cycles.
+
     - **Neighborhood similarity**: Use methods from
       :mod:`~nx_backbone.proximity` to score edges based on how
       similar the neighborhoods of their endpoints are.
@@ -216,6 +220,12 @@ Method comparison table
      - Scored graph
      - Keeps every component connected
      - Structural
+   * - :func:`~nx_backbone.hodge_decomposition`
+     - Yes
+     - Only
+     - Score + keep flag
+     - No guarantee
+     - Structural
    * - :func:`~nx_backbone.h_backbone`
      - Yes
      - No
@@ -297,6 +307,10 @@ Method comparison table
 
 Choosing a statistical method
 -----------------------------
+
+A p-value answers the question its null model asks. To see how a network
+differs from the null of one of these methods, simulate it with
+:func:`~nx_backbone.check_null` (see :ref:`check-null`).
 
 Most of the ten statistical methods test edge significance, but they differ in
 their null models (the tutorial :ref:`tutorial-statistical-nulls` runs seven of

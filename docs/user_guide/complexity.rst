@@ -116,6 +116,10 @@ Structural
      - ``O(nm + n^2 log n)``
      - ``O(n + m)``
      - Runs a shortest-path tree from each root.
+   * - ``hodge_decomposition``
+     - ``O(sum_v deg(v)^2 + k (m + t))``
+     - ``O(n + m + t)``
+     - t=triangles, k=LSMR iterations, which grow with the condition number.  SciPy is required.
    * - ``maximum_spanning_tree_backbone``
      - ``O(m log n)``
      - ``O(n + m)``
@@ -443,6 +447,10 @@ Measures
      - Time
      - Space
      - Notes
+   * - ``check_null``
+     - ``O(b * (S + n * m))``
+     - ``O(S + n + m)``
+     - b=simulations, m=edges of a simulated network, S=cost of one draw from the null: O(T) or O(n^2), whichever is smaller, for T unit edges; O(n^2) time and space for the ECM, whose fit is extra. n \* m is for mean_distance.
    * - ``compare_backbones``
      - ``O(b * C)``
      - ``O(b * q)``

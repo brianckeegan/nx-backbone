@@ -9,7 +9,8 @@ methods work with directed graphs and how their behavior differs.
 Supported methods
 -----------------
 
-The following methods support both directed and undirected graphs:
+The following methods support both directed and undirected graphs, except
+where noted:
 
 **Statistical methods** (all 10):
     :func:`~nx_backbone.disparity_filter`,
@@ -23,14 +24,15 @@ The following methods support both directed and undirected graphs:
     :func:`~nx_backbone.polya_filter`,
     :func:`~nx_backbone.gloss_filter`
 
-**Structural (7 of 19)**:
+**Structural (8 of 20)**:
     :func:`~nx_backbone.global_threshold_filter`,
     :func:`~nx_backbone.strongest_n_ties`,
     :func:`~nx_backbone.global_sparsification`,
     :func:`~nx_backbone.primary_linkage_analysis`,
     :func:`~nx_backbone.edge_betweenness_filter`,
     :func:`~nx_backbone.node_degree_filter`,
-    :func:`~nx_backbone.s_core_backbone`
+    :func:`~nx_backbone.s_core_backbone`,
+    :func:`~nx_backbone.hodge_decomposition` (directed graphs only)
 
 For directed graphs :func:`~nx_backbone.strongest_n_ties` ranks each node's
 out-edges only; with ``rule="both"`` an edge must also be among the strongest
@@ -49,7 +51,7 @@ in-edges of its target.
     :func:`~nx_backbone.boolean_filter`,
     :func:`~nx_backbone.consensus_backbone`
 
-**Measures** (all 8):
+**Measures** (all 9):
     All evaluation functions work with directed graphs.
 
 Undirected-only methods
@@ -105,6 +107,17 @@ On a symmetric directed graph this equals the undirected p-value.
 :func:`~nx_backbone.node_degree_filter` and
 :func:`~nx_backbone.s_core_backbone` use a node's total degree and total
 strength, in plus out.
+
+:func:`~nx_backbone.hodge_decomposition` is about direction itself, so it raises
+``NetworkXNotImplemented`` for undirected graphs. It looks only at the **net**
+flow of each pair of nodes and splits it into a hierarchy (every node has a
+potential, and flow runs toward higher potential) and circulation around
+cycles. A reciprocal tie with equal weights has no net flow and is never kept::
+
+    H = nb.hodge_decomposition(G)                     # hierarchy
+    hierarchy = nb.boolean_filter(H, "hodge_keep")    # has no directed cycle
+    H = nb.hodge_decomposition(G, part="cyclic")      # circulation
+    print(H.graph["hodge_gradient_share"])            # how hierarchical is G?
 
 Example
 -------

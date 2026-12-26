@@ -45,7 +45,7 @@ an aggregate summary in :doc:`../user_guide/complexity`.
      - Post-hoc filtering utilities, multiple-testing correction, and graph-conversion support
    * - :doc:`measures`
      - 7
-     - Evaluation measures for comparing backbones
+     - Evaluation measures for comparing backbones and checking null models
    * - :doc:`visualization`
      - 3
      - Graph comparison and plotting helpers for backbone differences
