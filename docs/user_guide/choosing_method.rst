@@ -34,6 +34,10 @@ Decision guide
     networks and test once; otherwise test each and combine the p-values. See
     :ref:`workflow-layers`.
 
+**Do you want to know how particular nodes are connected?**
+    Use NetworkX's Steiner tree or shortest paths, with the strengths turned
+    into lengths. See :ref:`workflow-chosen-nodes`.
+
 **Is your graph unweighted?**
     Use the :mod:`~nx_backbone.unweighted` module:
     :func:`~nx_backbone.sparsify` (generic framework),
