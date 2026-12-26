@@ -46,6 +46,10 @@ Unreleased
   :func:`~nx_backbone.adjust_pvalues` take ``n_tests=``, the number of tests to
   correct for, like ``n`` in R's ``p.adjust`` (#192). Use the number of node
   pairs for p-values that are probabilities over all pairs.
+- :func:`~nx_backbone.qap_test`: a permutation test (quadratic assignment
+  procedure; Dekker et al., 2007) of whether a backbone is associated with
+  another network on the same nodes (#190). It is not for comparing two
+  backbones of the same graph, which are associated by construction.
 
 **Documentation**
 

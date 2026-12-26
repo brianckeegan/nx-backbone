@@ -307,3 +307,5 @@ how well a backbone preserves the properties of the original graph:
 - **Distribution preservation**: :func:`~nx_backbone.ks_degree`,
   :func:`~nx_backbone.ks_weight`
 - **Comparison**: :func:`~nx_backbone.compare_backbones`
+- **Association with another network**, not with a backbone of the same graph:
+  :func:`~nx_backbone.qap_test`

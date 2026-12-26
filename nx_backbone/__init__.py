@@ -154,6 +154,7 @@ __all__ = [
     "ks_degree",
     "ks_weight",
     "compare_backbones",
+    "qap_test",
     # Visualization
     "graph_difference",
     "compare_graphs",

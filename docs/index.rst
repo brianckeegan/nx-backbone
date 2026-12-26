@@ -52,7 +52,7 @@ graph first, then filtering utilities extract the final sparse backbone.
      - :func:`~nx_backbone.threshold_filter`, :func:`~nx_backbone.fraction_filter`
    * - :doc:`api/measures`
      - Evaluation and comparison
-     - :func:`~nx_backbone.compare_backbones`, :func:`~nx_backbone.edge_fraction`
+     - :func:`~nx_backbone.compare_backbones`, :func:`~nx_backbone.edge_fraction`, :func:`~nx_backbone.qap_test`
    * - :doc:`api/visualization`
      - Comparison plotting
      - :func:`~nx_backbone.compare_graphs`, :func:`~nx_backbone.graph_difference`

@@ -447,6 +447,10 @@ Measures
      - ``O(n)``
      - ``O(n)``
      -
+   * - ``qap_test``
+     - ``O(p * (n + m log m))``
+     - ``O(n + m + p)``
+     - p=permutations; m is the larger of the two edge counts.
    * - ``reachability``
      - ``O(n + m)``
      - ``O(n)``
