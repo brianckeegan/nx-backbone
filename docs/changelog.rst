@@ -6,6 +6,11 @@ Unreleased
 
 **New features**
 
+- :func:`~nx_backbone.triangulated_maximally_filtered_graph` (Massara, Di
+  Matteo and Aste 2016) builds a planar backbone by inserting nodes into
+  triangular faces, without a planarity test per edge (#172). On a complete
+  graph it is also chordal and has ``3(n - 2)`` edges. Pairs that have no edge
+  in the input are never added.
 - :func:`~nx_backbone.select_threshold` chooses the cutoff for
   :func:`~nx_backbone.threshold_filter` from connectivity: the strictest one
   at which the backbone's largest component keeps a given share of the size
@@ -46,6 +51,11 @@ Unreleased
   :func:`~nx_backbone.adjust_pvalues` take ``n_tests=``, the number of tests to
   correct for, like ``n`` in R's ``p.adjust`` (#192). Use the number of node
   pairs for p-values that are probabilities over all pairs.
+- :func:`~nx_backbone.correlation_filter` turns a correlation matrix into a
+  weighted graph without the noise that random-matrix theory predicts and
+  without the global mode (MacMahon & Garlaschelli, 2015) (#174). The graph is
+  dense: sparsify it next. The Notes measure the spurious structure that
+  autocorrelated observations cause.
 
 **Documentation**
 

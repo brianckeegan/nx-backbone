@@ -196,6 +196,16 @@ edges from heaviest to lightest while maintaining planarity::
     backbone = nb.boolean_filter(scored, "pmfg_keep")
     print(f"PMFG: {backbone.number_of_edges()} edges")
 
+**Triangulated maximally filtered graph** (Massara et al., 2016): Starts from
+the four nodes with the largest total weight and repeatedly inserts a node into
+a triangular face. It needs no planarity tests, so it is much faster than the
+PMFG on complete graphs such as correlation matrices. It never adds a pair
+that is not an edge of the input::
+
+    scored = nb.triangulated_maximally_filtered_graph(G)
+    backbone = nb.boolean_filter(scored, "tmfg_keep")
+    print(f"TMFG: {backbone.number_of_edges()} edges")
+
 **Maximum spanning tree**: Wrapper around NetworkX's MST algorithm.
 Always produces a connected tree with exactly N-1 edges::
 
