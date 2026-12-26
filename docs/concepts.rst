@@ -15,7 +15,7 @@ is a sparser graph that preserves the essential structure of the original.
 Taxonomy of methods
 -------------------
 
-The 88 functions in ``nx-backbone`` are organized into ten modules based
+The 89 functions in ``nx-backbone`` are organized into ten modules based
 on the approach they take. The method taxonomy aligns with the categories used
 in ``netbone`` (Yassin et al., 2023; https://gitlab.liris.cnrs.fr/coregraphie/netbone),
 extended with a hypergraph module for higher-order networks.
@@ -80,7 +80,7 @@ methods a rescaling or an increasing transform leaves unchanged.
 Structural methods
 ^^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.structural` module provides fourteen methods that use
+The :mod:`~nx_backbone.structural` module provides fifteen methods that use
 topological properties of the network directly, without hypothesis testing.
 
 - **Simple filters**: :func:`~nx_backbone.global_threshold_filter`,
@@ -94,6 +94,8 @@ topological properties of the network directly, without hypothesis testing.
   :func:`~nx_backbone.metric_backbone`,
   :func:`~nx_backbone.ultrametric_backbone`
 - **Normalization**: :func:`~nx_backbone.doubly_stochastic_filter`
+- **Spectral**: :func:`~nx_backbone.effective_resistance_sparsifier`, which
+  also gives the kept edges new weights
 - **Index-based**: :func:`~nx_backbone.h_backbone`
 - **Community-based**: :func:`~nx_backbone.modularity_backbone`
 - **Constrained**: :func:`~nx_backbone.planar_maximally_filtered_graph`,

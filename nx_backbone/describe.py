@@ -145,7 +145,7 @@ class Reference:
         fields = [
             ("author", " and ".join(self.authors)),
             ("title", self.title),
-            (field_name, "" if self.kind == "misc" else self.venue),
+            (field_name, "" if self.kind == "misc" else self.venue.replace("&", r"\&")),
             ("volume", self.volume),
             ("number", self.number),
             ("pages", self.pages),
@@ -277,6 +277,13 @@ REFERENCES = _refs(
     ),
     # --- structural --------------------------------------------------------
     Reference(
+        "brito1997", "article",
+        ("Brito, M. R.", "Chávez, E. L.", "Quiroz, A. J.", "Yukich, J. E."), 1997,
+        "Connectivity of the mutual k-nearest-neighbor graph in clustering and "
+        "outlier detection", "Statistics & Probability Letters", "35", "1",
+        "33--42", doi="10.1016/S0167-7152(96)00213-1",
+    ),
+    Reference(
         "satuluri2011", "inproceedings",
         ("Satuluri, V.", "Parthasarathy, S.", "Ruan, Y."), 2011,
         "Local graph sparsification for scalable clustering",
@@ -317,6 +324,12 @@ REFERENCES = _refs(
         "A two-stage algorithm for extracting the multiscale backbone of "
         "complex weighted networks",
         "Proceedings of the National Academy of Sciences", "106", "26", "E66",
+    ),
+    Reference(
+        "spielman2011", "article", ("Spielman, D. A.", "Srivastava, N."), 2011,
+        "Graph sparsification by effective resistances",
+        "SIAM Journal on Computing", "40", "6", "1913--1926",
+        doi="10.1137/080734029",
     ),
     Reference(
         "zhang2018", "article",
@@ -719,6 +732,14 @@ METHODS = {
         "and flags the strongest edges needed to connect each component",
         ("slater2009",),
     ),
+    "effective_resistance_sparsifier": Method(
+        "spectral sparsification by effective resistance",
+        "which draws edges with replacement with probability proportional to "
+        "their weight times their effective resistance, and gives each drawn "
+        "edge a new weight so that the graph Laplacian is preserved in "
+        "expectation",
+        ("spielman2011",),
+    ),
     "h_backbone": Method(
         "the h-backbone",
         "which keeps the union of the edges whose weight reaches the "
@@ -1017,6 +1038,7 @@ SCORE_KEYS = {
     "metric_backbone": "metric_keep",
     "ultrametric_backbone": "ultrametric_keep",
     "doubly_stochastic_filter": "ds_keep",
+    "effective_resistance_sparsifier": "resistance_keep",
     "h_backbone": "h_backbone_keep",
     "modularity_backbone": "modularity_keep",
     "planar_maximally_filtered_graph": "pmfg_keep",
@@ -1290,6 +1312,15 @@ def _entry_for(name, entry, params):
                 "keeps an edge that either endpoint (in a directed network, its "
                 "source) puts in the backbone",
             )
+    if name == "strongest_n_ties" and params.get("rule") == "both":
+        return replace(
+            entry,
+            summary="which keeps the edges that are among the n heaviest of both "
+            "of their endpoints (of the source's out-edges and the target's "
+            "in-edges in a directed network), counting any edges tied with the "
+            "n-th heaviest",
+            refs=("brito1997",),
+        )
     return entry
 
 

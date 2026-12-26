@@ -36,6 +36,10 @@ Decision guide
     - **Topological structure**: Use methods from
       :mod:`~nx_backbone.structural` to extract edges that are important
       for the network's topology (shortest paths, spanning trees, planarity).
+      To make a dense graph cheaper for cuts, diffusion or random walks
+      rather than to pick out its important edges, use
+      :func:`~nx_backbone.effective_resistance_sparsifier`, which reweights
+      the edges it keeps.
 
     - **Neighborhood similarity**: Use methods from
       :mod:`~nx_backbone.proximity` to score edges based on how
@@ -171,6 +175,12 @@ Method comparison table
      - No
      - Score + keep flag
      - Spans each component (``ds_keep``)
+     - Structural
+   * - :func:`~nx_backbone.effective_resistance_sparsifier`
+     - Yes
+     - No
+     - Scored graph + new weights
+     - No guarantee
      - Structural
    * - :func:`~nx_backbone.h_backbone`
      - Yes

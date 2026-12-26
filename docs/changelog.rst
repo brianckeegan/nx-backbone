@@ -10,6 +10,20 @@ Unreleased
   a weighted graph (Kirkley, 2025), which chooses its own size (#170). It
   splits each node's edges, or all edges, into a backbone and the rest so that
   the weights take the fewest bits to describe.
+- :func:`~nx_backbone.effective_resistance_sparsifier`: spectral
+  sparsification (Spielman & Srivastava, 2011). It scores every edge by its
+  effective resistance and leverage, draws ``samples`` edges with replacement
+  in proportion to leverage, and stores the new weight that preserves the
+  graph Laplacian in expectation in ``"resistance_weight"``, leaving the input
+  weight as it is (#171).
+- :func:`~nx_backbone.strongest_n_ties` takes ``rule="both"``, which keeps an
+  edge only if both endpoints rank it among their ``n`` strongest (the mutual
+  nearest-neighbor rule); for directed graphs, among the source's top
+  out-edges and the target's top in-edges (#168). The default,
+  ``rule="either"``, is unchanged. The method is now also available as
+  ``method="strongest_n_ties"`` in
+  :func:`~nx_backbone.backbone_from_weighted` and
+  :func:`~nx_backbone.backbone`, with ``n`` and ``rule``.
 
 **Infrastructure**
 

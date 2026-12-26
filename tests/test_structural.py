@@ -5,8 +5,11 @@ rejection, empty graphs, mixed labels, no input mutation) is covered by
 ``test_api_contract.py``.
 """
 
+import itertools
+import math
 import random
 import warnings
+from fractions import Fraction
 
 import networkx as nx
 import pytest
@@ -16,6 +19,7 @@ from nx_backbone import (
     boolean_filter,
     doubly_stochastic_filter,
     edge_betweenness_filter,
+    effective_resistance_sparsifier,
     global_sparsification,
     global_threshold_filter,
     h_backbone,
@@ -51,6 +55,7 @@ def test_global_threshold_filter(weighted_triangle):
 def test_invalid_parameter_raises(weighted_triangle):
     for func, kwargs in [
         (strongest_n_ties, {"n": 0}),
+        (strongest_n_ties, {"rule": "mutual"}),
         (global_sparsification, {"s": 0.0}),
         (edge_betweenness_filter, {"s": 1.5}),
         (node_degree_filter, {"min_degree": -1}),
@@ -204,6 +209,96 @@ class TestStrongestNTiesAndPrimaryLinkage:
                     }
             H = strongest_n_ties(G, n=n)
             assert _kept(H, "strongest_n_ties_keep") == expected
+
+    def test_strongest_n_ties_both_directed(self, digraph):
+        # Every node's strongest out-edge is also its target's strongest in-edge.
+        def both(D, n):
+            H = strongest_n_ties(D, n=n, rule="both")
+            return {(u, v) for u, v, k in H.edges(data="strongest_n_ties_keep") if k}
+
+        assert both(digraph, 1) == {("a", "b"), ("b", "c"), ("c", "a")}
+        # A stronger in-edge of c displaces b -> c, although it stays b's
+        # strongest out-edge, which is all that "either" looks at.
+        digraph.add_edge("d", "c", weight=9)
+        assert both(digraph, 1) == {("a", "b"), ("d", "c"), ("c", "a")}
+        H = strongest_n_ties(digraph, n=1)
+        assert H["b"]["c"]["strongest_n_ties_keep"] is True
+
+    def test_strongest_n_ties_both_limits_hubs(self):
+        # Every leaf selects the hub; the hub selects its two strongest.
+        G = nx.star_graph(6)
+        for v in range(1, 7):
+            G[0][v]["weight"] = v
+        assert len(_kept(strongest_n_ties(G, n=2), "strongest_n_ties_keep")) == 6
+        H = strongest_n_ties(G, n=2, rule="both")
+        assert _kept(H, "strongest_n_ties_keep") == {
+            frozenset((0, 5)),
+            frozenset((0, 6)),
+        }
+
+    def test_strongest_n_ties_rules_match_brute_force(self):
+        # Oracle: v selects edge e if fewer than n of the other edges at v
+        # (out-edges of the source, in-edges of the target) are heavier.
+        def selects(edges, e, end, n, directed):
+            x = e[end]
+            rivals = [
+                f
+                for f in edges
+                if f != e and (f[end] == x if directed else x in f) and f[0] != f[1]
+            ]
+            return sum(edges[f] > edges[e] for f in rivals) < n
+
+        rng = random.Random(168)
+        kept_counts = {"either": 0, "both": 0}
+        for trial in range(120):
+            directed = trial % 2 == 1
+            size = rng.randint(2, 11)
+            n = rng.randint(1, 4)
+            G = nx.gnp_random_graph(size, rng.random(), seed=trial, directed=directed)
+            G.add_edges_from((v, v) for v in range(size) if rng.random() < 0.2)
+            # Labels of mixed types; few distinct weights on 2 of 3 graphs.
+            G = nx.relabel_nodes(G, {0: "0", 1: (1, "x"), 2: 2.5})
+            for *_, d in G.edges(data=True):
+                d["weight"] = rng.randint(-1, 3) if trial % 3 else rng.random()
+            edges = {(u, v): w for u, v, w in G.edges(data="weight")}
+            for rule in ("either", "both"):
+                expected = set()
+                for u, v in edges:
+                    if u == v:
+                        continue
+                    source = selects(edges, (u, v), 0, n, directed)
+                    target = selects(edges, (u, v), 1, n, directed)
+                    if rule == "both":
+                        keep = source and target
+                    else:
+                        keep = source or (target and not directed)
+                    if keep:
+                        expected.add((u, v))
+                H = strongest_n_ties(G, n=n, rule=rule)
+                kept = {e for e in H.edges if H.edges[e]["strongest_n_ties_keep"]}
+                assert kept == expected, (trial, rule)
+                kept_counts[rule] += len(kept)
+                # Neither node nor edge order matters.
+                R = G.__class__()
+                R.add_nodes_from(reversed(list(G)))
+                R.add_edges_from(
+                    (u, v, d) if directed else (v, u, d)
+                    for u, v, d in reversed(list(G.edges(data=True)))
+                )
+                S = strongest_n_ties(R, n=n, rule=rule)
+                assert all(
+                    S.edges[e]["strongest_n_ties_keep"] == (e in expected)
+                    for e in edges
+                ), (trial, rule)
+                if rule == "either":
+                    either = expected
+                    continue
+                assert expected <= either
+                if trial % 3 == 0:  # no ties
+                    B = nx.DiGraph(list(expected)) if directed else nx.Graph(expected)
+                    degrees = [B.out_degree, B.in_degree] if directed else [B.degree]
+                    assert all(d <= n for deg in degrees for _, d in deg())
+        assert 0 < kept_counts["both"] < kept_counts["either"]
 
     def test_primary_linkage_directed(self, digraph):
         H = primary_linkage_analysis(digraph)
@@ -967,3 +1062,280 @@ def test_modularity_backbone_small_numpy_weights(request):
         assert dict(got.nodes.items()) == dict(want.nodes.items()), dtype
         assert dict(got.edges.items()) == dict(want.edges.items()), dtype
         assert all(type(w) is dtype for *_, w in got.edges(data="weight"))
+
+
+# ---------------------------------------------------------------------------
+# Effective-resistance sparsifier (Spielman & Srivastava 2011)
+# ---------------------------------------------------------------------------
+
+
+def _lumpy_graph():
+    """Two weighted blocks joined by a bridge, a tree, self-loops, an isolate."""
+    G = nx.barbell_graph(5, 1)
+    G.add_edges_from([("a", "b"), ("b", "c"), ("b", "b"), (0, 0), ("d", "d")])
+    G.add_node("e")
+    rng = random.Random(4)
+    for *_, d in G.edges(data=True):
+        d["weight"] = rng.uniform(0.1, 10)
+    return G
+
+
+def _laplacian(H, weight):
+    """Dense Laplacian summed edge by edge."""
+    np = pytest.importorskip("numpy")
+    index = {v: i for i, v in enumerate(H)}
+    L = np.zeros((len(H), len(H)))
+    for u, v, w in H.edges(data=weight):
+        b = np.zeros(len(H))
+        b[index[u]] += 1
+        b[index[v]] -= 1
+        L += w * np.outer(b, b)
+    return L
+
+
+def _exact_resistances(G):
+    """Effective resistances in exact rational arithmetic (connected *G*)."""
+    nodes = list(G)[1:]  # the first node is grounded
+    index = {v: i for i, v in enumerate(nodes)}
+    n = len(nodes)
+    A = [[Fraction(0)] * n + [Fraction(i == j) for j in range(n)] for i in range(n)]
+    for u, v, w in G.edges(data="weight"):
+        for x, y in ((u, v), (v, u)):
+            if x in index:
+                A[index[x]][index[x]] += Fraction(w)
+                if y in index:
+                    A[index[x]][index[y]] -= Fraction(w)
+    for c in range(n):  # Gauss-Jordan
+        A[c] = [x / A[c][c] for x in A[c]]
+        for r in range(n):
+            if r != c and A[r][c]:
+                A[r] = [x - A[r][c] * y for x, y in zip(A[r], A[c], strict=True)]
+
+    def inverse(u, v):
+        if u not in index or v not in index:
+            return Fraction(0)
+        return A[index[u]][n + index[v]]
+
+    return {
+        (u, v): inverse(u, u) + inverse(v, v) - 2 * inverse(u, v) for u, v in G.edges()
+    }
+
+
+class TestEffectiveResistanceSparsifier:
+    @pytest.fixture(autouse=True)
+    def _needs_scipy(self):
+        pytest.importorskip("scipy")
+
+    def test_resistances_match_networkx(self):
+        for G in (nx.les_miserables_graph(), _lumpy_graph()):
+            H = effective_resistance_sparsifier(G, seed=1)
+            for nodes in nx.connected_components(G):
+                C = G.subgraph(nodes)
+                for u, v in C.edges():
+                    if u == v:
+                        continue
+                    want = nx.resistance_distance(
+                        C, u, v, weight="weight", invert_weight=False
+                    )
+                    assert H[u][v]["effective_resistance"] == pytest.approx(
+                        want, rel=1e-9
+                    )
+
+    def test_leverages(self):
+        for G in (nx.les_miserables_graph(), _lumpy_graph()):
+            H = effective_resistance_sparsifier(G, seed=1)
+            assert dict(nx.get_edge_attributes(H, "weight")) == dict(
+                nx.get_edge_attributes(G, "weight")
+            )
+            leverage = nx.get_edge_attributes(H, "resistance_leverage")
+            assert all(0 <= x <= 1 for x in leverage.values())
+            assert sum(leverage.values()) == pytest.approx(
+                len(G) - nx.number_connected_components(G), rel=1e-12
+            )
+            bridges = {frozenset(e) for e in nx.bridges(G)}
+            assert {frozenset(e) for e, x in leverage.items() if x == 1} == bridges
+            for u, v in nx.selfloop_edges(G):
+                d = H[u][v]
+                assert d["effective_resistance"] == d["resistance_leverage"] == 0
+                assert d["resistance_keep"] is False and d["resistance_weight"] == 0
+
+    def test_leverage_is_the_spanning_tree_probability(self):
+        # Every spanning tree of a small graph, weighted by its edges' product.
+        G = nx.wheel_graph(6)
+        for i, (*_, d) in enumerate(G.edges(data=True)):
+            d["weight"] = 1 + i % 4
+        total, share = 0, dict.fromkeys(G.edges(), 0)
+        for tree in itertools.combinations(G.edges(), len(G) - 1):
+            if nx.is_connected(nx.Graph(tree)) and len(nx.Graph(tree)) == len(G):
+                w = math.prod(G.edges[e]["weight"] for e in tree)
+                total += w
+                for e in tree:
+                    share[e] += w
+        H = effective_resistance_sparsifier(G, seed=1)
+        for e, x in share.items():
+            assert H.edges[e]["resistance_leverage"] == pytest.approx(x / total)
+
+    def test_wide_weight_range(self):
+        rng = random.Random(0)
+        for _ in range(5):
+            G = nx.complete_graph(8)
+            for *_, d in G.edges(data=True):
+                d["weight"] = 10 ** rng.uniform(0, 10)
+            H = effective_resistance_sparsifier(G, seed=1)
+            for e, r in _exact_resistances(G).items():
+                got = H.edges[e]["effective_resistance"]
+                assert got == pytest.approx(float(r), rel=1e-6)
+        # Bridges need no arithmetic, however extreme the weights are.
+        P = nx.path_graph(3)
+        nx.set_edge_attributes(P, {(0, 1): 1e-200, (1, 2): 1e200}, "weight")
+        H = effective_resistance_sparsifier(P, seed=1)
+        assert H[0][1]["effective_resistance"] == pytest.approx(1e200)
+        assert H[0][1]["resistance_leverage"] == H[1][2]["resistance_leverage"] == 1
+        # A range no double-precision inverse can resolve is refused.
+        K = nx.complete_graph(4)
+        nx.set_edge_attributes(K, 1.0, "weight")
+        K[0][1]["weight"] = 1e25
+        with pytest.raises(nx.NetworkXError, match="too wide a range"):
+            effective_resistance_sparsifier(K)
+
+    def test_new_weights_are_counts_of_draws(self):
+        # k w / (q p) for integers k that add up to q.
+        G = _lumpy_graph()
+        rank = len(G) - nx.number_connected_components(G)
+        n = sum(1 for v in G if set(G[v]) - {v})
+        for samples, q in ((7, 7), (400, 400), (None, math.ceil(n * math.log(n)))):
+            H = effective_resistance_sparsifier(G, samples, seed=3)
+            total = 0
+            for u, v, d in H.edges(data=True):
+                assert d["resistance_keep"] == (d["resistance_weight"] > 0)
+                if u != v:
+                    p = d["resistance_leverage"] / rank
+                    k = d["resistance_weight"] * q * p / d["weight"]
+                    assert k == pytest.approx(round(k), abs=1e-6)
+                    total += round(k)
+            assert total == q
+
+    def test_laplacian_is_unbiased(self):
+        np = pytest.importorskip("numpy")
+        G = _lumpy_graph()
+        L = _laplacian(G, "weight")
+        edges = [e for e in G.edges() if e[0] != e[1]]
+        runs, q = 2000, 15
+        new = np.zeros((runs, len(edges)))
+        old = np.zeros((runs, len(edges)))
+        mean = np.zeros_like(L)
+        for seed in range(runs):
+            H = effective_resistance_sparsifier(G, q, seed=seed)
+            d = [H.edges[e] for e in edges]
+            new[seed] = [x["resistance_weight"] for x in d]
+            old[seed] = [x["weight"] * x["resistance_keep"] for x in d]
+            if seed < 3:  # the Laplacian is linear in the weights
+                direct = _laplacian(H, "resistance_weight")
+                rebuilt = sum(
+                    w * _laplacian(_single(G, e), "one")
+                    for w, e in zip(new[seed], edges, strict=True)
+                )
+                assert direct == pytest.approx(rebuilt)
+        w = np.array([G.edges[e]["weight"] for e in edges])
+        leverage = np.array([H.edges[e]["resistance_leverage"] for e in edges])
+        p = leverage / leverage.sum()
+        # Standard error of the mean new weight from the binomial law of k_e.
+        se = w * np.sqrt((1 - p) / (p * q * runs))
+        z = (new.mean(axis=0) - w) / se
+        assert np.abs(z).max() < 4
+        # Pearson's statistic of all draws against p: neither too large nor,
+        # as for draws that are not independent, too small.
+        from scipy.stats import chi2
+
+        counts = new.sum(axis=0) * q * p / w
+        expected = runs * q * p
+        pearson = ((counts - expected) ** 2 / expected).sum()
+        assert 1e-3 < chi2.sf(pearson, len(edges) - 1) < 1 - 1e-3
+        # The whole Laplacian, node strengths included, entry by entry.
+        units = np.array([_laplacian(_single(G, e), "one") for e in edges])
+        mean = np.tensordot(new, units, axes=1)
+        se = mean.std(axis=0, ddof=1) / math.sqrt(runs)
+        zero = se == 0
+        assert np.abs(mean.mean(axis=0) - L)[zero].max() < 1e-9
+        assert np.abs((mean.mean(axis=0) - L)[~zero] / se[~zero]).max() < 4
+        # The same check tells the sparsifier from the unweighted one.
+        se = old.std(axis=0, ddof=1) / math.sqrt(runs)
+        assert (np.abs(old.mean(axis=0) - w) / se).min() > 20
+
+    def test_spectral_error_shrinks_with_samples(self):
+        np = pytest.importorskip("numpy")
+        G = nx.les_miserables_graph()
+        values, vectors = np.linalg.eigh(_laplacian(G, "weight"))
+        assert values[0] < 1e-9 < values[1]
+        Z = vectors[:, 1:] / np.sqrt(values[1:])
+
+        def error(samples, seed):
+            """Smallest epsilon with (1-eps) L <= new L <= (1+eps) L."""
+            H = effective_resistance_sparsifier(G, samples, seed=seed)
+            ratios = np.linalg.eigvalsh(Z.T @ _laplacian(H, "resistance_weight") @ Z)
+            return np.abs(ratios - 1).max()
+
+        errors = [
+            np.mean([error(q, seed) for seed in range(10)])
+            for q in (1000, 4000, 16000, 64000)
+        ]
+        for coarse, fine in itertools.pairwise(errors):  # about 1 / sqrt(q)
+            assert 1.6 < coarse / fine < 2.6
+        # The number of draws given in the docstring for epsilon = 0.5.
+        r = len(G) - 1
+        q = math.ceil(3 * r * math.log(2 * r / 0.05) / 0.5**2)
+        assert q == 7314
+        assert max(error(q, seed) for seed in range(20)) < 0.5
+
+    def test_seed(self, request):
+        G = nx.les_miserables_graph()
+        first = effective_resistance_sparsifier(G, 200, seed=5)
+        kept = _kept(first, "resistance_keep")
+        assert kept == _kept(
+            effective_resistance_sparsifier(G, 200, seed=random.Random(5)),
+            "resistance_keep",
+        )
+        assert kept != _kept(
+            effective_resistance_sparsifier(G, 200, seed=6), "resistance_keep"
+        )
+        # A seed gives the same draws for any order of nodes and edges.
+        again = effective_resistance_sparsifier(_reversed_rebuild(G), 200, seed=5)
+        for u, v, d in first.edges(data=True):
+            assert again[u][v] == pytest.approx(d)
+        # Rescaled weights: same draws, resistances and new weights in step.
+        scaled = effective_resistance_sparsifier(
+            nb.transform_weights(G, lambda w: 4 * w), 200, seed=5
+        )
+        for u, v, d in first.edges(data=True):
+            got = scaled[u][v]
+            assert got["resistance_keep"] == d["resistance_keep"]
+            assert got["resistance_leverage"] == pytest.approx(d["resistance_leverage"])
+            assert 4 * got["effective_resistance"] == pytest.approx(
+                d["effective_resistance"]
+            )
+            assert got["resistance_weight"] == pytest.approx(4 * d["resistance_weight"])
+        if not request.config.nx_test_backend:  # the harness draws twice
+            np = pytest.importorskip("numpy")
+            one, two = (
+                effective_resistance_sparsifier(G, 200, seed=np.random.default_rng(5))
+                for _ in range(2)
+            )
+            assert _kept(one, "resistance_keep") == _kept(two, "resistance_keep")
+
+    def test_samples(self):
+        G = nx.path_graph(3)
+        nx.set_edge_attributes(G, 1, "flow")
+        for bad, error in ((0, ValueError), (-3, ValueError), (2.5, TypeError)):
+            with pytest.raises(error):
+                effective_resistance_sparsifier(G, samples=bad, weight="flow")
+        H = effective_resistance_sparsifier(G, samples=1, weight="flow", seed=0)
+        assert sorted(w for *_, w in H.edges(data="resistance_weight")) == [0, 2]
+        assert all(d["flow"] == 1 for *_, d in H.edges(data=True))
+
+
+def _single(G, edge):
+    """The nodes of *G* with only *edge*, of weight 1."""
+    S = nx.Graph()
+    S.add_nodes_from(G)
+    S.add_edge(*edge, one=1.0)
+    return S
