@@ -53,11 +53,11 @@ The [installation guide](https://www.brianckeegan.com/nx-backbone/install.html) 
 | Module | Description | Key Functions |
 |--------|-------------|---------------|
 | **statistical** | Hypothesis-testing methods | `disparity_filter`, `noise_corrected_filter`, `marginal_likelihood_filter`, `ecm_filter`, `lans_filter`, `multiple_linkage_analysis`, `mdl_backbone`, `polya_filter`, `gloss_filter`, `hypergeometric_filter`, `covariate_filter` |
-| **structural** | Topology-based methods | `global_threshold_filter`, `strongest_n_ties`, `global_sparsification`, `primary_linkage_analysis`, `edge_betweenness_filter`, `node_degree_filter`, `high_salience_skeleton`, `metric_backbone`, `ultrametric_backbone`, `doubly_stochastic_filter`, `effective_resistance_sparsifier`, `edge_collapse_backbone`, `hodge_decomposition`, `h_backbone`, `modularity_backbone`, `planar_maximally_filtered_graph`, `triangulated_maximally_filtered_graph`, `maximum_spanning_tree_backbone`, `orthogonal_mst_backbone`, `s_core_backbone` |
+| **structural** | Topology-based methods | `global_threshold_filter`, `strongest_n_ties`, `global_sparsification`, `primary_linkage_analysis`, `edge_betweenness_filter`, `node_degree_filter`, `high_salience_skeleton`, `metric_backbone`, `ultrametric_backbone`, `doubly_stochastic_filter`, `local_scaling_backbone`, `effective_resistance_sparsifier`, `edge_collapse_backbone`, `hodge_decomposition`, `h_backbone`, `modularity_backbone`, `planar_maximally_filtered_graph`, `triangulated_maximally_filtered_graph`, `maximum_spanning_tree_backbone`, `orthogonal_mst_backbone`, `s_core_backbone` |
 | **proximity** | Neighborhood-similarity scoring | `jaccard_backbone`, `dice_backbone`, `cosine_backbone`, `hub_promoted_index`, `hub_depressed_index`, `adamic_adar_index`, `resource_allocation_index`, `local_path_index`, and more |
 | **hybrid** | Combined approaches | `glab_filter` |
 | **bipartite** | Bipartite projection backbones | `simple_projection`, `hyper_projection`, `probs_projection`, `ycn_projection`, `sdsm`, `fdsm`, `fixedfill`, `fixedrow`, `fixedcol`, `backbone`, `backbone_from_projection`, `backbone_from_weighted`, `backbone_from_unweighted` |
-| **hypergraph** | Higher-order (hypergraph) backbones | `mdl_hypergraph_backbone`, `local_mdl_hypergraph_backbone`, `hypergraph_compression_ratio`, `intersection_graph`, `maximal_hyperedges`, `order_filter`, `s_components`, `statistically_validated_hypergraph`, `statistically_validated_cores` |
+| **hypergraph** | Higher-order (hypergraph) backbones | `mdl_hypergraph_backbone`, `local_mdl_hypergraph_backbone`, `hypergraph_compression_ratio`, `intersection_graph`, `maximal_hyperedges`, `order_filter`, `s_components`, `hypergraph_resistance_sparsifier`, `statistically_validated_hypergraph`, `statistically_validated_cores` |
 | **hypergraph_io** | Hypergraph ingestion and interoperability | `hypergraph_to_bipartite`, `read_hif`, `write_hif`, `from_xgi`/`to_xgi`, `from_hypernetx`/`to_hypernetx`, `from_hypergraphx`/`to_hypergraphx`, `from_hat`/`to_hat` |
 | **unweighted** | Sparsification for unweighted graphs | `sparsify`, `lspar`, `local_degree` |
 | **convert** | Array and data-frame input | `to_graph` (NumPy/SciPy sparse adjacency matrices, pandas edge lists), `correlation_filter` and `partial_correlation_filter` (correlation matrices) |
@@ -291,6 +291,7 @@ sphinx-build -b html docs docs/_build/html
 
 Key papers behind the implemented methods:
 
+- Berry, T., & Sauer, T. (2019). [Consistent manifold representation for topological data analysis](https://doi.org/10.3934/fods.2019001). *Foundations of Data Science*, 1(1), 1-38.
 - Boissonnat, J.-D., & Pritam, S. (2020). [Edge collapse and persistence of flag complexes](https://doi.org/10.4230/LIPIcs.SoCG.2020.19). *SoCG 2020*, LIPIcs 164, 19:1-19:15.
 - Bordier, C., Nicolini, C., & Bifone, A. (2017). [Graph analysis and modularity of brain functional connectivity networks: Searching for the optimal threshold](https://doi.org/10.3389/fnins.2017.00441). *Frontiers in Neuroscience*, 11, 441.
 - Brito, M. R., Chávez, E. L., Quiroz, A. J., & Yukich, J. E. (1997). [Connectivity of the mutual k-nearest-neighbor graph in clustering and outlier detection](https://doi.org/10.1016/S0167-7152(96)00213-1). *Statistics & Probability Letters*, 35(1), 33-42.
@@ -312,10 +313,12 @@ Key papers behind the implemented methods:
 - Grady, D., Thiemann, C., & Brockmann, D. (2012). [Robust classification of salient links in complex networks](https://doi.org/10.1038/ncomms1847). *Nature Communications*, 3, 864.
 - Hamann, M., Lindner, G., Meyerhenke, H., Staudt, C. L., and Wagner, D. (2016). [Structure-Preserving Sparsification Methods for Social Networks](https://doi.org/10.1007/s13278-016-0332-2). Social Network Analysis and Mining, 6, 22.
 - Hunter, D. R., Goodreau, S. M., & Handcock, M. S. (2008). [Goodness of fit of social network models](https://doi.org/10.1198/016214507000000446). *Journal of the American Statistical Association*, 103(481), 248-258.
+- Jambulapati, A., Liu, Y. P., & Sidford, A. (2023). [Chaining, group leverage score overestimates, and fast spectral hypergraph sparsification](https://doi.org/10.1145/3564246.3585136). *Proceedings of the 55th Annual ACM Symposium on Theory of Computing (STOC 2023)*, 196-206.
 - Kalman, R. E. (1960). [A new approach to linear filtering and prediction problems](https://doi.org/10.1115/1.3662552). *Journal of Basic Engineering*, 82(1), 35-45.
 - Kirkley, A. (2025). [Fast nonparametric inference of network backbones for weighted graph sparsification](https://doi.org/10.1103/4pg6-mtmt). *Physical Review X*, 15, 031013.
 - Kobayashi, T., Takaguchi, T., & Barrat, A. (2019). [The structured backbone of temporal social ties](https://doi.org/10.1038/s41467-018-08160-3). *Nature Communications*, 10, 220.
 - Krivitsky, P. N. (2012). [Exponential-family random graph models for valued networks](https://doi.org/10.1214/12-EJS696). *Electronic Journal of Statistics*, 6, 1100-1128.
+- Lee, J. R. (2023). [Spectral hypergraph sparsification via chaining](https://doi.org/10.1145/3564246.3585165). *Proceedings of the 55th Annual ACM Symposium on Theory of Computing (STOC 2023)*, 207-218. [arXiv:2209.04539](https://arxiv.org/abs/2209.04539).
 - MacMahon, M., & Garlaschelli, D. (2015). [Community detection for correlation matrices](https://doi.org/10.1103/PhysRevX.5.021006). *Physical Review X*, 5, 021006.
 - Magelinski, T., Bartulovic, M., & Carley, K. M. (2021). [Measuring node contribution to community structure with modularity vitality](https://doi.org/10.1109/TNSE.2020.3049068). *IEEE Transactions on Network Science and Engineering*, 8(1), 707-723. [arXiv:2003.00056](https://arxiv.org/abs/2003.00056).
 - Marcaccioli, R., & Livan, G. (2019). [A Pólya urn approach to information filtering in complex networks](https://doi.org/10.1038/s41467-019-08667-3). *Nature Communications*, 10, 745.

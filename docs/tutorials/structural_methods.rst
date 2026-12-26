@@ -152,6 +152,16 @@ On Les Misérables this keeps 220 edges and connects every node. Without
 smoothing the filter also keeps 220 edges, but only 211 of them are the same,
 and the backbone falls into 5 components, because some scores shrink to 0.
 
+**Locally scaled neighbors** (Berry & Sauer, 2019): Divides each weight by the
+geometric mean of the *k*-th largest weights of both endpoints. A score of 1 or
+more means that the edge is strong on the scale of its two endpoints. There is
+nothing to converge, and the cost is that of finding each node's strongest
+edges::
+
+    H = nb.local_scaling_backbone(G, k=5)
+    backbone = nb.boolean_filter(H, "local_scale_keep")
+    print(f"Locally scaled: {backbone.number_of_edges()} edges")
+
 Spectral
 --------
 
