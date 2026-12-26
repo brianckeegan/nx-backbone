@@ -88,6 +88,13 @@ Unreleased
   edges on which the chosen part exceeds half of the net flow; the backbone of
   the hierarchy has no directed cycle. Reciprocal ties count by their net flow
   only, so a balanced one counts as zero.
+- :func:`~nx_backbone.hypergraph_resistance_sparsifier`: spectral
+  sparsification for hypergraphs (Lee, 2023), the hypergraph version of
+  :func:`~nx_backbone.effective_resistance_sparsifier` (#194). It draws
+  hyperedges in proportion to their weight times the largest effective
+  resistance between two of their nodes, and returns the kept ones with new
+  weights that preserve every cut in expectation. For hyperedges of size two
+  the two functions agree draw by draw.
 - :func:`~nx_backbone.spanner_backbone` (Althöfer et al., 1993) keeps an edge
   only if the stronger edges kept before it leave its endpoints more than
   ``stretch`` times its length apart, so no distance in the backbone is more

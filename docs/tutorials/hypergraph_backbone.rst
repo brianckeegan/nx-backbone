@@ -204,6 +204,24 @@ integer ``weights``) are treated as interaction counts::
 significant sub-groups (cores), attributing significance to the largest
 validated group. Both require ``scipy``.
 
+Spectral sparsification
+-----------------------
+
+:func:`~nx_backbone.hypergraph_resistance_sparsifier` makes a large hypergraph
+cheaper to compute with, rather than picking out its important hyperedges. It
+draws hyperedges at random and gives them new weights, so that the weight of
+every cut is preserved in expectation. Hyperedges that hold parts of the
+hypergraph together are drawn more often, however light they are::
+
+    import itertools
+
+    dense = list(itertools.combinations(range(20), 3))   # 1,140 hyperedges
+    result = nb.hypergraph_resistance_sparsifier(dense, samples=300, seed=1)
+    print(len(result))                       # number of hyperedges kept
+    print(result.weights)                    # use these, not the original weights
+
+It pays off for hypergraphs with many more hyperedges than nodes.
+
 Interoperability
 ----------------
 
@@ -229,6 +247,8 @@ References
 
 - Kirkley, A., Felippe, H., Malizia, F., & Battiston, F. (2026). *Hypergraph
   backboning*. arXiv:2606.00893.
+- Lee, J. R. (2023). *Spectral hypergraph sparsification via chaining*.
+  Proceedings of the 55th Annual ACM Symposium on Theory of Computing, 207-218.
 - Musciotto, F., Battiston, F., & Mantegna, R. N. (2021). *Detecting informative
   higher-order interactions in statistically validated hypergraphs*.
   Communications Physics, 4, 218.
