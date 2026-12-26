@@ -19,23 +19,34 @@ Full documentation: https://www.brianckeegan.com/nx-backbone/
 
 ## Installation
 
+nx-backbone needs Python 3.12 or later and NetworkX 3.4 or later. Some statistical filters, the bipartite methods and several others also need NumPy and SciPy.
+
+**From PyPI**
+
 ```bash
-pip install nx-backbone
+pip install "nx-backbone[full]"    # with NumPy and SciPy
+pip install nx-backbone            # with NetworkX only
 ```
 
-For full functionality (required for statistical tests, bipartite methods, and some structural methods):
+**With conda**, from the [`brianckeegan` channel](https://anaconda.org/brianckeegan/nx-backbone) (the package is not on conda-forge)
 
 ```bash
-pip install nx-backbone[full]
+conda install -c brianckeegan -c conda-forge nx-backbone numpy scipy
 ```
 
-Or install from source:
+**From source on GitHub**
 
 ```bash
+# The latest development version
+pip install "nx-backbone[full] @ git+https://github.com/brianckeegan/nx-backbone.git"
+
+# An editable copy, to change the code and run the tests
 git clone https://github.com/brianckeegan/nx-backbone.git
 cd nx-backbone
-pip install -e ".[full]"
+pip install -e ".[full,test]"
 ```
+
+The [installation guide](https://www.brianckeegan.com/nx-backbone/install.html) covers plotting, the hypergraph and temporal network libraries, installing a particular version, and upgrading from `networkx-backbone`.
 
 ## Modules
 
@@ -46,14 +57,14 @@ pip install -e ".[full]"
 | **proximity** | Neighborhood-similarity scoring | `jaccard_backbone`, `dice_backbone`, `cosine_backbone`, `hub_promoted_index`, `hub_depressed_index`, `adamic_adar_index`, `resource_allocation_index`, `local_path_index`, and more |
 | **hybrid** | Combined approaches | `glab_filter` |
 | **bipartite** | Bipartite projection backbones | `simple_projection`, `hyper_projection`, `probs_projection`, `ycn_projection`, `sdsm`, `fdsm`, `fixedfill`, `fixedrow`, `fixedcol`, `backbone`, `backbone_from_projection`, `backbone_from_weighted`, `backbone_from_unweighted` |
-| **hypergraph** | Higher-order (hypergraph) backbones | `mdl_hypergraph_backbone`, `local_mdl_hypergraph_backbone`, `hypergraph_compression_ratio`, `intersection_graph`, `maximal_hyperedges`, `order_filter`, `s_components`, `statistically_validated_hypergraph`, `statistically_validated_cores` |
+| **hypergraph** | Higher-order (hypergraph) backbones | `mdl_hypergraph_backbone`, `local_mdl_hypergraph_backbone`, `hypergraph_compression_ratio`, `intersection_graph`, `maximal_hyperedges`, `order_filter`, `s_components`, `hypergraph_resistance_sparsifier`, `statistically_validated_hypergraph`, `statistically_validated_cores` |
 | **hypergraph_io** | Hypergraph ingestion and interoperability | `hypergraph_to_bipartite`, `read_hif`, `write_hif`, `from_xgi`/`to_xgi`, `from_hypernetx`/`to_hypernetx`, `from_hypergraphx`/`to_hypergraphx`, `from_hat`/`to_hat` |
 | **unweighted** | Sparsification for unweighted graphs | `sparsify`, `lspar`, `local_degree` |
 | **convert** | Array and data-frame input | `to_graph` (NumPy/SciPy sparse adjacency matrices, pandas edge lists), `correlation_filter` and `partial_correlation_filter` (correlation matrices) |
 | **filters** | Post-hoc filtering and preprocessing | `threshold_filter`, `select_threshold`, `fraction_filter`, `boolean_filter`, `consensus_backbone`, `adjust_pvalues`, `multigraph_to_weighted`, `transform_weights` |
 | **temporal** | Temporal networks (snapshots, events, and spans) and their backbones | `temporal_form`, `convert_temporal`, `flatten_temporal`, `snapshots_from_events`, `snapshots_from_spans`, `events_from_snapshots`, `spans_from_snapshots`, `from_event_table`, `to_event_table`, `observation_fraction`, `persistence`, `backbone_stability`, `weight_trend`, `kalman_backbone`, `edge_persistence_hmm` |
 | **temporal_io** | Temporal network interoperability | `from_dynetx`/`to_dynetx`, `from_teneto`/`to_teneto`, `from_pathpy`/`to_pathpy` |
-| **measures** | Evaluation and comparison | `node_fraction`, `edge_fraction`, `weight_fraction`, `reachability`, `ks_degree`, `ks_weight`, `compare_backbones`, `qap_test` |
+| **measures** | Evaluation and comparison | `node_fraction`, `edge_fraction`, `weight_fraction`, `reachability`, `ks_degree`, `ks_weight`, `compare_backbones`, `check_null`, `qap_test` |
 | **visualization** | Graph comparison plotting | `graph_difference`, `compare_graphs`, `save_graph_comparison` |
 | **describe** | Methods text and citations | `describe_backbone` |
 
@@ -243,7 +254,7 @@ results = nb.compare_backbones(G, backbones)
 ## Dependencies
 
 - **Required**: Python >= 3.12, `networkx >= 3.4` (version floors match NetworkX's own)
-- **Optional**: `numpy >= 2.2`, `scipy >= 1.15` (`[full]`: some statistical methods, bipartite null models, SVH/SVC, `doubly_stochastic_filter`, `local_path_index`, KS measures, `qap_test`) and `matplotlib >= 3.10` (`[viz]`: visualization helpers and the docs gallery). Calling a function whose optional dependency is missing raises `ImportError`; the pure-Python methods work with NetworkX alone.
+- **Optional**: `numpy >= 2.2`, `scipy >= 1.15` (`[full]`: some statistical methods, bipartite null models, SVH/SVC, `doubly_stochastic_filter`, `local_path_index`, KS measures, `check_null`, `qap_test`) and `matplotlib >= 3.10` (`[viz]`: visualization helpers and the docs gallery). Calling a function whose optional dependency is missing raises `ImportError`; the pure-Python methods work with NetworkX alone.
 - **pandas (optional, lazily imported)**: data-frame input (`to_graph`, bipartite incidence tables), pandas event tables (`from_event_table`, `to_event_table`), and frequency strings such as `freq="1D"` in the temporal module. Install it separately (`pip install pandas`). `transform_weights` accepts scikit-learn transformers by duck typing, so scikit-learn is never required.
 - **Backends (optional)**: install a NetworkX backend such as `nx-parallel` and pass `backend="parallel"` (see the backends user-guide page).
 - **Hypergraph interop (optional, lazily imported)**: `xgi >= 0.9.1`, `hypernetx >= 2.3.10`, `hypergraphx >= 1.7.7`, `HypergraphAnalysisToolbox >= 1.1.18` (extras `[xgi]`, `[hypernetx]`, `[hypergraphx]`, `[hat]`, or all four with `[interop]`)
@@ -301,9 +312,12 @@ Key papers behind the implemented methods:
 - Gemmetto, V., Cardillo, A., & Garlaschelli, D. (2017). [Irreducible network backbones: unbiased graph filtering via maximum entropy](https://arxiv.org/abs/1706.00230). arXiv:1706.00230.
 - Grady, D., Thiemann, C., & Brockmann, D. (2012). [Robust classification of salient links in complex networks](https://doi.org/10.1038/ncomms1847). *Nature Communications*, 3, 864.
 - Hamann, M., Lindner, G., Meyerhenke, H., Staudt, C. L., and Wagner, D. (2016). [Structure-Preserving Sparsification Methods for Social Networks](https://doi.org/10.1007/s13278-016-0332-2). Social Network Analysis and Mining, 6, 22.
+- Hunter, D. R., Goodreau, S. M., & Handcock, M. S. (2008). [Goodness of fit of social network models](https://doi.org/10.1198/016214507000000446). *Journal of the American Statistical Association*, 103(481), 248-258.
+- Jambulapati, A., Liu, Y. P., & Sidford, A. (2023). [Chaining, group leverage score overestimates, and fast spectral hypergraph sparsification](https://doi.org/10.1145/3564246.3585136). *Proceedings of the 55th Annual ACM Symposium on Theory of Computing (STOC 2023)*, 196-206.
 - Kalman, R. E. (1960). [A new approach to linear filtering and prediction problems](https://doi.org/10.1115/1.3662552). *Journal of Basic Engineering*, 82(1), 35-45.
 - Kirkley, A. (2025). [Fast nonparametric inference of network backbones for weighted graph sparsification](https://doi.org/10.1103/4pg6-mtmt). *Physical Review X*, 15, 031013.
 - Kobayashi, T., Takaguchi, T., & Barrat, A. (2019). [The structured backbone of temporal social ties](https://doi.org/10.1038/s41467-018-08160-3). *Nature Communications*, 10, 220.
+- Lee, J. R. (2023). [Spectral hypergraph sparsification via chaining](https://doi.org/10.1145/3564246.3585165). *Proceedings of the 55th Annual ACM Symposium on Theory of Computing (STOC 2023)*, 207-218. [arXiv:2209.04539](https://arxiv.org/abs/2209.04539).
 - MacMahon, M., & Garlaschelli, D. (2015). [Community detection for correlation matrices](https://doi.org/10.1103/PhysRevX.5.021006). *Physical Review X*, 5, 021006.
 - Magelinski, T., Bartulovic, M., & Carley, K. M. (2021). [Measuring node contribution to community structure with modularity vitality](https://doi.org/10.1109/TNSE.2020.3049068). *IEEE Transactions on Network Science and Engineering*, 8(1), 707-723. [arXiv:2003.00056](https://arxiv.org/abs/2003.00056).
 - Marcaccioli, R., & Livan, G. (2019). [A Pólya urn approach to information filtering in complex networks](https://doi.org/10.1038/s41467-019-08667-3). *Nature Communications*, 10, 745.

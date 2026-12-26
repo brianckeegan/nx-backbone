@@ -483,10 +483,13 @@ NOT_DRAWN = {
     "intersection_graph",
     "hypergraph_compression_ratio",
     "HypergraphBackbone",
+    "HypergraphSparsifier",
     "ValidatedHypergraph",
     "maximal_hyperedges",
     "order_filter",
     "s_components",
+    # pays off with many more hyperedges than nodes; Davis has 14 events
+    "hypergraph_resistance_sparsifier",
     # validates no hyperedge of the 14 Davis events at any usual alpha, so
     # its figure would show nothing; the hypergraph tutorial covers it
     "statistically_validated_hypergraph",

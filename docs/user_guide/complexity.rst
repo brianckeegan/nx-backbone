@@ -339,6 +339,10 @@ node i.
      - ``O(sum_i |G_i|^2 + P log P)``
      - ``O(m + P)``
      -
+   * - ``hypergraph_resistance_sparsifier``
+     - ``O(b^3 + sum_e |e|^2 + m log m + q log m)``
+     - ``O(b^2 + m + P)``
+     - b=nodes of the largest biconnected component of the graph that joins the nodes of every hyperedge, q=samples, P=pairs of nodes that share a hyperedge.
    * - ``intersection_graph``
      - ``O(sum_i |G_i|^2)``
      - ``O(m + P)``
@@ -447,6 +451,10 @@ Measures
      - Time
      - Space
      - Notes
+   * - ``check_null``
+     - ``O(b * (S + n * m))``
+     - ``O(S + n + m)``
+     - b=simulations, m=edges of a simulated network, S=cost of one draw from the null: O(T) or O(n^2), whichever is smaller, for T unit edges; O(n^2) time and space for the ECM, whose fit is extra. n \* m is for mean_distance.
    * - ``compare_backbones``
      - ``O(b * C)``
      - ``O(b * q)``

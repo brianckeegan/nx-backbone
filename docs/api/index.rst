@@ -35,8 +35,8 @@ an aggregate summary in :doc:`../user_guide/complexity`.
      - 16
      - Projection backbones, fixed null models, and high-level wrappers
    * - :doc:`hypergraph`
-     - 23
-     - MDL backbone, compression ratio, intersection / s-line graph, inclusion (toplex) reduction, order filter, s-components, and statistically validated hypergraphs / cores
+     - 25
+     - MDL backbone, compression ratio, intersection / s-line graph, inclusion (toplex) reduction, order filter, s-components, spectral sparsifier, and statistically validated hypergraphs / cores
    * - :doc:`unweighted`
      - 3
      - Sparsification for unweighted graphs (LSpar, local degree)
@@ -45,7 +45,7 @@ an aggregate summary in :doc:`../user_guide/complexity`.
      - Post-hoc filtering utilities, multiple-testing correction, and graph-conversion support
    * - :doc:`measures`
      - 7
-     - Evaluation measures for comparing backbones
+     - Evaluation measures for comparing backbones and checking null models
    * - :doc:`visualization`
      - 3
      - Graph comparison and plotting helpers for backbone differences

@@ -50,7 +50,8 @@ Decision guide
       To make a dense graph cheaper for cuts, diffusion or random walks
       rather than to pick out its important edges, use
       :func:`~nx_backbone.effective_resistance_sparsifier`, which reweights
-      the edges it keeps.
+      the edges it keeps
+      (:func:`~nx_backbone.hypergraph_resistance_sparsifier` for hypergraphs).
       To keep the network's components and the holes around its sparse
       regions, and nothing else, use :func:`~nx_backbone.edge_collapse_backbone`;
       it reduces every dense group to almost a tree, so do not use it before
@@ -312,6 +313,10 @@ Method comparison table
 
 Choosing a statistical method
 -----------------------------
+
+A p-value answers the question its null model asks. To see how a network
+differs from the null of one of these methods, simulate it with
+:func:`~nx_backbone.check_null` (see :ref:`check-null`).
 
 Most of the ten statistical methods test edge significance, but they differ in
 their null models (the tutorial :ref:`tutorial-statistical-nulls` runs seven of
