@@ -1197,6 +1197,7 @@ _MISSING_SCORERS = [
     (nb.disparity_filter, "disparity_pvalue"),
     (nb.lans_filter, "lans_pvalue"),
     (nb.marginal_likelihood_filter, "ml_pvalue"),
+    (nb.hypergeometric_filter, "hypergeometric_pvalue"),
     (nb.ecm_filter, "ecm_pvalue"),
     (nb.noise_corrected_filter, "nc_pvalue"),
 ]
@@ -1624,11 +1625,12 @@ class TestDisparityConcentration:
 
 _COUNT_SCORERS = [
     (nb.marginal_likelihood_filter, "ml_pvalue", {}),
+    (nb.hypergeometric_filter, "hypergeometric_pvalue", {}),
     (nb.ecm_filter, "ecm_pvalue", {}),
     (nb.noise_corrected_filter, "nc_pvalue", {}),
     (nb.noise_corrected_filter, "nc_pvalue", {"method": "zscore"}),
 ]
-_COUNT_IDS = ["mlf", "ecm", "nc", "nc-zscore"]
+_COUNT_IDS = ["mlf", "hypergeometric", "ecm", "nc", "nc-zscore"]
 
 
 class TestCountUnit:
@@ -1698,6 +1700,7 @@ class TestCountUnit:
         count_graph["a"]["c"]["weight"] = 0.4
         for scorer, match in [
             (nb.marginal_likelihood_filter, "below 0.5 becomes 0"),
+            (nb.hypergeometric_filter, "below 0.5 becomes 0"),
             (nb.ecm_filter, "below 1.5 becomes 1"),
             (nb.noise_corrected_filter, "depend on unit"),
         ]:
@@ -1752,6 +1755,7 @@ def test_small_numpy_weights_do_not_overflow(cls, numpy_weights):
         (nb.noise_corrected_filter, {"pvalue_method": "delta"}),
         (nb.noise_corrected_filter, {"method": "zscore", "unit": 0.5}),
         (nb.marginal_likelihood_filter, {"signed": True, "missing_as_zero": True}),
+        (nb.hypergeometric_filter, {"signed": True, "missing_as_zero": True}),
         (nb.ecm_filter, {"signed": True, "missing_as_zero": True}),
         (nb.lans_filter, {"signed": True, "missing_as_zero": True}),
         (nb.multiple_linkage_analysis, {}),

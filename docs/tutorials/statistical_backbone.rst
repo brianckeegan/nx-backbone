@@ -1,7 +1,7 @@
 Statistical Backbone Extraction
 ================================
 
-This tutorial demonstrates nine statistical backbone extraction methods.
+This tutorial demonstrates ten statistical backbone extraction methods.
 Each method tests whether an edge's weight is statistically significant under
 a null model.
 
@@ -103,6 +103,19 @@ binomial null model and treats weights as integer counts::
     H = nb.marginal_likelihood_filter(G)
     backbone = nb.threshold_filter(H, "ml_pvalue", 0.05)
     print(f"Marginal likelihood backbone: {backbone.number_of_edges()} edges")
+
+Hypergeometric filter
+---------------------
+
+The hypergeometric filter (Casiraghi et al., 2017) is close to the marginal
+likelihood filter, but it can take known node groups into account.  With
+``groups=`` an edge is significant only if it is heavier than its endpoints'
+strengths *and* the total weight between their groups explain::
+
+    K = nx.karate_club_graph()
+    H = nb.hypergeometric_filter(K, groups="club")
+    backbone = nb.threshold_filter(H, "hypergeometric_pvalue", 0.05)
+    print(f"Hypergeometric (karate club): {backbone.number_of_edges()} edges")
 
 ECM filter
 ----------

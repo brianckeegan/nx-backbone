@@ -30,6 +30,7 @@ ORDER_INVARIANT_SCORERS = [
     nb.disparity_filter,
     nb.noise_corrected_filter,
     nb.marginal_likelihood_filter,
+    nb.hypergeometric_filter,
     nb.ecm_filter,
     nb.lans_filter,
     nb.multiple_linkage_analysis,
