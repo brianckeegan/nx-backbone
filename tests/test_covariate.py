@@ -8,6 +8,7 @@ dispersion is checked on a grid of SciPy's negative binomial likelihood.
 
 import math
 import warnings
+from functools import partial
 
 import networkx as nx
 import pytest
@@ -342,6 +343,35 @@ def test_table_of_the_docstring():
         got = np.mean(rows[name], axis=0)
         assert got[0] == pytest.approx(noise, abs=0.015), name
         assert got[1] == pytest.approx(found, abs=0.08), name
+
+
+def test_temporal_functions_refuse_unlabeled_arrays():
+    # Two identical snapshots that list their nodes in opposite orders.
+    G, *_ = _spatial(np.random.default_rng(4), 14, 6.0)
+    R = nx.Graph()
+    R.add_nodes_from(reversed(list(G)))
+    R.add_edges_from(G.edges(data=True))
+    S, nodes = {0: G, 1: R}, list(G)
+    array = {"far": np.array([[abs(u - v) for v in nodes] for u in nodes])}
+    for func, kwargs in (
+        (nb.backbone_stability, {"threshold": 0.05}),
+        (nb.kalman_backbone, {"discrete": "raw"}),
+        (nb.edge_persistence_hmm, {"observe": "keep", "threshold": 0.05}),
+    ):
+        for method, extra in (
+            ("covariate_filter", {"covariates": array}),
+            (partial(nb.covariate_filter, covariates=array), {}),
+        ):
+            with pytest.raises(TypeError, match="without node labels"):
+                func(S, method=method, **kwargs, **extra)
+    # A function names its nodes, so both snapshots keep the same edges.
+    H = nb.backbone_stability(
+        S,
+        "covariate_filter",
+        threshold=0.05,
+        covariates={"far": lambda u, v: abs(u - v)},
+    )
+    assert {d["stability"] for *_, d in H.edges(data=True)} <= {0.0, 1.0}
 
 
 def test_description():
