@@ -23,7 +23,7 @@ The following methods support both directed and undirected graphs:
     :func:`~nx_backbone.polya_filter`,
     :func:`~nx_backbone.gloss_filter`
 
-**Structural (7 of 18)**:
+**Structural (7 of 19)**:
     :func:`~nx_backbone.global_threshold_filter`,
     :func:`~nx_backbone.strongest_n_ties`,
     :func:`~nx_backbone.global_sparsification`,
@@ -63,6 +63,7 @@ graph:
 - :func:`~nx_backbone.ultrametric_backbone`
 - :func:`~nx_backbone.doubly_stochastic_filter`
 - :func:`~nx_backbone.effective_resistance_sparsifier`
+- :func:`~nx_backbone.edge_collapse_backbone`
 - :func:`~nx_backbone.h_backbone`
 - :func:`~nx_backbone.modularity_backbone`
 - :func:`~nx_backbone.planar_maximally_filtered_graph`

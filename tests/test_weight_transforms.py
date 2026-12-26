@@ -64,6 +64,7 @@ ROWS = [
     Row(*_row("maximum_spanning_tree_backbone"), increasing=True),
     Row(*_row("planar_maximally_filtered_graph"), increasing=True),
     Row(*_row("ultrametric_backbone"), increasing=True),
+    Row(*_row("edge_collapse_backbone"), increasing=True),
     Row(*_row("disparity_filter", "(any ``a``)")),
     Row(*_row("disparity_filter", "(any ``a``)"), {"a": 2.0}),
     Row(*_row("disparity_filter", "(any ``a``)"), {"a": "ml"}),

@@ -92,6 +92,10 @@ Structural
      - ``O(nm + n^2 log n)``
      - ``O(n + m)``
      - Dominated by weighted Brandes edge-betweenness.
+   * - ``edge_collapse_backbone``
+     - ``O(m log m + m k^3)``
+     - ``O(n + m)``
+     - k=maximum degree. persistent=True: O(m p k^2 log m), p=edges not dominated when they enter. Worst cases; fast when neighborhoods are small.
    * - ``effective_resistance_sparsifier``
      - ``O(b^3 + m log m + q log m)``
      - ``O(b^2 + m)``
@@ -515,6 +519,10 @@ Convert
      - ``O(n^3)``
      - ``O(n^2)``
      - Eigendecomposition; the graph has n(n - 1)/2 edges.
+   * - ``partial_correlation_filter``
+     - ``O(n^3)``
+     - ``O(n^2)``
+     - Eigendecomposition; the graph has up to n(n - 1)/2 edges.
 
 Temporal
 --------

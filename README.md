@@ -42,14 +42,14 @@ pip install -e ".[full]"
 | Module | Description | Key Functions |
 |--------|-------------|---------------|
 | **statistical** | Hypothesis-testing methods | `disparity_filter`, `noise_corrected_filter`, `marginal_likelihood_filter`, `ecm_filter`, `lans_filter`, `multiple_linkage_analysis`, `mdl_backbone`, `polya_filter`, `gloss_filter`, `hypergeometric_filter` |
-| **structural** | Topology-based methods | `global_threshold_filter`, `strongest_n_ties`, `global_sparsification`, `primary_linkage_analysis`, `edge_betweenness_filter`, `node_degree_filter`, `high_salience_skeleton`, `metric_backbone`, `ultrametric_backbone`, `doubly_stochastic_filter`, `effective_resistance_sparsifier`, `h_backbone`, `modularity_backbone`, `planar_maximally_filtered_graph`, `triangulated_maximally_filtered_graph`, `maximum_spanning_tree_backbone`, `orthogonal_mst_backbone`, `s_core_backbone` |
+| **structural** | Topology-based methods | `global_threshold_filter`, `strongest_n_ties`, `global_sparsification`, `primary_linkage_analysis`, `edge_betweenness_filter`, `node_degree_filter`, `high_salience_skeleton`, `metric_backbone`, `ultrametric_backbone`, `doubly_stochastic_filter`, `effective_resistance_sparsifier`, `edge_collapse_backbone`, `h_backbone`, `modularity_backbone`, `planar_maximally_filtered_graph`, `triangulated_maximally_filtered_graph`, `maximum_spanning_tree_backbone`, `orthogonal_mst_backbone`, `s_core_backbone` |
 | **proximity** | Neighborhood-similarity scoring | `jaccard_backbone`, `dice_backbone`, `cosine_backbone`, `hub_promoted_index`, `hub_depressed_index`, `adamic_adar_index`, `resource_allocation_index`, `local_path_index`, and more |
 | **hybrid** | Combined approaches | `glab_filter` |
 | **bipartite** | Bipartite projection backbones | `simple_projection`, `hyper_projection`, `probs_projection`, `ycn_projection`, `sdsm`, `fdsm`, `fixedfill`, `fixedrow`, `fixedcol`, `backbone`, `backbone_from_projection`, `backbone_from_weighted`, `backbone_from_unweighted` |
 | **hypergraph** | Higher-order (hypergraph) backbones | `mdl_hypergraph_backbone`, `local_mdl_hypergraph_backbone`, `hypergraph_compression_ratio`, `intersection_graph`, `maximal_hyperedges`, `order_filter`, `s_components`, `statistically_validated_hypergraph`, `statistically_validated_cores` |
 | **hypergraph_io** | Hypergraph ingestion and interoperability | `hypergraph_to_bipartite`, `read_hif`, `write_hif`, `from_xgi`/`to_xgi`, `from_hypernetx`/`to_hypernetx`, `from_hypergraphx`/`to_hypergraphx`, `from_hat`/`to_hat` |
 | **unweighted** | Sparsification for unweighted graphs | `sparsify`, `lspar`, `local_degree` |
-| **convert** | Array and data-frame input | `to_graph` (NumPy/SciPy sparse adjacency matrices, pandas edge lists), `correlation_filter` (correlation matrices) |
+| **convert** | Array and data-frame input | `to_graph` (NumPy/SciPy sparse adjacency matrices, pandas edge lists), `correlation_filter` and `partial_correlation_filter` (correlation matrices) |
 | **filters** | Post-hoc filtering and preprocessing | `threshold_filter`, `select_threshold`, `fraction_filter`, `boolean_filter`, `consensus_backbone`, `adjust_pvalues`, `multigraph_to_weighted`, `transform_weights` |
 | **temporal** | Temporal networks (snapshots, events, and spans) and their backbones | `temporal_form`, `convert_temporal`, `flatten_temporal`, `snapshots_from_events`, `snapshots_from_spans`, `events_from_snapshots`, `spans_from_snapshots`, `from_event_table`, `to_event_table`, `observation_fraction`, `persistence`, `backbone_stability`, `weight_trend`, `kalman_backbone`, `edge_persistence_hmm` |
 | **temporal_io** | Temporal network interoperability | `from_dynetx`/`to_dynetx`, `from_teneto`/`to_teneto`, `from_pathpy`/`to_pathpy` |
@@ -280,10 +280,12 @@ sphinx-build -b html docs docs/_build/html
 
 Key papers behind the implemented methods:
 
+- Boissonnat, J.-D., & Pritam, S. (2020). [Edge collapse and persistence of flag complexes](https://doi.org/10.4230/LIPIcs.SoCG.2020.19). *SoCG 2020*, LIPIcs 164, 19:1-19:15.
 - Bordier, C., Nicolini, C., & Bifone, A. (2017). [Graph analysis and modularity of brain functional connectivity networks: Searching for the optimal threshold](https://doi.org/10.3389/fnins.2017.00441). *Frontiers in Neuroscience*, 11, 441.
 - Brito, M. R., Chávez, E. L., Quiroz, A. J., & Yukich, J. E. (1997). [Connectivity of the mutual k-nearest-neighbor graph in clustering and outlier detection](https://doi.org/10.1016/S0167-7152(96)00213-1). *Statistics & Probability Letters*, 35(1), 33-42.
 - Casiraghi, G., & Nanumyan, V. (2021). [Configuration models as an urn problem](https://doi.org/10.1038/s41598-021-92519-y). *Scientific Reports*, 11, 13416.
 - Casiraghi, G., Nanumyan, V., Scholtes, I., & Schweitzer, F. (2017). [From relational data to graphs: Inferring significant links using generalized hypergeometric ensembles](https://doi.org/10.1007/978-3-319-67256-4_11). *Social Informatics (SocInfo 2017)*, 111-120.
+- Chen, Y., Wiesel, A., Eldar, Y. C., & Hero, A. O. (2010). [Shrinkage algorithms for MMSE covariance estimation](https://doi.org/10.1109/TSP.2010.2053029). *IEEE Transactions on Signal Processing*, 58(10), 5016-5029.
 - Coscia, M. & Neffke, F. M. (2017). [Network backboning with noisy data](https://doi.ieeecomputersociety.org/10.1109/ICDE.2017.100). *Proc. IEEE ICDE*, 425-436.
 - Coscia, M. & Rossi, L. (2019). [The impact of projection and backboning on network topologies](https://doi.org/10.1145/3341161.3342862). *Proc. IEEE/ACM ASONAM*. [arXiv:1906.09081](https://arxiv.org/abs/1906.09081).
 - Cranmer, S. J., Leifeld, P., McClurg, S. D., & Rolfe, M. (2017). [Navigating the range of statistical tools for inferential network analysis](https://doi.org/10.1111/ajps.12263). *American Journal of Political Science*, 61(1), 237-251.
@@ -294,6 +296,7 @@ Key papers behind the implemented methods:
 - Foti, N. J., Hughes, J. M., & Rockmore, D. N. (2011). [Nonparametric sparsification of complex multiscale networks](https://doi.org/10.1371/journal.pone.0016431). *PLoS One*, 6(2), e16431.
 - Girvan, M., & Newman, M. E. J. (2002). [Community structure in social and biological networks](https://doi.org/10.1073/pnas.122653799). *PNAS*, 99(12), 7821-7826.
 - Godard, K., & Neal, Z. P. (2022). [fastball: a fast algorithm to randomly sample bipartite graphs with fixed degree sequences](https://doi.org/10.1093/comnet/cnac049). *J. Complex Networks*, 10(6), cnac049.
+- Feizi, S., Marbach, D., Médard, M., & Kellis, M. (2013). [Network deconvolution as a general method to distinguish direct dependencies in networks](https://doi.org/10.1038/nbt.2635). *Nature Biotechnology*, 31(8), 726-733.
 - Gemmetto, V., Cardillo, A., & Garlaschelli, D. (2017). [Irreducible network backbones: unbiased graph filtering via maximum entropy](https://arxiv.org/abs/1706.00230). arXiv:1706.00230.
 - Grady, D., Thiemann, C., & Brockmann, D. (2012). [Robust classification of salient links in complex networks](https://doi.org/10.1038/ncomms1847). *Nature Communications*, 3, 864.
 - Hamann, M., Lindner, G., Meyerhenke, H., Staudt, C. L., and Wagner, D. (2016). [Structure-Preserving Sparsification Methods for Social Networks](https://doi.org/10.1007/s13278-016-0332-2). Social Network Analysis and Mining, 6, 22.

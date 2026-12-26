@@ -331,6 +331,7 @@ def method_specs():
         _keep(
             "structural", "effective_resistance_sparsifier", "resistance_keep", seed=42
         ),
+        _keep("structural", "edge_collapse_backbone", "edge_collapse_keep"),
         _keep("structural", "h_backbone", "h_backbone_keep"),
         _keep("structural", "modularity_backbone", "modularity_keep", seed=42),
         _keep("structural", "planar_maximally_filtered_graph", "pmfg_keep"),

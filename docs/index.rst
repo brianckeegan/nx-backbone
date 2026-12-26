@@ -61,7 +61,7 @@ graph first, then filtering utilities extract the final sparse backbone.
      - :func:`~nx_backbone.describe_backbone`
    * - :doc:`api/convert`
      - Array and data-frame input
-     - :func:`~nx_backbone.to_graph`, :func:`~nx_backbone.correlation_filter`
+     - :func:`~nx_backbone.to_graph`, :func:`~nx_backbone.correlation_filter`, :func:`~nx_backbone.partial_correlation_filter`
    * - :doc:`api/temporal`
      - Temporal networks: snapshots, events, and spans
      - :func:`~nx_backbone.convert_temporal`, :func:`~nx_backbone.flatten_temporal`, :func:`~nx_backbone.from_event_table`
