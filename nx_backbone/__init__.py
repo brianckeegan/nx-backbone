@@ -46,6 +46,7 @@ __all__ = [
     "disparity_filter",
     "noise_corrected_filter",
     "marginal_likelihood_filter",
+    "hypergeometric_filter",
     "ecm_filter",
     "lans_filter",
     "multiple_linkage_analysis",
@@ -139,6 +140,7 @@ __all__ = [
     # Filters
     "multigraph_to_weighted",
     "threshold_filter",
+    "select_threshold",
     "fraction_filter",
     "boolean_filter",
     "consensus_backbone",

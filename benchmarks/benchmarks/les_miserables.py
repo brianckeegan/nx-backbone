@@ -124,6 +124,7 @@ WEIGHTED_CASES = [
         label="noise_corrected_filter(method='zscore')",
     ),
     _pvalue("marginal_likelihood_filter", "ml_pvalue"),
+    _pvalue("hypergeometric_filter", "hypergeometric_pvalue"),
     _pvalue("ecm_filter", "ecm_pvalue"),
     _pvalue("lans_filter", "lans_pvalue"),
     _keep("multiple_linkage_analysis", "mla_keep"),

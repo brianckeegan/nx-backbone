@@ -54,6 +54,9 @@ attribute name when calling a filter function.
    * - :func:`~nx_backbone.marginal_likelihood_filter`
      - ``ml_pvalue``
      - p-value (lower = more significant)
+   * - :func:`~nx_backbone.hypergeometric_filter`
+     - ``hypergeometric_pvalue``
+     - p-value (lower = more significant)
    * - :func:`~nx_backbone.ecm_filter`
      - ``ecm_pvalue``
      - p-value (lower = more significant)
@@ -200,6 +203,23 @@ graph-preparation support utilities.
 
         # Optionally remove isolate nodes after edge filtering
         backbone = nb.threshold_filter(H, "disparity_pvalue", 0.05, include_all_nodes=False)
+
+:func:`~nx_backbone.select_threshold`
+    Choose the cutoff from connectivity instead of by hand: the strictest one
+    at which the backbone's largest component keeps a given share of the size
+    of the original's (all of it by default, the percolation threshold)::
+
+        # Weights: the highest cutoff that keeps the largest component whole
+        t = nb.select_threshold(G, "weight", mode="above")
+        backbone = nb.threshold_filter(G, "weight", t, mode="above")
+
+        # P-values: let the largest component lose up to 10% of its nodes
+        t = nb.select_threshold(H, "disparity_pvalue", min_component=0.9)
+        backbone = nb.threshold_filter(H, "disparity_pvalue", t)
+
+    Such a cutoff is **not a significance level**. It is computed from the
+    p-values themselves, so the edges below it carry no error-rate guarantee,
+    however small it is.
 
 :func:`~nx_backbone.fraction_filter`
     Keep a fixed fraction of edges (rounded down), sorted by score. Use ``ascending=True``

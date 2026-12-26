@@ -36,6 +36,10 @@ Statistical
      - ``O(k_max^2 * L^2 + m * u)``
      - ``O(k_max * L + n * u + m)``
      - k_max=max degree, L=lattice steps spanned by the weights, u=distinct weights.
+   * - ``hypergeometric_filter``
+     - ``O(I * (n + B) + m * T)``
+     - ``O(n + m + B)``
+     - n=\|V\|, m=\|E\|, B=group pairs with edges, I=iterations of the strength fit (none with self_loops=True), T=terms of a tail sum, at most about 2e4. missing_as_zero=True adds O(n^2) time and space.
    * - ``lans``
      - ``O(m log n)``
      - ``O(n + m)``
@@ -399,6 +403,10 @@ Filters
      - ``O(m)``
      - ``O(n + m)``
      - m counts input edge instances for multigraphs.
+   * - ``select_threshold``
+     - ``O(n + m log m)``
+     - ``O(n + m)``
+     - One sort of the edges and one union-find pass.
    * - ``threshold_filter``
      - ``O(n + m)``
      - ``O(n + m)``

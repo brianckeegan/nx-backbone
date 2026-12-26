@@ -11,10 +11,11 @@ Supported methods
 
 The following methods support both directed and undirected graphs:
 
-**Statistical methods** (all 9):
+**Statistical methods** (all 10):
     :func:`~nx_backbone.disparity_filter`,
     :func:`~nx_backbone.noise_corrected_filter`,
     :func:`~nx_backbone.marginal_likelihood_filter`,
+    :func:`~nx_backbone.hypergeometric_filter`,
     :func:`~nx_backbone.ecm_filter`,
     :func:`~nx_backbone.lans_filter`,
     :func:`~nx_backbone.multiple_linkage_analysis`,
@@ -41,8 +42,9 @@ in-edges of its target.
 **Proximity methods** (all 12):
     All proximity scoring functions work with directed graphs.
 
-**Filters** (all 4):
+**Filters** (all 5):
     :func:`~nx_backbone.threshold_filter`,
+    :func:`~nx_backbone.select_threshold` (weakly connected components),
     :func:`~nx_backbone.fraction_filter`,
     :func:`~nx_backbone.boolean_filter`,
     :func:`~nx_backbone.consensus_backbone`
@@ -79,6 +81,7 @@ source's out-links and the target's in-links. The local filters
 smaller p-value: an edge can be significant from either end.
 :func:`~nx_backbone.noise_corrected_filter`,
 :func:`~nx_backbone.marginal_likelihood_filter`,
+:func:`~nx_backbone.hypergeometric_filter`,
 :func:`~nx_backbone.ecm_filter` and :func:`~nx_backbone.gloss_filter`
 build one null model from the source's out-strength (and out-degree) and the
 target's in-strength (and in-degree).

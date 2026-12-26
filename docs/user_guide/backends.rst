@@ -15,9 +15,9 @@ Every function that takes a graph and returns a scored copy of it is
 dispatchable, as NetworkX's own algorithms are:
 
 - statistical scorers (``disparity_filter``, ``noise_corrected_filter``,
-  ``marginal_likelihood_filter``, ``ecm_filter``, ``lans_filter``,
-  ``multiple_linkage_analysis``, ``mdl_backbone``, ``polya_filter``,
-  ``gloss_filter``);
+  ``marginal_likelihood_filter``, ``hypergeometric_filter``, ``ecm_filter``,
+  ``lans_filter``, ``multiple_linkage_analysis``, ``mdl_backbone``,
+  ``polya_filter``, ``gloss_filter``);
 - every structural method (``global_threshold_filter``, ``metric_backbone``,
   ``h_backbone``, ``maximum_spanning_tree_backbone``, ...);
 - proximity scores, ``glab_filter``, and the unweighted sparsifiers
@@ -35,7 +35,7 @@ link-prediction functions, which nx-parallel implements.
 The other functions are not dispatchable. The bipartite functions accept
 incidence matrices as well as graphs, ``to_graph`` and ``correlation_filter``
 take matrices, the hypergraph functions take lists of hyperedges, the
-evaluation measures return numbers,
+evaluation measures and ``select_threshold`` return numbers,
 ``consensus_backbone`` takes any number of graphs, and the temporal functions
 take snapshots (several graphs) or a multigraph of events or spans.
 

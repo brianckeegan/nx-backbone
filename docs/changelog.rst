@@ -6,6 +6,12 @@ Unreleased
 
 **New features**
 
+- :func:`~nx_backbone.select_threshold` chooses the cutoff for
+  :func:`~nx_backbone.threshold_filter` from connectivity: the strictest one
+  at which the backbone's largest component keeps a given share of the size
+  of the original's, by default all of it (the percolation threshold of
+  Bordier et al., 2017) (#169). A cutoff chosen this way is not a
+  significance level.
 - :func:`~nx_backbone.mdl_backbone`: the minimum description length backbone of
   a weighted graph (Kirkley, 2025), which chooses its own size (#170). It
   splits each node's edges, or all edges, into a backbone and the rest so that
@@ -28,6 +34,14 @@ Unreleased
   Almaas, 2013), a k-core that uses node strengths. One pass scores every
   node and edge by the threshold at which it drops out; ``s=`` also flags the
   core at one threshold (#176).
+- ``hypergeometric_filter``: p-values under the urn null model of Casiraghi et
+  al. (2017) and Casiraghi & Nanumyan (2021), which draws unit edges without
+  replacement (#175). ``groups=`` (a node attribute or a mapping) conditions
+  the null on the total weight within and between known node groups, so that
+  edges are not significant merely for being within a group. Graphs
+  without self-loops get a null without self-pairs, which would otherwise
+  make small groups look full of significant edges. Without groups, and with
+  self-pairs, the p-values nearly equal ``marginal_likelihood_filter``'s.
 - :func:`~nx_backbone.threshold_filter` and
   :func:`~nx_backbone.adjust_pvalues` take ``n_tests=``, the number of tests to
   correct for, like ``n`` in R's ``p.adjust`` (#192). Use the number of node
