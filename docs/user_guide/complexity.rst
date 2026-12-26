@@ -164,6 +164,10 @@ Structural
      - ``O(m log m)``
      - ``O(n + m)``
      - Peels the nodes with a heap; one pass scores every threshold.
+   * - ``spanner_backbone``
+     - ``O(m^2 + mn log n)``
+     - ``O(n + m)``
+     - Worst case; the length-limited searches usually end after a few nodes.
    * - ``strongest_n_ties``
      - ``O(m log n)``
      - ``O(n + m)``
@@ -463,6 +467,10 @@ Measures
      - Time
      - Space
      - Notes
+   * - ``bootstrap_support``
+     - ``O(r C)``
+     - ``O(n + m)``
+     - r=n_resamples, C=cost of the backbone method; plus the method's own space.
    * - ``check_null``
      - ``O(b * (S + n * m))``
      - ``O(S + n + m)``

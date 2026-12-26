@@ -173,6 +173,8 @@ REGISTRY = [
     Spec(nb.metric_backbone, W, keep=("metric_keep",), bad_weights=POSITIVE_BAD),
     Spec(nb.ultrametric_backbone, W, keep=("ultrametric_keep",),
          bad_weights=POSITIVE_BAD),
+    Spec(nb.spanner_backbone, W, keep=("spanner_keep",), directed=True,
+         label_ties=True, bad_weights=POSITIVE_BAD),
     Spec(nb.doubly_stochastic_filter, W, {"ds_weight": P}, keep=("ds_keep",),
          bad_weights=NONNEGATIVE_BAD),
     Spec(nb.local_scaling_backbone, W, {"local_scale": NONNEG},
@@ -210,6 +212,10 @@ REGISTRY = [
     # --- hybrid ------------------------------------------------------------
     Spec(nb.glab_filter, W, {"glab_pvalue": P}, directed=True,
          bad_weights={**STATISTICAL_BAD, None: None}),
+    # --- measures ----------------------------------------------------------
+    Spec(nb.bootstrap_support, W, {"bootstrap_support": P, "disparity_pvalue": P},
+         kwargs={"method": "disparity_filter", "n_resamples": 10, "seed": 0},
+         directed=True, label_ties=True, bad_weights=STATISTICAL_BAD),
     # --- proximity ---------------------------------------------------------
     Spec(nb.neighborhood_overlap, U, {"overlap": NONNEG}, directed=True),
     Spec(nb.jaccard_backbone, U, {"jaccard": P}, directed=True),

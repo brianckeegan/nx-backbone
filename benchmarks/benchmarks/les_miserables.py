@@ -177,6 +177,7 @@ WEIGHTED_CASES = [
     Case("high_salience_skeleton", "threshold", "salience", 0.5, "above"),
     _keep("metric_backbone", "metric_keep"),
     _keep("ultrametric_backbone", "ultrametric_keep"),
+    _keep("spanner_backbone", "spanner_keep"),
     Case("doubly_stochastic_filter", "threshold", "ds_weight", 0.1, "above"),
     _keep("doubly_stochastic_filter", "ds_keep", "doubly_stochastic_filter (ds_keep)"),
     _keep("local_scaling_backbone", "local_scale_keep"),

@@ -26,7 +26,7 @@ where noted:
     :func:`~nx_backbone.polya_filter`,
     :func:`~nx_backbone.gloss_filter`
 
-**Structural (9 of 21)**:
+**Structural (10 of 22)**:
     :func:`~nx_backbone.global_threshold_filter`,
     :func:`~nx_backbone.strongest_n_ties`,
     :func:`~nx_backbone.global_sparsification`,
@@ -35,6 +35,7 @@ where noted:
     :func:`~nx_backbone.node_degree_filter`,
     :func:`~nx_backbone.s_core_backbone`,
     :func:`~nx_backbone.local_scaling_backbone`,
+    :func:`~nx_backbone.spanner_backbone`,
     :func:`~nx_backbone.hodge_decomposition` (directed graphs only)
 
 For directed graphs :func:`~nx_backbone.strongest_n_ties` ranks each node's
@@ -56,8 +57,9 @@ an edge with the source's out-edges and the target's in-edges.
     :func:`~nx_backbone.boolean_filter`,
     :func:`~nx_backbone.consensus_backbone`
 
-**Measures** (all 9):
-    All evaluation functions work with directed graphs.
+**Measures** (all 10):
+    All evaluation functions work with directed graphs
+    (:func:`~nx_backbone.bootstrap_support` if the method it runs does).
 
 Undirected-only methods
 -----------------------
@@ -135,6 +137,10 @@ On a symmetric directed graph this equals the undirected p-value.
 :func:`~nx_backbone.node_degree_filter` and
 :func:`~nx_backbone.s_core_backbone` use a node's total degree and total
 strength, in plus out.
+
+:func:`~nx_backbone.spanner_backbone` measures distances along the direction of the
+edges. No directed distance becomes more than ``stretch`` times longer, but the
+bound on the number of edges holds for undirected graphs only.
 
 :func:`~nx_backbone.hodge_decomposition` is about direction itself, so it raises
 ``NetworkXNotImplemented`` for undirected graphs. It looks only at the **net**

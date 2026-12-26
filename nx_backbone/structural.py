@@ -27,6 +27,8 @@ metric_backbone
     Simas et al. (2021) -- edges on shortest paths (sum distances).
 ultrametric_backbone
     Shortest paths using max distance.
+spanner_backbone
+    Althöfer et al. (1993) -- no path becomes more than a chosen factor longer.
 doubly_stochastic_filter
     Slater (2009) -- Sinkhorn-Knopp normalization plus connectivity stage.
 local_scaling_backbone
@@ -86,6 +88,7 @@ __all__ = [
     "high_salience_skeleton",
     "metric_backbone",
     "ultrametric_backbone",
+    "spanner_backbone",
     "doubly_stochastic_filter",
     "local_scaling_backbone",
     "effective_resistance_sparsifier",
@@ -1190,6 +1193,203 @@ def _distance_backbone(G, weight="weight", ultrametric=False):
     keep_attr = "ultrametric_keep" if ultrametric else "metric_keep"
     _mark_kept_edges(H, keep_edges, keep_attr)
     return H
+
+
+# =====================================================================
+# 5b. Greedy spanner -- Althöfer et al. (1993)
+# =====================================================================
+
+
+@not_implemented_for("multigraph")
+@_dispatchable(edge_attrs="weight")
+def spanner_backbone(
+    G: nx.Graph, stretch: float = 2.0, weight: str = "weight"
+) -> nx.Graph:
+    """Extract a greedy spanner, in which no path is more than *stretch* times longer.
+
+    The length of an edge is the inverse of its weight, as in
+    :func:`~nx_backbone.metric_backbone`.  The edges are visited from the
+    shortest (strongest) to the longest, and an edge is kept unless the edges
+    kept so far already connect its endpoints by a path of at most *stretch*
+    times its own length [1]_ [2]_.  Where the metric backbone preserves every
+    shortest-path distance exactly, this trades accuracy for size, with a
+    guarantee.
+
+    Parameters
+    ----------
+    G : graph
+        A NetworkX graph, directed or undirected.
+    stretch : float, optional (default=2.0)
+        The largest factor by which a distance may grow, at least 1.
+        ``math.inf`` only preserves which nodes are connected.
+    weight : string, optional (default="weight")
+        Edge attribute key used as the weight.  All weights must be
+        positive.
+
+    Returns
+    -------
+    H : graph
+        A copy of *G* with boolean ``"spanner_keep"`` on each edge.
+
+    Raises
+    ------
+    ValueError
+        If *stretch* is not a number of at least 1.
+    NetworkXError
+        If an edge has no *weight* attribute or a weight that is not positive
+        and finite.
+    NetworkXNotImplemented
+        If *G* is a multigraph.  Collapse parallel edges first with
+        :func:`~nx_backbone.multigraph_to_weighted`.
+
+    See Also
+    --------
+    metric_backbone : Keep every edge that is a shortest path.
+    maximum_spanning_tree_backbone : The smallest connected backbone.
+    networkx.algorithms.sparsifiers.spanner : A faster randomized algorithm
+        that keeps more edges.
+
+    Notes
+    -----
+    **Guarantee.**  Every distance in the backbone is at most *stretch* times
+    the distance in *G*, and pairs that are connected stay connected.  It is
+    enough to check the edges: on a shortest path of *G*, each edge that was
+    dropped has a replacement at most *stretch* times as long.
+
+    **Between the metric backbone and a spanning tree.**  At ``stretch=1`` all
+    distances are preserved exactly.  The kept edges are then those of
+    :func:`~nx_backbone.metric_backbone` without the edges that tie with
+    another path.  With ``stretch=math.inf`` an undirected graph is reduced to
+    a maximum spanning forest.  The backbones for increasing values of
+    *stretch* are not always nested.
+
+    **What the guarantee is worth.**  It limits the worst case, not the
+    average.  The comparison is a maximum spanning tree plus the strongest
+    other edges, with the same number of edges as the backbone at
+    ``stretch=2``.  On Les Misérables and on a random graph (100 nodes, 1,486
+    edges, lognormal weights) the mean stretch over all pairs of nodes was no
+    better (1.14 against 1.12, and 1.08 for both), but the largest was 2.0
+    instead of 3.0.  On 300 points in the plane joined to their near
+    neighbors, with weight 1 / distance, the mean was 1.19 against 2.02 and
+    the largest 2.0 against 25: there the strongest edges are redundant local
+    ones.
+
+    **Size.**  For an undirected graph with *n* nodes and an odd *stretch* of
+    :math:`2k - 1`, the backbone has no cycle of :math:`2k` or fewer edges and
+    therefore :math:`O(n^{1 + 1/k})` edges [2]_.  The greedy result is not
+    always the smallest spanner of a given graph [2]_.
+
+    **Directed graphs.**  Distances follow the direction of the edges and the
+    guarantee is the same, but the size bound does not hold: if every edge
+    goes from one half of the nodes to the other, no edge can replace another
+    and all are kept at any *stretch*.
+
+    **Ties.**  Edges of equal weight are visited in the order of the string
+    form of their endpoints, so the result does not depend on the order of
+    nodes and edges, provided the nodes have distinct string forms.  Which of
+    several tied edges is kept is still arbitrary and can change if the nodes
+    are renamed.  This matters for small integer weights: over 50 random
+    relabelings of Les Misérables, where 97 of the 254 weights are 1, the
+    backbone at ``stretch=2`` had 83 to 92 edges and shared 79% of them on
+    average with the original one.  The guarantee holds for all of them.
+    Lengths are compared with a relative tolerance of
+    ``1e-9``, as in :func:`~nx_backbone.metric_backbone`: a path that equals
+    the limit up to rounding replaces the edge.  Self-loops are never on a
+    shortest path and are never kept.
+
+    **Cost.**  One bidirectional Dijkstra search per edge, which stops at the
+    length limit.  The searches usually end after a few nodes: a
+    scale-free graph with 20,000 nodes and 100,000 edges took about 20
+    seconds.
+
+    References
+    ----------
+    .. [1] Althöfer, I., Das, G., Dobkin, D., Joseph, D., & Soares, J. (1993).
+       On sparse spanners of weighted graphs. *Discrete & Computational
+       Geometry*, 9, 81-100.
+    .. [2] Ahmed, R., Bodwin, G., Sahneh, F. D., Hamm, K., Latifi Jebelli,
+       M. J., Kobourov, S., & Spence, R. (2020). Graph spanners: A tutorial
+       review. *Computer Science Review*, 37, 100253.
+
+    Examples
+    --------
+    The edge between 0 and 2 has length 1.  The path through 1 has length
+    1/4 + 1/2, which replaces it even at ``stretch=1``.  The edge between 0
+    and 3 has length 1/2, and the path through 2 has length 7/4, 3.5 times as
+    long:
+
+    >>> import networkx as nx
+    >>> from nx_backbone import boolean_filter, spanner_backbone
+    >>> G = nx.Graph()
+    >>> G.add_weighted_edges_from([(0, 1, 4), (1, 2, 2), (0, 2, 1), (2, 3, 1)])
+    >>> G.add_edge(0, 3, weight=2)
+    >>> sorted(boolean_filter(spanner_backbone(G, stretch=1), "spanner_keep").edges())
+    [(0, 1), (0, 3), (1, 2), (2, 3)]
+
+    The backbone of Les Misérables shrinks as the limit grows:
+
+    >>> G = nx.les_miserables_graph()
+    >>> for stretch in (1, 1.5, 2, 3):
+    ...     H = spanner_backbone(G, stretch=stretch)
+    ...     print(stretch, boolean_filter(H, "spanner_keep").number_of_edges())
+    1 157
+    1.5 118
+    2 86
+    3 76
+    """
+    try:
+        valid = not isinstance(stretch, bool) and stretch >= 1
+    except TypeError:
+        valid = False
+    if not valid:  # also NaN, which fails every comparison
+        raise ValueError(f"stretch must be a number of at least 1, got {stretch!r}")
+    _check_weights(G, weight, "spanner_backbone", sign="positive")
+
+    lengths = [
+        (1.0 / float(data[weight]), _str_tie_key(G, u, v), u, v)
+        for u, v, data in G.edges(data=True)
+        if u != v
+    ]
+    lengths.sort(key=lambda e: e[:2])
+    succ: dict = {node: {} for node in G}
+    pred: dict = {node: {} for node in G} if G.is_directed() else succ
+    keep_edges = set()
+    for length, _, u, v in lengths:
+        if not _path_within(succ, pred, u, v, stretch * length * (1 + 1e-9)):
+            succ[u][v] = pred[v][u] = length
+            keep_edges.add(_edge_key(G, u, v))
+
+    H = G.copy()
+    _mark_kept_edges(H, keep_edges, "spanner_keep")
+    return H
+
+
+def _path_within(succ, pred, source, target, limit):
+    """Whether a path of length at most *limit* leads from *source* to *target*.
+
+    *succ* and *pred* map each node to ``{neighbor: length}`` along and against
+    the direction of the edges (the same object for an undirected graph).
+    Bidirectional Dijkstra search that gives up once the two searches together
+    have covered *limit*.
+    """
+    dist = ({source: 0.0}, {target: 0.0})
+    # Heaps of (distance, counter, node): the counter avoids comparing nodes.
+    heaps = ([(0.0, 0, source)], [(0.0, 0, target)])
+    counter = itertools.count(1)
+    while heaps[0] and heaps[1] and heaps[0][0][0] + heaps[1][0][0] <= limit:
+        side = 0 if len(heaps[0]) <= len(heaps[1]) else 1
+        near, far, heap = dist[side], dist[1 - side], heaps[side]
+        d, _, node = heapq.heappop(heap)
+        if d > near[node]:
+            continue  # reached by a shorter path since it was pushed
+        for nbr, length in (pred if side else succ)[node].items():
+            total = d + length
+            if total <= limit and total < near.get(nbr, math.inf):
+                if nbr in far and total + far[nbr] <= limit:
+                    return True
+                near[nbr] = total
+                heapq.heappush(heap, (total, next(counter), nbr))
+    return False
 
 
 # =====================================================================
@@ -3594,6 +3794,12 @@ _COMPLEXITY = {
         "time": "O(mn + m log n)",
         "space": "O(n + m)",
         "notes": "MST plus per-edge minimax path checks.",
+    },
+    "spanner_backbone": {
+        "time": "O(m^2 + mn log n)",
+        "space": "O(n + m)",
+        "notes": "Worst case; the length-limited searches usually end after "
+        "a few nodes.",
     },
     "doubly_stochastic_filter": {
         "time": "O(I * n^2 + m log m)",

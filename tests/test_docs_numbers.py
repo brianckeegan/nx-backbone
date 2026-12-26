@@ -267,6 +267,7 @@ def _accepts_directed(module, name):
     args = {
         "compare_backbones": (D, {"D": D}),
         "reachability": (D,),
+        "bootstrap_support": (D, "disparity_filter"),
         "check_null": (D,),
     }
     try:

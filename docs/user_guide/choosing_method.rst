@@ -214,6 +214,12 @@ Method comparison table
      - Scored graph
      - Depends on filter
      - Structural
+   * - :func:`~nx_backbone.spanner_backbone`
+     - Yes
+     - Yes
+     - Scored graph
+     - Keeps each component connected
+     - Structural
    * - :func:`~nx_backbone.doubly_stochastic_filter`
      - Yes
      - No

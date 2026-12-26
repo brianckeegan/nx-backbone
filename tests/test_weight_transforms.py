@@ -91,6 +91,7 @@ ROWS = [
     Row(*_row("local_scaling_backbone")),
     Row(*_row("triangulated_maximally_filtered_graph")),
     Row(*_row("metric_backbone")),
+    Row(*_row("spanner_backbone")),
     # On Les Misérables it keeps one tree, which no increasing transform changes.
     Row(*_row("orthogonal_mst_backbone"), graph=_dense_ring),
     Row(*_row("high_salience_skeleton")),
