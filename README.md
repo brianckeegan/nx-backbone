@@ -19,23 +19,34 @@ Full documentation: https://www.brianckeegan.com/nx-backbone/
 
 ## Installation
 
+nx-backbone needs Python 3.12 or later and NetworkX 3.4 or later. Some statistical filters, the bipartite methods and several others also need NumPy and SciPy.
+
+**From PyPI**
+
 ```bash
-pip install nx-backbone
+pip install "nx-backbone[full]"    # with NumPy and SciPy
+pip install nx-backbone            # with NetworkX only
 ```
 
-For full functionality (required for statistical tests, bipartite methods, and some structural methods):
+**With conda**, from the [`brianckeegan` channel](https://anaconda.org/brianckeegan/nx-backbone) (the package is not on conda-forge)
 
 ```bash
-pip install nx-backbone[full]
+conda install -c brianckeegan -c conda-forge nx-backbone numpy scipy
 ```
 
-Or install from source:
+**From source on GitHub**
 
 ```bash
+# The latest development version
+pip install "nx-backbone[full] @ git+https://github.com/brianckeegan/nx-backbone.git"
+
+# An editable copy, to change the code and run the tests
 git clone https://github.com/brianckeegan/nx-backbone.git
 cd nx-backbone
-pip install -e ".[full]"
+pip install -e ".[full,test]"
 ```
+
+The [installation guide](https://www.brianckeegan.com/nx-backbone/install.html) covers plotting, the hypergraph and temporal network libraries, installing a particular version, and upgrading from `networkx-backbone`.
 
 ## Modules
 

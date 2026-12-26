@@ -15,7 +15,7 @@ The examples use the Les Misérables co-appearance network (77 characters,
 254 weighted edges). Every code block on this page runs as part of the test
 suite (``tests/test_describe.py``), so the printed output is what you will
 see. The statistical tests and the Kolmogorov-Smirnov measures need SciPy
-(``pip install nx-backbone[full]``).
+(``pip install "nx-backbone[full]"``).
 
 >>> import networkx as nx
 >>> import nx_backbone as nb
