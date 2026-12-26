@@ -49,6 +49,7 @@ def test_import_without_optional_dependencies():
 PURE_PYTHON_WEIGHTED = [
     "disparity_filter",
     "noise_corrected_filter",
+    "hypergeometric_filter",
     "lans_filter",
     "multiple_linkage_analysis",
     "strongest_n_ties",

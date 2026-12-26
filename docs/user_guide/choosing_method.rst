@@ -76,6 +76,12 @@ Method comparison table
      - p-value
      - No guarantee
      - Statistical
+   * - :func:`~nx_backbone.hypergeometric_filter`
+     - Yes
+     - Yes
+     - p-value
+     - No guarantee
+     - Statistical
    * - :func:`~nx_backbone.ecm_filter`
      - Yes
      - Yes
@@ -236,7 +242,7 @@ Method comparison table
 Choosing a statistical method
 -----------------------------
 
-All eight statistical methods test edge significance, but they differ in their
+All nine statistical methods test edge significance, but they differ in their
 null models (the tutorial :ref:`tutorial-statistical-nulls` runs seven of them
 on one network and shows what each choice does):
 
@@ -256,8 +262,16 @@ on one network and shows what each choice does):
 
 - :func:`~nx_backbone.marginal_likelihood_filter`: Considers both
   endpoints of each edge in a binomial null model. Treats weights as integer
-  counts; ``unit=`` sets the weight of one count (also on ``ecm_filter`` and
-  ``noise_corrected_filter``).
+  counts; ``unit=`` sets the weight of one count (also on
+  ``hypergeometric_filter``, ``ecm_filter`` and ``noise_corrected_filter``).
+
+- :func:`~nx_backbone.hypergeometric_filter`: The marginal likelihood
+  filter's null drawn without replacement, which changes little by itself,
+  and without self-pairs if the graph has no self-loops. Choose it for ``groups=``: when the nodes have known groups (departments,
+  classes, regions), an edge must be heavier than the strengths *and* the
+  total weight between the two groups explain, so edges are not significant
+  merely for being within a group. The groups must not come from community
+  detection on the same weights.
 
 - :func:`~nx_backbone.ecm_filter`: Uses a maximum-entropy null model that
   preserves both degree and strength sequences. Most computationally expensive

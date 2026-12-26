@@ -70,6 +70,7 @@ ROWS = [
     Row(*_row("glab_filter")),
     Row(*_row("modularity_backbone"), {"seed": 1}),
     Row(*_row("marginal_likelihood_filter"), rescaling=False),
+    Row(*_row("hypergeometric_filter"), rescaling=False),
     Row(*_row("ecm_filter"), rescaling=False),
     Row(*_row("noise_corrected_filter"), rescaling=False),
     Row(*_row("polya_filter", "(exact p-values)"), rescaling=False),

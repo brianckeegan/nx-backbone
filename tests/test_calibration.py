@@ -267,3 +267,75 @@ def test_noise_corrected_calibration_under_its_null(pvalue_method, low, high):
         for seed, H in enumerate(scored):
             B = nb.threshold_filter(H, "nc_pvalue", 0.05, mtc="bonferroni")
             assert B.number_of_edges() == 0, seed
+
+
+# ---------------------------------------------------------------------------
+# Hypergeometric filter with known groups (#175)
+# ---------------------------------------------------------------------------
+
+
+def _planted_partition(rng, sizes, units, between=0.1, self_loops=False):
+    """Weights with groups and heterogeneous nodes, and nothing else.
+
+    *units* unit edges fall on the node pairs independently, in proportion to
+    the product of two lognormal propensities, times *between* for a pair in
+    different groups.  Nothing but the graph is passed on to the filter: it
+    sees the realized strengths and block totals, as in use.
+    """
+    group = np.repeat(np.arange(len(sizes)), sizes)
+    u, v = np.triu_indices(len(group), 0 if self_loops else 1)
+    theta = rng.lognormal(0.0, 0.7, len(group))
+    p = theta[u] * theta[v] * np.where(group[u] == group[v], 1.0, between)
+    p[u != v] *= 2
+    w = rng.multinomial(units, p / p.sum())
+    G = nx.Graph()
+    G.add_nodes_from((i, {"group": g}) for i, g in enumerate(group.tolist()))
+    G.add_weighted_edges_from(
+        (a, b, x)
+        for a, b, x in zip(u.tolist(), v.tolist(), w.tolist(), strict=True)
+        if x
+    )
+    return G
+
+
+def _by_block(H):
+    """p-values of the pairs within groups and of those between groups."""
+    side = {True: [], False: []}
+    for u, v, p in H.edges(data="hypergeometric_pvalue"):
+        if u != v:
+            side[H.nodes[u]["group"] == H.nodes[v]["group"]].append(p)
+    return side[True], side[False]
+
+
+@pytest.mark.parametrize("self_loops", [True, False])
+def test_hypergeometric_groups_are_calibrated(self_loops):
+    # Many units per pair, so that the p-values are nearly continuous.
+    rng = np.random.default_rng(175)
+    G = _planted_partition(rng, (40, 40), 5 * 10**6, self_loops=self_loops)
+    within, between = _by_block(nb.hypergeometric_filter(G, groups="group"))
+    _assert_uniform(within, "within groups")
+    _assert_uniform(between, "between groups")
+    # Negative control: the strengths alone do not explain the groups.
+    within, between = _by_block(nb.hypergeometric_filter(G))
+    assert np.mean(np.array(within) < 0.05) > 0.7
+    assert np.mean(np.array(between) < 0.05) < 0.05
+
+
+def test_hypergeometric_small_groups_without_self_loops():
+    # The rates quoted in the docstring.  The strengths of a small group are
+    # largely set by the tested pairs, so the default stays below alpha; a
+    # null with self-pairs that cannot occur, or without the groups, does not.
+    size, n_groups, reps = 8, 4, 25
+    quoted = {30: (0.02, 0.08, 0.55), 3000: (0.03, 0.57, 1.00)}
+    for per_node, expected in quoted.items():
+        rates = []
+        for kw in ({"groups": "group"}, {"groups": "group", "self_loops": True}, {}):
+            rng = np.random.default_rng(0)
+            rejected = 0
+            for _ in range(reps):
+                units = per_node * size * n_groups
+                G = _planted_partition(rng, (size,) * n_groups, units)
+                within, _ = _by_block(nb.hypergeometric_filter(G, **kw))
+                rejected += sum(p <= 0.05 for p in within)
+            rates.append(rejected / (reps * n_groups * math.comb(size, 2)))
+        assert rates == pytest.approx(expected, abs=0.02), per_node

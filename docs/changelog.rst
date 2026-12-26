@@ -4,6 +4,17 @@ Changelog
 Unreleased
 ----------
 
+**New features**
+
+- ``hypergeometric_filter``: p-values under the urn null model of Casiraghi et
+  al. (2017) and Casiraghi & Nanumyan (2021), which draws unit edges without
+  replacement (#175). ``groups=`` (a node attribute or a mapping) conditions
+  the null on the total weight within and between known node groups, so that
+  edges are not significant merely for being within a group. Graphs
+  without self-loops get a null without self-pairs, which would otherwise
+  make small groups look full of significant edges. Without groups, and with
+  self-pairs, the p-values nearly equal ``marginal_likelihood_filter``'s.
+
 **Infrastructure**
 
 - The conda workflow installs ``conda-build`` into the base environment (#16).
