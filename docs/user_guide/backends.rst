@@ -37,7 +37,8 @@ incidence matrices as well as graphs, ``to_graph``, ``correlation_filter`` and
 ``partial_correlation_filter`` take matrices, the hypergraph functions take
 lists of hyperedges, the evaluation measures and ``select_threshold`` return
 numbers,
-``consensus_backbone`` takes any number of graphs, and the temporal functions
+``bootstrap_support`` takes another method as an argument (backends can still run
+that method), ``consensus_backbone`` takes any number of graphs, and the temporal functions
 take snapshots (several graphs) or a multigraph of events or spans.
 
 Using a backend

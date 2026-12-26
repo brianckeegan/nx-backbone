@@ -443,6 +443,10 @@ Measures
      - Time
      - Space
      - Notes
+   * - ``bootstrap_support``
+     - ``O(r C)``
+     - ``O(n + m)``
+     - r=n_resamples, C=cost of the backbone method; plus the method's own space.
    * - ``compare_backbones``
      - ``O(b * C)``
      - ``O(b * q)``

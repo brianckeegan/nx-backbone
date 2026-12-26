@@ -82,6 +82,12 @@ Unreleased
   edges on which the chosen part exceeds half of the net flow; the backbone of
   the hierarchy has no directed cycle. Reciprocal ties count by their net flow
   only, so a balanced one counts as zero.
+- :func:`~nx_backbone.bootstrap_support`: how often each edge stays in the
+  backbone when the weights, read as counts, are redrawn from Poisson
+  distributions (Rosvall & Bergstrom, 2010) (#205). It works with any static
+  method and shows which edges are close calls. It measures sensitivity to
+  chance, not whether an edge is real, and is too optimistic for the edges that
+  were kept: the Notes give the simulated size of that bias.
 
 **Documentation**
 

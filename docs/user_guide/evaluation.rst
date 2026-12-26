@@ -96,6 +96,25 @@ backbone. :func:`~nx_backbone.reachability` takes a single graph, so wrap it::
         measures=[nb.edge_fraction, reachability, nb.ks_degree],
     )
 
+Sensitivity to chance in the counts
+-----------------------------------
+
+:func:`~nx_backbone.bootstrap_support` asks which edges of a backbone hang on
+a few events. It redraws every weight from a Poisson distribution with the
+observed count as its mean, extracts the backbone again, and reports for every
+edge the share of redraws that keep it::
+
+    H = nb.bootstrap_support(G, "maximum_spanning_tree_backbone", seed=0)
+    tree = nb.boolean_filter(H, "mst_keep")
+    firm = nb.threshold_filter(tree, "bootstrap_support", 0.9, mode="above")
+
+Use it for weights that count events; ``unit=`` sets the weight of one event.
+The support is not the probability that an edge is real, and it overstates how
+often a new sample would confirm the edges that were kept. It is most useful
+for methods that give only a keep flag: for methods with p-values it ranks the
+kept edges almost as the p-values do. For change between the time steps of a
+temporal network use :func:`~nx_backbone.backbone_stability` instead.
+
 Association with another network
 --------------------------------
 
