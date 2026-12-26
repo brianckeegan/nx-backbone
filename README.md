@@ -52,7 +52,7 @@ The [installation guide](https://www.brianckeegan.com/nx-backbone/install.html) 
 
 | Module | Description | Key Functions |
 |--------|-------------|---------------|
-| **statistical** | Hypothesis-testing methods | `disparity_filter`, `noise_corrected_filter`, `marginal_likelihood_filter`, `ecm_filter`, `direction_filter`, `lans_filter`, `multiple_linkage_analysis`, `mdl_backbone`, `polya_filter`, `gloss_filter`, `hypergeometric_filter` |
+| **statistical** | Hypothesis-testing methods | `disparity_filter`, `noise_corrected_filter`, `marginal_likelihood_filter`, `ecm_filter`, `direction_filter`, `lans_filter`, `multiple_linkage_analysis`, `mdl_backbone`, `polya_filter`, `gloss_filter`, `hypergeometric_filter`, `covariate_filter` |
 | **structural** | Topology-based methods | `global_threshold_filter`, `strongest_n_ties`, `global_sparsification`, `primary_linkage_analysis`, `edge_betweenness_filter`, `node_degree_filter`, `high_salience_skeleton`, `metric_backbone`, `ultrametric_backbone`, `doubly_stochastic_filter`, `local_scaling_backbone`, `effective_resistance_sparsifier`, `edge_collapse_backbone`, `hodge_decomposition`, `h_backbone`, `modularity_backbone`, `planar_maximally_filtered_graph`, `triangulated_maximally_filtered_graph`, `maximum_spanning_tree_backbone`, `orthogonal_mst_backbone`, `s_core_backbone` |
 | **proximity** | Neighborhood-similarity scoring | `jaccard_backbone`, `dice_backbone`, `cosine_backbone`, `hub_promoted_index`, `hub_depressed_index`, `adamic_adar_index`, `resource_allocation_index`, `local_path_index`, and more |
 | **hybrid** | Combined approaches | `glab_filter` |
@@ -318,6 +318,7 @@ Key papers behind the implemented methods:
 - Kirkley, A. (2025). [Fast nonparametric inference of network backbones for weighted graph sparsification](https://doi.org/10.1103/4pg6-mtmt). *Physical Review X*, 15, 031013.
 - Kobayashi, T., Takaguchi, T., & Barrat, A. (2019). [The structured backbone of temporal social ties](https://doi.org/10.1038/s41467-018-08160-3). *Nature Communications*, 10, 220.
 - Lee, J. R. (2023). [Spectral hypergraph sparsification via chaining](https://doi.org/10.1145/3564246.3585165). *Proceedings of the 55th Annual ACM Symposium on Theory of Computing (STOC 2023)*, 207-218. [arXiv:2209.04539](https://arxiv.org/abs/2209.04539).
+- Krivitsky, P. N. (2012). [Exponential-family random graph models for valued networks](https://doi.org/10.1214/12-EJS696). *Electronic Journal of Statistics*, 6, 1100-1128.
 - MacMahon, M., & Garlaschelli, D. (2015). [Community detection for correlation matrices](https://doi.org/10.1103/PhysRevX.5.021006). *Physical Review X*, 5, 021006.
 - Magelinski, T., Bartulovic, M., & Carley, K. M. (2021). [Measuring node contribution to community structure with modularity vitality](https://doi.org/10.1109/TNSE.2020.3049068). *IEEE Transactions on Network Science and Engineering*, 8(1), 707-723. [arXiv:2003.00056](https://arxiv.org/abs/2003.00056).
 - Marcaccioli, R., & Livan, G. (2019). [A Pólya urn approach to information filtering in complex networks](https://doi.org/10.1038/s41467-019-08667-3). *Nature Communications*, 10, 745.
@@ -335,6 +336,7 @@ Key papers behind the implemented methods:
 - Radicchi, F., Ramasco, J. J., & Fortunato, S. (2011). [Information filtering in complex weighted networks](https://doi.org/10.1103/PhysRevE.83.046101). *Physical Review E*, 83(4), 046101.
 - Rajeh, S., Savonnet, M., Leclercq, E., & Cherifi, H. (2022). [Modularity-based backbone extraction in weighted complex networks](https://arxiv.org/abs/2201.12905). *NetSci-X 2022*, 67-79.
 - Rauch, H. E., Tung, F., & Striebel, C. T. (1965). [Maximum likelihood estimates of linear dynamic systems](https://doi.org/10.2514/3.3166). *AIAA Journal*, 3(8), 1445-1450.
+- Santos Silva, J. M. C., & Tenreyro, S. (2006). [The log of gravity](https://doi.org/10.1162/rest.88.4.641). *Review of Economics and Statistics*, 88(4), 641-658.
 - Saracco, F., Di Clemente, R., Gabrielli, A., & Squartini, T. (2015). [Randomizing bipartite networks: the case of the World Trade Web](https://doi.org/10.1038/srep10595). *Scientific Reports*, 5, 10595.
 - Satuluri, V., Parthasarathy, S., & Ruan, Y. (2011). [Local graph sparsification for scalable clustering](https://doi.org/10.1145/1989323.1989399). *SIGMOD*, 721-732.
 - Serrano, M. A., Boguna, M., & Vespignani, A. (2009). [Extracting the multiscale backbone of complex weighted networks](https://doi.org/10.1073/pnas.0808904106). *PNAS*, 106(16), 6483-6488.

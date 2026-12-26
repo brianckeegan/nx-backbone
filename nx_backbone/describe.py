@@ -234,6 +234,18 @@ REFERENCES = _refs(
         pages="13416", doi="10.1038/s41598-021-92519-y",
     ),
     Reference(
+        "santossilva2006", "article",
+        ("Santos Silva, J. M. C.", "Tenreyro, S."), 2006,
+        "The log of gravity", "Review of Economics and Statistics", "88", "4",
+        "641--658", doi="10.1162/rest.88.4.641",
+    ),
+    Reference(
+        "krivitsky2012", "article", ("Krivitsky, P. N.",), 2012,
+        "Exponential-family random graph models for valued networks",
+        "Electronic Journal of Statistics", "6", pages="1100--1128",
+        doi="10.1214/12-EJS696",
+    ),
+    Reference(
         "gemmetto2017", "misc",
         ("Gemmetto, V.", "Cardillo, A.", "Garlaschelli, D."), 2017,
         "Irreducible network backbones: unbiased graph filtering via maximum "
@@ -708,6 +720,13 @@ METHODS = {
         "edge ends that the nodes' strengths allow",
         ("casiraghi2017", "casiraghi2021"), test=True,
     ),
+    "covariate_filter": Method(
+        "the covariate filter of nx-backbone",
+        "which tests each edge's weight against a count model whose mean "
+        "depends on an effect of each endpoint and on covariates of the pair, "
+        "as in a gravity model with fixed effects",
+        ("santossilva2006", "krivitsky2012"), test=True,
+    ),
     "ecm_filter": Method(
         "the enhanced configuration model (ECM) filter",
         "which tests each edge's weight against the maximum-entropy ensemble "
@@ -1160,6 +1179,7 @@ SCORE_KEYS = {
     "noise_corrected_filter": "nc_pvalue",
     "marginal_likelihood_filter": "ml_pvalue",
     "hypergeometric_filter": "hypergeometric_pvalue",
+    "covariate_filter": "covariate_pvalue",
     "ecm_filter": "ecm_pvalue",
     "direction_filter": "direction_pvalue",
     "lans_filter": "lans_pvalue",
@@ -1475,6 +1495,7 @@ _UNIT_METHODS = frozenset(
     {
         "marginal_likelihood_filter",
         "hypergeometric_filter",
+        "covariate_filter",
         "ecm_filter",
         "direction_filter",
         "noise_corrected_filter",
@@ -1534,6 +1555,22 @@ def _model_sentences(name, params, backbone, md):
             sentences.append(
                 "The null model was conditioned on the total weight observed "
                 f"within and between {known}."
+            )
+    if name == "covariate_filter":
+        covariates = params.pop("covariates", None)
+        if covariates:
+            names = ", ".join(code(str(c)) for c in covariates)
+            what = "covariate" if len(covariates) == 1 else "covariates"
+            sentences.append(f"The model had the {what} {names}.")
+        family = params.pop("family", "negative_binomial")
+        phi = getattr(backbone, "graph", {}).get("covariate_dispersion")
+        if family == "poisson":
+            sentences.append("Counts were taken to be Poisson distributed.")
+        else:
+            value = f" ({code(f'phi = {phi:.3g}')})" if isinstance(phi, float) else ""
+            sentences.append(
+                "Counts were taken to be negative binomial, with one dispersion "
+                f"estimated from all pairs of nodes{value}."
             )
     if name in _UNIT_METHODS and "unit" in params:
         unit = params.pop("unit")

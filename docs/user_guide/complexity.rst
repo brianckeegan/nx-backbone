@@ -24,6 +24,10 @@ Statistical
      - ``O(I * (n + m))``
      - ``O(n + m)``
      - n=\|V\|, m=\|E\|, I=conjugate-gradient iterations, summed over the Newton steps.
+   * - ``covariate_filter``
+     - ``O(I * (n + k)^3)``
+     - ``O(k * n^2)``
+     - k=covariates, I=Newton iterations; twice as many node effects for directed graphs.
    * - ``disparity``
      - ``O(n + m)``
      - ``O(n + m)``

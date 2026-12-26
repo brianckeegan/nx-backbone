@@ -1,7 +1,7 @@
 Statistical Backbone Extraction
 ================================
 
-This tutorial demonstrates ten statistical backbone extraction methods.
+This tutorial demonstrates 11 statistical backbone extraction methods.
 Each method tests whether an edge's weight is statistically significant under
 a null model.
 
@@ -18,6 +18,8 @@ Setup
 -----
 
 We use a weighted graph for this tutorial::
+
+    import math
 
     import networkx as nx
     import nx_backbone as nb
@@ -116,6 +118,29 @@ strengths *and* the total weight between their groups explain::
     H = nb.hypergeometric_filter(K, groups="club")
     backbone = nb.threshold_filter(H, "hypergeometric_pvalue", 0.05)
     print(f"Hypergeometric (karate club): {backbone.number_of_edges()} edges")
+
+Covariate filter
+----------------
+
+Ties can also be expected for reasons that you can measure: two towns trade
+because they are close.  :func:`~nx_backbone.covariate_filter` adds such
+covariates to the null model.  Each needs a value for **every** pair of nodes,
+not only for the edges, so pass a function of two nodes or a complete table::
+
+    towns = nx.random_geometric_graph(30, radius=2, seed=1)  # every pair
+    pos = nx.get_node_attributes(towns, "pos")
+    distance = lambda u, v: math.dist(pos[u], pos[v])
+    towns.add_weighted_edges_from(
+        (u, v, 1 + round(50 * math.exp(-4 * distance(u, v)))) for u, v in towns.edges
+    )
+    towns[0][1]["weight"] += 40  # more trade than the distance explains
+
+    H = nb.covariate_filter(towns, {"distance": distance})
+    backbone = nb.threshold_filter(H, "covariate_pvalue", 0.05)
+    H.graph["covariate_coefficients"]  # change of log weight per unit of distance
+
+The p-values are over all pairs of nodes.  In a sparse network, count every
+pair as a test (``n_tests=`` of :func:`~nx_backbone.threshold_filter`).
 
 ECM filter
 ----------

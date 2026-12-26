@@ -24,6 +24,8 @@ network, with figures.
 
 .. autofunction:: hypergeometric_filter
 
+.. autofunction:: covariate_filter
+
 .. autofunction:: ecm_filter
 
 .. autofunction:: direction_filter
@@ -43,6 +45,7 @@ network, with figures.
    nx_backbone.noise_corrected_filter
    nx_backbone.marginal_likelihood_filter
    nx_backbone.hypergeometric_filter
+   nx_backbone.covariate_filter
    nx_backbone.ecm_filter
    nx_backbone.direction_filter
    nx_backbone.lans_filter

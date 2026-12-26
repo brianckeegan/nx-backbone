@@ -104,6 +104,12 @@ Unreleased
   senders and receivers explain (#189). Given the total weight of a pair, its
   split is binomial, with odds from a Bradley-Terry model fitted to the whole
   network.
+- :func:`~nx_backbone.covariate_filter`: p-values given node strengths and
+  covariates of node pairs, such as distance (#187). Every pair of nodes needs a
+  value, and a missing one raises. Counts are negative binomial by default, since
+  Poisson p-values are too small for real counts. It helps in dense networks,
+  not in sparse ones; for known groups ``hypergeometric_filter`` stays the better
+  choice. :func:`~nx_backbone.check_null` can simulate its null.
 
 **Documentation**
 
