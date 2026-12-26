@@ -5,8 +5,10 @@ rejection, empty graphs, mixed labels, no input mutation) is covered by
 ``test_api_contract.py``.
 """
 
+import itertools
 import random
 import warnings
+from fractions import Fraction
 
 import networkx as nx
 import pytest
@@ -26,6 +28,7 @@ from nx_backbone import (
     node_degree_filter,
     planar_maximally_filtered_graph,
     primary_linkage_analysis,
+    s_core_backbone,
     strongest_n_ties,
     structural,
     threshold_filter,
@@ -967,3 +970,149 @@ def test_modularity_backbone_small_numpy_weights(request):
         assert dict(got.nodes.items()) == dict(want.nodes.items()), dtype
         assert dict(got.edges.items()) == dict(want.edges.items()), dtype
         assert all(type(w) is dtype for *_, w in got.edges(data="weight"))
+
+
+# ---------------------------------------------------------------------------
+# s-core (Eidsaa & Almaas 2013)
+# ---------------------------------------------------------------------------
+
+
+def _s_core_by_removal(nodes, weights, s, rng):
+    """Remove one node of strength <= *s* at a time, in random order.
+
+    *weights* maps node pairs to exact numbers; strengths are summed afresh
+    after every removal.
+    """
+    left = set(nodes)
+    while True:
+        strength = dict.fromkeys(left, 0)
+        for (u, v), w in weights.items():
+            if u in left and v in left and u != v:
+                strength[u] += w
+                strength[v] += w
+        weak = [v for v in nodes if v in left and strength[v] <= s]
+        if not weak:
+            return left
+        left.remove(rng.choice(weak))
+
+
+class TestSCoreBackbone:
+    def test_unit_weights_give_core_numbers(self, karate):
+        graphs = [
+            karate,
+            nx.les_miserables_graph(),
+            nx.gnp_random_graph(60, 0.08, seed=1),  # disconnected
+            nx.gnp_random_graph(40, 0.1, seed=2, directed=True),
+        ]
+        for G in graphs:
+            nx.set_edge_attributes(G, 1, "one")
+            H = s_core_backbone(G, weight="one")
+            want = nx.core_number(G)
+            assert dict(H.nodes(data="s_core")) == want
+            for s in range(max(want.values()) + 1):  # strict: s is (s + 1)
+                H = s_core_backbone(G, s=s, weight="one")
+                core = {v for v, keep in H.nodes(data="s_core_keep") if keep}
+                assert core == set(nx.k_core(G, s + 1))
+
+    def test_matches_repeated_removal(self):
+        # Weights in tenths: floats for the method, exact fractions here, so
+        # ties and thresholds that floats blur are decided correctly.
+        rng = random.Random(0)
+        for trial in range(30):
+            directed = trial % 3 == 0
+            G = nx.gnp_random_graph(12, 0.35, seed=trial, directed=directed)
+            exact = {e: Fraction(rng.randint(0, 12), 10) for e in G.edges()}
+            nx.set_edge_attributes(G, {e: float(w) for e, w in exact.items()}, "weight")
+            scores = dict(s_core_backbone(G).nodes(data="s_core"))
+            for tenths in range(60):
+                s = Fraction(tenths, 10)
+                core = _s_core_by_removal(G, exact, s, rng)
+                H = s_core_backbone(G, s=float(s))
+                assert dict(H.nodes(data="s_core")) == scores
+                for v, keep in H.nodes(data="s_core_keep"):
+                    assert keep is (v in core), (trial, tenths, v)
+                assert _kept(H, "s_core_keep") == {
+                    frozenset(e) for e in G.subgraph(core).edges()
+                }
+            # Every score is a threshold at which the node is just removed.
+            for v, c in scores.items():
+                assert c * 10 == pytest.approx(round(c * 10), abs=1e-9)
+                s = Fraction(round(c * 10), 10)
+                assert v not in _s_core_by_removal(G, exact, s, rng)
+                below = s - Fraction(1, 1000)
+                assert c == 0 or v in _s_core_by_removal(G, exact, below, rng)
+
+    def test_score_is_the_best_minimum_strength(self):
+        # Exhaustive search over all node sets, with real-valued weights.
+        rng = random.Random(3)
+        for seed in range(5):
+            G = nx.gnp_random_graph(8, 0.6, seed=seed)
+            for *_, d in G.edges(data=True):
+                d["weight"] = rng.lognormvariate(0, 2)
+            best = dict.fromkeys(G, 0.0)
+            for size in range(2, len(G) + 1):
+                for nodes in itertools.combinations(G, size):
+                    low = min(x for _, x in G.subgraph(nodes).degree(weight="weight"))
+                    for v in nodes:
+                        best[v] = max(best[v], low)
+            H = s_core_backbone(G)
+            assert dict(H.nodes(data="s_core")) == pytest.approx(best, rel=1e-12)
+            for u, v, c in H.edges(data="s_core"):
+                assert c == min(H.nodes[u]["s_core"], H.nodes[v]["s_core"])
+
+    def test_threshold_is_strict_and_safe_from_rounding(self):
+        G = nx.complete_graph(4)  # strength 0.1 + 0.1 + 0.1 = 0.30000000000000004
+        nx.set_edge_attributes(G, 0.1, "weight")
+        for s, kept in ((0.3, 0), (0.29, 6), (0.31, 0)):
+            H = s_core_backbone(G, s=s)
+            assert len(_kept(H, "s_core_keep")) == kept, s
+        assert s_core_backbone(G).nodes[0]["s_core"] == pytest.approx(0.3)
+        # The k-core convention keeps a score equal to the threshold.
+        c = s_core_backbone(G).nodes[0]["s_core"]
+        B = threshold_filter(s_core_backbone(G), "s_core", c, mode="above")
+        assert B.number_of_edges() == 6
+
+    def test_no_rounding_error_builds_up(self):
+        # The hub of a star loses its 200 links one by one, weakest first, and
+        # must end with exactly the weight of the last one.
+        G = nx.star_graph(200)
+        nx.set_edge_attributes(G, {e: 0.1 * e[1] for e in G.edges()}, "weight")
+        H = s_core_backbone(G)
+        for leaf in range(1, 201):
+            assert H.nodes[leaf]["s_core"] == 0.1 * leaf
+        assert H.nodes[0]["s_core"] == 0.1 * 200
+
+    def test_order_does_not_matter(self):
+        G = nx.gnp_random_graph(50, 0.2, seed=1)
+        rng = random.Random(1)
+        for *_, d in G.edges(data=True):
+            d["weight"] = rng.random()
+        want = dict(s_core_backbone(G).nodes(data="s_core"))
+        # Exactly equal, not only up to rounding.
+        assert dict(s_core_backbone(_reversed_rebuild(G)).nodes(data="s_core")) == want
+
+    def test_self_loops_isolates_and_directions(self):
+        G = nx.Graph()
+        G.add_weighted_edges_from([(0, 1, 2), (1, 1, 50), (2, 2, 9), (3, 4, 0)])
+        G.add_node(5)
+        H = s_core_backbone(G, s=0)
+        assert dict(H.nodes(data="s_core")) == {0: 2, 1: 2, 2: 0, 3: 0, 4: 0, 5: 0}
+        assert [v for v, k in H.nodes(data="s_core_keep") if k] == [0, 1]
+        # A loop on a kept node belongs to the subgraph among kept nodes.
+        assert _kept(H, "s_core_keep") == {frozenset((0, 1)), frozenset((1,))}
+        # Directed: links in both directions add up.
+        D = nx.DiGraph()
+        D.add_weighted_edges_from([(0, 1, 2), (1, 0, 3), (1, 2, 1), (0, 2, 2)])
+        U = nx.Graph()
+        U.add_weighted_edges_from([(0, 1, 5), (1, 2, 1), (0, 2, 2)])
+        assert dict(s_core_backbone(D).nodes(data="s_core")) == dict(
+            s_core_backbone(U).nodes(data="s_core")
+        )
+
+    def test_s(self, weighted_triangle):
+        H = s_core_backbone(weighted_triangle)
+        assert all("s_core_keep" not in d for *_, d in H.edges(data=True))
+        assert all("s_core_keep" not in d for _, d in H.nodes(data=True))
+        for bad in (-1, float("nan"), float("inf")):
+            with pytest.raises(ValueError, match="non-negative"):
+                s_core_backbone(weighted_triangle, s=bad)

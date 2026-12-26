@@ -34,6 +34,7 @@ EXPECTED_EDGES = {
     "primary_linkage_analysis": 69,
     "edge_betweenness_filter(s=0.5)": 127,
     "node_degree_filter(min_degree=2)": 237,
+    "s_core_backbone(s=20)": 89,
     "high_salience_skeleton": 76,
     "metric_backbone": 163,
     "ultrametric_backbone": 118,

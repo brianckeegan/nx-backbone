@@ -87,6 +87,11 @@ attribute name when calling a filter function.
    * - :func:`~nx_backbone.node_degree_filter`
      - ``node_degree_keep`` (node + edge)
      - Boolean keep flag
+   * - :func:`~nx_backbone.s_core_backbone`
+     - ``s_core`` (node + edge); ``s_core_keep`` (node + edge) when ``s`` is
+       given
+     - strength threshold at which the node or edge drops out (higher = deeper
+       core); boolean keep flag
    * - :func:`~nx_backbone.high_salience_skeleton`
      - ``salience``
      - Fraction in [0, 1] (higher = more important)
@@ -274,6 +279,7 @@ the final backbone:
 - :func:`~nx_backbone.primary_linkage_analysis` -> ``primary_linkage_keep``
 - :func:`~nx_backbone.edge_betweenness_filter` -> ``edge_betweenness_keep``
 - :func:`~nx_backbone.node_degree_filter` -> ``node_degree_keep``
+- :func:`~nx_backbone.s_core_backbone` with ``s=...`` -> ``s_core_keep``
 - :func:`~nx_backbone.metric_backbone` -> ``metric_keep``
 - :func:`~nx_backbone.ultrametric_backbone` -> ``ultrametric_keep``
 - :func:`~nx_backbone.h_backbone` -> ``h_backbone_keep``

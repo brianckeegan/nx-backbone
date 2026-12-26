@@ -168,6 +168,11 @@ checks that this table matches the tests.
      - no
      - no
      - Weights are counts of urn draws.
+   * - :func:`~nx_backbone.s_core_backbone`
+     - no
+     - no
+     - Scores are strengths: a factor :math:`c` multiplies them by :math:`c`,
+       and the core at :math:`c s` is the old core at :math:`s`.
    * - :func:`~nx_backbone.h_backbone`
      - no
      - no

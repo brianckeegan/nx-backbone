@@ -69,6 +69,16 @@ highest edge-betweenness centrality::
     backbone = nb.boolean_filter(scored, "node_degree_keep")
     print(f"Node degree (>=2): {backbone.number_of_nodes()} nodes")
 
+**s-core** (Eidsaa & Almaas, 2013): Repeatedly remove every node whose strength
+among the nodes still present is not above a threshold ``s``. Unlike a single
+pass over the degrees, this keeps only nodes that are strongly tied to each
+other. The ``s_core`` score is the threshold at which a node or edge drops
+out, so one call covers every threshold::
+
+    scored = nb.s_core_backbone(G, s=20)
+    backbone = nb.boolean_filter(scored, "s_core_keep")
+    print(f"s-core (s=20): {backbone.number_of_edges()} edges")
+
 Shortest-path methods
 ---------------------
 

@@ -4,6 +4,13 @@ Changelog
 Unreleased
 ----------
 
+**New features**
+
+- :func:`~nx_backbone.s_core_backbone`: the s-core decomposition (Eidsaa &
+  Almaas, 2013), a k-core that uses node strengths. One pass scores every
+  node and edge by the threshold at which it drops out; ``s=`` also flags the
+  core at one threshold (#176).
+
 **Infrastructure**
 
 - The conda workflow installs ``conda-build`` into the base environment (#16).

@@ -46,6 +46,7 @@ DISPATCHABLE = {
     nb.primary_linkage_analysis: {},
     nb.edge_betweenness_filter: {},
     nb.node_degree_filter: {},
+    nb.s_core_backbone: {"s": 10},
     nb.high_salience_skeleton: {},
     nb.metric_backbone: {},
     nb.ultrametric_backbone: {},

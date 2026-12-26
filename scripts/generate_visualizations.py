@@ -321,6 +321,7 @@ def method_specs():
         _keep("structural", "primary_linkage_analysis", "primary_linkage_keep"),
         _keep("structural", "edge_betweenness_filter", "edge_betweenness_keep", s=0.3),
         _keep("structural", "node_degree_filter", "node_degree_keep", min_degree=2),
+        _keep("structural", "s_core_backbone", "s_core_keep", s=20),
         _above("structural", "high_salience_skeleton", "salience", 0.5),
         _keep("structural", "metric_backbone", "metric_keep"),
         _keep("structural", "ultrametric_backbone", "ultrametric_keep"),

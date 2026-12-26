@@ -124,6 +124,10 @@ Structural
      - ``O(m)``
      - ``O(n + m)``
      -
+   * - ``s_core_backbone``
+     - ``O(m log m)``
+     - ``O(n + m)``
+     - Peels the nodes with a heap; one pass scores every threshold.
    * - ``strongest_n_ties``
      - ``O(m log n)``
      - ``O(n + m)``

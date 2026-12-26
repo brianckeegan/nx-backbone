@@ -142,6 +142,12 @@ Method comparison table
      - Scored graph
      - No guarantee
      - Structural
+   * - :func:`~nx_backbone.s_core_backbone`
+     - Yes
+     - Yes
+     - Node + edge score
+     - No guarantee
+     - Structural
    * - :func:`~nx_backbone.high_salience_skeleton`
      - Yes
      - No
