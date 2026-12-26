@@ -44,6 +44,7 @@ EXPECTED_EDGES = {
     "modularity_backbone": 63,
     "planar_maximally_filtered_graph": 162,
     "maximum_spanning_tree_backbone": 76,
+    "orthogonal_mst_backbone": 76,
     "neighborhood_overlap": 76,
     "jaccard_backbone": 76,
     "dice_backbone": 76,

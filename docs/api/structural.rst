@@ -41,6 +41,8 @@ Complexity classes are provided in each function docstring.
 
 .. autofunction:: maximum_spanning_tree_backbone
 
+.. autofunction:: orthogonal_mst_backbone
+
 .. minigallery::
    nx_backbone.global_threshold_filter
    nx_backbone.strongest_n_ties
@@ -56,6 +58,7 @@ Complexity classes are provided in each function docstring.
    nx_backbone.modularity_backbone
    nx_backbone.planar_maximally_filtered_graph
    nx_backbone.maximum_spanning_tree_backbone
+   nx_backbone.orthogonal_mst_backbone
    :add-heading: Gallery Examples
 
 .. rubric:: Method gallery

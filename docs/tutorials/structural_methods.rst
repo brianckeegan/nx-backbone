@@ -91,6 +91,15 @@ connectivity::
     print(f"Metric backbone: {backbone.number_of_edges()} edges")
     print(f"Connected: {nx.is_connected(backbone)}")
 
+**Orthogonal minimum spanning trees** (Dimitriadis et al., 2017): Removes the
+maximum spanning tree, takes the next one from the edges left over, and so on,
+and keeps as many trees as maximize global efficiency minus the share of the
+weight kept. Needs no threshold and can keep loops::
+
+    scored = nb.orthogonal_mst_backbone(G)
+    backbone = nb.boolean_filter(scored, "omst_keep")
+    print(f"OMST: {backbone.number_of_edges()} edges")
+
 .. page-figure:: gallery:structural/metric_backbone
 
 **Ultrametric backbone** (Simas et al., 2021): Similar to metric backbone

@@ -70,6 +70,7 @@ __all__ = [
     "modularity_backbone",
     "planar_maximally_filtered_graph",
     "maximum_spanning_tree_backbone",
+    "orthogonal_mst_backbone",
     # Proximity
     "neighborhood_overlap",
     "jaccard_backbone",

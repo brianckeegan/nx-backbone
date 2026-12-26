@@ -4,6 +4,13 @@ Changelog
 Unreleased
 ----------
 
+**New features**
+
+- :func:`~nx_backbone.orthogonal_mst_backbone` (Dimitriadis et al. 2017) keeps
+  the union of the first edge-disjoint maximum spanning trees that maximizes
+  global cost efficiency, so it adds loops back to the spanning tree without a
+  threshold (#173). ``max_trees`` bounds the number of trees.
+
 **Infrastructure**
 
 - The conda workflow installs ``conda-build`` into the base environment (#16).

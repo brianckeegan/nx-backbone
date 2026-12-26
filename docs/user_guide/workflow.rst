@@ -280,6 +280,8 @@ the final backbone:
 - :func:`~nx_backbone.modularity_backbone` -> ``modularity_keep``
 - :func:`~nx_backbone.planar_maximally_filtered_graph` -> ``pmfg_keep``
 - :func:`~nx_backbone.maximum_spanning_tree_backbone` -> ``mst_keep``
+- :func:`~nx_backbone.orthogonal_mst_backbone` -> ``omst_keep`` (and
+  ``omst_round``)
 - :func:`~nx_backbone.multiple_linkage_analysis` -> ``mla_keep``
 - :func:`~nx_backbone.sparsify` / :func:`~nx_backbone.lspar` /
   :func:`~nx_backbone.local_degree` -> ``sparsify_keep``
