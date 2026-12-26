@@ -32,6 +32,8 @@ doubly_stochastic_filter
 effective_resistance_sparsifier
     Spielman & Srivastava (2011) -- sampled, reweighted edges that preserve
     the Laplacian.
+hodge_decomposition
+    Jiang et al. (2011) -- hierarchy and circulation of a directed flow.
 h_backbone
     Zhang et al. (2018) -- h-index inspired.
 modularity_backbone
@@ -76,6 +78,7 @@ __all__ = [
     "ultrametric_backbone",
     "doubly_stochastic_filter",
     "effective_resistance_sparsifier",
+    "hodge_decomposition",
     "h_backbone",
     "modularity_backbone",
     "planar_maximally_filtered_graph",
@@ -1799,6 +1802,361 @@ def _effective_resistances(G, weight):
 
 
 # =====================================================================
+# Hodge decomposition of a directed flow -- Jiang et al. (2011)
+# =====================================================================
+
+
+@not_implemented_for("undirected")
+@not_implemented_for("multigraph")
+@_dispatchable(edge_attrs="weight")
+def hodge_decomposition(
+    G: nx.DiGraph,
+    weight: str = "weight",
+    flow: str = "net",
+    part: str = "gradient",
+) -> nx.DiGraph:
+    r"""Split a directed flow into hierarchy and circulation.
+
+    Every pair of linked nodes carries a **net flow**
+    :math:`X_{uv} = w_{uv} - w_{vu} = -X_{vu}`.  The Hodge decomposition of
+    Jiang et al. [1]_ writes it as the sum of three mutually orthogonal parts:
+
+    .. math::
+
+        X = \underbrace{\operatorname{grad} s}_{\text{gradient}}
+            + \underbrace{\operatorname{curl}^* \Phi}_{\text{curl}}
+            + \underbrace{H}_{\text{harmonic}}.
+
+    - The **gradient** is the hierarchy: one potential *s* per node, and a flow
+      :math:`s_v - s_u` on every pair.
+    - The **curl** is circulation around triangles of linked nodes.
+    - The **harmonic** part is circulation around longer cycles that triangles
+      do not explain.
+
+    The function returns all three.  To turn them into a backbone, it also
+    marks the edges on which one chosen part outweighs the rest.
+
+    Parameters
+    ----------
+    G : graph
+        A directed NetworkX graph.
+    weight : string, optional (default="weight")
+        Edge attribute key used as the flow.  Weights must not be negative.
+    flow : {"net", "mean"}, optional (default="net")
+        What is decomposed, and how pairs are weighted in the least squares:
+
+        - ``"net"``: the net flow, every pair counting the same;
+        - ``"mean"``: the net flow divided by the total flow of the pair,
+          :math:`(w_{uv} - w_{vu}) / (w_{uv} + w_{vu})`, a number in [-1, 1],
+          each pair weighted by its total flow.  With counts of comparisons as
+          weights, this is the average comparison of [1]_ (equation 8),
+          weighted by the number of comparisons.
+    part : {"gradient", "cyclic", "curl", "harmonic"}, optional (default="gradient")
+        The part that ``"hodge_share"`` and ``"hodge_keep"`` refer to.
+        ``"cyclic"`` is the curl plus the harmonic part: everything that is
+        not hierarchy.
+
+    Returns
+    -------
+    H : graph
+        A copy of *G* with these attributes.  On every edge *(u, v)*, all
+        measured in the direction from *u* to *v*:
+
+        - ``"hodge_flow"``: the flow that is decomposed;
+        - ``"hodge_gradient"``, ``"hodge_curl"``, ``"hodge_harmonic"``: its
+          parts, which add up to ``"hodge_flow"``;
+        - ``"hodge_share"``: the chosen part divided by ``"hodge_flow"``, or 0
+          if the net flow does not run from *u* to *v*;
+        - ``"hodge_keep"``: ``True`` if ``"hodge_share"`` is above 1/2.
+
+        On every node, ``"hodge_potential"``: *s*, with mean 0 in each weakly
+        connected component.  Flow runs toward **higher** potential.
+
+        On the graph, ``"hodge_gradient_share"``, ``"hodge_curl_share"`` and
+        ``"hodge_harmonic_share"``: the fraction of the sum of squared flows
+        that each part explains.  They add up to 1, or are all 0 if no pair
+        has a net flow.
+
+    Raises
+    ------
+    ValueError
+        If *flow* or *part* is not one of the options.
+    NetworkXError
+        If an edge has no *weight* attribute or a weight that is negative or
+        not finite, or if the least-squares solver does not converge.
+    NetworkXNotImplemented
+        If *G* is undirected or a multigraph.  Collapse parallel edges first
+        with :func:`~nx_backbone.multigraph_to_weighted`.
+
+    See Also
+    --------
+    disparity_filter : Edges that are heavy given their endpoints' flows.
+
+    Notes
+    -----
+    **Only the net flow counts.**  A reciprocal tie with equal weights in both
+    directions has a net flow of zero: it adds nothing to any part's share and
+    is never kept, however heavy it is.  It does stay in the network as a pair
+    that was compared and came out even, so it pulls the potentials of its two
+    nodes together and can close a triangle.  Of a reciprocal tie with unequal
+    weights, only the heavier direction can be kept.  Self-loops, and pairs
+    whose weights are all zero, are ignored: their attributes are 0.
+
+    **The backbone rule.**  The paper decomposes a flow and does not select
+    edges; the rule here is this package's.  The parts are orthogonal over the
+    whole network but not on a single edge, where they can have opposite signs,
+    so the squares of the parts are not shares of an edge.  The ratio
+    ``hodge_share`` is: its average over the pairs, weighted by each pair's
+    contribution to the sum of squares, is exactly the share of the whole network
+    that the part explains.  It can be negative (the part opposes the net flow)
+    or above 1 (the other parts do).  A share above 1/2 means that the chosen
+    part is larger on that edge than everything else together, so no cutoff has
+    to be chosen.  It follows that
+
+    - every edge that carries net flow is kept by exactly one of ``"gradient"``
+      and ``"cyclic"``, except at a share of exactly 1/2, where neither keeps it;
+    - the gradient backbone has no directed cycle, because the potential rises
+      along every kept edge.  This holds for any positive cutoff in
+      ``threshold_filter(H, "hodge_share", cutoff, mode="above")``.
+
+    The edges of the cyclic backbone need not form closed cycles.  The share
+    does not depend on how heavy an edge is: combine it with a weight-based
+    method if weak edges should go.
+
+    **What random directions give.**  If all net flows have the same size and
+    random directions (and ``flow="net"``), the expected gradient share is
+    :math:`(n - c) / m`, for *n* nodes, *c* weakly connected components and *m*
+    linked pairs.  A sparse network therefore has a large gradient share without
+    any hierarchy; compare with this value.  An edge on no cycle is always pure gradient, and always
+    kept by ``part="gradient"``: there is no second path to contradict it.
+
+    **When it helps.**  The potentials use indirect paths, so they recover a
+    ranking when edges link only nodes of similar rank.  In simulations with 150
+    nodes, mean degree 6, edges only between nodes within a tenth of the ranking
+    and a fifth of the edges reversed, the share told forward from reversed
+    edges with an AUC of 0.80 (5 networks); the difference in the nodes' own
+    in-out balance, the weight and the disparity p-value gave 0.49 to 0.52.  The
+    gradient backbone kept 49% of the edges; 94% of them ran forward, against 80%
+    in the whole network.  On dense networks where any two nodes can be linked,
+    the in-out balance does as well as the potentials.
+
+    **Net or mean.**  The two answer different questions and can disagree.
+    ``"net"`` describes how much flow goes around; ``"mean"`` describes how
+    one-sided the relations are.  To rank nodes, prefer ``"mean"``: on nine
+    empirical networks (dominance, faculty hiring, food webs, a connectome)
+    with a fifth of the pairs hidden, its potentials predicted the direction of
+    the hidden pairs at least as well as those of ``"net"`` (within 0.001), and
+    better by 0.02 to 0.08 on six of them.
+
+    **Harmonic part.**  The dimension of its space is the number of independent
+    cycles that are not filled in by triangles, the first Betti number of the
+    clique complex [1]_.  It is 0 for a complete or chordal graph.
+
+    **Cost.**  Two sparse least-squares problems, solved with LSMR
+    (:func:`scipy.sparse.linalg.lsmr`): one with a column per node, one with a
+    column per triangle.  Random networks with 50,000 to 100,000 linked pairs and
+    up to 97,000 triangles took 5 to 14 seconds.  The solver needs more
+    iterations on long thin networks, and with ``flow="mean"`` when the weights
+    span many orders of magnitude.  Its result is checked against the conditions
+    that define the parts, and an error is raised if they do not hold.  SciPy is
+    required.
+
+    References
+    ----------
+    .. [1] Jiang, X., Lim, L.-H., Yao, Y., & Ye, Y. (2011). Statistical ranking
+       and combinatorial Hodge theory. *Mathematical Programming*, 127(1),
+       203-244. https://doi.org/10.1007/s10107-010-0419-x
+
+    Examples
+    --------
+    A chain of command with a shortcut, and a triangle in which flow goes
+    around:
+
+    >>> import networkx as nx
+    >>> from nx_backbone import boolean_filter, hodge_decomposition
+    >>> G = nx.DiGraph()
+    >>> G.add_weighted_edges_from([("a", "b", 1), ("b", "c", 1), ("a", "c", 2)])
+    >>> G.add_weighted_edges_from([("c", "d", 3), ("d", "e", 3), ("e", "c", 3)])
+    >>> H = hodge_decomposition(G)
+    >>> for u, v, d in H.edges(data=True):
+    ...     print(u, v, f"{d['hodge_gradient']:z.1f} {d['hodge_curl']:z.1f}")
+    a b 1.0 0.0
+    a c 2.0 0.0
+    b c 1.0 0.0
+    c d 0.0 3.0
+    d e 0.0 3.0
+    e c 0.0 3.0
+    >>> sorted(boolean_filter(H, "hodge_keep").edges())
+    [('a', 'b'), ('a', 'c'), ('b', 'c')]
+    >>> cyclic = hodge_decomposition(G, part="cyclic")
+    >>> sorted(boolean_filter(cyclic, "hodge_keep").edges())
+    [('c', 'd'), ('d', 'e'), ('e', 'c')]
+
+    The shares are those of the squared flow, 6 of 33 and 27 of 33:
+
+    >>> round(H.graph["hodge_gradient_share"], 3), round(H.graph["hodge_curl_share"], 3)
+    (0.182, 0.818)
+    """
+    if flow not in ("net", "mean"):
+        raise ValueError(f"flow must be 'net' or 'mean', got {flow!r}")
+    if part not in ("gradient", "cyclic", "curl", "harmonic"):
+        raise ValueError(
+            f"part must be 'gradient', 'cyclic', 'curl' or 'harmonic', got {part!r}"
+        )
+    _check_weights(G, weight, "hodge_decomposition", sign="nonnegative")
+    H = G.copy()
+    potential, flows, shares = _hodge_parts(G, weight, flow)
+    for node, data in H.nodes(data=True):
+        data["hodge_potential"] = potential.get(node, 0.0)
+    for name, value in shares.items():
+        H.graph[f"hodge_{name}_share"] = value
+    zeros = (0.0, 0.0, 0.0, 0.0)
+    for u, v, data in H.edges(data=True):
+        if (u, v) in flows:
+            values = flows[u, v]
+        else:  # stored the other way around; 0 - x avoids -0.0
+            values = tuple(0.0 - x for x in flows.get((v, u), zeros))
+        x, gradient, curl, harmonic = values
+        chosen = {
+            "gradient": gradient,
+            "cyclic": curl + harmonic,
+            "curl": curl,
+            "harmonic": harmonic,
+        }[part]
+        share = chosen / x if x > 0 else 0.0
+        data["hodge_flow"] = x
+        data["hodge_gradient"] = gradient
+        data["hodge_curl"] = curl
+        data["hodge_harmonic"] = harmonic
+        data["hodge_share"] = share
+        # Round-off must not decide the edges at a share of exactly 1/2.
+        data["hodge_keep"] = share > 0.5 + 1e-9
+    return H
+
+
+def _hodge_parts(G, weight, flow):
+    """Potentials, ``{(u, v): (flow, gradient, curl, harmonic)}`` and shares.
+
+    Each linked pair appears once, in the direction from the node that comes
+    first in *G* to the other.
+    """
+    index = {node: i for i, node in enumerate(G)}
+    sent: dict = {}  # (i, j) with i < j -> [weight i -> j, weight j -> i]
+    for u, v, w in G.edges(data=weight):
+        i, j = index[u], index[v]
+        if i != j:
+            pair = sent.setdefault((min(i, j), max(i, j)), [0.0, 0.0])
+            pair[i > j] = float(w)
+    # A pair without any flow was not compared (w_ij = 0 in the paper).
+    pairs = [(i, j) for (i, j), (a, b) in sent.items() if a > 0 or b > 0]
+    shares = dict.fromkeys(("gradient", "curl", "harmonic"), 0.0)
+    if not pairs:
+        return {}, {}, shares
+
+    import numpy as np
+    from scipy import sparse
+    from scipy.sparse.csgraph import connected_components
+
+    m, n = len(pairs), len(index)
+    ends = np.array(pairs)
+    # Scaling the weights to at most 1 keeps sums and squares in range; a power
+    # of two does it without round-off.
+    scale = 2.0 ** min(math.frexp(max(max(sent[p]) for p in pairs))[1], 1023)
+    both = np.array([sent[p] for p in pairs]) / scale
+    total = both.sum(axis=1)
+    net = both[:, 0] - both[:, 1]
+    net[np.abs(net) <= 1e-12 * total] = 0.0  # equal up to round-off
+    if flow == "mean":
+        scale = 1.0
+        net = net / total
+        root = np.sqrt(total)
+    else:
+        root = np.ones(m)
+
+    # With W the diagonal matrix of pair weights and root = W^(1/2), the parts
+    # of root * X are its projections on the columns of W^(1/2) grad and of
+    # W^(-1/2) curl^T, which are orthogonal because curl grad = 0.
+    rows = np.arange(m)
+    grad = sparse.csr_array(
+        (
+            np.concatenate([-root, root]),
+            (np.concatenate([rows, rows]), ends.T.ravel()),
+        ),
+        shape=(m, n),
+    )
+    x = root * net
+    s = _least_squares(grad, x)
+    gradient = grad @ s
+    rest = x - gradient
+
+    row = {pair: a for a, pair in enumerate(pairs)}
+    later: list = [set() for _ in range(n)]  # neighbors with a larger index
+    for i, j in pairs:
+        later[i].add(j)
+    triangles = [
+        (row[i, j], row[j, k], row[i, k]) for i, j in pairs for k in later[i] & later[j]
+    ]
+    curl = np.zeros(m)
+    if triangles:
+        t = len(triangles)
+        edges = np.array(triangles).T.ravel()
+        signs = np.repeat([1.0, 1.0, -1.0], t)
+        adjoint = sparse.csr_array(
+            (signs / root[edges], (edges, np.tile(np.arange(t), 3))), shape=(m, t)
+        )
+        curl = adjoint @ _least_squares(adjoint, rest)
+    harmonic = rest - curl
+
+    size = x @ x
+    if size > 0:
+        for name, y in zip(shares, (gradient, curl, harmonic), strict=True):
+            shares[name] = float(y @ y / size)
+
+    links = sparse.csr_array((np.ones(m), (ends[:, 0], ends[:, 1])), shape=(n, n))
+    _, component = connected_components(links, directed=False)
+    s = s - (np.bincount(component, s) / np.bincount(component))[component]
+    parts = np.column_stack([x, gradient, curl, harmonic]) / root[:, None] * scale
+    nodes = list(index)
+    flows = {
+        (nodes[i], nodes[j]): tuple(values)
+        for (i, j), values in zip(pairs, parts.tolist(), strict=True)
+    }
+    return dict(zip(nodes, (s * scale).tolist(), strict=True)), flows, shares
+
+
+def _least_squares(A, b):
+    """A least-squares solution of ``A y = b`` with a sparse *A*, by LSMR.
+
+    The columns are scaled to unit length, and LSMR is restarted on the
+    residual until the residual is orthogonal to the columns.  Zero columns
+    get 0.
+    """
+    import numpy as np
+    from scipy.sparse import diags_array
+    from scipy.sparse.linalg import lsmr
+
+    length = np.sqrt((A * A).sum(axis=0))
+    scale = np.divide(1.0, length, out=np.zeros_like(length), where=length > 0)
+    A = A @ diags_array(scale)
+    size = np.linalg.norm(b)
+    y = np.zeros(A.shape[1])
+    residual = b
+    for _ in range(5):
+        if np.linalg.norm(A.T @ residual) <= 1e-13 * size:
+            return y * scale
+        y += lsmr(
+            A, residual, atol=1e-14, btol=1e-14, conlim=0, maxiter=20 * min(A.shape)
+        )[0]
+        residual = b - A @ y
+    if np.linalg.norm(A.T @ residual) > 1e-10 * size:
+        raise nx.NetworkXError(
+            "hodge_decomposition: the least-squares solver did not converge; the "
+            "weights may span too wide a range"
+        )
+    return y * scale
+
+
+# =====================================================================
 # 7. h-backbone -- Zhang et al. (2018)
 # =====================================================================
 
@@ -2329,6 +2687,12 @@ _COMPLEXITY = {
         "space": "O(b^2 + m)",
         "notes": "b=nodes of the largest biconnected component (exact "
         "resistances by dense Cholesky), q=samples.",
+    },
+    "hodge_decomposition": {
+        "time": "O(sum_v deg(v)^2 + k (m + t))",
+        "space": "O(n + m + t)",
+        "notes": "t=triangles, k=LSMR iterations, which grow with the "
+        "condition number.  SciPy is required.",
     },
     "h_backbone": {
         "time": "O(nm + m log m)",

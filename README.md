@@ -42,7 +42,7 @@ pip install -e ".[full]"
 | Module | Description | Key Functions |
 |--------|-------------|---------------|
 | **statistical** | Hypothesis-testing methods | `disparity_filter`, `noise_corrected_filter`, `marginal_likelihood_filter`, `ecm_filter`, `lans_filter`, `multiple_linkage_analysis`, `mdl_backbone`, `polya_filter`, `gloss_filter`, `hypergeometric_filter` |
-| **structural** | Topology-based methods | `global_threshold_filter`, `strongest_n_ties`, `global_sparsification`, `primary_linkage_analysis`, `edge_betweenness_filter`, `node_degree_filter`, `high_salience_skeleton`, `metric_backbone`, `ultrametric_backbone`, `doubly_stochastic_filter`, `effective_resistance_sparsifier`, `h_backbone`, `modularity_backbone`, `planar_maximally_filtered_graph`, `maximum_spanning_tree_backbone`, `s_core_backbone` |
+| **structural** | Topology-based methods | `global_threshold_filter`, `strongest_n_ties`, `global_sparsification`, `primary_linkage_analysis`, `edge_betweenness_filter`, `node_degree_filter`, `high_salience_skeleton`, `metric_backbone`, `ultrametric_backbone`, `doubly_stochastic_filter`, `effective_resistance_sparsifier`, `hodge_decomposition`, `h_backbone`, `modularity_backbone`, `planar_maximally_filtered_graph`, `maximum_spanning_tree_backbone`, `s_core_backbone` |
 | **proximity** | Neighborhood-similarity scoring | `jaccard_backbone`, `dice_backbone`, `cosine_backbone`, `hub_promoted_index`, `hub_depressed_index`, `adamic_adar_index`, `resource_allocation_index`, `local_path_index`, and more |
 | **hybrid** | Combined approaches | `glab_filter` |
 | **bipartite** | Bipartite projection backbones | `simple_projection`, `hyper_projection`, `probs_projection`, `ycn_projection`, `sdsm`, `fdsm`, `fixedfill`, `fixedrow`, `fixedcol`, `backbone`, `backbone_from_projection`, `backbone_from_weighted`, `backbone_from_unweighted` |
@@ -315,6 +315,7 @@ Key papers behind the implemented methods:
 - Satuluri, V., Parthasarathy, S., & Ruan, Y. (2011). [Local graph sparsification for scalable clustering](https://doi.org/10.1145/1989323.1989399). *SIGMOD*, 721-732.
 - Serrano, M. A., Boguna, M., & Vespignani, A. (2009). [Extracting the multiscale backbone of complex weighted networks](https://doi.org/10.1073/pnas.0808904106). *PNAS*, 106(16), 6483-6488.
 - Spielman, D. A., & Srivastava, N. (2011). [Graph sparsification by effective resistances](https://doi.org/10.1137/080734029). *SIAM Journal on Computing*, 40(6), 1913-1926. [arXiv:0803.0929](https://arxiv.org/abs/0803.0929).
+- Jiang, X., Lim, L.-H., Yao, Y., & Ye, Y. (2011). [Statistical ranking and combinatorial Hodge theory](https://doi.org/10.1007/s10107-010-0419-x). *Mathematical Programming*, 127(1), 203-244. [arXiv:0811.1067](https://arxiv.org/abs/0811.1067).
 - Squartini, T., & Garlaschelli, D. (2011). [Analytical maximum-likelihood method to detect patterns in real networks](https://doi.org/10.1088/1367-2630/13/8/083001). *New Journal of Physics*, 13, 083001.
 - van de Pol, F., & Langeheine, R. (1990). [Mixed Markov latent class models](https://doi.org/10.2307/271087). *Sociological Methodology*, 20, 213.
 - Van Nuffel, N. (2007). [Determination of the number of significant flows in origin-destination specific analysis: the case of commuting in Flanders](https://doi.org/10.1080/00343400701281808). *Regional Studies*, 41(4), 509-524.

@@ -46,6 +46,14 @@ def _row(name, qualifier="", **kw):
     return label, getattr(nb, name)
 
 
+def _hodge_decomposition(G):
+    """Needs a directed graph: orient each edge as it is stored."""
+    D = nx.DiGraph()
+    D.add_nodes_from(G)
+    D.add_edges_from(G.edges(data=True))
+    return nb.hodge_decomposition(D)
+
+
 ROWS = [
     Row(*_row("lans_filter"), increasing=True),
     Row(*_row("strongest_n_ties"), {"n": 2}, increasing=True),
@@ -78,6 +86,7 @@ ROWS = [
     Row(*_row("polya_filter", "(exact p-values)"), rescaling=False),
     Row(*_row("s_core_backbone"), rescaling=False),
     Row(*_row("effective_resistance_sparsifier"), {"seed": 1}, rescaling=False),
+    Row(_row("hodge_decomposition")[0], _hodge_decomposition, rescaling=False),
     Row(*_row("h_backbone"), rescaling=False),
     Row(
         *_row("local_path_index", "(``weight=...``)"),

@@ -41,6 +41,10 @@ Decision guide
       :func:`~nx_backbone.effective_resistance_sparsifier`, which reweights
       the edges it keeps.
 
+    - **Hierarchy or circulation** (directed graphs): Use
+      :func:`~nx_backbone.hodge_decomposition` to separate flows that follow a
+      ranking of the nodes from flows that go around in cycles.
+
     - **Neighborhood similarity**: Use methods from
       :mod:`~nx_backbone.proximity` to score edges based on how
       similar the neighborhoods of their endpoints are.
@@ -192,6 +196,12 @@ Method comparison table
      - Yes
      - No
      - Scored graph + new weights
+     - No guarantee
+     - Structural
+   * - :func:`~nx_backbone.hodge_decomposition`
+     - Yes
+     - Only
+     - Score + keep flag
      - No guarantee
      - Structural
    * - :func:`~nx_backbone.h_backbone`

@@ -46,6 +46,12 @@ Unreleased
   :func:`~nx_backbone.adjust_pvalues` take ``n_tests=``, the number of tests to
   correct for, like ``n`` in R's ``p.adjust`` (#192). Use the number of node
   pairs for p-values that are probabilities over all pairs.
+- :func:`~nx_backbone.hodge_decomposition` splits the net flow of a directed
+  graph into hierarchy (one potential per node), circulation around triangles,
+  and circulation around longer cycles (Jiang et al., 2011) (#183). It keeps the
+  edges on which the chosen part exceeds half of the net flow; the backbone of
+  the hierarchy has no directed cycle. Reciprocal ties count by their net flow
+  only, so a balanced one counts as zero.
 
 **Documentation**
 

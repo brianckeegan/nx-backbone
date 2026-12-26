@@ -70,6 +70,7 @@ __all__ = [
     "ultrametric_backbone",
     "doubly_stochastic_filter",
     "effective_resistance_sparsifier",
+    "hodge_decomposition",
     "h_backbone",
     "modularity_backbone",
     "planar_maximally_filtered_graph",
