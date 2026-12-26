@@ -16,6 +16,8 @@ threshold and the multiple-testing correction (``mtc``).
 
 .. autofunction:: threshold_filter
 
+.. autofunction:: select_threshold
+
 .. autofunction:: fraction_filter
 
 .. autofunction:: boolean_filter

@@ -106,6 +106,8 @@ def test_pure_python_pipeline():
         assert 0 < bb.number_of_edges() < G.number_of_edges()
         bh = nb.threshold_filter(scored, "disparity_pvalue", 0.05, mtc="bh")
         assert bh.number_of_edges() <= bb.number_of_edges()
+        t = nb.select_threshold(scored, "disparity_pvalue", min_component=0.5)
+        assert 0 < t < 1
         assert 0 < nb.edge_fraction(G, bb) < 1
         # Graph input never needs the numpy/scipy/pandas converters.
         assert nb.to_graph(G) is G

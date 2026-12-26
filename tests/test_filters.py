@@ -1,6 +1,7 @@
 """Tests for nx_backbone.filters."""
 
 import math
+import random
 
 import networkx as nx
 import pytest
@@ -12,6 +13,7 @@ from nx_backbone import (
     disparity_filter,
     fraction_filter,
     multigraph_to_weighted,
+    select_threshold,
     threshold_filter,
 )
 
@@ -78,6 +80,196 @@ class TestAdjustPvalues:
     def test_unknown_method(self):
         with pytest.raises(ValueError, match="method must be one of"):
             adjust_pvalues([0.1], "hommel")
+
+
+def _largest(G):
+    """Size of the largest (weakly) connected component."""
+    H = nx.Graph(list(G.edges()))
+    H.add_nodes_from(G)
+    return max(map(len, nx.connected_components(H)), default=0)
+
+
+def _edge_ids(G):
+    """Edges as the ``id`` attribute the tests give them."""
+    return {i for *_, i in G.edges(data="id")}
+
+
+class TestSelectThreshold:
+    def _random_scored(self, rng, trial):
+        """Random graph with ties, unusable scores, loops, several components."""
+        kind = [nx.Graph, nx.DiGraph, nx.MultiGraph, nx.MultiDiGraph][trial % 4]
+        n = rng.randint(2, 14)
+        labels = [i if i % 3 else str(i) for i in range(n)]
+        G = kind()
+        G.add_nodes_from(labels)
+        for i in range(rng.randint(1, 3 * n)):
+            u, v = rng.choice(labels), rng.choice(labels)
+            s = rng.choice([rng.random(), rng.randint(0, 4) / 4])
+            data = {"id": i, "s": s}
+            if trial % 3 == 0 and rng.random() < 0.15:
+                data["s"] = rng.choice([math.nan, None])
+            if trial % 3 == 0 and rng.random() < 0.05:
+                del data["s"]
+            G.add_edges_from([(u, v, data)])
+        return G
+
+    def test_matches_brute_force(self):
+        # Oracle: try every distinct score as the cutoff, strictest first.
+        rng = random.Random(169)
+        reached = unreached = 0
+        for trial in range(600):
+            G = self._random_scored(rng, trial)
+            share = rng.choice([1.0, 1.0, rng.uniform(0.01, 1), 0.5])
+            scores = {
+                i: s
+                for *_, i, s in (
+                    (*e[:2], e[-1]["id"], e[-1].get("s")) for e in G.edges(data=True)
+                )
+                if s is not None and not math.isnan(s)
+            }
+            for mode in ("below", "above"):
+                expected = None
+                for c in sorted(set(scores.values()), reverse=mode == "above"):
+                    ids = {
+                        i
+                        for i, s in scores.items()
+                        if (s <= c if mode == "below" else s >= c)
+                    }
+                    B = nx.Graph()
+                    B.add_nodes_from(G)
+                    B.add_edges_from(
+                        (u, v) for u, v, i in G.edges(data="id") if i in ids
+                    )
+                    if _largest(B) >= share * _largest(G):
+                        expected = ids
+                        break
+                if expected is None:
+                    unreached += 1
+                    with pytest.raises(nx.NetworkXError):
+                        select_threshold(G, "s", mode, share)
+                    continue
+                reached += 1
+                t = select_threshold(G, "s", mode, share)
+                assert isinstance(t, float)
+                backbone = threshold_filter(G, "s", t, mode=mode)
+                assert _edge_ids(backbone) == expected, (trial, mode)
+                # The next float in the strict direction loses an edge.
+                stricter = math.nextafter(t, -math.inf if mode == "below" else math.inf)
+                backbone = threshold_filter(G, "s", stricter, mode=mode)
+                assert _edge_ids(backbone) < expected, (trial, mode)
+        assert reached > 900
+        assert unreached > 50
+
+    def test_percolation_threshold_is_the_spanning_tree_bottleneck(
+        self, les_miserables_weighted
+    ):
+        H = disparity_filter(les_miserables_weighted)
+        R = nx.gnp_random_graph(60, 0.15, seed=3)
+        rng = random.Random(3)
+        nx.set_edge_attributes(R, {e: rng.random() for e in R.edges}, "s")
+        assert nx.is_connected(R)
+        for G, score in ((H, "weight"), (H, "disparity_pvalue"), (R, "s")):
+            T = nx.maximum_spanning_tree(G, weight=score)
+            bottleneck = min(s for *_, s in T.edges(data=score))
+            assert select_threshold(G, score, mode="above") == bottleneck
+            T = nx.minimum_spanning_tree(G, weight=score)
+            bottleneck = max(s for *_, s in T.edges(data=score))
+            expected = math.nextafter(bottleneck, math.inf)
+            assert select_threshold(G, score) == expected
+
+    def test_keeps_pvalues_of_one(self):
+        # threshold_filter(mode="below") is strict, so a cutoff of 1 would
+        # drop them.
+        G = nx.path_graph(3)
+        nx.set_edge_attributes(G, {(0, 1): 0.01, (1, 2): 1.0}, "p")
+        t = select_threshold(G, "p")
+        assert t == math.nextafter(1.0, 2.0)
+        assert threshold_filter(G, "p", t).number_of_edges() == 2
+
+    def test_other_components_and_isolates_do_not_matter(self):
+        G = nx.path_graph(5)
+        nx.set_edge_attributes(G, 3, "weight")
+        G.add_edge("x", "y", weight=1)
+        G.add_node("alone")
+        t = select_threshold(G, "weight", mode="above")
+        assert t == 3
+        assert not threshold_filter(G, "weight", t, mode="above").has_edge("x", "y")
+
+    def test_directed_uses_weak_components(self):
+        G = nx.DiGraph()
+        G.add_weighted_edges_from([(0, 1, 3), (2, 1, 2), (2, 3, 3), (0, 3, 1)])
+        assert select_threshold(G, "weight", mode="above") == 2
+
+    def test_node_count_is_safe_from_rounding(self):
+        # 0.07 * 100 is 7.000000000000001: seven nodes, not eight.
+        G = nx.path_graph(100)
+        nx.set_edge_attributes(G, {(i, i + 1): 200 - i for i in range(99)}, "w")
+        t = select_threshold(G, "w", mode="above", min_component=0.07)
+        assert _largest(threshold_filter(G, "w", t, mode="above")) == 7
+
+    def test_scores_that_floats_do_not_represent(self):
+        np = pytest.importorskip("numpy")
+        big = 2**53
+        cases = {
+            # Rounded to double, these tie or change places with the cutoff.
+            "int": [big + 1, big + 3, big + 5, big + 7],
+            "int64": [np.int64(big + k) for k in (1, 3, 5, 7)],
+            # A float32 rounds a Python float before comparing with it.
+            "float32": [np.float32(x) for x in (0.1, 0.2, 0.3, 0.7)],
+            "float16": [np.float16(x) for x in (0.1, 0.2, 0.3, 0.7)],
+            "mixed": [0.1, np.float32(0.1), np.float64(0.3), np.float32(0.3)],
+            "longdouble": [np.longdouble(k) / 10 for k in (1, 2, 3, 7)],
+        }
+        failures = []
+        for name, values in cases.items():
+            # Scores increase along the path: k edges connect k + 1 nodes.
+            assert values == sorted(values)
+            G = nx.Graph()
+            G.add_edges_from((i, i + 1, {"s": s}) for i, s in enumerate(values))
+            for mode in ("below", "above"):
+                for share in (1.0, 0.8, 0.6, 0.4):
+                    t = select_threshold(G, "s", mode, share)
+                    # Undispatched: the nx_loopback harness rejects graphs
+                    # that hold NumPy scalars.
+                    backbone = threshold_filter.orig_func(G, "s", t, mode=mode)
+                    if _largest(backbone) < share * 5:
+                        failures.append((name, mode, share, "too strict"))
+                    # Exact for every type no wider than a double.
+                    if name in ("float32", "float16", "mixed") and _largest(
+                        backbone
+                    ) != round(share * 5):
+                        failures.append((name, mode, share, "too loose"))
+        assert not failures
+
+    def test_infinite_scores(self):
+        G = nx.path_graph(3)
+        nx.set_edge_attributes(G, {(0, 1): 1.0, (1, 2): math.inf}, "d")
+        t = select_threshold(G, "d", mode="above", min_component=0.5)
+        assert t == math.inf
+        assert threshold_filter(G, "d", t, mode="above").number_of_edges() == 1
+        # Nothing is above infinity, so mode "below" can never keep the edge.
+        with pytest.raises(nx.NetworkXError, match="connect at most 2"):
+            select_threshold(G, "d")
+
+    def test_unreachable_target(self):
+        G = nx.path_graph(4)
+        nx.set_edge_attributes(G, {(0, 1): 0.1, (1, 2): 0.2, (2, 3): math.nan}, "p")
+        with pytest.raises(nx.NetworkXError, match=r"2 of 3 edges.*at most 3"):
+            select_threshold(G, "p")
+        t = select_threshold(G, "p", min_component=0.75)
+        assert threshold_filter(G, "p", t).number_of_edges() == 2
+
+    def test_invalid_arguments(self):
+        G = nx.path_graph(3)
+        nx.set_edge_attributes(G, 0.5, "p")
+        with pytest.raises(ValueError, match="mode"):
+            select_threshold(G, "p", mode="under")
+        for share in (0, -0.5, 1.01, math.nan):
+            with pytest.raises(ValueError, match="min_component"):
+                select_threshold(G, "p", min_component=share)
+        for H in (G, nx.empty_graph(3), nx.Graph()):
+            with pytest.raises(nx.NetworkXError, match="no edge"):
+                select_threshold(H, "missing")
 
 
 class TestThresholdFilter:

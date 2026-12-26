@@ -136,6 +136,7 @@ __all__ = [
     # Filters
     "multigraph_to_weighted",
     "threshold_filter",
+    "select_threshold",
     "fraction_filter",
     "boolean_filter",
     "consensus_backbone",

@@ -35,8 +35,9 @@ The following methods support both directed and undirected graphs:
 **Proximity methods** (all 12):
     All proximity scoring functions work with directed graphs.
 
-**Filters** (all 4):
+**Filters** (all 5):
     :func:`~nx_backbone.threshold_filter`,
+    :func:`~nx_backbone.select_threshold` (weakly connected components),
     :func:`~nx_backbone.fraction_filter`,
     :func:`~nx_backbone.boolean_filter`,
     :func:`~nx_backbone.consensus_backbone`
