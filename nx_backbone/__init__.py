@@ -74,6 +74,7 @@ __all__ = [
     "h_backbone",
     "modularity_backbone",
     "planar_maximally_filtered_graph",
+    "triangulated_maximally_filtered_graph",
     "maximum_spanning_tree_backbone",
     # Proximity
     "neighborhood_overlap",
@@ -163,6 +164,7 @@ __all__ = [
     "describe_backbone",
     # Conversion
     "to_graph",
+    "correlation_filter",
     # Temporal networks
     "temporal_form",
     "convert_temporal",

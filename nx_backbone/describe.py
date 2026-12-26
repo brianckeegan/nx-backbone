@@ -385,6 +385,12 @@ REFERENCES = _refs(
         "Proceedings of the National Academy of Sciences", "102", "30",
         "10421--10426",
     ),
+    Reference(
+        "massara2016", "article",
+        ("Massara, G. P.", "Di Matteo, T.", "Aste, T."),
+        2016, "Network filtering for big data: Triangulated maximally filtered graph",
+        "Journal of Complex Networks", "5", "2", "161--178", "10.1093/comnet/cnw015",
+    ),
     # --- proximity ---------------------------------------------------------
     Reference(
         "jaccard1901", "article", ("Jaccard, P.",), 1901,
@@ -810,6 +816,13 @@ METHODS = {
         "planar",
         ("tumminello2005",),
     ),
+    "triangulated_maximally_filtered_graph": Method(
+        "the triangulated maximally filtered graph (TMFG)",
+        "which starts from the four nodes with the largest total weight and "
+        "repeatedly inserts the node that adds the most weight into a "
+        "triangular face, so that the graph stays planar",
+        ("massara2016",),
+    ),
     "maximum_spanning_tree_backbone": Method(
         "the maximum spanning tree",
         "which keeps the spanning tree (forest) with the largest total weight",
@@ -1094,6 +1107,7 @@ SCORE_KEYS = {
     "h_backbone": "h_backbone_keep",
     "modularity_backbone": "modularity_keep",
     "planar_maximally_filtered_graph": "pmfg_keep",
+    "triangulated_maximally_filtered_graph": "tmfg_keep",
     "maximum_spanning_tree_backbone": "mst_keep",
     "neighborhood_overlap": "overlap",
     "jaccard_backbone": "jaccard",
