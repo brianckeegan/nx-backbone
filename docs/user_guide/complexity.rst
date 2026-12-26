@@ -20,6 +20,14 @@ Statistical
      - Time
      - Space
      - Notes
+   * - ``direction_filter``
+     - ``O(I * (n + m))``
+     - ``O(n + m)``
+     - n=\|V\|, m=\|E\|, I=conjugate-gradient iterations, summed over the Newton steps.
+   * - ``covariate_filter``
+     - ``O(I * (n + k)^3)``
+     - ``O(k * n^2)``
+     - k=covariates, I=Newton iterations; twice as many node effects for directed graphs.
    * - ``disparity``
      - ``O(n + m)``
      - ``O(n + m)``
@@ -120,6 +128,10 @@ Structural
      - ``O(sum_v deg(v)^2 + k (m + t))``
      - ``O(n + m + t)``
      - t=triangles, k=LSMR iterations, which grow with the condition number.  SciPy is required.
+   * - ``local_scaling_backbone``
+     - ``O(m log k)``
+     - ``O(n + m)``
+     - Finds each node's k-th largest weight with a heap.
    * - ``maximum_spanning_tree_backbone``
      - ``O(m log n)``
      - ``O(n + m)``
@@ -152,6 +164,10 @@ Structural
      - ``O(m log m)``
      - ``O(n + m)``
      - Peels the nodes with a heap; one pass scores every threshold.
+   * - ``spanner_backbone``
+     - ``O(m^2 + mn log n)``
+     - ``O(n + m)``
+     - Worst case; the length-limited searches usually end after a few nodes.
    * - ``strongest_n_ties``
      - ``O(m log n)``
      - ``O(n + m)``
@@ -335,6 +351,10 @@ node i.
      - ``O(sum_i |G_i|^2 + P log P)``
      - ``O(m + P)``
      -
+   * - ``hypergraph_resistance_sparsifier``
+     - ``O(b^3 + sum_e |e|^2 + m log m + q log m)``
+     - ``O(b^2 + m + P)``
+     - b=nodes of the largest biconnected component of the graph that joins the nodes of every hyperedge, q=samples, P=pairs of nodes that share a hyperedge.
    * - ``intersection_graph``
      - ``O(sum_i |G_i|^2)``
      - ``O(m + P)``

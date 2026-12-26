@@ -3780,7 +3780,9 @@ _DISCRETE_PVALUES = frozenset(
         "noise_corrected_filter",
         "marginal_likelihood_filter",
         "hypergeometric_filter",
+        "covariate_filter",
         "ecm_filter",
+        "direction_filter",
         "polya_filter",
         "gloss_filter",
     }
@@ -3933,7 +3935,9 @@ def kalman_backbone(
         exact binomial p-values,
         :func:`~nx_backbone.marginal_likelihood_filter`,
         :func:`~nx_backbone.hypergeometric_filter`,
+        :func:`~nx_backbone.covariate_filter`,
         :func:`~nx_backbone.ecm_filter`,
+        :func:`~nx_backbone.direction_filter`,
         :func:`~nx_backbone.polya_filter`,
         :func:`~nx_backbone.gloss_filter`).  ``"raise"`` refuses;
         ``"raw"`` smooths them without a mid-p or randomized transform, which

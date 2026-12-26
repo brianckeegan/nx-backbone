@@ -172,7 +172,8 @@ you mean to test:
      - Structure beyond degrees and strengths. No null for weights or links
        here reproduces it, except by keeping the links
        (:func:`~nx_backbone.gloss_filter`). If known groups explain it, use
-       ``hypergeometric_filter(groups=...)``.
+       ``hypergeometric_filter(groups=...)``; if distance or another covariate
+       does, :func:`~nx_backbone.covariate_filter`.
    * - a statistic marked ``"constrained"``
      - Nothing: the null reproduces it by construction.
 
