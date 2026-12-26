@@ -60,10 +60,28 @@ Unreleased
   without the global mode (MacMahon & Garlaschelli, 2015) (#174). The graph is
   dense: sparsify it next. The Notes measure the spurious structure that
   autocorrelated observations cause.
+- :func:`~nx_backbone.partial_correlation_filter` turns a correlation matrix
+  into a weighted graph of partial correlations, so that variables linked only
+  through others no longer look connected (#184). A ridge penalty makes it work
+  with few observations: give ``n_observations`` to have it chosen (Chen et
+  al., 2010), or ``ridge``. The graph is dense: sparsify it next. For a
+  correlation matrix this is network deconvolution (Feizi et al., 2013) with
+  an explicit penalty.
 - :func:`~nx_backbone.qap_test`: a permutation test (quadratic assignment
   procedure; Dekker et al., 2007) of whether a backbone is associated with
   another network on the same nodes (#190). It is not for comparing two
   backbones of the same graph, which are associated by construction.
+- :func:`~nx_backbone.edge_collapse_backbone`: removes edges without
+  changing the network's connected components or the holes that no triangles
+  fill (Boissonnat & Pritam, 2020), weakest edges first (#179).
+  ``persistent=True`` preserves them at every weight threshold. Dense groups
+  shrink to almost a tree, so it is not for studying communities.
+- :func:`~nx_backbone.hodge_decomposition` splits the net flow of a directed
+  graph into hierarchy (one potential per node), circulation around triangles,
+  and circulation around longer cycles (Jiang et al., 2011) (#183). It keeps the
+  edges on which the chosen part exceeds half of the net flow; the backbone of
+  the hierarchy has no directed cycle. Reciprocal ties count by their net flow
+  only, so a balanced one counts as zero.
 - :func:`~nx_backbone.local_scaling_backbone` compares each weight with the
   ``k``-th largest weight of both endpoints (Berry & Sauer, 2019) (#208). It
   lies between the two rules of :func:`~nx_backbone.strongest_n_ties` and gives

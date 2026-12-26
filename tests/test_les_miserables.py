@@ -45,6 +45,7 @@ EXPECTED_EDGES = {
     "doubly_stochastic_filter (ds_keep)": 220,
     "local_scaling_backbone": 131,
     "effective_resistance_sparsifier": 151,
+    "edge_collapse_backbone": 79,
     "h_backbone": 18,
     "modularity_backbone": 63,
     "planar_maximally_filtered_graph": 162,

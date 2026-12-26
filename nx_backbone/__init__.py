@@ -71,6 +71,8 @@ __all__ = [
     "doubly_stochastic_filter",
     "local_scaling_backbone",
     "effective_resistance_sparsifier",
+    "edge_collapse_backbone",
+    "hodge_decomposition",
     "h_backbone",
     "modularity_backbone",
     "planar_maximally_filtered_graph",
@@ -167,6 +169,7 @@ __all__ = [
     # Conversion
     "to_graph",
     "correlation_filter",
+    "partial_correlation_filter",
     # Temporal networks
     "temporal_form",
     "convert_temporal",

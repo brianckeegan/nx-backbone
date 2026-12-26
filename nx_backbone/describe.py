@@ -352,6 +352,19 @@ REFERENCES = _refs(
         doi="10.1137/080734029",
     ),
     Reference(
+        "jiang2011", "article",
+        ("Jiang, X.", "Lim, L.-H.", "Yao, Y.", "Ye, Y."), 2011,
+        "Statistical ranking and combinatorial Hodge theory",
+        "Mathematical Programming", "127", "1", "203--244",
+        doi="10.1007/s10107-010-0419-x",
+    ),
+    Reference(
+        "boissonnat2020", "inproceedings", ("Boissonnat, J.-D.", "Pritam, S."), 2020,
+        "Edge collapse and persistence of flag complexes",
+        "36th International Symposium on Computational Geometry (SoCG 2020)",
+        pages="19:1--19:15", doi="10.4230/LIPIcs.SoCG.2020.19",
+    ),
+    Reference(
         "zhang2018", "article",
         ("Zhang, R. J.", "Stanley, H. E.", "Ye, F. Y."), 2018,
         "Extracting h-backbone as a core structure in weighted networks",
@@ -801,6 +814,21 @@ METHODS = {
         "expectation",
         ("spielman2011",),
     ),
+    "edge_collapse_backbone": Method(
+        "edge collapse",
+        "which removes dominated edges, from weakest to strongest, until none is "
+        "left; this preserves the connected components and the holes of the "
+        "network's clique complex",
+        ("boissonnat2020",),
+    ),
+    "hodge_decomposition": Method(
+        "the Hodge decomposition of the net flow",
+        "which splits the net flow between nodes into a gradient (hierarchy), "
+        "a curl (circulation around triangles) and a harmonic part "
+        "(circulation around longer cycles), and keeps the edges on which one "
+        "of them, by default the gradient, exceeds half of the net flow",
+        ("jiang2011",),
+    ),
     "h_backbone": Method(
         "the h-backbone",
         "which keeps the union of the edges whose weight reaches the "
@@ -1117,6 +1145,8 @@ SCORE_KEYS = {
     "doubly_stochastic_filter": "ds_keep",
     "local_scaling_backbone": "local_scale_keep",
     "effective_resistance_sparsifier": "resistance_keep",
+    "edge_collapse_backbone": "edge_collapse_keep",
+    "hodge_decomposition": "hodge_keep",
     "h_backbone": "h_backbone_keep",
     "modularity_backbone": "modularity_keep",
     "planar_maximally_filtered_graph": "pmfg_keep",

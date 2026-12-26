@@ -438,6 +438,7 @@ def test_score_keys_and_describe():
     # Every registered score key is produced by its method.
     G = nx.les_miserables_graph()
     U = nx.Graph(G.edges)
+    D = nx.DiGraph(G)
     for name, key in SCORE_KEYS.items():
         kind = METHODS[name].kind
         assert kind in ("weighted", "unweighted"), name
@@ -447,7 +448,10 @@ def test_score_keys_and_describe():
         }.get(name, {})
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            H = getattr(nb, name)(G if kind == "weighted" else U, **kwargs)
+            graph = G if kind == "weighted" else U
+            if name == "hodge_decomposition":
+                graph = D
+            H = getattr(nb, name)(graph, **kwargs)
         assert all(key in d for *_, d in H.edges(data=True)), name
 
     S = _hand_snapshots()

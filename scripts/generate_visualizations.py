@@ -120,6 +120,24 @@ def _temporal_snapshots():
     return snaps
 
 
+def _ranked_flow():
+    """Flow along a ranking: 40 nodes, edges only between nearby ranks.
+
+    Of the 120 edges, 24 run against the ranking.
+    """
+    rng = random.Random(42)
+    G = nx.DiGraph()
+    G.add_nodes_from(range(40))
+    while G.number_of_edges() < 120:
+        u, v = sorted(rng.sample(range(40), 2))
+        if v - u > 8 or G.has_edge(u, v) or G.has_edge(v, u):
+            continue
+        if G.number_of_edges() % 5 == 0:
+            u, v = v, u
+        G.add_edge(u, v, weight=rng.randint(1, 5))
+    return G
+
+
 def context():
     """Load every dataset once."""
     les = nx.les_miserables_graph()
@@ -141,6 +159,7 @@ def context():
         ),
         # Davis as a hypergraph: each event is a hyperedge on its attendees.
         "davis_hyperedges": {e: frozenset(davis[e]) for e in events},
+        "ranked_flow": _ranked_flow(),
         "snapshots": snaps,
         "temporal_union": nb.flatten_temporal(snaps),
     }
@@ -170,6 +189,13 @@ DATASETS = {
             "edge joins two women who attended at least one event together)",
             lambda c: c["women_projection"],
             layout_weight="weight",
+        ),
+        Dataset(
+            "ranked_flow",
+            "a synthetic ranked flow",
+            "a synthetic directed network (40 nodes with a hidden ranking and 120 "
+            "edges between nodes of similar rank, one in five against the ranking)",
+            lambda c: c["ranked_flow"],
         ),
         Dataset(
             "temporal",
@@ -202,7 +228,7 @@ def _pvalue(module, name, score, *, dataset="les_miserables", alpha=0.05, **kw):
     )
 
 
-def _keep(module, name, flag, *, dataset="les_miserables", **kw):
+def _keep(module, name, flag, *, dataset="les_miserables", note="", **kw):
     fn = getattr(nb, name)
     graph = DATASETS[dataset].graph
     args = ", ".join(f"{k}={v}" for k, v in kw.items())
@@ -212,6 +238,7 @@ def _keep(module, name, flag, *, dataset="les_miserables", **kw):
         dataset,
         f"{flag}" + (f" ({args})" if args else ""),
         lambda c: nb.boolean_filter(fn(graph(c), **kw), flag),
+        note=note,
     )
 
 
@@ -331,6 +358,15 @@ def method_specs():
         _keep("structural", "local_scaling_backbone", "local_scale_keep"),
         _keep(
             "structural", "effective_resistance_sparsifier", "resistance_keep", seed=42
+        ),
+        _keep("structural", "edge_collapse_backbone", "edge_collapse_keep"),
+        _keep(
+            "structural",
+            "hodge_decomposition",
+            "hodge_keep",
+            dataset="ranked_flow",
+            note='This is the hierarchy (the default, ``part="gradient"``): the '
+            "removed edges run against it or mostly go around in cycles.",
         ),
         _keep("structural", "h_backbone", "h_backbone_keep"),
         _keep("structural", "modularity_backbone", "modularity_keep", seed=42),

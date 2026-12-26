@@ -122,6 +122,18 @@ attribute name when calling a filter function.
      - scores (higher leverage = harder to replace) + boolean keep flag and
        the kept edges' **new weight**, which replaces the original weight in
        any analysis of the sparsifier
+   * - :func:`~nx_backbone.edge_collapse_backbone`
+     - ``edge_collapse_keep``; ``edge_collapse_weight`` with
+       ``persistent=True``
+     - Boolean keep flag; the largest weight threshold at which the edge is
+       needed (``-inf`` if removed)
+   * - :func:`~nx_backbone.hodge_decomposition`
+     - ``hodge_flow``, ``hodge_gradient``, ``hodge_curl``,
+       ``hodge_harmonic``, ``hodge_share`` + ``hodge_keep``;
+       ``hodge_potential`` (node)
+     - the net flow and its three parts, the chosen part's share of the net
+       flow (higher = more of it) + boolean keep flag; position in the
+       hierarchy
    * - :func:`~nx_backbone.h_backbone`
      - ``h_backbone_keep``
      - Boolean keep flag
@@ -323,6 +335,35 @@ pass ``remove_global_mode=False``; otherwise the largest group is removed in its
 place. Under a very strong global mode, weak groups can disappear, so compare
 with the same sparsifier on the raw matrix.
 
+.. _workflow-partial-correlations:
+
+Partial correlations
+--------------------
+
+Two variables can be correlated only because others link them. The edges
+around a strong link in a correlation network are often of this kind.
+:func:`~nx_backbone.partial_correlation_filter` replaces each correlation by
+what is left of it with all other variables held fixed. It returns a dense
+graph whose weights are partial correlations, positive or negative. They are
+not significance scores, so continue with a sparsifier rather than a p-value
+cut::
+
+    import numpy as np
+
+    X = ...                              # one row per variable, one column per time
+    C = np.corrcoef(X)                   # or df.corr(), one column per variable
+    G = nb.partial_correlation_filter(C, n_observations=X.shape[1])
+
+    # The strongest positive links, for example 5% of all pairs:
+    H = nb.global_sparsification(G, s=0.05)
+    backbone = nb.boolean_filter(H, "global_sparsification_keep")
+
+The number of observations sets a ridge penalty, which keeps the result stable
+when observations are few; pass ``ridge=`` to choose it yourself. Pass the full
+matrix, not a graph or a thresholded matrix: a missing correlation is unknown,
+not zero. With fewer than about three observations per variable, expect little
+or no gain over the plain correlations, and compare the two.
+
 Visual comparison
 -----------------
 
@@ -354,6 +395,8 @@ the final backbone:
 - :func:`~nx_backbone.local_scaling_backbone` -> ``local_scale_keep``
 - :func:`~nx_backbone.effective_resistance_sparsifier` -> ``resistance_keep``
   (use the kept edges with ``weight="resistance_weight"``)
+- :func:`~nx_backbone.edge_collapse_backbone` -> ``edge_collapse_keep``
+- :func:`~nx_backbone.hodge_decomposition` -> ``hodge_keep``
 - :func:`~nx_backbone.h_backbone` -> ``h_backbone_keep``
 - :func:`~nx_backbone.modularity_backbone` -> ``modularity_keep``
 - :func:`~nx_backbone.planar_maximally_filtered_graph` -> ``pmfg_keep``

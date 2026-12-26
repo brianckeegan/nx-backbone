@@ -112,6 +112,10 @@ because on Les Misérables it keeps a single tree under every transform.
      - yes
      - yes
      - Minimax paths depend only on the order of the weights.
+   * - :func:`~nx_backbone.edge_collapse_backbone`
+     - yes
+     - yes
+     - Removes edges in weight order.
    * - :func:`~nx_backbone.disparity_filter` (any ``a``)
      - yes
      - no
@@ -203,6 +207,11 @@ because on Les Misérables it keeps a single tree under every transform.
      - Weights are conductances: a factor :math:`c` divides the resistances
        and multiplies the new weights by :math:`c`.  The leverages and, for a
        given seed, the kept edges stay the same.
+   * - :func:`~nx_backbone.hodge_decomposition`
+     - no
+     - no
+     - The parts and potentials are flows: a factor :math:`c` multiplies them
+       by :math:`c`.  The shares and the kept edges stay the same.
    * - :func:`~nx_backbone.h_backbone`
      - no
      - no
