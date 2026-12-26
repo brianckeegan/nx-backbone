@@ -60,6 +60,13 @@ Unreleased
   without the global mode (MacMahon & Garlaschelli, 2015) (#174). The graph is
   dense: sparsify it next. The Notes measure the spurious structure that
   autocorrelated observations cause.
+- :func:`~nx_backbone.partial_correlation_filter` turns a correlation matrix
+  into a weighted graph of partial correlations, so that variables linked only
+  through others no longer look connected (#184). A ridge penalty makes it work
+  with few observations: give ``n_observations`` to have it chosen (Chen et
+  al., 2010), or ``ridge``. The graph is dense: sparsify it next. For a
+  correlation matrix this is network deconvolution (Feizi et al., 2013) with
+  an explicit penalty.
 - :func:`~nx_backbone.qap_test`: a permutation test (quadratic assignment
   procedure; Dekker et al., 2007) of whether a backbone is associated with
   another network on the same nodes (#190). It is not for comparing two

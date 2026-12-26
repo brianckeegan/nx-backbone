@@ -511,6 +511,10 @@ Convert
      - ``O(n^3)``
      - ``O(n^2)``
      - Eigendecomposition; the graph has n(n - 1)/2 edges.
+   * - ``partial_correlation_filter``
+     - ``O(n^3)``
+     - ``O(n^2)``
+     - Eigendecomposition; the graph has up to n(n - 1)/2 edges.
 
 Temporal
 --------

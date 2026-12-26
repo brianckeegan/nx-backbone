@@ -9,7 +9,9 @@ Turn a NumPy or SciPy sparse adjacency matrix, or a pandas edge-list
 directly. To go back to a ``DataFrame``, use
 :func:`~networkx.convert_matrix.to_pandas_edgelist`.
 A correlation matrix needs :func:`~nx_backbone.correlation_filter` instead,
-which removes noise and the global mode before building the graph.
+which removes noise and the global mode before building the graph, or
+:func:`~nx_backbone.partial_correlation_filter`, which removes indirect
+correlations.
 Bipartite incidence matrices are accepted by the
 :doc:`bipartite functions <bipartite>` themselves.
 
@@ -21,3 +23,5 @@ Bipartite incidence matrices are accepted by the
 .. autofunction:: to_graph
 
 .. autofunction:: correlation_filter
+
+.. autofunction:: partial_correlation_filter

@@ -166,6 +166,7 @@ __all__ = [
     # Conversion
     "to_graph",
     "correlation_filter",
+    "partial_correlation_filter",
     # Temporal networks
     "temporal_form",
     "convert_temporal",

@@ -23,7 +23,11 @@ Decision guide
     models of the statistical methods do not apply to them. Turn the matrix
     into a graph with :func:`~nx_backbone.correlation_filter`, which removes
     noise and the global mode, then sparsify it; see
-    :ref:`workflow-correlations`.
+    :ref:`workflow-correlations`. If the problem is indirect links instead (A
+    drives B, B drives C, so A and C are correlated too), use
+    :func:`~nx_backbone.partial_correlation_filter`; see
+    :ref:`workflow-partial-correlations`. It needs several observations per
+    variable to be better than the plain correlations.
 
 **Is your graph unweighted?**
     Use the :mod:`~nx_backbone.unweighted` module:
