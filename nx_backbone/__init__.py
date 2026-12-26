@@ -14,7 +14,8 @@ networks, organized into the following submodules:
   ``hypergraph_io`` (HIF, xgi, HyperNetX, HypergraphX, HAT)
 - **unweighted**: Sparsification for unweighted graphs (LSpar, local degree)
 - **filters**: Post-hoc filtering utilities (threshold, fraction, boolean, consensus)
-- **measures**: Evaluation measures for comparing backbones
+- **measures**: Evaluation measures for comparing backbones, and simulation
+  checks of null models
 - **visualization**: Graph-comparison plotting helpers
 - **describe**: Methods-section text and citations for a backbone
 - **convert**: NumPy/SciPy adjacency matrices and pandas edge lists to graphs
@@ -154,6 +155,7 @@ __all__ = [
     "ks_degree",
     "ks_weight",
     "compare_backbones",
+    "check_null",
     # Visualization
     "graph_difference",
     "compare_graphs",

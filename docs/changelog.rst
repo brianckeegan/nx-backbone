@@ -46,6 +46,12 @@ Unreleased
   :func:`~nx_backbone.adjust_pvalues` take ``n_tests=``, the number of tests to
   correct for, like ``n`` in R's ``p.adjust`` (#192). Use the number of node
   pairs for p-values that are probabilities over all pairs.
+- :func:`~nx_backbone.check_null` simulates networks from the null model behind
+  a method's p-values and shows where the observed network falls among them:
+  edges, largest weight, degree and strength, clustering, distances, or any
+  function of a graph (#188). It covers the marginal likelihood,
+  noise-corrected, hypergeometric, ECM and GloSS filters and the five bipartite
+  models, and says why the other methods have no null to simulate.
 
 **Documentation**
 

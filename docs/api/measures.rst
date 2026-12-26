@@ -24,3 +24,5 @@ Complexity classes are provided in each function docstring.
 .. autofunction:: ks_weight
 
 .. autofunction:: compare_backbones
+
+.. autofunction:: check_null

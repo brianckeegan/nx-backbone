@@ -264,6 +264,10 @@ Method comparison table
 Choosing a statistical method
 -----------------------------
 
+A p-value answers the question its null model asks. To see how a network
+differs from the null of one of these methods, simulate it with
+:func:`~nx_backbone.check_null` (see :ref:`check-null`).
+
 Most of the ten statistical methods test edge significance, but they differ in
 their null models (the tutorial :ref:`tutorial-statistical-nulls` runs seven of
 them on one network and shows what each choice does); the last two choose how
