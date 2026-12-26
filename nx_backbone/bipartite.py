@@ -33,6 +33,8 @@ fixedfill, fixedrow, fixedcol
 
 from __future__ import annotations
 
+import itertools
+import sys
 import warnings
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, cast, overload
 
@@ -1917,8 +1919,6 @@ def _row_sets(R):
 
 
 def _row_sets_to_csr(row_sets, n_cols):
-    import itertools
-
     import numpy as np
     import scipy.sparse as sp
 
@@ -2103,6 +2103,48 @@ def _fixedcol_tails(inc, *, signed=False):
     pair_prob = np.clip(col_sums * (col_sums - 1) / (na * (na - 1)), 0.0, 1.0)
     pmf = _poisson_binomial_pmf(pair_prob)
     return lambda i, j, k: _pmf_tails(pmf, k)
+
+
+def _null_projections(model, B, rng, weight="weight", agent_nodes=None):
+    """Yield projections of networks from the null of a bipartite *model*.
+
+    *model* is ``"sdsm"``, ``"fdsm"``, ``"fixedfill"``, ``"fixedrow"`` or
+    ``"fixedcol"``.  Each graph is the :func:`simple_projection` of an incidence
+    matrix drawn from the null of that function.
+    """
+    import numpy as np
+    import scipy.sparse as sp
+
+    inc = _incidence(B, agent_nodes)
+    R = inc.R
+    row_deg, col_deg = _degrees(R)
+
+    def fixed_rows(degrees, n_cols):
+        # The ranks of random numbers put each row's ones in random places.
+        order = np.argsort(rng.random((len(degrees), n_cols)), axis=1)
+        return (np.argsort(order, axis=1) < degrees[:, None]).astype(np.int64)
+
+    def fixed_fill():
+        M = np.zeros(R.shape[0] * R.shape[1], dtype=np.int64)
+        M[rng.choice(len(M), size=int(R.sum()), replace=False)] = 1
+        return M.reshape(R.shape)
+
+    if model == "fdsm":
+        chain = _fdsm_row_sets(R, sys.maxsize, rng)
+        matrices = (_row_sets_to_csr(row_sets, R.shape[1]) for row_sets in chain)
+    else:
+        if model == "sdsm":
+            Q, row_class, col_class = _bicm_classes(row_deg, col_deg)
+            P = Q[row_class][:, col_class]
+        draw = {
+            "sdsm": lambda: (rng.random(R.shape) < P).astype(np.int64),
+            "fixedfill": fixed_fill,
+            "fixedrow": lambda: fixed_rows(row_deg, R.shape[1]),
+            "fixedcol": lambda: fixed_rows(col_deg, R.shape[0]).T,
+        }[model]
+        matrices = (sp.csr_array(draw()) for _ in itertools.count())
+    for M in matrices:
+        yield _projection_graph(inc._replace(R=M), "simple", weight=weight)
 
 
 @_graph_or_matrix

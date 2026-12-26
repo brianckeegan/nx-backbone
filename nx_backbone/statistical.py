@@ -1287,26 +1287,12 @@ def marginal_likelihood_filter(
         "they are rounded to the nearest integer, and a count below 0.5 "
         "becomes 0 (upper-tail p-value 1).",
     )
-    # Strengths of the rounded (integer) weights.
-    s_out: dict[Hashable, int] = {}
-    s_in: dict[Hashable, int] = {}
-    T = 0
-    for u, v, d in G.edges(data=True):
-        w = round(_as_count(d[weight], unit))
-        T += w
-        s_out[u] = s_out.get(u, 0) + w
-        s_in[v] = s_in.get(v, 0) + w
-    if not G.is_directed():
-        # Each undirected edge adds its weight to both endpoints.
-        for node, val in s_in.items():
-            s_out[node] = s_out.get(node, 0) + val
-        s_in = s_out
-
+    s_out, s_in, T = _unit_strengths(G, weight, unit)
     norm = T * T if G.is_directed() else 2 * T * T
 
     def tails(u, v, k):
         if T > 0 and u != v:
-            p_param = min(s_out.get(u, 0) * s_in.get(v, 0) / norm, 1.0)
+            p_param = min(s_out[u] * s_in[v] / norm, 1.0)
             # Floats: SciPy rejects Python integers beyond 64 bits.
             k, n = float(k), float(T)
             if n * p_param * (1.0 - p_param) >= _BINOMIAL_NORMAL_VARIANCE:
@@ -1331,6 +1317,91 @@ def marginal_likelihood_filter(
             H, dyads, weight, lambda u, v: (*tails(u, v, 0), {}), "ml_pvalue", signed
         )
     return H
+
+
+def _unit_strengths(G, weight, unit):
+    """Strengths and total ``(s_out, s_in, T)`` of the counts ``round(w / unit)``.
+
+    For undirected graphs *s_in* is *s_out*, and a self-loop counts twice.
+    """
+    s_out = dict.fromkeys(G, 0)
+    s_in = dict.fromkeys(G, 0) if G.is_directed() else s_out
+    T = 0
+    for u, v, d in G.edges(data=True):
+        w = round(_as_count(d[weight], unit))
+        T += w
+        s_out[u] += w
+        s_in[v] += w
+    return s_out, s_in, T
+
+
+def _draw_unit_edges(rng, m, x, y, same=False):
+    """Endpoints and counts of *m* independent unit edges, as three arrays.
+
+    Each has source *i* and target *j* with probability in proportion to
+    ``x[i] * y[j]``.  With *same*, *x* and *y* list the same nodes and no unit
+    edge joins a node to itself.
+    """
+    import numpy as np
+
+    if m > len(x) * len(y):  # a draw per pair is cheaper than one per unit edge
+        p = np.outer(x, y)
+        if same:
+            np.fill_diagonal(p, 0.0)
+        counts = rng.multinomial(m, p.ravel() / p.sum())
+        cells = np.flatnonzero(counts)
+        return *np.divmod(cells, len(y)), counts[cells]
+    rest = y.sum() - (y if same else 0.0)
+    p = x * rest
+    i = rng.choice(len(x), size=m, p=p / p.sum())
+    ends = np.cumsum(y)
+    r = rng.random(m) * (rest[i] if same else rest)
+    if same:  # step over the target's own interval
+        r += np.where(r >= ends[i] - y[i], y[i], 0.0)
+    j = np.minimum(np.searchsorted(ends, r, side="right"), len(y) - 1)
+    cells, counts = np.unique(i * len(y) + j, return_counts=True)
+    return *np.divmod(cells, len(y)), counts
+
+
+def _simulated_graph(G, edges, weight, unit):
+    """Graph on the nodes of *G* with weight ``unit`` times the sum of the counts.
+
+    *edges* yields ``(u, v, count)``; a pair may appear more than once.
+    """
+    H = G.__class__()
+    H.add_nodes_from(G.nodes(data=True))
+    for u, v, count in edges:
+        if H.has_edge(u, v):
+            count += H[u][v][weight]
+        H.add_edge(u, v, **{weight: count})
+    if unit != 1:
+        for _, _, d in H.edges(data=True):
+            d[weight] *= unit
+    return H
+
+
+def _marginal_likelihood_null(G, rng, weight="weight", unit=1):
+    """Yield networks from the null of :func:`marginal_likelihood_filter`.
+
+    Each of the *T* unit edges picks both endpoints in proportion to their
+    strengths, so a network has self-loops, whether *G* does or not.  The
+    expected strengths are the observed ones.
+    """
+    import numpy as np
+
+    _validate_unit(unit)
+    _validate_weights(G, weight)
+    s_out, s_in, T = _unit_strengths(G, weight, unit)
+    nodes = list(G)
+    x = np.array([s_out[v] for v in nodes], dtype=float)
+    y = np.array([s_in[v] for v in nodes], dtype=float)
+    while True:
+        i, j, counts = _draw_unit_edges(rng, T, x, y) if T else ((), (), np.zeros(0))
+        edges = (
+            (nodes[a], nodes[b], c)
+            for a, b, c in zip(i, j, counts.tolist(), strict=True)
+        )
+        yield _simulated_graph(G, edges, weight, unit)
 
 
 # =====================================================================
@@ -1546,21 +1617,7 @@ def hypergeometric_filter(
     if self_loops is None:
         self_loops = nx.number_of_selfloops(G) > 0
     directed = G.is_directed()
-    s_out = dict.fromkeys(G, 0)
-    s_in = dict.fromkeys(G, 0) if directed else s_out
-    # Observed total of each block, for undirected graphs in both directions
-    # (within a group, each unit edge then counts twice).
-    drawn: dict[tuple[int, int], int] = {}
-    for u, v, d in G.edges(data=True):
-        if u == v and not self_loops:
-            continue
-        w = round(_as_count(d[weight], unit))
-        s_out[u] += w
-        s_in[v] += w
-        g, h = label[u], label[v]
-        drawn[g, h] = drawn.get((g, h), 0) + w
-        if not directed:
-            drawn[h, g] = drawn.get((h, g), 0) + w
+    s_out, s_in, drawn = _block_totals(G, weight, unit, label, self_loops)
 
     group_out: dict[int, int] = {}
     group_in: dict[int, int] = {}
@@ -1569,7 +1626,11 @@ def hypergeometric_filter(
         group_out[g] = group_out.get(g, 0) + s_out[v]
         group_in[g] = group_in.get(g, 0) + s_in[v]
         self_pairs[g] = self_pairs.get(g, 0) + s_out[v] * s_in[v]
-    expected = None if self_loops else _fit_block_model(s_out, s_in, label, drawn)
+    if not self_loops:
+        x, y, b = _fit_block_model(s_out, s_in, label, drawn)
+
+    def expected(u, v):
+        return x[u] * y[v] * b.get((label[u], label[v]), 0.0)
 
     def tails(u, v, k):
         loop = u == v
@@ -1589,7 +1650,7 @@ def hypergeometric_filter(
                 draws //= 2
             else:
                 urn *= 2
-        if expected is None:
+        if self_loops:
             return _hypergeometric_tails(k, urn, ways, draws)
         mean = expected(u, v) if directed else (expected(u, v) + expected(v, u)) / 2
         return _hypergeometric_tails(k, urn, ways, draws, mean)
@@ -1635,6 +1696,68 @@ def _node_groups(G, groups):
     return {v: index.setdefault(groups[v], len(index)) for v in G}
 
 
+def _block_totals(G, weight, unit, label, self_loops):
+    """Strengths and block totals ``(s_out, s_in, drawn)`` of the counts.
+
+    ``drawn[g, h]`` is the weight from group *g* to group *h*.  For undirected
+    graphs it is filled in both directions, so within a group each unit edge
+    counts twice.  Self-loops are left out unless *self_loops*.
+    """
+    directed = G.is_directed()
+    s_out = dict.fromkeys(G, 0)
+    s_in = dict.fromkeys(G, 0) if directed else s_out
+    drawn: dict[tuple[int, int], int] = {}
+    for u, v, d in G.edges(data=True):
+        if u == v and not self_loops:
+            continue
+        w = round(_as_count(d[weight], unit))
+        s_out[u] += w
+        s_in[v] += w
+        g, h = label[u], label[v]
+        drawn[g, h] = drawn.get((g, h), 0) + w
+        if not directed:
+            drawn[h, g] = drawn.get((h, g), 0) + w
+    return s_out, s_in, drawn
+
+
+def _hypergeometric_null(G, rng, weight="weight", unit=1, groups=None, self_loops=None):
+    """Yield networks from the null of :func:`hypergeometric_filter`.
+
+    The unit edges of each block are drawn with replacement; the filter draws
+    without, from an urn so large that the variance of a weight differs by a
+    share of at most one over the strength of a group.
+    """
+    import numpy as np
+
+    _validate_unit(unit)
+    _validate_weights(G, weight)
+    label = _node_groups(G, groups)
+    if self_loops is None:
+        self_loops = nx.number_of_selfloops(G) > 0
+    x, y, drawn = _block_totals(G, weight, unit, label, self_loops)
+    if not self_loops:
+        x, y, _ = _fit_block_model(x, y, label, drawn)
+    members: dict[int, list[Hashable]] = {}
+    for v, g in label.items():
+        members.setdefault(g, []).append(v)
+    px = {g: np.array([x[v] for v in vs], dtype=float) for g, vs in members.items()}
+    py = {g: np.array([y[v] for v in vs], dtype=float) for g, vs in members.items()}
+    blocks = []
+    for (g, h), m in drawn.items():
+        if m and (G.is_directed() or g <= h):
+            m = m // 2 if g == h and not G.is_directed() else m
+            blocks.append((g, h, m, g == h and not self_loops))
+    while True:
+        edges = []
+        for g, h, m, same in blocks:
+            i, j, counts = _draw_unit_edges(rng, m, px[g], py[h], same)
+            edges += [
+                (members[g][a], members[h][b], c)
+                for a, b, c in zip(i, j, counts.tolist(), strict=True)
+            ]
+        yield _simulated_graph(G, edges, weight, unit)
+
+
 def _fit_block_model(s_out, s_in, label, drawn, max_iter=10_000):
     """Expected weight of a node pair when no node can link to itself.
 
@@ -1644,8 +1767,7 @@ def _fit_block_model(s_out, s_in, label, drawn, max_iter=10_000):
     1e-6 of the Poisson standard deviation of each strength.  Convergence is
     slow when one node takes part in every link of a block (a star), where the
     fit is a limit; after 1000 iterations a difference of 0.1 standard
-    deviations is accepted.  Returns the expected weight as a function of the
-    ordered pair.
+    deviations is accepted.  Returns ``(x, y, b)``.
     """
     total = sum(s_out.values()) or 1
     x = {v: s / total for v, s in s_out.items()}
@@ -1694,7 +1816,7 @@ def _fit_block_model(s_out, s_in, label, drawn, max_iter=10_000):
             "when nearly all links of a group have one node in common. "
             "self_loops=True needs no fit, but expects self-loops."
         )
-    return lambda u, v: x[u] * y[v] * b.get((label[u], label[v]), 0.0)
+    return x, y, b
 
 
 # Hypergeometric tails are summed exactly up to this count and expected count,
@@ -1977,8 +2099,6 @@ def ecm_filter(
     >>> backbone.number_of_edges() < H.number_of_edges()
     True
     """
-    import numpy as np
-
     _validate_unit(unit)
     if nonconvergence not in ("raise", "warn"):
         raise ValueError(
@@ -1987,8 +2107,6 @@ def ecm_filter(
     H = G.copy()
     _validate_weights(H, weight)
 
-    nodes = list(G)
-    n = len(nodes)
     if G.number_of_edges() == 0:
         return H
 
@@ -2011,6 +2129,68 @@ def ecm_filter(
             H, dyads, weight, lambda u, v: (1.0, 1.0, {}), "ecm_pvalue", signed
         )
         return H
+    idx = {v: i for i, v in enumerate(G)}
+    a_out, b_out, a_in, b_in, act_out, act_in, never = _ecm_multipliers(
+        G, weight, unit, max_iter, tol, nonconvergence
+    )
+
+    def tails(i, j, w):
+        # x_i x_j y_i y_j = exp(-(a_i + a_j)); y_i y_j = exp(-(b_i + b_j)).
+        # Work in log space: x can be huge when y is tiny.
+        log_xxyy = -float(a_out[i] + a_in[j])
+        log_yy = -float(b_out[i] + b_in[j])
+        log_one_minus_yy = math.log(-math.expm1(log_yy))
+        hi = max(log_xxyy, log_one_minus_yy)
+        log_denom = hi + math.log(
+            math.exp(log_xxyy - hi) + math.exp(log_one_minus_yy - hi)
+        )
+        log_p_link = log_xxyy - log_denom  # log p_ij = log P(w_ij >= 1)
+        # y is 0 (b and log_yy infinite) for nodes whose links all have
+        # weight 1, so (y_i y_j)^e is only formed for positive exponents e.
+        if w == 0:
+            p_hi = 1.0
+        else:
+            # Upper tail P(w_ij >= w) = p_ij (y_i y_j)^(w - 1) for w >= 1.
+            log_p_hi = log_p_link + ((w - 1) * log_yy if w > 1 else 0.0)
+            p_hi = float(min(max(math.exp(log_p_hi), 0.0), 1.0))
+        # Lower tail P(w_ij <= w) = 1 - P(w_ij >= w + 1) = 1 - p_ij (y_i y_j)^w.
+        log_p_next = log_p_link + (w * log_yy if w > 0 else 0.0)
+        p_lo = -math.expm1(min(log_p_next, 0.0))
+        return p_hi, p_lo
+
+    for u, v, data in H.edges(data=True):
+        if u == v:  # self-loops are not tested: equal tails of 1
+            if signed:
+                data["ecm_pvalue"], data["sign"] = _combine_tails(1.0, 1.0)
+            else:
+                data["ecm_pvalue"] = 1.0
+            continue
+        count = max(round(_as_count(data[weight], unit)), 1)
+        p_hi, p_lo = tails(idx[u], idx[v], count)
+        if signed:
+            data["ecm_pvalue"], data["sign"] = _combine_tails(p_hi, p_lo)
+        else:
+            data["ecm_pvalue"] = p_hi
+
+    def zero_tails(u, v):
+        i, j = idx[u], idx[v]
+        if not (act_out[i] and act_in[j]) or never(i, j):
+            return 1.0, 1.0, {}  # p_ij = 0: the pair is never linked
+        return (*tails(i, j, 0), {})
+
+    _add_zero_edges(H, dyads, weight, zero_tails, "ecm_pvalue", signed)
+    return H
+
+
+def _ecm_multipliers(G, weight, unit, max_iter, tol, nonconvergence):
+    """Fitted ECM of *G*: the first seven values of :func:`_fit_ecm`.
+
+    Raises or warns, as *nonconvergence* says, if the fit misses *tol*.
+    """
+    import numpy as np
+
+    nodes = list(G)
+    n = len(nodes)
     idx = {v: i for i, v in enumerate(nodes)}
     k_out = np.zeros(n)
     k_in = np.zeros(n)
@@ -2071,53 +2251,42 @@ def ecm_filter(
             RuntimeWarning,
             stacklevel=_external_stacklevel(),
         )
+    return a_out, b_out, a_in, b_in, act_out, act_in, never
 
-    def tails(i, j, w):
-        # x_i x_j y_i y_j = exp(-(a_i + a_j)); y_i y_j = exp(-(b_i + b_j)).
-        # Work in log space: x can be huge when y is tiny.
-        log_xxyy = -float(a_out[i] + a_in[j])
-        log_yy = -float(b_out[i] + b_in[j])
-        log_one_minus_yy = math.log(-math.expm1(log_yy))
-        hi = max(log_xxyy, log_one_minus_yy)
-        log_denom = hi + math.log(
-            math.exp(log_xxyy - hi) + math.exp(log_one_minus_yy - hi)
-        )
-        log_p_link = log_xxyy - log_denom  # log p_ij = log P(w_ij >= 1)
-        # y is 0 (b and log_yy infinite) for nodes whose links all have
-        # weight 1, so (y_i y_j)^e is only formed for positive exponents e.
-        if w == 0:
-            p_hi = 1.0
-        else:
-            # Upper tail P(w_ij >= w) = p_ij (y_i y_j)^(w - 1) for w >= 1.
-            log_p_hi = log_p_link + ((w - 1) * log_yy if w > 1 else 0.0)
-            p_hi = float(min(max(math.exp(log_p_hi), 0.0), 1.0))
-        # Lower tail P(w_ij <= w) = 1 - P(w_ij >= w + 1) = 1 - p_ij (y_i y_j)^w.
-        log_p_next = log_p_link + (w * log_yy if w > 0 else 0.0)
-        p_lo = -math.expm1(min(log_p_next, 0.0))
-        return p_hi, p_lo
 
-    for u, v, data in H.edges(data=True):
-        if u == v:  # self-loops are not tested: equal tails of 1
-            if signed:
-                data["ecm_pvalue"], data["sign"] = _combine_tails(1.0, 1.0)
-            else:
-                data["ecm_pvalue"] = 1.0
-            continue
-        count = max(round(_as_count(data[weight], unit)), 1)
-        p_hi, p_lo = tails(idx[u], idx[v], count)
-        if signed:
-            data["ecm_pvalue"], data["sign"] = _combine_tails(p_hi, p_lo)
-        else:
-            data["ecm_pvalue"] = p_hi
+def _ecm_null(G, rng, weight="weight", unit=1, max_iter=1000, tol=1e-6):
+    """Yield networks from the null of :func:`ecm_filter`.
 
-    def zero_tails(u, v):
-        i, j = idx[u], idx[v]
-        if not (act_out[i] and act_in[j]) or never(i, j):
-            return 1.0, 1.0, {}  # p_ij = 0: the pair is never linked
-        return (*tails(i, j, 0), {})
+    Every pair of distinct nodes is linked with its fitted probability, and a
+    link's weight is geometric.  The expected degrees and strengths are the
+    observed ones.
+    """
+    import numpy as np
 
-    _add_zero_edges(H, dyads, weight, zero_tails, "ecm_pvalue", signed)
-    return H
+    _validate_unit(unit)
+    _validate_weights(G, weight)
+    if G.number_of_edges() == nx.number_of_selfloops(G):
+        while True:
+            yield _simulated_graph(G, (), weight, unit)
+    a_out, b_out, a_in, b_in, act_out, act_in, never = _ecm_multipliers(
+        G, weight, unit, max_iter, tol, "raise"
+    )
+    nodes = list(G)
+    n = len(nodes)
+    i, j = (
+        np.nonzero(~np.eye(n, dtype=bool)) if G.is_directed() else np.triu_indices(n, 1)
+    )
+    active = act_out[i] & act_in[j]
+    i, j = i[active], j[active]
+    log_xxyy = -(a_out[i] + a_in[j])
+    no_more = -np.expm1(-(b_out[i] + b_in[j]))  # 1 - y_i y_j
+    p_link = np.exp(log_xxyy - np.logaddexp(log_xxyy, np.log(no_more)))
+    while True:
+        linked = np.flatnonzero(rng.random(len(i)) < p_link)
+        counts = rng.geometric(no_more[linked])
+        ends = zip(i[linked].tolist(), j[linked].tolist(), counts.tolist(), strict=True)
+        edges = ((nodes[a], nodes[b], c) for a, b, c in ends if not never(a, b))
+        yield _simulated_graph(G, edges, weight, unit)
 
 
 # Largest number of class parameters for which Newton steps use a dense
@@ -4338,6 +4507,21 @@ def gloss_filter(
     for (u, v), p in zip(edges, pvals):
         H[u][v]["gloss_pvalue"] = float(p)
     return H
+
+
+def _gloss_null(G, rng, weight="weight"):
+    """Yield networks from the null of :func:`gloss_filter`.
+
+    The links of *G*, each with a weight drawn from all the observed weights.
+    """
+    _validate_weights(G, weight)
+    links = [(u, v) for u, v in G.edges() if u != v]
+    weights = [G[u][v][weight] for u, v in links]
+    loops = [(u, u, G[u][u][weight]) for u in nx.nodes_with_selfloops(G)]
+    while True:
+        drawn = rng.integers(len(links), size=len(links)).tolist() if links else []
+        edges = [(u, v, weights[k]) for (u, v), k in zip(links, drawn, strict=True)]
+        yield _simulated_graph(G, edges + loops, weight, 1)
 
 
 def _gloss_lattice(w, resolution):

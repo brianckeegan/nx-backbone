@@ -447,6 +447,10 @@ Measures
      - Time
      - Space
      - Notes
+   * - ``check_null``
+     - ``O(b * (S + n * m))``
+     - ``O(S + n + m)``
+     - b=simulations, m=edges of a simulated network, S=cost of one draw from the null: O(T) or O(n^2), whichever is smaller, for T unit edges; O(n^2) time and space for the ECM, whose fit is extra. n \* m is for mean_distance.
    * - ``compare_backbones``
      - ``O(b * C)``
      - ``O(b * q)``

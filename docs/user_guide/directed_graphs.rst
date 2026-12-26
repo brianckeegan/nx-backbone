@@ -52,7 +52,7 @@ in-edges of its target.
     :func:`~nx_backbone.boolean_filter`,
     :func:`~nx_backbone.consensus_backbone`
 
-**Measures** (all 8):
+**Measures** (all 9):
     All evaluation functions work with directed graphs.
 
 Undirected-only methods
