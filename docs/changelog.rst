@@ -56,6 +56,10 @@ Unreleased
   without the global mode (MacMahon & Garlaschelli, 2015) (#174). The graph is
   dense: sparsify it next. The Notes measure the spurious structure that
   autocorrelated observations cause.
+- :func:`~nx_backbone.qap_test`: a permutation test (quadratic assignment
+  procedure; Dekker et al., 2007) of whether a backbone is associated with
+  another network on the same nodes (#190). It is not for comparing two
+  backbones of the same graph, which are associated by construction.
 
 **Documentation**
 
