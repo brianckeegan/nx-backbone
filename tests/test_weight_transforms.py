@@ -49,6 +49,7 @@ def _row(name, qualifier="", **kw):
 ROWS = [
     Row(*_row("lans_filter"), increasing=True),
     Row(*_row("strongest_n_ties"), {"n": 2}, increasing=True),
+    Row(*_row("strongest_n_ties"), {"n": 2, "rule": "both"}, increasing=True),
     Row(*_row("global_sparsification"), {"s": 0.5}, increasing=True),
     Row(*_row("primary_linkage_analysis"), increasing=True),
     Row(*_row("maximum_spanning_tree_backbone"), increasing=True),

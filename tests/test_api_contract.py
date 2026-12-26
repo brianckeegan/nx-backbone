@@ -140,6 +140,8 @@ REGISTRY = [
          kwargs={"threshold": 2.0}, directed=True, bad_weights=OPTIONAL_BAD),
     Spec(nb.strongest_n_ties, W, keep=("strongest_n_ties_keep",), directed=True,
          bad_weights=OPTIONAL_BAD),
+    Spec(nb.strongest_n_ties, W, keep=("strongest_n_ties_keep",),
+         kwargs={"n": 2, "rule": "both"}, directed=True, bad_weights=OPTIONAL_BAD),
     Spec(nb.global_sparsification, W, keep=("global_sparsification_keep",),
          directed=True, label_ties=True, bad_weights=OPTIONAL_BAD),
     Spec(nb.primary_linkage_analysis, W, keep=("primary_linkage_keep",),

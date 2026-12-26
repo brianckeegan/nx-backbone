@@ -29,6 +29,10 @@ The following methods support both directed and undirected graphs:
     :func:`~nx_backbone.edge_betweenness_filter`,
     :func:`~nx_backbone.node_degree_filter`
 
+For directed graphs :func:`~nx_backbone.strongest_n_ties` ranks each node's
+out-edges only; with ``rule="both"`` an edge must also be among the strongest
+in-edges of its target.
+
 **Hybrid methods**:
     :func:`~nx_backbone.glab_filter`
 

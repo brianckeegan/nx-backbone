@@ -124,8 +124,11 @@ correction, the share of nodes, edges and weight kept, and the citations
 3.0's `narrative` option.
 
 ```python
-print(nb.describe_backbone("disparity_filter", alpha=0.05, mtc="bh",
-                           original=G, backbone=backbone))
+print(
+    nb.describe_backbone(
+        "disparity_filter", alpha=0.05, mtc="bh", original=G, backbone=backbone
+    )
+)
 print(nb.describe_backbone("disparity_filter", style="bibtex"))  # BibTeX entries
 ```
 
@@ -183,13 +186,13 @@ Backbone a hypergraph (a collection of arbitrary-size hyperedges) directly:
 # Parameter-free MDL backbone -- prunes nested/redundant hyperedges
 # (Kirkley, Felippe, Malizia & Battiston, 2026)
 H = [(1, 2, 3, 4), (1, 2, 3), (2, 3, 4), (8, 9)]
-result = nb.mdl_hypergraph_backbone(H)          # method="auto" runs both greedy
-print(result.backbone)            # [frozenset({1, 2, 3, 4}), frozenset({8, 9})]
-print(result.compression_ratio)   # inverse compression ratio eta
+result = nb.mdl_hypergraph_backbone(H)  # method="auto" runs both greedy
+print(result.backbone)  # [frozenset({1, 2, 3, 4}), frozenset({8, 9})]
+print(result.compression_ratio)  # inverse compression ratio eta
 # method="edge" (fastest single pass) or "node" are also available
 
 # Statistically validated hypergraph (Musciotto, Battiston & Mantegna, 2021)
-events = [(1, 2)] * 5 + [(3, 4)] * 100          # repeats = interaction counts
+events = [(1, 2)] * 5 + [(3, 4)] * 100  # repeats = interaction counts
 svh = nb.statistically_validated_hypergraph(events, alpha=0.05)
 ```
 
@@ -197,11 +200,11 @@ Interoperate with the higher-order ecosystem (all optional, lazily imported), or
 reuse the bipartite projection backbones via the incidence graph:
 
 ```python
-B, nodes = nb.hypergraph_to_bipartite(H)        # -> NetworkX bipartite graph
-scored = nb.sdsm(B, agent_nodes=nodes)          # projection backbone of a hypergraph
+B, nodes = nb.hypergraph_to_bipartite(H)  # -> NetworkX bipartite graph
+scored = nb.sdsm(B, agent_nodes=nodes)  # projection backbone of a hypergraph
 
-nb.write_hif(H, "graph.hif")                    # HIF interchange (xgi/HNX/HGX/HAT)
-edges = nb.from_xgi(xgi_hypergraph)             # xgi / hypernetx / hypergraphx / hat
+nb.write_hif(H, "graph.hif")  # HIF interchange (xgi/HNX/HGX/HAT)
+edges = nb.from_xgi(xgi_hypergraph)  # xgi / hypernetx / hypergraphx / hat
 ```
 
 ### Temporal networks
@@ -212,12 +215,12 @@ module converts between the three forms and collapses any of them into one
 static weighted graph for the methods above:
 
 ```python
-M = nb.from_event_table(df)                       # pandas: source, target, time
-weekly = nb.snapshots_from_events(M, freq="7D")   # bin events into snapshots
-H = nb.flatten_temporal(M, aggregate="count")     # one weighted edge per pair
+M = nb.from_event_table(df)  # pandas: source, target, time
+weekly = nb.snapshots_from_events(M, freq="7D")  # bin events into snapshots
+H = nb.flatten_temporal(M, aggregate="count")  # one weighted edge per pair
 backbone = nb.threshold_filter(nb.disparity_filter(H), "disparity_pvalue", 0.05)
 
-spans = nb.from_dynetx(dynamic_graph)             # DyNetX / teneto / pathpy
+spans = nb.from_dynetx(dynamic_graph)  # DyNetX / teneto / pathpy
 ```
 
 Temporal backbone scores (`observation_fraction` and `persistence`, with
@@ -277,6 +280,7 @@ sphinx-build -b html docs docs/_build/html
 
 Key papers behind the implemented methods:
 
+- Brito, M. R., Chávez, E. L., Quiroz, A. J., & Yukich, J. E. (1997). [Connectivity of the mutual k-nearest-neighbor graph in clustering and outlier detection](https://doi.org/10.1016/S0167-7152(96)00213-1). *Statistics & Probability Letters*, 35(1), 33-42.
 - Coscia, M. & Neffke, F. M. (2017). [Network backboning with noisy data](https://doi.ieeecomputersociety.org/10.1109/ICDE.2017.100). *Proc. IEEE ICDE*, 425-436.
 - Coscia, M. & Rossi, L. (2019). [The impact of projection and backboning on network topologies](https://doi.org/10.1145/3341161.3342862). *Proc. IEEE/ACM ASONAM*. [arXiv:1906.09081](https://arxiv.org/abs/1906.09081).
 - Dianati, N. (2016). [Unwinding the hairball graph: Pruning algorithms for weighted complex networks](https://doi.org/10.1103/PhysRevE.93.012304). *Physical Review E*, 93, 012304.

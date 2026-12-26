@@ -145,7 +145,7 @@ class Reference:
         fields = [
             ("author", " and ".join(self.authors)),
             ("title", self.title),
-            (field_name, "" if self.kind == "misc" else self.venue),
+            (field_name, "" if self.kind == "misc" else self.venue.replace("&", r"\&")),
             ("volume", self.volume),
             ("number", self.number),
             ("pages", self.pages),
@@ -270,6 +270,13 @@ REFERENCES = _refs(
         doi="10.1038/s41598-023-42076-3",
     ),
     # --- structural --------------------------------------------------------
+    Reference(
+        "brito1997", "article",
+        ("Brito, M. R.", "Chávez, E. L.", "Quiroz, A. J.", "Yukich, J. E."), 1997,
+        "Connectivity of the mutual k-nearest-neighbor graph in clustering and "
+        "outlier detection", "Statistics & Probability Letters", "35", "1",
+        "33--42", doi="10.1016/S0167-7152(96)00213-1",
+    ),
     Reference(
         "satuluri2011", "inproceedings",
         ("Satuluri, V.", "Parthasarathy, S.", "Ruan, Y."), 2011,
@@ -1265,6 +1272,15 @@ def _entry_for(name, entry, params):
             summary="which scores each node's edges, optionally rank-normalizes "
             "them within the node's neighborhood, and keeps the edges whose "
             "score is at least s at either endpoint",
+        )
+    if name == "strongest_n_ties" and params.get("rule") == "both":
+        return replace(
+            entry,
+            summary="which keeps the edges that are among the n heaviest of both "
+            "of their endpoints (of the source's out-edges and the target's "
+            "in-edges in a directed network), counting any edges tied with the "
+            "n-th heaviest",
+            refs=("brito1997",),
         )
     return entry
 

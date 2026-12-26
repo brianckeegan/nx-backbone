@@ -239,7 +239,7 @@ Bipartite
    * - ``backbone_from_weighted``
      - ``O(m log n)``
      - ``O(n + m)``
-     - Worst-case over {disparity, mlf, lans, global_threshold}.
+     - Worst-case over {disparity, mlf, lans, global_threshold, strongest_n_ties}.
    * - ``bicm``
      - ``O(I c_a c_f + n_a n_f + e_b)``
      - ``O(n_a n_f)``
