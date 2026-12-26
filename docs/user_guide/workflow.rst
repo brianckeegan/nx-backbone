@@ -114,6 +114,9 @@ attribute name when calling a filter function.
    * - :func:`~nx_backbone.ultrametric_backbone`
      - ``ultrametric_keep``
      - Boolean keep flag
+   * - :func:`~nx_backbone.spanner_backbone`
+     - ``spanner_keep``
+     - Boolean keep flag
    * - :func:`~nx_backbone.doubly_stochastic_filter`
      - ``ds_weight``, ``ds_keep``
      - Normalized weight (higher = more important); boolean keep flag from
@@ -399,6 +402,7 @@ the final backbone:
 - :func:`~nx_backbone.metric_backbone` -> ``metric_keep``
 - :func:`~nx_backbone.ultrametric_backbone` -> ``ultrametric_keep``
 - :func:`~nx_backbone.local_scaling_backbone` -> ``local_scale_keep``
+- :func:`~nx_backbone.spanner_backbone` -> ``spanner_keep``
 - :func:`~nx_backbone.effective_resistance_sparsifier` -> ``resistance_keep``
   (use the kept edges with ``weight="resistance_weight"``)
 - :func:`~nx_backbone.edge_collapse_backbone` -> ``edge_collapse_keep``

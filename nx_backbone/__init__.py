@@ -71,6 +71,7 @@ __all__ = [
     "high_salience_skeleton",
     "metric_backbone",
     "ultrametric_backbone",
+    "spanner_backbone",
     "doubly_stochastic_filter",
     "local_scaling_backbone",
     "effective_resistance_sparsifier",

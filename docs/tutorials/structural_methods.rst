@@ -119,6 +119,17 @@ but uses minimax paths instead of shortest paths::
     backbone = nb.boolean_filter(scored, "ultrametric_keep")
     print(f"Ultrametric backbone: {backbone.number_of_edges()} edges")
 
+**Greedy spanner** (Althöfer et al., 1993): Visits the edges from strongest to
+weakest and drops an edge if the edges kept so far connect its endpoints by a
+path of at most ``stretch`` times its length. No distance in the backbone is
+more than ``stretch`` times the original one. A larger ``stretch`` gives a
+smaller backbone::
+
+    scored = nb.spanner_backbone(G, stretch=2)
+    backbone = nb.boolean_filter(scored, "spanner_keep")
+    print(f"Spanner: {backbone.number_of_edges()} edges")
+    print(f"Connected: {nx.is_connected(backbone)}")
+
 Normalization
 -------------
 

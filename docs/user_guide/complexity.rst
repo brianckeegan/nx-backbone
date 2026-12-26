@@ -164,6 +164,10 @@ Structural
      - ``O(m log m)``
      - ``O(n + m)``
      - Peels the nodes with a heap; one pass scores every threshold.
+   * - ``spanner_backbone``
+     - ``O(m^2 + mn log n)``
+     - ``O(n + m)``
+     - Worst case; the length-limited searches usually end after a few nodes.
    * - ``strongest_n_ties``
      - ``O(m log n)``
      - ``O(n + m)``

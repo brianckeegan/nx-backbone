@@ -110,6 +110,11 @@ Unreleased
   Poisson p-values are too small for real counts. It helps in dense networks,
   not in sparse ones; for known groups ``hypergeometric_filter`` stays the better
   choice. :func:`~nx_backbone.check_null` can simulate its null.
+- :func:`~nx_backbone.spanner_backbone` (Althöfer et al., 1993) keeps an edge
+  only if the stronger edges kept before it leave its endpoints more than
+  ``stretch`` times its length apart, so no distance in the backbone is more
+  than ``stretch`` times the original one (#206). It works on directed graphs
+  too. Which of several equally strong edges is kept depends on the node labels.
 
 **Documentation**
 

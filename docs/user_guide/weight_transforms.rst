@@ -151,6 +151,10 @@ because on Les Misérables it keeps a single tree under every transform.
      - no
      - Shortest paths on distances :math:`1/w`: a factor rescales every path
        alike, a nonlinear transform does not.
+   * - :func:`~nx_backbone.spanner_backbone`
+     - yes
+     - no
+     - Compares sums of distances :math:`1/w`.
    * - :func:`~nx_backbone.orthogonal_mst_backbone`
      - yes
      - no
