@@ -64,6 +64,10 @@ Unreleased
   procedure; Dekker et al., 2007) of whether a backbone is associated with
   another network on the same nodes (#190). It is not for comparing two
   backbones of the same graph, which are associated by construction.
+- :func:`~nx_backbone.local_scaling_backbone` compares each weight with the
+  ``k``-th largest weight of both endpoints (Berry & Sauer, 2019) (#208). It
+  lies between the two rules of :func:`~nx_backbone.strongest_n_ties` and gives
+  a score that can be cut anywhere.
 
 **Documentation**
 

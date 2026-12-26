@@ -69,6 +69,7 @@ __all__ = [
     "metric_backbone",
     "ultrametric_backbone",
     "doubly_stochastic_filter",
+    "local_scaling_backbone",
     "effective_resistance_sparsifier",
     "h_backbone",
     "modularity_backbone",

@@ -112,6 +112,10 @@ Structural
      - ``O(nm + n^2 log n)``
      - ``O(n + m)``
      - Runs a shortest-path tree from each root.
+   * - ``local_scaling_backbone``
+     - ``O(m log k)``
+     - ``O(n + m)``
+     - Finds each node's k-th largest weight with a heap.
    * - ``maximum_spanning_tree_backbone``
      - ``O(m log n)``
      - ``O(n + m)``

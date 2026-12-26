@@ -379,6 +379,12 @@ REFERENCES = _refs(
         "10421--10426",
     ),
     Reference(
+        "berry2019", "article", ("Berry, T.", "Sauer, T."), 2019,
+        "Consistent manifold representation for topological data analysis",
+        "Foundations of Data Science", "1", "1", "1--38",
+        doi="10.3934/fods.2019001",
+    ),
+    Reference(
         "dimitriadis2017", "article",
         ("Dimitriadis, S. I.", "Salis, C.", "Tarnanas, I.", "Linden, D. E."),
         2017, "Topological filtering of dynamic functional brain networks unfolds "
@@ -781,6 +787,12 @@ METHODS = {
         "and flags the strongest edges needed to connect each component",
         ("slater2009",),
     ),
+    "local_scaling_backbone": Method(
+        "locally scaled neighbors",
+        "which divides each weight by the geometric mean of the k-th largest "
+        "weights of its two endpoints and flags the edges that score at least 1",
+        ("berry2019",),
+    ),
     "effective_resistance_sparsifier": Method(
         "spectral sparsification by effective resistance",
         "which draws edges with replacement with probability proportional to "
@@ -1103,6 +1115,7 @@ SCORE_KEYS = {
     "metric_backbone": "metric_keep",
     "ultrametric_backbone": "ultrametric_keep",
     "doubly_stochastic_filter": "ds_keep",
+    "local_scaling_backbone": "local_scale_keep",
     "effective_resistance_sparsifier": "resistance_keep",
     "h_backbone": "h_backbone_keep",
     "modularity_backbone": "modularity_keep",

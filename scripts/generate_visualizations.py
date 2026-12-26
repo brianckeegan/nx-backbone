@@ -328,6 +328,7 @@ def method_specs():
         _keep("structural", "metric_backbone", "metric_keep"),
         _keep("structural", "ultrametric_backbone", "ultrametric_keep"),
         _above("structural", "doubly_stochastic_filter", "ds_weight", 0.1),
+        _keep("structural", "local_scaling_backbone", "local_scale_keep"),
         _keep(
             "structural", "effective_resistance_sparsifier", "resistance_keep", seed=42
         ),

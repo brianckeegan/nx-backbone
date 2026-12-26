@@ -133,6 +133,11 @@ because on Les Misérables it keeps a single tree under every transform.
      - yes
      - no
      - Row and column scaling absorbs a constant factor.
+   * - :func:`~nx_backbone.local_scaling_backbone`
+     - yes
+     - no
+     - Divides weights by each other. A power :math:`w^p` changes the scores
+       but not their order or the kept edges; other transforms can change both.
    * - :func:`~nx_backbone.triangulated_maximally_filtered_graph`
      - yes
      - no
