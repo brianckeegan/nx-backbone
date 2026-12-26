@@ -95,6 +95,10 @@ Unreleased
   resistance between two of their nodes, and returns the kept ones with new
   weights that preserve every cut in expectation. For hyperedges of size two
   the two functions agree draw by draw.
+- :func:`~nx_backbone.local_scaling_backbone` compares each weight with the
+  ``k``-th largest weight of both endpoints (Berry & Sauer, 2019) (#208). It
+  lies between the two rules of :func:`~nx_backbone.strongest_n_ties` and gives
+  a score that can be cut anywhere.
 
 **Documentation**
 

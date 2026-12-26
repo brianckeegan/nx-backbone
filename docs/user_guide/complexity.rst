@@ -120,6 +120,10 @@ Structural
      - ``O(sum_v deg(v)^2 + k (m + t))``
      - ``O(n + m + t)``
      - t=triangles, k=LSMR iterations, which grow with the condition number.  SciPy is required.
+   * - ``local_scaling_backbone``
+     - ``O(m log k)``
+     - ``O(n + m)``
+     - Finds each node's k-th largest weight with a heap.
    * - ``maximum_spanning_tree_backbone``
      - ``O(m log n)``
      - ``O(n + m)``

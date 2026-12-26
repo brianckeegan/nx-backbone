@@ -208,6 +208,12 @@ Method comparison table
      - Score + keep flag
      - Spans each component (``ds_keep``)
      - Structural
+   * - :func:`~nx_backbone.local_scaling_backbone`
+     - Yes
+     - Yes
+     - Score + keep flag
+     - No guarantee
+     - Structural
    * - :func:`~nx_backbone.effective_resistance_sparsifier`
      - Yes
      - No
