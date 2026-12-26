@@ -24,11 +24,26 @@ Unreleased
   ``method="strongest_n_ties"`` in
   :func:`~nx_backbone.backbone_from_weighted` and
   :func:`~nx_backbone.backbone`, with ``n`` and ``rule``.
+- :func:`~nx_backbone.s_core_backbone`: the s-core decomposition (Eidsaa &
+  Almaas, 2013), a k-core that uses node strengths. One pass scores every
+  node and edge by the threshold at which it drops out; ``s=`` also flags the
+  core at one threshold (#176).
+- :func:`~nx_backbone.threshold_filter` and
+  :func:`~nx_backbone.adjust_pvalues` take ``n_tests=``, the number of tests to
+  correct for, like ``n`` in R's ``p.adjust`` (#192). Use the number of node
+  pairs for p-values that are probabilities over all pairs.
 - :func:`~nx_backbone.correlation_filter` turns a correlation matrix into a
   weighted graph without the noise that random-matrix theory predicts and
   without the global mode (MacMahon & Garlaschelli, 2015) (#174). The graph is
   dense: sparsify it next. The Notes measure the spurious structure that
   autocorrelated observations cause.
+
+**Documentation**
+
+- ``ecm_filter`` now says that ``ecm_pvalue < 0.05`` keeps mostly noise on
+  sparse graphs (54% to 90% of the edges of simulated networks with nothing to
+  find), what a correction over all pairs costs in power, and that
+  ``disparity_filter`` is the better choice there (#192).
 
 **Infrastructure**
 

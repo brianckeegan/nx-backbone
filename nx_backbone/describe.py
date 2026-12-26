@@ -326,6 +326,12 @@ REFERENCES = _refs(
         "Proceedings of the National Academy of Sciences", "106", "26", "E66",
     ),
     Reference(
+        "eidsaa2013", "article", ("Eidsaa, M.", "Almaas, E."), 2013,
+        "s-core network decomposition: A generalization of k-core analysis to "
+        "weighted networks", "Physical Review E", "88", "6", "062819",
+        doi="10.1103/PhysRevE.88.062819",
+    ),
+    Reference(
         "spielman2011", "article", ("Spielman, D. A.", "Srivastava, N."), 2011,
         "Graph sparsification by effective resistances",
         "SIAM Journal on Computing", "40", "6", "1913--1926",
@@ -707,6 +713,13 @@ METHODS = {
         "together with the edges among them",
         ("freeman1978",),
     ),
+    "s_core_backbone": Method(
+        "the s-core decomposition",
+        "which repeatedly removes the nodes whose strength among the nodes "
+        "still present is not above a threshold, and scores each node by the "
+        "threshold at which it is removed",
+        ("eidsaa2013",),
+    ),
     "high_salience_skeleton": Method(
         "the high-salience skeleton",
         "which scores each edge by the fraction of shortest-path trees that "
@@ -1034,6 +1047,7 @@ SCORE_KEYS = {
     "primary_linkage_analysis": "primary_linkage_keep",
     "edge_betweenness_filter": "edge_betweenness_keep",
     "node_degree_filter": "node_degree_keep",
+    "s_core_backbone": "s_core",
     "high_salience_skeleton": "salience",
     "metric_backbone": "metric_keep",
     "ultrametric_backbone": "ultrametric_keep",

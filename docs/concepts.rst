@@ -15,7 +15,7 @@ is a sparser graph that preserves the essential structure of the original.
 Taxonomy of methods
 -------------------
 
-The 89 functions in ``nx-backbone`` are organized into ten modules based
+The 90 functions in ``nx-backbone`` are organized into ten modules based
 on the approach they take. The method taxonomy aligns with the categories used
 in ``netbone`` (Yassin et al., 2023; https://gitlab.liris.cnrs.fr/coregraphie/netbone),
 extended with a hypergraph module for higher-order networks.
@@ -54,7 +54,12 @@ split that takes the fewest bits.
 P-values can be corrected for multiple comparisons with
 :func:`~nx_backbone.adjust_pvalues` or the ``mtc`` argument of
 :func:`~nx_backbone.threshold_filter` (Bonferroni, Holm, Hochberg,
-Benjamini-Hochberg, Benjamini-Yekutieli).  The ``disparity_filter``,
+Benjamini-Hochberg, Benjamini-Yekutieli).  The p-values of
+``noise_corrected_filter``, ``marginal_likelihood_filter``, and ``ecm_filter``
+are probabilities over all node pairs, so on a sparse graph most edges have a
+small one just because they exist.  Pass the number of pairs as ``n_tests=`` to
+count every pair as a test, or use ``disparity_filter``, which tests only how
+weight is divided among existing links.  The ``disparity_filter``,
 ``noise_corrected_filter``, ``marginal_likelihood_filter``, ``ecm_filter``, and
 ``lans_filter`` methods also accept ``signed=True`` for a two-tailed test that
 keeps significantly strong (``+1``) and significantly weak (``-1``) edges, each
@@ -80,7 +85,7 @@ methods a rescaling or an increasing transform leaves unchanged.
 Structural methods
 ^^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.structural` module provides fifteen methods that use
+The :mod:`~nx_backbone.structural` module provides sixteen methods that use
 topological properties of the network directly, without hypothesis testing.
 
 - **Simple filters**: :func:`~nx_backbone.global_threshold_filter`,
@@ -90,6 +95,7 @@ topological properties of the network directly, without hypothesis testing.
   :func:`~nx_backbone.primary_linkage_analysis`,
   :func:`~nx_backbone.edge_betweenness_filter`,
   :func:`~nx_backbone.node_degree_filter`
+- **Core decomposition**: :func:`~nx_backbone.s_core_backbone`
 - **Shortest-path methods**: :func:`~nx_backbone.high_salience_skeleton`,
   :func:`~nx_backbone.metric_backbone`,
   :func:`~nx_backbone.ultrametric_backbone`

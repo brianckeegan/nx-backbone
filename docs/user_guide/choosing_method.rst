@@ -159,6 +159,12 @@ Method comparison table
      - Scored graph
      - No guarantee
      - Structural
+   * - :func:`~nx_backbone.s_core_backbone`
+     - Yes
+     - Yes
+     - Node + edge score
+     - No guarantee
+     - Structural
    * - :func:`~nx_backbone.high_salience_skeleton`
      - Yes
      - No
@@ -285,7 +291,8 @@ many edges to keep instead:
 
 - :func:`~nx_backbone.ecm_filter`: Uses a maximum-entropy null model that
   preserves both degree and strength sequences. Most computationally expensive
-  but most principled.
+  but most principled.  On sparse graphs
+  its p-values are small for most edges, whatever their weight; see its notes.
 
 - :func:`~nx_backbone.lans_filter`: Nonparametric method using empirical
   CDFs. Makes no distributional assumptions but relies on sufficient data at
