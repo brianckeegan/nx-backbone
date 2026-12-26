@@ -313,6 +313,12 @@ REFERENCES = _refs(
         "Proceedings of the National Academy of Sciences", "106", "26", "E66",
     ),
     Reference(
+        "spielman2011", "article", ("Spielman, D. A.", "Srivastava, N."), 2011,
+        "Graph sparsification by effective resistances",
+        "SIAM Journal on Computing", "40", "6", "1913--1926",
+        doi="10.1137/080734029",
+    ),
+    Reference(
         "zhang2018", "article",
         ("Zhang, R. J.", "Stanley, H. E.", "Ye, F. Y."), 2018,
         "Extracting h-backbone as a core structure in weighted networks",
@@ -704,6 +710,14 @@ METHODS = {
         "and flags the strongest edges needed to connect each component",
         ("slater2009",),
     ),
+    "effective_resistance_sparsifier": Method(
+        "spectral sparsification by effective resistance",
+        "which draws edges with replacement with probability proportional to "
+        "their weight times their effective resistance, and gives each drawn "
+        "edge a new weight so that the graph Laplacian is preserved in "
+        "expectation",
+        ("spielman2011",),
+    ),
     "h_backbone": Method(
         "the h-backbone",
         "which keeps the union of the edges whose weight reaches the "
@@ -1001,6 +1015,7 @@ SCORE_KEYS = {
     "metric_backbone": "metric_keep",
     "ultrametric_backbone": "ultrametric_keep",
     "doubly_stochastic_filter": "ds_keep",
+    "effective_resistance_sparsifier": "resistance_keep",
     "h_backbone": "h_backbone_keep",
     "modularity_backbone": "modularity_keep",
     "planar_maximally_filtered_graph": "pmfg_keep",

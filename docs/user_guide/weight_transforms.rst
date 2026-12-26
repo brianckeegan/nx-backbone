@@ -168,6 +168,12 @@ checks that this table matches the tests.
      - no
      - no
      - Weights are counts of urn draws.
+   * - :func:`~nx_backbone.effective_resistance_sparsifier`
+     - no
+     - no
+     - Weights are conductances: a factor :math:`c` divides the resistances
+       and multiplies the new weights by :math:`c`.  The leverages and, for a
+       given seed, the kept edges stay the same.
    * - :func:`~nx_backbone.h_backbone`
      - no
      - no
