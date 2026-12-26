@@ -87,7 +87,7 @@ methods a rescaling or an increasing transform leaves unchanged.
 Structural methods
 ^^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.structural` module provides sixteen methods that use
+The :mod:`~nx_backbone.structural` module provides seventeen methods that use
 topological properties of the network directly, without hypothesis testing.
 
 - **Simple filters**: :func:`~nx_backbone.global_threshold_filter`,
@@ -104,6 +104,8 @@ topological properties of the network directly, without hypothesis testing.
 - **Normalization**: :func:`~nx_backbone.doubly_stochastic_filter`
 - **Spectral**: :func:`~nx_backbone.effective_resistance_sparsifier`, which
   also gives the kept edges new weights
+- **Topology-preserving**: :func:`~nx_backbone.edge_collapse_backbone`, which
+  keeps the components and the holes that no triangles fill
 - **Index-based**: :func:`~nx_backbone.h_backbone`
 - **Community-based**: :func:`~nx_backbone.modularity_backbone`
 - **Constrained**: :func:`~nx_backbone.planar_maximally_filtered_graph`,

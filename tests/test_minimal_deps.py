@@ -62,6 +62,7 @@ PURE_PYTHON_WEIGHTED = [
     "high_salience_skeleton",
     "metric_backbone",
     "ultrametric_backbone",
+    "edge_collapse_backbone",
     "h_backbone",
     "modularity_backbone",
     "planar_maximally_filtered_graph",

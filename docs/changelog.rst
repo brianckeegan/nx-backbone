@@ -46,6 +46,11 @@ Unreleased
   :func:`~nx_backbone.adjust_pvalues` take ``n_tests=``, the number of tests to
   correct for, like ``n`` in R's ``p.adjust`` (#192). Use the number of node
   pairs for p-values that are probabilities over all pairs.
+- :func:`~nx_backbone.edge_collapse_backbone`: removes edges without
+  changing the network's connected components or the holes that no triangles
+  fill (Boissonnat & Pritam, 2020), weakest edges first (#179).
+  ``persistent=True`` preserves them at every weight threshold. Dense groups
+  shrink to almost a tree, so it is not for studying communities.
 
 **Documentation**
 

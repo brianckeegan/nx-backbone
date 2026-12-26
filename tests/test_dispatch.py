@@ -54,6 +54,7 @@ DISPATCHABLE = {
     nb.ultrametric_backbone: {},
     nb.doubly_stochastic_filter: {},
     nb.effective_resistance_sparsifier: {"seed": 1},
+    nb.edge_collapse_backbone: {"persistent": True},
     nb.h_backbone: {},
     nb.modularity_backbone: {"seed": 1},
     nb.planar_maximally_filtered_graph: {},

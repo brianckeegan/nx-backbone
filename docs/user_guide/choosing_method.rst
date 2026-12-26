@@ -40,6 +40,10 @@ Decision guide
       rather than to pick out its important edges, use
       :func:`~nx_backbone.effective_resistance_sparsifier`, which reweights
       the edges it keeps.
+      To keep the network's components and the holes around its sparse
+      regions, and nothing else, use :func:`~nx_backbone.edge_collapse_backbone`;
+      it reduces every dense group to almost a tree, so do not use it before
+      community detection.
 
     - **Neighborhood similarity**: Use methods from
       :mod:`~nx_backbone.proximity` to score edges based on how
@@ -193,6 +197,12 @@ Method comparison table
      - No
      - Scored graph + new weights
      - No guarantee
+     - Structural
+   * - :func:`~nx_backbone.edge_collapse_backbone`
+     - Yes
+     - No
+     - Scored graph
+     - Keeps every component connected
      - Structural
    * - :func:`~nx_backbone.h_backbone`
      - Yes
