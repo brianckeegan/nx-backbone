@@ -128,6 +128,10 @@ Structural
      - ``O(n + m)``
      - ``O(n + m)``
      -
+   * - ``orthogonal_mst_backbone``
+     - ``O(T * nm log n)``
+     - ``O(n^2 + m)``
+     - T=trees tried (at most max_trees), each with one all-pairs shortest path computation.
    * - ``planar_maximally_filtered_graph``
      - ``O(mn + m log m)``
      - ``O(n + m)``
@@ -455,6 +459,10 @@ Measures
      - ``O(n)``
      - ``O(n)``
      -
+   * - ``qap_test``
+     - ``O(p * (n + m log m))``
+     - ``O(n + m + p)``
+     - p=permutations; m is the larger of the two edge counts.
    * - ``reachability``
      - ``O(n + m)``
      - ``O(n)``

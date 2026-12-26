@@ -59,6 +59,7 @@ DISPATCHABLE = {
     nb.planar_maximally_filtered_graph: {},
     nb.triangulated_maximally_filtered_graph: {},
     nb.maximum_spanning_tree_backbone: {},
+    nb.orthogonal_mst_backbone: {},
     # proximity
     nb.neighborhood_overlap: {},
     nb.jaccard_backbone: {},

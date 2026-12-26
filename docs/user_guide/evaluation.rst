@@ -96,6 +96,28 @@ backbone. :func:`~nx_backbone.reachability` takes a single graph, so wrap it::
         measures=[nb.edge_fraction, reachability, nb.ks_degree],
     )
 
+Association with another network
+--------------------------------
+
+.. warning::
+
+   Do not use this test to compare two backbones of the same graph, or a
+   backbone with the graph it came from. They share their edges by
+   construction, so the test rejects even when the graph is pure noise.
+
+:func:`~nx_backbone.qap_test` asks whether a backbone is related to a network
+measured independently of it, such as friendship, geography or an earlier
+period. It relabels the nodes of one network at random, many times, and
+reports the share of relabelings with a correlation at least as strong as the
+observed one::
+
+    result = nb.qap_test(backbone, friendship, seed=0)
+    result.statistic, result.pvalue
+
+Both networks must have the same nodes; otherwise it raises an error, because
+only you know whether a missing node had no ties or was not observed. A small
+p-value can mean only that the same nodes are hubs in both networks: the test
+does not control for how active each node is.
 .. _check-null:
 
 Comparing the network with a null model

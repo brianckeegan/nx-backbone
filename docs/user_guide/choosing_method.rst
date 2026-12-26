@@ -231,6 +231,12 @@ Method comparison table
      - Scored graph
      - Depends on filter
      - Structural
+   * - :func:`~nx_backbone.orthogonal_mst_backbone`
+     - Yes
+     - No
+     - Scored graph
+     - Spans each component
+     - Structural
    * - :func:`~nx_backbone.glab_filter`
      - Yes
      - No

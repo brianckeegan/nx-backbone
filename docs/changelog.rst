@@ -6,6 +6,10 @@ Unreleased
 
 **New features**
 
+- :func:`~nx_backbone.orthogonal_mst_backbone` (Dimitriadis et al. 2017) keeps
+  the union of the first edge-disjoint maximum spanning trees that maximizes
+  global cost efficiency, so it adds loops back to the spanning tree without a
+  threshold (#173). ``max_trees`` bounds the number of trees.
 - :func:`~nx_backbone.triangulated_maximally_filtered_graph` (Massara, Di
   Matteo and Aste 2016) builds a planar backbone by inserting nodes into
   triangular faces, without a planarity test per edge (#172). On a complete
@@ -56,6 +60,10 @@ Unreleased
   without the global mode (MacMahon & Garlaschelli, 2015) (#174). The graph is
   dense: sparsify it next. The Notes measure the spurious structure that
   autocorrelated observations cause.
+- :func:`~nx_backbone.qap_test`: a permutation test (quadratic assignment
+  procedure; Dekker et al., 2007) of whether a backbone is associated with
+  another network on the same nodes (#190). It is not for comparing two
+  backbones of the same graph, which are associated by construction.
 - :func:`~nx_backbone.check_null` simulates networks from the null model behind
   a method's p-values and shows where the observed network falls among them:
   edges, largest weight, degree and strength, clustering, distances, or any

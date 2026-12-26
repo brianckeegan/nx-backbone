@@ -87,7 +87,7 @@ methods a rescaling or an increasing transform leaves unchanged.
 Structural methods
 ^^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.structural` module provides seventeen methods that use
+The :mod:`~nx_backbone.structural` module provides eighteen methods that use
 topological properties of the network directly, without hypothesis testing.
 
 - **Simple filters**: :func:`~nx_backbone.global_threshold_filter`,
@@ -108,7 +108,8 @@ topological properties of the network directly, without hypothesis testing.
 - **Community-based**: :func:`~nx_backbone.modularity_backbone`
 - **Constrained**: :func:`~nx_backbone.planar_maximally_filtered_graph`,
   :func:`~nx_backbone.triangulated_maximally_filtered_graph`,
-  :func:`~nx_backbone.maximum_spanning_tree_backbone`
+  :func:`~nx_backbone.maximum_spanning_tree_backbone`,
+  :func:`~nx_backbone.orthogonal_mst_backbone`
 
 Proximity methods
 ^^^^^^^^^^^^^^^^^
@@ -310,3 +311,5 @@ how well a backbone preserves the properties of the original graph:
 - **Comparison**: :func:`~nx_backbone.compare_backbones`
 - **Null models**: :func:`~nx_backbone.check_null` compares the network, not a
   backbone, with simulations of the null model behind a method's p-values
+- **Association with another network**, not with a backbone of the same graph:
+  :func:`~nx_backbone.qap_test`

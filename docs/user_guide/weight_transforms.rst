@@ -72,7 +72,9 @@ function :math:`f` such as a power, log, Box-Cox, or quantile transform.
 Every entry is checked on Les Misérables by
 ``tests/test_weight_transforms.py`` (rescaling by 4; :math:`\sqrt{w}`,
 :math:`w^2` and :math:`\log(1 + w)` for increasing transforms), which also
-checks that this table matches the tests.
+checks that this table matches the tests. The one exception is
+:func:`~nx_backbone.orthogonal_mst_backbone`, checked on a complete graph
+because on Les Misérables it keeps a single tree under every transform.
 
 .. list-table::
    :header-rows: 1
@@ -140,6 +142,11 @@ checks that this table matches the tests.
      - no
      - Shortest paths on distances :math:`1/w`: a factor rescales every path
        alike, a nonlinear transform does not.
+   * - :func:`~nx_backbone.orthogonal_mst_backbone`
+     - yes
+     - no
+     - The trees depend only on the order of the weights, but the number of
+       trees kept depends on their shares and on sums of :math:`1/w`.
    * - :func:`~nx_backbone.high_salience_skeleton`
      - yes
      - no
