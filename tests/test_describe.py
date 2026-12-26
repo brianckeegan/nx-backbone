@@ -267,7 +267,9 @@ def test_count_unit_is_described():
     for name in (
         "marginal_likelihood_filter",
         "hypergeometric_filter",
+        "covariate_filter",
         "ecm_filter",
+        "direction_filter",
         "noise_corrected_filter",
     ):
         text = nb.describe_backbone(name, alpha=0.05, unit=0.25)

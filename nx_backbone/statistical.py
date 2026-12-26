@@ -15,8 +15,12 @@ marginal_likelihood_filter
     Dianati (2016) -- binomial null considering both endpoints.
 hypergeometric_filter
     Casiraghi et al. (2017) -- urn null conditional on known node groups.
+covariate_filter
+    This package -- count null with node effects and covariates of node pairs.
 ecm_filter
     Gemmetto et al. (2017) -- enhanced configuration model.
+direction_filter
+    Bradley-Terry model of how each pair's weight splits between directions.
 lans_filter
     Foti et al. (2011) -- nonparametric, empirical CDF-based.
 multiple_linkage_analysis
@@ -35,10 +39,16 @@ import math
 import warnings
 from bisect import bisect_left, bisect_right
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import networkx as nx
 
+from nx_backbone._covariate import (
+    count_tails,
+    fit_dispersion,
+    fit_means,
+    pair_values,
+)
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._typing import not_implemented_for
@@ -52,7 +62,9 @@ __all__ = [
     "noise_corrected_filter",
     "marginal_likelihood_filter",
     "hypergeometric_filter",
+    "covariate_filter",
     "ecm_filter",
+    "direction_filter",
     "lans_filter",
     "multiple_linkage_analysis",
     "mdl_backbone",
@@ -1513,6 +1525,7 @@ def hypergeometric_filter(
     See Also
     --------
     marginal_likelihood_filter : The same null with replacement, without groups.
+    covariate_filter : Adjusts for distances and other covariates of node pairs.
     ecm_filter : Maximum-entropy null that also fixes degrees.
 
     Notes
@@ -1878,6 +1891,367 @@ def _hypergeometric_tails(k, N, K, n, mean=None):
 
     above, below = total_ratio(up), total_ratio(down)
     return 1.0 / (1.0 + below / (1.0 + above)), 1.0 / (1.0 + above / (1.0 + below))
+
+
+# =====================================================================
+# Covariate filter
+# =====================================================================
+
+
+@not_implemented_for("multigraph")
+@_dispatchable(edge_attrs="weight")
+def covariate_filter(
+    G: nx.Graph,
+    covariates: Mapping[str, Any],
+    weight: str = "weight",
+    family: Literal["negative_binomial", "poisson"] = "negative_binomial",
+    signed: bool = False,
+    missing_as_zero: bool = False,
+    unit: float = 1,
+) -> nx.Graph:
+    r"""Compute p-values given node strengths and known facts about node pairs.
+
+    Two places trade a lot because both are large, and because they are close.
+    This filter asks which edges are heavier than the strengths of their
+    endpoints *and* covariates of the pair, such as distance, a common
+    language or a shared affiliation, lead one to expect.  The weight of the
+    pair (u, v) is a count with mean
+
+    .. math::
+
+        \mu_{uv} = \exp\Big(a_u + b_v + \sum_k \beta_k x^{(k)}_{uv}\Big),
+
+    with a sender effect *a* and a receiver effect *b* per node (:math:`a = b`
+    for undirected graphs), and the p-value is the upper tail
+    :math:`P(X \geq w_{uv})`.  These are the means of a gravity model with
+    fixed effects [1]_ and of a valued exponential random graph model without
+    dependence between pairs [2]_.  Using them as the null of a backbone is a
+    construction of this package, not a published method.
+
+    Parameters
+    ----------
+    G : networkx.Graph or networkx.DiGraph
+        A NetworkX graph.  The counts ``weight / unit`` are rounded to the
+        nearest integer, so the method is meant for count data.
+    covariates : mapping
+        ``{name: values}``, where *values* covers **every pair of distinct
+        nodes, with or without an edge**: that two close places do *not* trade
+        is evidence too.  Each is one of
+
+        - a function ``f(u, v)`` that returns a number;
+        - a mapping ``{(u, v): number}``;
+        - a pandas ``DataFrame`` whose index and columns are the nodes;
+        - an ``n x n`` array in the order of ``list(G)``.  The temporal functions
+          refuse one, because every step can have its own order.
+
+        A missing or non-finite value raises an error, and so does the name of
+        an edge attribute, which absent pairs do not have.  Entry (u, v) is for
+        the edge from *u* to *v*; for undirected graphs both orders must agree.
+        An empty mapping leaves the strengths alone.
+    weight : string, optional (default="weight")
+        Edge attribute key for weights.  All weights must be positive.
+    family : {"negative_binomial", "poisson"}, optional
+        Distribution of a weight around its mean.  The default,
+        ``"negative_binomial"``, has variance :math:`\mu + \phi\mu^2` with one
+        dispersion :math:`\phi` estimated from all pairs.  ``"poisson"`` has
+        variance :math:`\mu`; it is right only if events are independent, and
+        warns if the counts vary more than that.
+    signed : bool, optional (default=False)
+        If ``True``, run a two-tailed test and add a ``"sign"`` edge attribute
+        (``+1`` significantly strong, ``-1`` significantly weak).
+    missing_as_zero : bool, optional (default=False)
+        If ``True``, also test every pair of distinct nodes that has no edge,
+        as an observed edge of weight 0, and add it to the result as an edge
+        with ``weight`` 0.  Meant for ``signed=True``; see
+        :func:`marginal_likelihood_filter`.
+    unit : float, optional (default=1)
+        Weight of one event: the model is applied to the counts
+        ``round(weight / unit)``.  The p-values depend on it.
+
+    Returns
+    -------
+    H : graph
+        A copy of *G* (same type) with two edge attributes:
+        ``"covariate_pvalue"``, and ``"covariate_expected"``, the expected
+        weight.  ``H.graph["covariate_coefficients"]`` holds
+        :math:`\beta_k` by name and ``H.graph["covariate_dispersion"]`` holds
+        :math:`\phi` (0 for Poisson).  With ``missing_as_zero=True`` it also
+        has the tested weight-0 edges.
+
+    Raises
+    ------
+    NetworkXError
+        If any edge has a non-positive, non-finite, or missing weight.
+    ExceededMaxIterations
+        If the fit does not reproduce the strengths.
+    NetworkXNotImplemented
+        If *G* is a multigraph.
+    TypeError
+        If *covariates* is not a mapping, or one of its values is a string.
+    ValueError
+        If a covariate lacks a finite value for some pair, has the wrong shape,
+        differs between (u, v) and (v, u) in an undirected graph, or cannot be
+        told apart from the node effects or the other covariates (a constant,
+        or a sum of one term per node such as population); if *family* is
+        unknown; or if *unit* is not a finite number greater than 0.
+
+    Warns
+    -----
+    UserWarning
+        If a count ``weight / unit`` is not an integer, or if
+        ``family="poisson"`` and the counts vary clearly more than Poisson
+        counts (likelihood-ratio statistic of :math:`\phi` above 9.55).
+    RuntimeWarning
+        If ``missing_as_zero=True`` would add more than one million edges.
+
+    See Also
+    --------
+    hypergeometric_filter : The better choice when the only covariate is a grouping.
+    marginal_likelihood_filter : The null with strengths alone.
+    check_null : Compare the network with simulations of this null.
+
+    Notes
+    -----
+    **When it helps.**  In simulated networks of 100 nodes in a square, whose
+    ties decay with distance, 3% of the pairs had their expected weight
+    multiplied by 4.  The table gives the share of the *other* edges with a
+    p-value of at most 0.05, and after the slash the share of the special ones
+    (8 networks per column; overdispersed counts have :math:`\phi = 0.5`;
+    "blocks" is :func:`hypergeometric_filter` with the square cut into 3 x 3
+    groups):
+
+    ===============================  =========  =============  =============  =========
+    mean strength                    200        200            30             6
+    mean degree                      55         51             18             6
+    counts                           Poisson    overdispersed  overdispersed  Poisson
+    ===============================  =========  =============  =============  =========
+    disparity_filter                 .07 / .32  .08 / .30      .03 / .14      .00 / .03
+    marginal_likelihood_filter       .14 / .51  .16 / .48      .18 / .40      .27 / .45
+    blocks                           .07 / .59  .13 / .53      .14 / .42      .20 / .40
+    covariate_filter                 .03 / .61  .05 / .43      .10 / .35      .20 / .38
+    covariate_filter, Poisson        .04 / .63  .11 / .55      .12 / .40      .20 / .38
+    ===============================  =========  =============  =============  =========
+
+    The gain over the strengths alone is clear in dense networks, and there is
+    none in the sparse one.  This is a favorable case: the covariate that
+    drives the ties is known and enters in the right form.  With the
+    logarithm of the distance in its place, the first column was .03 / .55.
+    The best of five other cuts gave the blocks .05 / .58 there.
+
+    **Sparse graphs.**  P-values are over all pairs of nodes, as in
+    :func:`marginal_likelihood_filter`.  They hold their level over the pairs
+    (0.8% to 3.6% of all pairs at or below 0.05 in simulations with nothing to
+    find, directed and undirected, with a second, irrelevant covariate), but
+    in a sparse graph most of those pairs are edges: about 35% and 54% of the
+    edges of networks with 150 and 300 nodes and a mean degree of 5, against
+    less than 1% for :func:`disparity_filter`.  Count every pair as a test,
+    ``threshold_filter(H, "covariate_pvalue", 0.05, mtc="bh", n_tests=n * (n -
+    1) // 2)`` (twice that for directed graphs), which kept fewer than 1 in
+    1,000 edges of any kind of these networks.  It is strict: in the first
+    column of the table it kept 5% of the special edges.
+
+    **Overdispersion.**  Real counts vary more than Poisson counts, because
+    events come in bursts and because no list of covariates is complete.
+    The dispersion absorbs both, and also the special ties you look for, so
+    the default is cautious.  It does not change the order of the edges much,
+    only where a threshold falls.  Compare the two families with
+    :func:`check_null`.
+
+    **Fit.**  The means maximize the Poisson likelihood, which is concave.
+    They reproduce the strength of every node and the total
+    :math:`\sum w_{uv} x^{(k)}_{uv}` of every covariate.  Estimates of this
+    kind are consistent even if the counts are not Poisson, as long as the form
+    of the mean is right [1]_.  The dispersion is then the maximum-likelihood
+    value given these means.  Because the strengths come from the tested
+    weights, a pair that holds much of its nodes' strength is tested
+    conservatively.
+
+    **Choosing covariates.**  Weights change by a factor :math:`e^{\beta}` per
+    unit of a covariate; use the logarithm of a distance for a power law.  Only
+    use covariates that do not depend on the weights.  There are no standard
+    errors for the coefficients: ties that share a node are not independent,
+    so the usual ones mislead [3]_.  Where a covariate separates linked from
+    unlinked pairs perfectly, its coefficient grows without bound, and the
+    reported value only shows where the fit stopped.
+
+    **Groups.**  For known groups, prefer
+    ``hypergeometric_filter(groups=...)``.  It fixes the total weight between
+    every two groups, where one covariate ("same group") has a single
+    coefficient for all of them.
+
+    **No covariates.**  With ``covariates={}`` and Poisson counts, p-values
+    are within 0.003 of those of :func:`hypergeometric_filter` on Les Misérables
+    and the karate club.  Self-loops are ignored and get a p-value of 1.
+
+    **Cost.**  Every pair of nodes takes part, so memory grows with
+    :math:`n^2` and each step of the fit solves a dense system in the node
+    effects: 5 s and 0.5 GB for 2,000 nodes and one covariate.
+
+    References
+    ----------
+    .. [1] Santos Silva, J. M. C., & Tenreyro, S. (2006). The log of gravity.
+       *Review of Economics and Statistics*, 88(4), 641-658.
+    .. [2] Krivitsky, P. N. (2012). Exponential-family random graph models for
+       valued networks. *Electronic Journal of Statistics*, 6, 1100-1128.
+    .. [3] Cranmer, S. J., Leifeld, P., McClurg, S. D., & Rolfe, M. (2017).
+       Navigating the range of statistical tools for inferential network
+       analysis. *American Journal of Political Science*, 61(1), 237-251.
+
+    Examples
+    --------
+    Twelve towns on a line trade less the farther apart they are.  Only towns
+    0 and 11, at the two ends, trade more than that: 15 units.
+
+    >>> import math
+    >>> import networkx as nx
+    >>> from nx_backbone import covariate_filter, marginal_likelihood_filter
+    >>> G = nx.Graph()
+    >>> for u in range(12):
+    ...     for v in range(u + 1, 12):
+    ...         trade = round(40 * math.exp(-abs(u - v) / 2))
+    ...         if trade:
+    ...             G.add_edge(u, v, weight=trade)
+    >>> G.add_edge(0, 11, weight=15)
+
+    Given the strengths alone, all 11 pairs of neighbors stand out, and 5
+    others.  Given the distances too, only that one pair does:
+
+    >>> ml = marginal_likelihood_filter(G)
+    >>> sum(p < 0.05 for *_, p in ml.edges(data="ml_pvalue"))
+    16
+    >>> H = covariate_filter(G, {"distance": lambda u, v: abs(u - v)})
+    >>> [(u, v) for u, v, p in H.edges(data="covariate_pvalue") if p < 0.05]
+    [(0, 11)]
+    >>> round(H[0][11]["covariate_expected"], 1)
+    0.4
+    """
+    _validate_unit(unit)
+    if family not in _COVARIATE_FAMILIES:
+        raise ValueError(
+            f"family must be one of {_COVARIATE_FAMILIES}, got {family!r}."
+        )
+    H = G.copy()
+    _validate_weights(H, weight)
+    if G.number_of_edges() == 0:
+        _covariate_tables(G, covariates)  # errors do not wait for the first edge
+        return H
+    _warn_non_integer_counts(
+        G,
+        weight,
+        unit,
+        "covariate_filter",
+        "they are rounded to the nearest integer, and a count below 0.5 "
+        "becomes 0 (upper-tail p-value 1).",
+    )
+    means, coefficients, phi, gain = _covariate_model(
+        G, covariates, weight, unit, family
+    )
+    if family == "poisson" and gain > _OVERDISPERSION_GAIN:
+        warnings.warn(
+            "covariate_filter: the counts vary more than Poisson counts with the "
+            f"fitted means (variance about mu + {phi:.2g} * mu**2), so p-values "
+            "are too small unless strong ties are the cause. Use "
+            "family='negative_binomial'.",
+            UserWarning,
+            stacklevel=_external_stacklevel(),
+        )
+    if family == "poisson":
+        phi = 0.0
+    H.graph["covariate_coefficients"] = coefficients
+    H.graph["covariate_dispersion"] = phi
+    index = {v: i for i, v in enumerate(G)}
+
+    def tails(u, v, count):
+        mean = float(means[index[u], index[v]])
+        return (*count_tails(count, mean, phi), {"covariate_expected": mean * unit})
+
+    for u, v, data in H.edges(data=True):
+        # Self-loops have mean 0 and are not tested: equal tails of 1.
+        p_hi, p_lo, extra = tails(u, v, round(_as_count(data[weight], unit)))
+        data.update(extra)
+        if signed:
+            data["covariate_pvalue"], data["sign"] = _combine_tails(p_hi, p_lo)
+        else:
+            data["covariate_pvalue"] = p_hi
+
+    if missing_as_zero:
+        _add_zero_edges(
+            H,
+            _absent_dyads(G, "covariate_filter"),
+            weight,
+            lambda u, v: tails(u, v, 0),
+            "covariate_pvalue",
+            signed,
+        )
+    return H
+
+
+_COVARIATE_FAMILIES = ("negative_binomial", "poisson")
+# Twice the log-likelihood gained by a free dispersion above which the Poisson
+# family warns: 0.1% of Poisson networks exceed it if the means are known.
+_OVERDISPERSION_GAIN = 9.55
+
+
+def _covariate_tables(G, covariates):
+    """``{name: n x n array}`` in the node order of *G*, checked for every pair."""
+    if not isinstance(covariates, Mapping):
+        raise TypeError(
+            "covariates must be a mapping from a name to the values of all pairs, "
+            f"got {type(covariates).__name__}."
+        )
+    return {name: pair_values(G, name, x) for name, x in covariates.items()}
+
+
+def _covariate_model(G, covariates, weight, unit, family):
+    """``(means, coefficients, dispersion, gain)`` of the null of *G*, in counts."""
+    import numpy as np
+
+    tables = _covariate_tables(G, covariates)
+    index = {v: i for i, v in enumerate(G)}
+    counts = np.zeros((len(index), len(index)))
+    directed = G.is_directed()
+    for u, v, d in G.edges(data=True):
+        if u != v:
+            i, j = index[u], index[v]
+            counts[i, j] = round(_as_count(d[weight], unit))
+            if not directed:
+                counts[j, i] = counts[i, j]
+    means, coefficients = fit_means(counts, tables, directed)
+    i, j = _node_pairs(len(index), directed)
+    phi, gain = fit_dispersion(counts[i, j], means[i, j])
+    return means, coefficients, phi, gain
+
+
+def _node_pairs(n, directed):
+    """Index arrays of the ordered or unordered pairs of distinct nodes."""
+    import numpy as np
+
+    return np.nonzero(~np.eye(n, dtype=bool)) if directed else np.triu_indices(n, 1)
+
+
+def _covariate_null(
+    G, rng, covariates, weight="weight", unit=1, family="negative_binomial"
+):
+    """Yield networks from the null of :func:`covariate_filter`.
+
+    Independent negative binomial (gamma-mixed Poisson) counts, one per pair.
+    The expected strengths and covariate totals are the observed ones.
+    """
+    _validate_unit(unit)
+    _validate_weights(G, weight)
+    means, _, phi, _ = _covariate_model(G, covariates, weight, unit, family)
+    nodes = list(G)
+    i, j = _node_pairs(len(nodes), G.is_directed())
+    mean = means[i, j]
+    while True:
+        rate = mean
+        if family == "negative_binomial" and phi:
+            rate = mean * rng.gamma(1.0 / phi, phi, size=len(mean))
+        counts = rng.poisson(rate)
+        linked = counts.nonzero()[0]
+        ends = (i[linked].tolist(), j[linked].tolist(), counts[linked].tolist())
+        edges = ((nodes[a], nodes[b], c) for a, b, c in zip(*ends, strict=True))
+        yield _simulated_graph(G, edges, weight, unit)
 
 
 # =====================================================================
@@ -2270,9 +2644,7 @@ def _ecm_null(G, rng, weight="weight", unit=1, max_iter=1000, tol=1e-6):
     )
     nodes = list(G)
     n = len(nodes)
-    i, j = (
-        np.nonzero(~np.eye(n, dtype=bool)) if G.is_directed() else np.triu_indices(n, 1)
-    )
+    i, j = _node_pairs(n, G.is_directed())
     active = act_out[i] & act_in[j]
     i, j = i[active], j[active]
     log_xxyy = -(a_out[i] + a_in[j])
@@ -2870,6 +3242,287 @@ def _ecm_newton(out_side, in_side, self_pairs, directed, theta0, max_iter, tol):
     margin = max(range(4), key=lambda q: np.nanmax(rel_errors[q], initial=0.0))
     worst = (margin, int(np.nanargmax(rel_errors[margin])))
     return theta[ao], theta[bo], theta[ai], theta[bi], err, worst, stalled
+
+
+# =====================================================================
+# Direction filter -- Bradley-Terry split of each pair's total weight
+# =====================================================================
+
+
+@not_implemented_for("undirected")
+@not_implemented_for("multigraph")
+@_dispatchable(edge_attrs="weight")
+def direction_filter(
+    G: nx.DiGraph,
+    weight: str = "weight",
+    unit: float = 1,
+) -> nx.DiGraph:
+    r"""Test whether each edge outweighs its reverse more than expected.
+
+    The other filters test how heavy an edge is.  This one takes the total
+    weight of each pair of nodes, :math:`t_{ij} = w_{ij} + w_{ji}`, as given
+    and tests how it is split between the two directions.  Under the null
+    model each of the :math:`t_{ij}` unit edges points from *i* to *j*
+    independently with probability
+
+    .. math::
+
+        q_{ij} = \frac{r_i}{r_i + r_j},
+
+    where :math:`r_i > 0` measures how much node *i* sends rather than
+    receives.  This is the Bradley-Terry model of paired comparisons [1]_, in
+    which *i* "beats" *j* :math:`w_{ij}` times.  The :math:`r_i` are fitted by
+    maximum likelihood, which makes the expected out- and in-strength of every
+    node equal to the observed ones.  The p-value of the edge *i* → *j* is the
+    binomial upper tail :math:`P(X \geq w_{ij})`,
+    :math:`X \sim B(t_{ij}, q_{ij})`.
+
+    Parameters
+    ----------
+    G : networkx.DiGraph
+        A directed NetworkX graph.  The counts ``weight / unit`` are rounded
+        to the nearest integer, so the method is meant for count data.
+    weight : string, optional (default="weight")
+        Edge attribute key for weights.  All weights must be positive.
+    unit : float, optional (default=1)
+        Weight of one unit edge: the model is applied to the counts
+        ``round(weight / unit)``.  The p-values depend on it.
+
+    Returns
+    -------
+    H : graph
+        A copy of *G* with edge attributes ``"direction_pvalue"`` and
+        ``"direction_expected"``, the expected weight
+        :math:`t_{ij} q_{ij}` in the units of *weight*.
+
+    Raises
+    ------
+    NetworkXError
+        If any edge has a non-positive, non-finite, or missing weight.
+    NetworkXNotImplemented
+        If *G* is undirected or a multigraph.
+    ExceededMaxIterations
+        If the fit does not converge.
+    ValueError
+        If *unit* is not a finite number greater than 0.
+
+    Warns
+    -----
+    UserWarning
+        If a count ``weight / unit`` is not an integer, so that rounding
+        changes it.  A count below 0.5 rounds to 0, and its p-value is 1.
+
+    See Also
+    --------
+    disparity_filter : Tests how heavy an edge is among its node's edges.
+    marginal_likelihood_filter : Binomial null for the weight of an edge.
+    hodge_decomposition : Splits net flows into hierarchy and circulation.
+
+    Notes
+    -----
+    **What it finds.**  Edges whose direction the two nodes' overall roles do
+    not explain: a flow that is not returned between nodes that otherwise give
+    and take, or one that runs against the usual direction.  A heavy edge that
+    is returned in proportion is not significant, and a light one can be.  To
+    require both, also apply a filter for weight.  The total of a pair carries
+    no information here, so clusters, distance, or whatever else makes two
+    nodes interact much *in both directions* does not affect the test.
+
+    The two edges of a pair are tested one-sided, and their tails are
+    complementary: an edge that is weaker than expected has a reverse edge
+    that is stronger than expected.  There is therefore no ``signed=`` option.
+
+    **One-way ties can be untestable.**  If no path leads back from *j* to
+    *i*, the likelihood is largest when all of the pair's weight points from
+    *i* to *j*.  The model then expects exactly what was observed, and the
+    p-value is 1.  This holds for every edge between two strongly connected
+    components: for all edges of an acyclic graph, and for all edges of a node
+    that only sends or only receives.  Within a strongly connected component
+    the maximum-likelihood :math:`r_i` are finite and unique up to a common
+    factor [1]_.
+
+    **Level and power.**  The test is conservative, because counts are
+    discrete and because the fit absorbs part of every deviation, the more so
+    the fewer neighbors a node has.  In simulated networks of 120 nodes with
+    unequal roles, 10% of the pairs had the odds of their split multiplied by
+    5.  The columns give the share of the other edges with a p-value of at
+    most 0.05, and the share of the tilted edges found (20 networks per row,
+    about 40 units per pair on average):
+
+    ==============  ==========  =============  =================================
+    mean number of  noise kept  tilted edges   same, :func:`disparity_filter`
+    neighbors                   found          (noise kept, tilted edges found)
+    ==============  ==========  =============  =================================
+    3               1%          20%            9%, 18%
+    8               3%          62%            10%, 20%
+    30              4%          72%            9%, 20%
+    ==============  ==========  =============  =================================
+
+    With nothing planted it kept 0.2%, 1% and 2%.
+
+    The null assumes that units choose their direction independently.
+    Bursts, such as a thread of messages, violate this and make the test
+    reject too often: when each pair's log-odds varied with a standard
+    deviation of 0.6 around the model, it kept 10% of the edges with nothing
+    planted (8 neighbors).
+
+    **Why not a model of reciprocated weight.**  The Weighted Reciprocated
+    Configuration Model [2]_ splits each pair into a reciprocated part,
+    :math:`\min(w_{ij}, w_{ji})`, and the rest, and fixes the totals of both
+    for every node.  Its p-values are probabilities over all pairs of nodes,
+    so they share the problem described in :func:`ecm_filter`: with the model
+    refitted to each of its own simulated networks, 10% to 15% of the edges
+    with a non-reciprocated part had one of at most 0.05 with nothing to find.
+
+    The fit takes a few Newton steps, each solved by conjugate gradients in
+    time proportional to the number of edges.  It needs SciPy.
+
+    References
+    ----------
+    .. [1] Newman, M. E. J. (2023). Efficient computation of rankings from
+       pairwise comparisons. *Journal of Machine Learning Research*, 24(238),
+       1-25. arXiv:2207.00076.
+    .. [2] Squartini, T., Picciolo, F., Ruzzenenti, F., & Garlaschelli, D.
+       (2013). Reciprocity of weighted networks. *Scientific Reports*, 3,
+       2729. https://doi.org/10.1038/srep02729
+
+    Examples
+    --------
+    Four people write to each other about equally often, except that *a*
+    rarely answers *b*:
+
+    >>> import networkx as nx
+    >>> from nx_backbone import direction_filter, threshold_filter
+    >>> G = nx.DiGraph()
+    >>> G.add_weighted_edges_from((u, v, 20) for u in "abcd" for v in "abcd" if u != v)
+    >>> G["a"]["b"]["weight"] = 4
+    >>> H = direction_filter(G)
+    >>> backbone = threshold_filter(H, "direction_pvalue", 0.05)
+    >>> list(backbone.edges)
+    [('b', 'a')]
+    """
+    import numpy as np
+
+    _validate_unit(unit)
+    H = G.copy()
+    _validate_weights(H, weight)
+    if G.number_of_edges() == 0:
+        return H
+    _warn_non_integer_counts(
+        G,
+        weight,
+        unit,
+        "direction_filter",
+        "they are rounded to the nearest integer, and a count below 0.5 "
+        "becomes 0 (p-value 1).",
+    )
+
+    index = {v: i for i, v in enumerate(G)}
+    # Counts of each pair of nodes, in both directions, keyed by index order.
+    pairs: dict[tuple[int, int], list[float]] = {}
+    for u, v, d in G.edges(data=True):
+        i, j = index[u], index[v]
+        if i != j:
+            counts = pairs.setdefault((min(i, j), max(i, j)), [0.0, 0.0])
+            counts[i > j] = float(round(_as_count(d[weight], unit)))
+    ends = np.array(list(pairs), dtype=np.int64).reshape(-1, 2)
+    split = np.array(list(pairs.values()), dtype=float).reshape(-1, 2)
+    log_odds = dict(zip(pairs, _fit_bradley_terry(len(G), ends, split).tolist()))
+
+    betainc = _betainc_function()
+    for u, v, data in H.edges(data=True):
+        i, j = index[u], index[v]
+        k = float(round(_as_count(data[weight], unit)))
+        total, q = k, 1.0
+        if i != j:
+            key = (min(i, j), max(i, j))
+            total = sum(pairs[key])
+            x = log_odds[key] if i < j else -log_odds[key]
+            q = 1 / (1 + math.exp(-x)) if x > -700 else 0.0
+        testable = 0 < q < 1 and k > 0
+        p_hi = _binomial_tails(k, total, q, betainc)[0] if testable else 1.0
+        data["direction_pvalue"] = float(p_hi)
+        data["direction_expected"] = float(total * q * unit)
+    return H
+
+
+def _fit_bradley_terry(n, ends, split, max_iter=200, tol=1e-10):
+    """Maximum-likelihood log-odds that a unit of each pair points forward.
+
+    Row *k* of *ends* is a pair of node indices ``(i, j)``, and row *k* of
+    *split* its counts ``(w_ij, w_ji)``.  The log-odds are ``x_i - x_j`` with
+    ``x = log r``.  Pairs in two strongly connected components have infinite
+    log-odds in the observed direction (see ``direction_filter``); pairs
+    without counts have 0.  The concave log-likelihood is maximized by damped
+    Newton steps; its Hessian is minus a graph Laplacian.
+    """
+    import numpy as np
+    from scipy import sparse
+    from scipy.sparse.linalg import cg
+    from scipy.special import expit
+
+    i, j = ends.T
+    forward, backward = split.T
+    sends = np.concatenate([i, j]), np.concatenate([j, i])
+    counts = np.concatenate([forward, backward])
+    seen = counts > 0
+    A = sparse.coo_array((counts[seen], (sends[0][seen], sends[1][seen])), shape=(n, n))
+    _, component = sparse.csgraph.connected_components(A, connection="strong")
+    inside = component[i] == component[j]
+    log_odds = np.where(forward > 0, np.inf, -np.inf)
+    log_odds[forward + backward == 0] = 0.0
+    if not inside.any():
+        return log_odds
+
+    i, j, forward, backward = i[inside], j[inside], forward[inside], backward[inside]
+    total = forward + backward
+
+    def at_nodes(at_i, at_j):
+        return np.bincount(i, at_i, n) + np.bincount(j, at_j, n)
+
+    def loss(x):
+        d = x[i] - x[j]
+        return forward @ np.logaddexp(0, -d) + backward @ np.logaddexp(0, d)
+
+    # Allowed error of each node's strength: relative to the smaller of its
+    # out- and in-strength, plus rounding error.
+    strength = at_nodes(total, total)
+    smaller = np.minimum(at_nodes(forward, backward), at_nodes(backward, forward))
+    allowed = np.where(strength > 0, tol * smaller + 1e-13 * strength, 1.0)
+    x = np.zeros(n)
+    current = loss(x)
+    for _ in range(max_iter):
+        d = x[i] - x[j]
+        residual = forward - total * expit(d)
+        gradient = at_nodes(residual, -residual)
+        error = np.max(np.abs(gradient) / allowed)
+        if error <= 1:
+            log_odds[inside] = d
+            return log_odds
+        curvature = total * expit(d) * expit(-d)
+        diagonal = at_nodes(curvature, curvature)
+        off = sparse.coo_array((curvature, (i, j)), shape=(n, n))
+        laplacian = (sparse.diags_array(diagonal) - off - off.T).tocsr()
+        relative = np.max(np.abs(gradient) / np.maximum(strength, 1.0))
+        step, _ = cg(
+            laplacian,
+            gradient,
+            rtol=min(0.1, math.sqrt(relative)),
+            maxiter=10 * n,
+            M=sparse.diags_array(1 / np.where(diagonal > 0, diagonal, 1.0)),
+        )
+        size = 1.0
+        while size > 1e-10:
+            candidate = loss(x + size * step)
+            if candidate <= current * (1 + 1e-12):
+                break
+            size /= 2
+        x = x + size * step
+        current = candidate
+    raise nx.ExceededMaxIterations(
+        "direction_filter: the fit of the Bradley-Terry model did not converge "
+        f"in {max_iter} iterations."
+    )
 
 
 # =====================================================================
@@ -4413,6 +5066,14 @@ _COMPLEXITY = {
             "missing_as_zero=True adds O(n^2) time and space."
         ),
     },
+    "covariate_filter": {
+        "time": "O(I * (n + k)^3)",
+        "space": "O(k * n^2)",
+        "notes": (
+            "k=covariates, I=Newton iterations; twice as many node effects for "
+            "directed graphs."
+        ),
+    },
     "ecm_filter": {
         "time": "O(I * C^2 + n log n + m)",
         "space": "O(C^2 + n + m)",
@@ -4422,6 +5083,11 @@ _COMPLEXITY = {
             "is used up to 4000 parameters, Newton-CG above. "
             "missing_as_zero=True adds O(n^2) time and space."
         ),
+    },
+    "direction_filter": {
+        "time": "O(I * (n + m))",
+        "space": "O(n + m)",
+        "notes": "n=|V|, m=|E|, I=conjugate-gradient iterations, summed over the Newton steps.",
     },
     "lans_filter": {
         "time": "O(m log n)",

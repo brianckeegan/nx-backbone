@@ -445,11 +445,14 @@ def test_score_keys_and_describe():
         kwargs = {
             "global_threshold_filter": {"threshold": 2},
             "modularity_backbone": {"seed": 1},
+            "covariate_filter": {
+                "covariates": {"x": lambda u, v: abs(len(u) - len(v))}
+            },
         }.get(name, {})
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             graph = G if kind == "weighted" else U
-            if name == "hodge_decomposition":
+            if name in ("hodge_decomposition", "direction_filter"):
                 graph = D
             H = getattr(nb, name)(graph, **kwargs)
         assert all(key in d for *_, d in H.edges(data=True)), name

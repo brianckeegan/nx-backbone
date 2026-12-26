@@ -2680,8 +2680,8 @@ def _resolve_scorer(method, key, caller="backbone_stability"):
         raise TypeError(f"method must be a function or its name; got {method!r}.")
     if entry is not None and entry.kind not in ("weighted", "unweighted"):
         raise ValueError(
-            f"{caller} runs a static backbone method on each "
-            f"snapshot; {name!r} is a {entry.kind} method."
+            f"{caller} runs a static backbone method on each graph; "
+            f"{name!r} is a {entry.kind} method."
         )
     if key is None:
         key = SCORE_KEYS.get(name)
@@ -2698,6 +2698,20 @@ def _bound_kwargs(method, method_kwargs):
     """Every keyword *method* is called with, those bound by a partial too."""
     bound = method.keywords if isinstance(method, partial) else {}
     return {**bound, **method_kwargs}
+
+
+def _refuse_covariate_arrays(name, bound):
+    """A covariate array follows one node order, and each step has its own."""
+    if name != "covariate_filter" or not isinstance(bound.get("covariates"), Mapping):
+        return
+    for label, x in bound["covariates"].items():
+        if not (callable(x) or isinstance(x, (str, Mapping)) or hasattr(x, "loc")):
+            raise TypeError(
+                f"Covariate {label!r} is an array without node labels. The nodes can "
+                "come in a different order at every step, so its rows could be matched "
+                "to the wrong nodes. Pass a function of two nodes, a mapping with "
+                "every pair, or a DataFrame labeled by node."
+            )
 
 
 def _cut_settings(key, threshold, mode, mtc, sign):
@@ -2718,67 +2732,78 @@ def _cut_settings(key, threshold, mode, mtc, sign):
     return flag, cut, side
 
 
-def _scored_steps(steps, name, func, key, method_kwargs):
-    """Run *func* on every snapshot with edges; yield ``(k, G_k, scored)``.
+def _score_graph(G, name, func, key, method_kwargs, where):
+    """Run *func* on *G* and check that it gave edges a *key* without NaN.
 
-    Raises if a snapshot's scored graph has no *key* or a NaN *key*, and
-    notes the snapshot on an exception raised by *func*.
+    *where* names the graph in messages and in the note that is added to an
+    exception raised by *func*.
     """
+    size = f"({G.number_of_nodes()} nodes, {G.number_of_edges()} edges)"
+    try:
+        scored = func(G, **method_kwargs)
+    except Exception as err:
+        err.add_note(f"Raised by {name} on the {where} {size}.")
+        raise
+    values = [d.get(key) for _, _, d in scored.edges(data=True)]
+    if not any(x is not None for x in values):
+        raise nx.NetworkXError(
+            f"{name} gave no edge a {key!r} attribute in the {where}; "
+            "pass key=, the attribute to cut on."
+        )
+    if any(x != x for x in values if x is not None):
+        raise nx.NetworkXError(
+            f"{name} gave a NaN {key!r} in the {where} {size}; it may be too "
+            "small for the method."
+        )
+    return scored
+
+
+def _scored_steps(steps, name, func, key, method_kwargs):
+    """Run *func* on every snapshot with edges; yield ``(k, G_k, scored)``."""
     for k, (t, G) in enumerate(zip(steps.times, steps.graphs)):
         if G.number_of_edges() == 0:
             continue
-        try:
-            scored = func(G, **method_kwargs)
-        except Exception as err:
-            err.add_note(
-                f"Raised by {name} on the snapshot at time {t!r} "
-                f"({G.number_of_nodes()} nodes, {G.number_of_edges()} edges)."
-            )
-            raise
-        values = [d.get(key) for _, _, d in scored.edges(data=True)]
-        if not any(x is not None for x in values):
-            raise nx.NetworkXError(
-                f"{name} gave no edge a {key!r} attribute in the snapshot at "
-                f"time {t!r}; pass key=, the attribute to cut on."
-            )
-        if any(x != x for x in values if x is not None):
-            raise nx.NetworkXError(
-                f"{name} gave a NaN {key!r} in the snapshot at time {t!r} "
-                f"({G.number_of_nodes()} nodes, {G.number_of_edges()} edges); "
-                "the snapshot may be too small for the method."
-            )
-        yield k, G, scored
+        where = f"snapshot at time {t!r}"
+        yield k, G, _score_graph(G, name, func, key, method_kwargs, where)
+
+
+def _kept_edges(G, scored, name, key, cut):
+    """The edges ``(u, v)`` of *G* that a cut on its *scored* copy keeps.
+
+    *cut* is ``(flag, threshold, mode, mtc, sign)``: the first three from
+    :func:`_cut_settings`.
+    """
+    from nx_backbone.filters import boolean_filter, threshold_filter
+
+    flag, threshold, mode, mtc, sign = cut
+    signs = [d.get("sign") for _, _, d in scored.edges(data=True)]
+    if sign == -1 and all(s is None for s in signs):
+        raise ValueError(
+            f"sign=-1 keeps significantly weak edges, but {name} added no "
+            "sign attribute; pass signed=True if the method has it."
+        )
+    if flag:
+        kept = boolean_filter(scored, key)
+    else:
+        kept = threshold_filter(scored, key, threshold, mode=mode, mtc=mtc or "none")
+    return [
+        (u, v)
+        for u, v, d in kept.edges(data=True)
+        if (sign is None or d.get("sign", sign) == sign) and G.has_edge(u, v)
+    ]
 
 
 def _kept_at(table, name, func, key, cut, method_kwargs):
     """Per step, the edges a static backbone keeps (``backbone_stability``).
 
-    *cut* is ``(flag, threshold, mode, mtc, sign)``: the first three from
-    :func:`_cut_settings`.  Only edges present in a snapshot can be kept.
+    *cut* is as in :func:`_kept_edges`.  Only edges present in a snapshot can
+    be kept.
     """
-    from nx_backbone.filters import boolean_filter, threshold_filter
-
-    flag, threshold, mode, mtc, sign = cut
     steps = table.steps
     kept_at = [[] for _ in steps.times]  # edge indices kept in each step
     for k, G, scored in _scored_steps(steps, name, func, key, method_kwargs):
-        signs = [d.get("sign") for _, _, d in scored.edges(data=True)]
-        if sign == -1 and all(s is None for s in signs):
-            raise ValueError(
-                f"sign=-1 keeps significantly weak edges, but {name} added no "
-                "sign attribute; pass signed=True if the method has it."
-            )
-        if flag:
-            kept = boolean_filter(scored, key)
-        else:
-            kept = threshold_filter(
-                scored, key, threshold, mode=mode, mtc=mtc or "none"
-            )
-        for u, v, d in kept.edges(data=True):
-            if sign is not None and d.get("sign", sign) != sign:
-                continue
-            if G.has_edge(u, v):
-                kept_at[k].append(table.index[_pair(u, v, steps.directed)])
+        for u, v in _kept_edges(G, scored, name, key, cut):
+            kept_at[k].append(table.index[_pair(u, v, steps.directed)])
     return kept_at
 
 
@@ -2899,6 +2924,8 @@ def backbone_stability(
     consensus_backbone : Intersect the backbones of several methods.
     observation_fraction : The same share for presence instead of the
         backbone.
+    bootstrap_support : How often one network's backbone keeps each edge when
+        its counts are redrawn.
 
     Notes
     -----
@@ -2932,7 +2959,9 @@ def backbone_stability(
     """
     name, func, key = _resolve_scorer(method, key)
     flag, cut, side = _cut_settings(key, threshold, mode, mtc, sign)
-    weight = _bound_kwargs(method, method_kwargs).get("weight", "weight")
+    bound = _bound_kwargs(method, method_kwargs)
+    _refuse_covariate_arrays(name, bound)
+    weight = bound.get("weight", "weight")
     steps = _steps(
         T,
         freq=freq,
@@ -3591,7 +3620,9 @@ def edge_persistence_hmm(
                 )
             parameters.update(method=name, key=key, sign=sign)
         parameters.update(method_kwargs)
-        bin_weight = _bound_kwargs(method, method_kwargs).get("weight", "weight")
+        bound = _bound_kwargs(method, method_kwargs)
+        _refuse_covariate_arrays(name, bound)
+        bin_weight = bound.get("weight", "weight")
     steps = _steps(
         T,
         freq=freq,
@@ -3767,7 +3798,9 @@ _DISCRETE_PVALUES = frozenset(
         "noise_corrected_filter",
         "marginal_likelihood_filter",
         "hypergeometric_filter",
+        "covariate_filter",
         "ecm_filter",
+        "direction_filter",
         "polya_filter",
         "gloss_filter",
     }
@@ -3920,7 +3953,9 @@ def kalman_backbone(
         exact binomial p-values,
         :func:`~nx_backbone.marginal_likelihood_filter`,
         :func:`~nx_backbone.hypergeometric_filter`,
+        :func:`~nx_backbone.covariate_filter`,
         :func:`~nx_backbone.ecm_filter`,
+        :func:`~nx_backbone.direction_filter`,
         :func:`~nx_backbone.polya_filter`,
         :func:`~nx_backbone.gloss_filter`).  ``"raise"`` refuses;
         ``"raw"`` smooths them without a mid-p or randomized transform, which
@@ -4188,6 +4223,7 @@ def kalman_backbone(
             "disparity_filter, or backbone_stability to follow LANS over time."
         )
     bound = _bound_kwargs(method, method_kwargs)
+    _refuse_covariate_arrays(name, bound)
     discrete_pvalues = _discrete_pvalues(name, bound)
     if discrete_pvalues and discrete == "raise":
         raise ValueError(
