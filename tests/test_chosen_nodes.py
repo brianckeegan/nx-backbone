@@ -18,6 +18,7 @@ pytest.importorskip("scipy")
 
 PAGE = Path(__file__).resolve().parents[1] / "docs" / "user_guide" / "workflow.rst"
 NETWORKS = 20
+OLDER_NETWORKX = tuple(map(int, nx.__version__.split(".")[:2])) < (3, 6)
 
 
 def _section():
@@ -133,8 +134,27 @@ def test_section_states_the_computed_percentages():
     cells = [int(x) for x in re.findall(r"^     - (\d+)$", _section(), re.MULTILINE)]
     planted = _percentages(boost=3)
     computed = [x for name in ("tree", "paths", "wrong") for x in planted[name]]
+    if OLDER_NETWORKX:
+        # The trees are longer there (see the last test); the routes are the same.
+        cells, computed = cells[2:4], computed[2:4]
     # A little slack: random streams may differ between NumPy versions.
+    assert len(cells) == len(computed)
     assert np.allclose(cells, computed, rtol=0, atol=1.5), np.round(computed, 1)
     null = re.search(r"only (\d+)% of the\s+tree's ties", _section())
     computed = _percentages(boost=1)["tree"][0]
     assert abs(int(null[1]) - computed) < 1.5, computed
+
+
+def test_default_steiner_method_in_older_networkx():
+    # "NetworkX 3.4 and 3.5 return longer trees (by 15%)".
+    default, kou = [], []
+    for seed in range(NETWORKS):
+        rng = np.random.default_rng(seed)
+        G, hidden = _network(rng, boost=3)
+        chosen = [int(v) for v in rng.choice(hidden, 8, replace=False)]
+        out = _run(G, chosen)
+        default.append(_length(G, out["tree"].edges))
+        T = steiner_tree(out["H"], chosen, weight="length", method="kou")
+        kou.append(_length(G, T.edges))
+    expected = 1.15 if OLDER_NETWORKX else 1
+    assert sum(default) / sum(kou) == pytest.approx(expected, abs=0.01)

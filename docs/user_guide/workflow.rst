@@ -328,7 +328,8 @@ the components::
 
 A chosen node that is alone in its component has nothing to connect to and is
 left out. The tree is an approximation, at most twice as long as the shortest
-one.
+one. NetworkX 3.4 and 3.5 return longer trees than later releases (by 15% in the
+simulations below); ``method="kou"`` avoids that, but is slow there.
 
 **All shortest routes between them** show the alternatives that a tree hides::
 
