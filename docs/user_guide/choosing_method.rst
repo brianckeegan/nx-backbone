@@ -29,6 +29,10 @@ Decision guide
     :ref:`workflow-partial-correlations`. It needs several observations per
     variable to be better than the plain correlations.
 
+**Do you want to know how particular nodes are connected?**
+    Use NetworkX's Steiner tree or shortest paths, with the strengths turned
+    into lengths. See :ref:`workflow-chosen-nodes`.
+
 **Is your graph unweighted?**
     Use the :mod:`~nx_backbone.unweighted` module:
     :func:`~nx_backbone.sparsify` (generic framework),
