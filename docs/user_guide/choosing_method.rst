@@ -18,10 +18,14 @@ Decision guide
     :func:`~nx_backbone.fixedcol`. Projection weighting can be selected
     with ``projection="simple"|"hyper"|"probs"|"ycn"``.
 
-**Do you have a correlation matrix with indirect links?**
-    If A drives B and B drives C, then A and C are correlated too. Use
-    :func:`~nx_backbone.partial_correlation_filter` to turn the matrix into a
-    graph of partial correlations, then sparsify it; see
+**Do you have a correlation matrix?**
+    Correlations can be negative and do not add up at a node, so the null
+    models of the statistical methods do not apply to them. Turn the matrix
+    into a graph with :func:`~nx_backbone.correlation_filter`, which removes
+    noise and the global mode, then sparsify it; see
+    :ref:`workflow-correlations`. If the problem is indirect links instead (A
+    drives B, B drives C, so A and C are correlated too), use
+    :func:`~nx_backbone.partial_correlation_filter`; see
     :ref:`workflow-partial-correlations`. It needs several observations per
     variable to be better than the plain correlations.
 
@@ -218,6 +222,12 @@ Method comparison table
      - No
      - Scored graph
      - Depends on filter
+     - Structural
+   * - :func:`~nx_backbone.triangulated_maximally_filtered_graph`
+     - Yes
+     - No
+     - Scored graph
+     - No guarantee
      - Structural
    * - :func:`~nx_backbone.maximum_spanning_tree_backbone`
      - Yes

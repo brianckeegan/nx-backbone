@@ -33,9 +33,10 @@ because NetworkX keeps one registry of names for all packages:
 link-prediction functions, which nx-parallel implements.
 
 The other functions are not dispatchable. The bipartite functions accept
-incidence matrices as well as graphs, ``to_graph`` and
+incidence matrices as well as graphs, ``to_graph``, ``correlation_filter`` and
 ``partial_correlation_filter`` take matrices, the hypergraph functions take
-lists of hyperedges, the evaluation measures and ``select_threshold`` return numbers,
+lists of hyperedges, the evaluation measures and ``select_threshold`` return
+numbers,
 ``consensus_backbone`` takes any number of graphs, and the temporal functions
 take snapshots (several graphs) or a multigraph of events or spans.
 
