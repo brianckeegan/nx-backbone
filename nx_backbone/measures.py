@@ -1,8 +1,9 @@
 """Evaluation measures for backbones.
 
 Most functions here compare a backbone with the network it came from.
-:func:`~nx_backbone.qap_test` instead tests whether a backbone is associated with *another*
-network on the same nodes, such as friendship, geography or an earlier period.
+:func:`~nx_backbone.qap_test` instead tests whether a backbone is associated
+with *another* network on the same nodes, such as friendship, geography or an
+earlier period.
 """
 
 from __future__ import annotations
