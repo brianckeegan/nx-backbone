@@ -10,6 +10,12 @@ Unreleased
   the union of the first edge-disjoint maximum spanning trees that maximizes
   global cost efficiency, so it adds loops back to the spanning tree without a
   threshold (#173). ``max_trees`` bounds the number of trees.
+- :func:`~nx_backbone.select_threshold` chooses the cutoff for
+  :func:`~nx_backbone.threshold_filter` from connectivity: the strictest one
+  at which the backbone's largest component keeps a given share of the size
+  of the original's, by default all of it (the percolation threshold of
+  Bordier et al., 2017) (#169). A cutoff chosen this way is not a
+  significance level.
 - :func:`~nx_backbone.mdl_backbone`: the minimum description length backbone of
   a weighted graph (Kirkley, 2025), which chooses its own size (#170). It
   splits each node's edges, or all edges, into a backbone and the rest so that
