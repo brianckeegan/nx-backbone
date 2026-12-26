@@ -88,6 +88,11 @@ Unreleased
   edges on which the chosen part exceeds half of the net flow; the backbone of
   the hierarchy has no directed cycle. Reciprocal ties count by their net flow
   only, so a balanced one counts as zero.
+- :func:`~nx_backbone.adaptive_flow_backbone`: the edges of the network that
+  carries flow between all pairs of nodes at the least cost, after the leaf-vein
+  model of Katifori et al. (2010) (#181). By default the solution is unique and
+  chooses its own size. It keeps every component connected, and on 24 networks
+  it preserved diffusion better than the other methods tried at equal size.
 
 **Documentation**
 

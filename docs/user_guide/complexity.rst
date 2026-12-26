@@ -84,6 +84,10 @@ Structural
      - Time
      - Space
      - Notes
+   * - ``adaptive_flow_backbone``
+     - ``O(I * n^3)``
+     - ``O(n^2 + m)``
+     - I=iterations (typically hundreds); n and m per connected component, each iteration inverts a dense matrix.
    * - ``doubly_stochastic_filter``
      - ``O(I * n^2 + m log m)``
      - ``O(n^2 + m)``

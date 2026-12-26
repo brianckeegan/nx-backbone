@@ -171,6 +171,19 @@ The method is meant for dense graphs: the number of draws that a given accuracy
 needs grows with the number of nodes, not of edges. A sparse graph like this
 one has few edges to spare.
 
+Transport network
+-----------------
+
+**Adaptive flow** (Katifori, Szöllősi & Magnasco, 2010): Keeps the edges of the
+network that carries flow between all pairs of nodes at the least cost, a model
+of leaf veins. It keeps every component connected, has no random step, and
+preserved diffusion better than other methods with as few edges. A smaller
+``gamma`` keeps fewer edges::
+
+    scored = nb.adaptive_flow_backbone(G)
+    transport = nb.boolean_filter(scored, "adaptive_flow_keep")
+    print(f"Adaptive flow: {transport.number_of_edges()} edges")
+
 Topology-preserving
 -------------------
 

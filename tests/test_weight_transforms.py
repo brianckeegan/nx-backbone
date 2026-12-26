@@ -87,6 +87,7 @@ ROWS = [
     Row(*_row("metric_backbone")),
     # On Les Misérables it keeps one tree, which no increasing transform changes.
     Row(*_row("orthogonal_mst_backbone"), graph=_dense_ring),
+    Row(*_row("adaptive_flow_backbone")),
     Row(*_row("high_salience_skeleton")),
     Row(*_row("edge_betweenness_filter"), {"s": 0.5}),
     Row(*_row("glab_filter")),

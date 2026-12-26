@@ -71,6 +71,7 @@ __all__ = [
     "ultrametric_backbone",
     "doubly_stochastic_filter",
     "effective_resistance_sparsifier",
+    "adaptive_flow_backbone",
     "edge_collapse_backbone",
     "hodge_decomposition",
     "h_backbone",
