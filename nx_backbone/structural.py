@@ -44,6 +44,8 @@ triangulated_maximally_filtered_graph
     Massara et al. (2016) -- planar and chordal, built without planarity tests.
 maximum_spanning_tree_backbone
     Maximum spanning tree.
+orthogonal_mst_backbone
+    Dimitriadis et al. (2017) -- edge-disjoint maximum spanning trees.
 """
 
 from __future__ import annotations
@@ -59,6 +61,7 @@ from itertools import accumulate, chain
 from typing import TYPE_CHECKING, cast
 
 import networkx as nx
+from networkx.utils import UnionFind
 
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
@@ -87,6 +90,7 @@ __all__ = [
     "planar_maximally_filtered_graph",
     "triangulated_maximally_filtered_graph",
     "maximum_spanning_tree_backbone",
+    "orthogonal_mst_backbone",
 ]
 
 
@@ -2779,6 +2783,229 @@ def maximum_spanning_tree_backbone(G: nx.Graph, weight: str = "weight") -> nx.Gr
     return H
 
 
+# =====================================================================
+# 11. Orthogonal minimum spanning trees -- Dimitriadis et al. (2017)
+# =====================================================================
+
+
+def _spanning_forest_rounds(G, weight):
+    """Peel maximum spanning forests off *G* until no edge is left.
+
+    Returns one list of edges ``(u, v, w)`` per round.  Round *r* is Kruskal's
+    forest of the edges that rounds ``1..r-1`` left over.  The ends of an edge
+    that reaches round *r* are connected in every earlier round, so a binary
+    search over the rounds finds its place and one pass over the sorted edges
+    gives every forest.
+    """
+    edges = [(u, v, float(d[weight])) for u, v, d in G.edges(data=True) if u != v]
+    edges.sort(key=lambda e: e[2], reverse=True)  # stable, as in NetworkX
+    rounds: list[list] = []
+    components: list[UnionFind] = []
+    for u, v, w in edges:
+        low, high = 0, len(rounds)
+        while low < high:
+            mid = (low + high) // 2
+            if components[mid][u] == components[mid][v]:
+                low = mid + 1
+            else:
+                high = mid
+        if low == len(rounds):
+            rounds.append([])
+            components.append(UnionFind())
+        components[low].union(u, v)
+        rounds[low].append((u, v, w))
+    return rounds
+
+
+def _inverse_distance_sum(edges, index):
+    """Sum of ``1 / d(i, j)`` over the ordered node pairs, with length ``1 / w``.
+
+    Uses SciPy's Dijkstra when SciPy is installed and NetworkX otherwise.
+    *index* numbers the nodes that have an edge; other nodes add nothing.
+    """
+    try:
+        import numpy as np
+        from scipy.sparse import csr_array
+        from scipy.sparse.csgraph import dijkstra
+    except ImportError:
+        D: nx.Graph = nx.Graph()
+        D.add_weighted_edges_from((u, v, 1.0 / w) for u, v, w in edges)
+        return math.fsum(
+            1.0 / d
+            for source, lengths in nx.all_pairs_dijkstra_path_length(D)
+            for target, d in lengths.items()
+            if target != source
+        )
+    rows = [index[u] for u, _, _ in edges]
+    cols = [index[v] for _, v, _ in edges]
+    lengths = 1.0 / np.array([w for *_, w in edges])
+    n = len(index)
+    dist = dijkstra(csr_array((lengths, (rows, cols)), shape=(n, n)), directed=False)
+    np.fill_diagonal(dist, np.inf)
+    return float((1.0 / dist).sum())
+
+
+@not_implemented_for("directed")
+@not_implemented_for("multigraph")
+@_dispatchable(edge_attrs="weight")
+def orthogonal_mst_backbone(
+    G: nx.Graph, weight: str = "weight", max_trees: int | None = None
+) -> nx.Graph:
+    r"""Keep the orthogonal spanning trees that maximize cost efficiency.
+
+    Takes the maximum spanning tree, removes its edges, takes the maximum
+    spanning tree of what is left, and so on, so that no two trees share an
+    edge ("orthogonal" minimum spanning trees of the distances ``1 / weight``,
+    OMST).  The backbone is the union of the first *m* trees, with *m* chosen
+    to maximize the global cost efficiency [1]_.
+
+    Parameters
+    ----------
+    G : graph
+        An undirected NetworkX graph.  All weights must be positive.
+    weight : string, optional (default="weight")
+        Edge attribute key used as the weight.
+    max_trees : int, optional (default=None)
+        Largest number of trees the backbone may hold.  ``None`` sets no
+        limit.  Each tree tried costs one all-pairs shortest path computation.
+
+    Returns
+    -------
+    H : graph
+        A copy of *G* with boolean ``"omst_keep"`` and integer
+        ``"omst_round"`` on edges: the number of the tree that holds the edge,
+        counted from 1 (0 for a self-loop).  Every edge gets its round,
+        whatever *max_trees* is.
+
+    Raises
+    ------
+    NetworkXError
+        If an edge has no *weight* attribute or a weight that is not positive
+        and finite.
+    NetworkXNotImplemented
+        If *G* is directed or a multigraph.  Collapse parallel edges first
+        with :func:`~nx_backbone.multigraph_to_weighted`.
+    ValueError
+        If *max_trees* is less than 1.
+
+    See Also
+    --------
+    maximum_spanning_tree_backbone : The first tree alone.
+
+    Notes
+    -----
+    The global cost efficiency of the union :math:`B_m` of the first *m*
+    trees is
+
+    .. math::
+
+        J(m) = \frac{E(B_m)}{E(G)} - \frac{\sum_{e \in B_m} w_e}{\sum_{e \in G} w_e},
+        \qquad
+        E(B) = \frac{1}{n(n-1)} \sum_{i \ne j} \frac{1}{d_B(i, j)},
+
+    where :math:`d_B` is the shortest-path distance with edge lengths
+    :math:`1/w`; a pair that is not connected adds 0.  Both terms are at most
+    1 and do not depend on the unit of the weights.
+
+    Two points of [1]_ are open to interpretation:
+
+    - Its equation 4 reads "GE - Cost" without saying that the efficiency is
+      divided by that of the full network.  Its Figure 3 shows a cost
+      efficiency of 0 at a cost of 1, which the division guarantees, so it is
+      used here.  Without it the result depends on the unit of the weights.
+    - It describes adding the connections one by one, so that the best
+      backbone may end partway through a tree.  Here, as in the *dyconnmap*
+      package that the paper's first author co-wrote, only whole trees are
+      added, so the order of the edges within a tree does not matter.
+
+    *dyconnmap* 1.0.4 finds the same trees but can keep fewer: it divides the
+    sum over both halves of the weight matrix by the sum over one half, which
+    doubles the cost.  On its 100-node test matrix it keeps 4 trees and this
+    function 6.
+
+    The maximum is taken over all rounds up to *max_trees*, not up to the
+    first decrease; the smallest number of trees wins a tie.  Because the
+    first term is at most 1 and the cost only grows, the search ends without
+    changing the answer once no later round can beat the best.  On complete
+    graphs of absolute correlations (series of length 1000 with 1, 5 or 20
+    common normal factors plus noise of equal variance), it ran 8 to 11
+    shortest path computations at ``n = 100``, 20 to 38 at ``n = 400`` and 50
+    to 76 at ``n = 1000`` (1 and 5 factors only), in 0.1 to 0.2 s, 2 to 4 s
+    and 30 to 70 s on a shared machine.  Of 51 to 643 trees it kept 2 to 22.
+    SciPy is used when it is installed; without it, ``n = 100`` took 0.5 s and
+    ``n = 200`` took 13 s.
+
+    A whole tree is a large share of the weight of a sparse network, so there
+    the backbone is often the first tree alone, as on Les Misérables and the
+    karate club.  With uniform random weights on 120 nodes, it kept 2 trees at
+    a mean degree of 24, 4 at 59 and 7 on the complete graph.
+
+    On a disconnected graph, or once the edges left over no longer connect
+    it, a round is a maximum spanning forest.
+
+    When weights tie, which tied edge goes into which tree depends on the
+    order in which edges were added, as in
+    :func:`~nx_backbone.maximum_spanning_tree_backbone`; the first round is
+    always the tree that function returns.
+
+    References
+    ----------
+    .. [1] Dimitriadis, S. I., Salis, C., Tarnanas, I., & Linden, D. E.
+       (2017). Topological filtering of dynamic functional brain networks
+       unfolds informative chronnectomics: A novel data-driven thresholding
+       scheme based on orthogonal minimal spanning trees (OMSTs). *Frontiers
+       in Neuroinformatics*, 11, 28. https://doi.org/10.3389/fninf.2017.00028
+
+    Examples
+    --------
+    >>> import networkx as nx
+    >>> from nx_backbone import boolean_filter, orthogonal_mst_backbone
+    >>> G = nx.complete_graph(12)
+    >>> for u, v in G.edges:  # weights fall with the distance on a ring
+    ...     G[u][v]["weight"] = (1 + min(v - u, 12 - v + u)) ** -0.5
+    >>> H = orthogonal_mst_backbone(G)
+    >>> max(r for *_, r in H.edges(data="omst_round"))
+    7
+    >>> boolean_filter(H, "omst_keep").number_of_edges() == 2 * (12 - 1)
+    True
+    """
+    if max_trees is not None and max_trees < 1:
+        raise ValueError("max_trees must be at least 1")
+    _check_weights(G, weight, "orthogonal_mst_backbone", sign="positive")
+    H = G.copy()
+    rounds = _spanning_forest_rounds(G, weight)
+    round_of = {
+        _edge_key(G, u, v): r
+        for r, forest in enumerate(rounds, start=1)
+        for u, v, _ in forest
+    }
+
+    best, chosen = -math.inf, 0
+    if rounds:
+        edges = [e for forest in rounds for e in forest]
+        index = {
+            v: i for i, v in enumerate(dict.fromkeys(x for e in edges for x in e[:2]))
+        }
+        total = math.fsum(w for *_, w in edges)
+        full = _inverse_distance_sum(edges, index)
+        kept: list = []
+        for r, forest in enumerate(rounds[:max_trees], start=1):
+            kept += forest
+            cost = math.fsum(w for *_, w in kept) / total
+            # The efficiency ratio is at most 1 and the cost only grows, so no
+            # later round can beat the best one from here on.
+            if 1.0 - cost <= best:
+                break
+            score = _inverse_distance_sum(kept, index) / full - cost
+            if score > best:
+                best, chosen = score, r
+
+    for u, v, data in H.edges(data=True):
+        data["omst_round"] = round_of.get(_edge_key(H, u, v), 0)
+        data["omst_keep"] = 0 < data["omst_round"] <= chosen
+    return H
+
+
 _COMPLEXITY = {
     "global_threshold_filter": {
         "time": "O(m)",
@@ -2869,6 +3096,12 @@ _COMPLEXITY = {
     "maximum_spanning_tree_backbone": {
         "time": "O(m log n)",
         "space": "O(n + m)",
+    },
+    "orthogonal_mst_backbone": {
+        "time": "O(T * nm log n)",
+        "space": "O(n^2 + m)",
+        "notes": "T=trees tried (at most max_trees), each with one "
+        "all-pairs shortest path computation.",
     },
 }
 

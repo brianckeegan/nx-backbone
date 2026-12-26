@@ -39,6 +39,15 @@ class Row:
     kwargs: dict = field(default_factory=dict)
     rescaling: bool = True  # invariant to w -> c w
     increasing: bool = False  # invariant to w -> f(w), f strictly increasing
+    graph: Any = None  # makes the graph to use instead of Les Misérables
+
+
+def _dense_ring():
+    """A complete graph whose weights fall with the distance on a ring."""
+    G = nx.complete_graph(30)
+    for u, v, d in G.edges(data=True):
+        d["weight"] = 100 / (1 + min(v - u, 30 - v + u))
+    return G
 
 
 def _row(name, qualifier="", **kw):
@@ -68,6 +77,8 @@ ROWS = [
     Row(*_row("doubly_stochastic_filter")),
     Row(*_row("triangulated_maximally_filtered_graph")),
     Row(*_row("metric_backbone")),
+    # On Les Misérables it keeps one tree, which no increasing transform changes.
+    Row(*_row("orthogonal_mst_backbone"), graph=_dense_ring),
     Row(*_row("high_salience_skeleton")),
     Row(*_row("edge_betweenness_filter"), {"s": 0.5}),
     Row(*_row("glab_filter")),
@@ -144,14 +155,17 @@ def test_invariance_claim(les_miserables_weighted):
     # Every row of the docs table in one test; a failure lists every row whose
     # claim does not hold.  The transformed graphs are built once.
     pytest.importorskip("scipy")
-    G = les_miserables_weighted
-    transformed = {
-        name: nb.transform_weights(G, f) for name, f in [RESCALE, *INCREASING]
-    }
+    graphs = {}
+    for make in {row.graph for row in ROWS}:
+        G = make() if make else les_miserables_weighted
+        graphs[make] = (
+            G,
+            {name: nb.transform_weights(G, f) for name, f in [RESCALE, *INCREASING]},
+        )
     failures = [
         f"{_row_id(row)}: {problem}"
         for row in ROWS
-        if (problem := _invariance_problem(row, G, transformed))
+        if (problem := _invariance_problem(row, *graphs[row.graph]))
     ]
     assert not failures, "\n".join(failures)
 

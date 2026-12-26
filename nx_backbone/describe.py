@@ -385,6 +385,15 @@ REFERENCES = _refs(
         "10421--10426",
     ),
     Reference(
+        "dimitriadis2017", "article",
+        ("Dimitriadis, S. I.", "Salis, C.", "Tarnanas, I.", "Linden, D. E."),
+        2017, "Topological filtering of dynamic functional brain networks unfolds "
+        "informative chronnectomics: A novel data-driven thresholding scheme based "
+        "on orthogonal minimal spanning trees (OMSTs)",
+        "Frontiers in Neuroinformatics", "11", pages="28",
+        doi="10.3389/fninf.2017.00028",
+    ),
+    Reference(
         "massara2016", "article",
         ("Massara, G. P.", "Di Matteo, T.", "Aste, T."),
         2016, "Network filtering for big data: Triangulated maximally filtered graph",
@@ -825,6 +834,13 @@ METHODS = {
         "the maximum spanning tree",
         "which keeps the spanning tree (forest) with the largest total weight",
     ),
+    "orthogonal_mst_backbone": Method(
+        "orthogonal minimum spanning trees (OMST)",
+        "which repeatedly removes the maximum spanning tree and keeps the "
+        "union of the first trees that maximizes global efficiency, relative "
+        "to the full network, minus the share of the total weight kept",
+        ("dimitriadis2017",),
+    ),
     # --- proximity ---------------------------------------------------------
     "neighborhood_overlap": Method(
         "neighborhood overlap", f"which {_SHARED}", kind=U
@@ -1107,6 +1123,7 @@ SCORE_KEYS = {
     "planar_maximally_filtered_graph": "pmfg_keep",
     "triangulated_maximally_filtered_graph": "tmfg_keep",
     "maximum_spanning_tree_backbone": "mst_keep",
+    "orthogonal_mst_backbone": "omst_keep",
     "neighborhood_overlap": "overlap",
     "jaccard_backbone": "jaccard",
     "dice_backbone": "dice",

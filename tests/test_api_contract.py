@@ -187,6 +187,8 @@ REGISTRY = [
          label_ties=True, bad_weights=_NON_NUMERIC),
     Spec(nb.maximum_spanning_tree_backbone, W, keep=("mst_keep",),
          order_invariant=False, bad_weights=OPTIONAL_BAD),
+    Spec(nb.orthogonal_mst_backbone, W, {"omst_round": NONNEG},
+         keep=("omst_keep",), order_invariant=False, bad_weights=POSITIVE_BAD),
     # --- hybrid ------------------------------------------------------------
     Spec(nb.glab_filter, W, {"glab_pvalue": P}, directed=True,
          bad_weights={**STATISTICAL_BAD, None: None}),

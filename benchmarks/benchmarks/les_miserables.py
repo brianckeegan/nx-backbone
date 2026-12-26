@@ -178,6 +178,7 @@ WEIGHTED_CASES = [
     _keep("planar_maximally_filtered_graph", "pmfg_keep"),
     _keep("triangulated_maximally_filtered_graph", "tmfg_keep"),
     _keep("maximum_spanning_tree_backbone", "mst_keep"),
+    _keep("orthogonal_mst_backbone", "omst_keep"),
     # Proximity
     _top("neighborhood_overlap", "overlap"),
     _top("jaccard_backbone", "jaccard"),
