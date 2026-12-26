@@ -2651,13 +2651,15 @@ def backbone_from_weighted(
         or SciPy sparse array or matrix), or a pandas edge-list
         ``DataFrame``; non-graph input is converted with
         :func:`~nx_backbone.to_graph`.
-    method : {"disparity", "mlf", "lans", "global"}, optional
+    method : {"disparity", "mlf", "lans", "global", "strongest_n_ties"}, optional
         Backbone method (aliases such as ``"disparity_filter"`` accepted).
     weight : string, optional (default="weight")
         Edge weight attribute (and the edge-list column or attribute that
         holds the matrix entries for non-graph *G*).
     alpha : float, optional (default=0.05)
-        Significance level for the statistical methods.
+        Significance level for the statistical methods.  ``"global"`` and
+        ``"strongest_n_ties"`` compute no p-values and ignore *alpha*,
+        *signed* and *mtc*.
     signed : bool, optional (default=False)
         If ``True``, use a two-tailed test (for ``disparity``/``mlf``/``lans``)
         so the backbone retains significantly strong and significantly weak
@@ -2687,7 +2689,8 @@ def backbone_from_weighted(
         :func:`~nx_backbone.disparity_filter`,
         :func:`~nx_backbone.marginal_likelihood_filter` and
         :func:`~nx_backbone.lans_filter` for how each model scores
-        them.  Not supported for ``method="global"``.
+        them.  Not supported for ``method="global"`` or
+        ``method="strongest_n_ties"``.
     nodelist : sequence or None, optional (default=None)
         Node labels for the rows and columns of an adjacency matrix *G*.
     directed : bool, optional (default=False)
@@ -2696,8 +2699,11 @@ def backbone_from_weighted(
     source, target : str, optional (default="source", "target")
         Columns of an edge-list *G* holding the endpoints of each edge.
     **kwargs
-        ``threshold=...``, required for ``method="global"`` and accepted by
-        no other method.
+        Options of a single method, accepted by no other:
+        ``threshold=...``, required for ``method="global"``; and ``n=...``
+        and ``rule=...`` for ``method="strongest_n_ties"``, with the defaults
+        of :func:`~nx_backbone.strongest_n_ties` (``n=1``,
+        ``rule="either"``).
 
     Returns
     -------
@@ -2710,8 +2716,9 @@ def backbone_from_weighted(
         If *kwargs* holds an argument that *method* does not take.
     ValueError
         If *method* is unknown, ``method="global"`` lacks ``threshold``,
-        ``missing_as_zero=True`` is combined with ``method="global"``, or
-        a non-graph *G* is invalid (see :func:`~nx_backbone.to_graph`).
+        ``missing_as_zero=True`` is combined with ``method="global"`` or
+        ``method="strongest_n_ties"``, *n* or *rule* is invalid, or a
+        non-graph *G* is invalid (see :func:`~nx_backbone.to_graph`).
 
     Warns
     -----
@@ -2745,6 +2752,12 @@ def backbone_from_weighted(
     >>> dict(H2.edges) == dict(H.edges)
     True
 
+    The edges among the three strongest of both of their endpoints:
+
+    >>> M = backbone_from_weighted(G, method="strongest_n_ties", n=3, rule="both")
+    >>> M.number_of_edges()
+    57
+
     With ``missing_as_zero=True`` and ``signed=True``, pairs of strong nodes
     that never interact are kept as significantly weak, with weight 0:
 
@@ -2765,7 +2778,7 @@ def backbone_from_weighted(
         lans_filter,
         marginal_likelihood_filter,
     )
-    from nx_backbone.structural import global_threshold_filter
+    from nx_backbone.structural import global_threshold_filter, strongest_n_ties
 
     G = to_graph(
         G,
@@ -2780,14 +2793,16 @@ def backbone_from_weighted(
 
     method_l = method.lower()
     is_global = method_l in ("global", "global_threshold", "global_threshold_filter")
-    threshold = kwargs.pop("threshold", None) if is_global else None
+    is_strongest = method_l == "strongest_n_ties"
+    accepted = ("threshold",) if is_global else ("n", "rule") if is_strongest else ()
+    options = {name: kwargs.pop(name) for name in accepted if name in kwargs}
     if kwargs:
         raise TypeError(
             f"backbone_from_weighted() with method={method!r} got unexpected "
             f"keyword argument(s) {', '.join(map(repr, kwargs))}"
         )
 
-    if missing_as_zero and is_global:
+    if missing_as_zero and (is_global or is_strongest):
         raise ValueError(
             "missing_as_zero=True is only supported for the statistical "
             "methods 'disparity', 'mlf' and 'lans'."
@@ -2813,13 +2828,18 @@ def backbone_from_weighted(
         return threshold_filter(scored, "lans_pvalue", alpha, mode="below", mtc=mtc)
 
     if is_global:
-        if threshold is None:
+        if options.get("threshold") is None:
             raise ValueError("global threshold method requires `threshold=...`")
-        scored = global_threshold_filter(G, threshold=threshold, weight=weight)
+        scored = global_threshold_filter(G, weight=weight, **options)
         return boolean_filter(scored, "global_threshold_keep")
 
+    if is_strongest:
+        scored = strongest_n_ties(G, weight=weight, **options)
+        return boolean_filter(scored, "strongest_n_ties_keep")
+
     raise ValueError(
-        "Unknown weighted method. Choose one of: 'disparity', 'mlf', 'lans', 'global'."
+        "Unknown weighted method. Choose one of: 'disparity', 'mlf', 'lans', "
+        "'global', 'strongest_n_ties'."
     )
 
 
@@ -3016,6 +3036,7 @@ def backbone(G: GraphInput, method: str | None = None, **kwargs: Any) -> nx.Grap
         "global",
         "global_threshold",
         "global_threshold_filter",
+        "strongest_n_ties",
     }
     unweighted_methods = {"sparsify", "lspar", "local_degree", "localdegree"}
 
@@ -4100,7 +4121,7 @@ _COMPLEXITY = {
     "backbone_from_weighted": {
         "time": "O(m log n)",
         "space": "O(n + m)",
-        "notes": "Worst-case over {disparity, mlf, lans, global_threshold}.",
+        "notes": "Worst-case over {disparity, mlf, lans, global_threshold, strongest_n_ties}.",
     },
     "backbone_from_unweighted": {
         "time": "O(mn)",
