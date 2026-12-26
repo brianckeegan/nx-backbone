@@ -28,7 +28,6 @@ Unreleased
   Almaas, 2013), a k-core that uses node strengths. One pass scores every
   node and edge by the threshold at which it drops out; ``s=`` also flags the
   core at one threshold (#176).
-
 - :func:`~nx_backbone.threshold_filter` and
   :func:`~nx_backbone.adjust_pvalues` take ``n_tests=``, the number of tests to
   correct for, like ``n`` in R's ``p.adjust`` (#192). Use the number of node
