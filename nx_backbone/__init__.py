@@ -71,11 +71,13 @@ __all__ = [
     "ultrametric_backbone",
     "doubly_stochastic_filter",
     "effective_resistance_sparsifier",
+    "edge_collapse_backbone",
     "h_backbone",
     "modularity_backbone",
     "planar_maximally_filtered_graph",
     "triangulated_maximally_filtered_graph",
     "maximum_spanning_tree_backbone",
+    "orthogonal_mst_backbone",
     # Proximity
     "neighborhood_overlap",
     "jaccard_backbone",
@@ -156,6 +158,7 @@ __all__ = [
     "ks_degree",
     "ks_weight",
     "compare_backbones",
+    "qap_test",
     # Visualization
     "graph_difference",
     "compare_graphs",
@@ -165,6 +168,7 @@ __all__ = [
     # Conversion
     "to_graph",
     "correlation_filter",
+    "partial_correlation_filter",
     # Temporal networks
     "temporal_form",
     "convert_temporal",
