@@ -1,5 +1,12 @@
 # nx-backbone
 
+[![PyPI version](https://img.shields.io/pypi/v/nx-backbone)](https://pypi.org/project/nx-backbone/)
+[![Conda version](https://img.shields.io/conda/vn/brianckeegan/nx-backbone?label=conda)](https://anaconda.org/brianckeegan/nx-backbone)
+[![Python versions](https://img.shields.io/pypi/pyversions/nx-backbone)](https://pypi.org/project/nx-backbone/)
+[![Test status](https://img.shields.io/github/actions/workflow/status/brianckeegan/nx-backbone/tests.yml?branch=main&label=tests)](https://github.com/brianckeegan/nx-backbone/actions/workflows/tests.yml)
+[![Documentation status](https://img.shields.io/github/actions/workflow/status/brianckeegan/nx-backbone/deploy-docs.yml?label=docs)](https://www.brianckeegan.com/nx-backbone/)
+[![License](https://img.shields.io/pypi/l/nx-backbone)](https://github.com/brianckeegan/nx-backbone/blob/main/LICENSE)
+
 Backbone extraction algorithms for complex networks, built on [NetworkX](https://networkx.org/).
 
 This library provides about 110 functions across 15 modules for extracting backbone
