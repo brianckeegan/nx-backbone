@@ -684,6 +684,11 @@ def partial_correlation_filter(
     correlations did worse than plain ones when observations were few (0.33
     against 0.44 at *T* = 30).
 
+    The gain needs strong indirect correlations.  In a second simulation of
+    the same size, the plain correlations of networks with weak ones already
+    ranked 0.89 of the pairs correctly at *T* = 300, and the partial
+    correlations 0.86; at *T* = 3,000 it was 0.98 and 1.00.
+
     The gain is for a cutoff on the weights, which would otherwise keep the
     indirect pairs around strong links.  A maximum spanning tree drops the
     weakest link of every cycle, and with it most indirect pairs: over the
