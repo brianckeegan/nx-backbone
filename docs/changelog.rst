@@ -82,6 +82,12 @@ Unreleased
   function of a graph (#188). It covers the marginal likelihood,
   noise-corrected, hypergeometric, ECM and GloSS filters and the five bipartite
   models, and says why the other methods have no null to simulate.
+- :func:`~nx_backbone.hodge_decomposition` splits the net flow of a directed
+  graph into hierarchy (one potential per node), circulation around triangles,
+  and circulation around longer cycles (Jiang et al., 2011) (#183). It keeps the
+  edges on which the chosen part exceeds half of the net flow; the backbone of
+  the hierarchy has no directed cycle. Reciprocal ties count by their net flow
+  only, so a balanced one counts as zero.
 
 **Documentation**
 
