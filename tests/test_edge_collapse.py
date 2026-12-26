@@ -246,8 +246,7 @@ def test_known_answers():
 
 def test_order_of_input_does_not_matter():
     # Many ties, mixed label types, and every edge given in both orientations.
-    names = [0, "a", (1, 2), 3.5, None, frozenset({1}), "b", 7, "c", -1]
-    names = [x for x in names if x is not None]
+    names = [0, "0", "a", (1, 2), 3.5, frozenset({1}), "b", 7, "7", -1]
     for seed in range(20):
         rng = random.Random(seed)
         edges = [

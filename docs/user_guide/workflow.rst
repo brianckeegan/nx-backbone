@@ -289,6 +289,41 @@ When no ``method`` is given, :func:`~nx_backbone.backbone` treats a
 any other matrix as a bipartite incidence matrix. Name a weighted or
 unweighted method to read a matrix as an adjacency matrix.
 
+.. _workflow-correlations:
+
+Correlation matrices
+--------------------
+
+A correlation matrix links every pair of variables, and entries measured from
+few observations are partly noise.
+:func:`~nx_backbone.correlation_filter` (MacMahon & Garlaschelli, 2015)
+removes the noise that random-matrix theory predicts for the number of
+observations, and by default the global mode that moves all variables together.
+It returns a dense graph whose weights are the filtered correlations, positive
+or negative. They are not significance scores, so continue with a sparsifier
+rather than a p-value cut::
+
+    import numpy as np
+
+    X = ...                              # one row per variable, one column per time
+    C = np.corrcoef(X)                   # or df.corr(), one column per variable
+    G = nb.correlation_filter(C, n_observations=X.shape[1])
+
+    # The strongest positive links, for example 5% of all pairs:
+    H = nb.global_sparsification(G, s=0.05)
+    backbone = nb.boolean_filter(H, "global_sparsification_keep")
+
+    # Or a planar graph, or a spanning tree:
+    H = nb.planar_maximally_filtered_graph(G)
+    backbone = nb.boolean_filter(H, "pmfg_keep")
+
+The noise bound assumes independent observations and more observations than
+variables. Autocorrelated series produce spurious structure; the function's
+Notes measure how much. If you do not expect a factor common to all variables,
+pass ``remove_global_mode=False``; otherwise the largest group is removed in its
+place. Under a very strong global mode, weak groups can disappear, so compare
+with the same sparsifier on the raw matrix.
+
 Visual comparison
 -----------------
 
@@ -323,6 +358,7 @@ the final backbone:
 - :func:`~nx_backbone.h_backbone` -> ``h_backbone_keep``
 - :func:`~nx_backbone.modularity_backbone` -> ``modularity_keep``
 - :func:`~nx_backbone.planar_maximally_filtered_graph` -> ``pmfg_keep``
+- :func:`~nx_backbone.triangulated_maximally_filtered_graph` -> ``tmfg_keep``
 - :func:`~nx_backbone.maximum_spanning_tree_backbone` -> ``mst_keep``
 - :func:`~nx_backbone.multiple_linkage_analysis` -> ``mla_keep``
 - :func:`~nx_backbone.mdl_backbone` -> ``mdl_keep``
