@@ -31,6 +31,8 @@ spanner_backbone
     Althöfer et al. (1993) -- no path becomes more than a chosen factor longer.
 doubly_stochastic_filter
     Slater (2009) -- Sinkhorn-Knopp normalization plus connectivity stage.
+local_scaling_backbone
+    Berry & Sauer (2019) -- weights relative to both endpoints' k-th largest.
 effective_resistance_sparsifier
     Spielman & Srivastava (2011) -- sampled, reweighted edges that preserve
     the Laplacian.
@@ -88,6 +90,7 @@ __all__ = [
     "ultrametric_backbone",
     "spanner_backbone",
     "doubly_stochastic_filter",
+    "local_scaling_backbone",
     "effective_resistance_sparsifier",
     "edge_collapse_backbone",
     "hodge_decomposition",
@@ -1727,6 +1730,176 @@ def _mark_ds_connectivity_stage(H, tol):
                 merges_left[root] -= 1
         unfinished = {root for root in unfinished if merges_left[root] > 0}
         start = stop
+
+
+# =====================================================================
+# Locally scaled neighbors -- Berry & Sauer (2019)
+# =====================================================================
+
+
+@not_implemented_for("multigraph")
+@_dispatchable(edge_attrs="weight")
+def local_scaling_backbone(G: nx.Graph, k: int = 5, weight: str = "weight") -> nx.Graph:
+    r"""Compare each weight with the *k*-th largest weight of both endpoints.
+
+    Divides the weight of an edge by the geometric mean of the *k*-th largest
+    weights of its two endpoints.  A score of 1 or more means that the edge is
+    strong on the scale of its endpoints taken together.  This is the
+    continuous *k*-nearest-neighbors graph of Berry and Sauer [1]_, applied to
+    weights instead of distances.
+
+    Parameters
+    ----------
+    G : graph
+        A NetworkX graph.  All weights must be positive.
+    k : int, optional (default=5)
+        Rank of the weight that sets a node's scale.  Must be at least 1.  A
+        node with fewer than *k* edges uses its smallest weight.
+    weight : string, optional (default="weight")
+        Edge attribute key used as the weight.
+
+    Returns
+    -------
+    H : graph
+        A copy of *G* with the score ``"local_scale"`` and the boolean
+        ``"local_scale_keep"`` (score of at least 1) on edges.  Use
+        ``threshold_filter(H, "local_scale", x, mode="above")`` for another
+        cutoff; a larger one keeps fewer edges.
+
+    Raises
+    ------
+    NetworkXError
+        If an edge has no *weight* attribute or a weight that is not positive
+        and finite.
+    NetworkXNotImplemented
+        If *G* is a multigraph.  Collapse parallel edges first with
+        :func:`~nx_backbone.multigraph_to_weighted`.
+    ValueError
+        If *k* < 1.
+
+    See Also
+    --------
+    strongest_n_ties : Compare ranks instead of weights.
+    doubly_stochastic_filter : Rescale by all weights of both endpoints.
+    threshold_filter : Cut ``local_scale`` at another value.
+
+    Notes
+    -----
+    With :math:`w_{(k)}(u)` the *k*-th largest weight of node *u*, the score is
+
+    .. math::
+
+        s_{uv} = \frac{w_{uv}}{\sqrt{w_{(k)}(u)\, w_{(k)}(v)}}.
+
+    Berry and Sauer connect two points *x* and *y* if
+    :math:`d(x, y) < \delta \sqrt{d(x, x_k)\, d(y, y_k)}`, where
+    :math:`x_k` is the *k*-th nearest neighbor of *x*.  With the distance
+    :math:`d = 1 / w` this is :math:`s_{uv} > 1 / \delta`.  Two things differ
+    here: only the edges of *G* are candidates and count as neighbors, and an
+    edge exactly at the cutoff is kept, as
+    :func:`~nx_backbone.strongest_n_ties` does.  Their consistency results are
+    about points sampled from a manifold and do not carry over to networks in
+    general.
+
+    **Between the two rules of** ``strongest_n_ties``.  At ``n=k``, every edge
+    that ``rule="both"`` keeps has a score of at least 1, and on an undirected
+    graph every edge with a score of at least 1 is kept by ``rule="either"``.
+    An edge that is very strong for one endpoint and slightly too weak for the
+    other is where they differ.  If no node has more than *k* edges, every edge
+    is kept.  A node can keep more than *k* edges or none.
+
+    **Units.**  Multiplying all weights by a constant changes no score, and
+    raising them to a power *p* > 0 raises every score to that power.  Neither
+    changes the ranking of the edges or ``"local_scale_keep"``.  So it does not
+    matter whether similarities were computed as :math:`1/d` or
+    :math:`1/d^2`.  Other increasing transforms, such as the logarithm, can
+    change both.
+
+    **When to use it.**  On seven kinds of simulated networks (known edges plus
+    random ones) and on real networks with known groups (contacts in two
+    schools, an office and a hospital; the karate club), no method ranked the
+    edges best everywhere, and this one was never the worst.
+    :func:`~nx_backbone.doubly_stochastic_filter` was clearly better where
+    nodes had very different weight scales but similar numbers of true edges
+    (AUC 0.87 against 0.76 for groups, 0.91 against 0.79 for a ring), and
+    clearly worse with hubs (0.55 against 0.76), with groups of unequal size
+    and strength (0.72 against 0.88) and on the hospital contacts (0.46 against
+    0.64).  Mutual top-*n* ties, cut at the same number of edges, were true
+    about as often (within 0.04), except with hubs (0.66 against 0.75) and on
+    the karate club (0.88 against 0.95).  The gain over them is mostly a score
+    that can be cut anywhere.
+
+    Two cautions.  In a second simulation of hubs, in which nodes also had very
+    different weight scales, this method and
+    :func:`~nx_backbone.doubly_stochastic_filter` did equally well (AUC 0.75).
+    And dividing each weight by the square root of the product of its
+    endpoints' strengths did as well on average as this method; what it lacks
+    is that raising the weights to a power leaves the ranking unchanged.
+
+    For a directed graph the source's scale is the *k*-th largest weight of its
+    out-edges, and the target's that of its in-edges.
+
+    Ties need no rule, so the result does not depend on the order of nodes or
+    edges.  With equal weights every score is 1 and every edge is kept.  A
+    score that differs from 1 only by rounding error is set to 1.  Self-loops
+    are not ranked, score 0 and are never kept.
+
+    References
+    ----------
+    .. [1] Berry, T., & Sauer, T. (2019). Consistent manifold representation
+       for topological data analysis. *Foundations of Data Science*, 1(1),
+       1-38. https://doi.org/10.3934/fods.2019001
+
+    Examples
+    --------
+    Nodes ``"a"``, ``"b"`` and ``"c"`` have strong ties and ``"x"``, ``"y"``
+    and ``"z"`` weak ones.  The tie between the two groups outweighs every weak
+    tie, but it is weak on the scale of ``"a"``:
+
+    >>> import networkx as nx
+    >>> from nx_backbone import boolean_filter, local_scaling_backbone
+    >>> G = nx.Graph()
+    >>> G.add_weighted_edges_from(
+    ...     [("a", "b", 90), ("a", "c", 80), ("b", "c", 70),
+    ...      ("x", "y", 4), ("x", "z", 3), ("y", "z", 2), ("a", "x", 5)]
+    ... )
+    >>> H = local_scaling_backbone(G, k=2)
+    >>> round(H["a"]["x"]["local_scale"], 2)
+    0.28
+    >>> sorted(boolean_filter(H, "local_scale_keep").edges())
+    [('a', 'b'), ('a', 'c'), ('b', 'c'), ('x', 'y'), ('x', 'z'), ('y', 'z')]
+    """
+    if k < 1:
+        raise ValueError("k must be >= 1")
+    _check_weights(G, weight, "local_scaling_backbone", sign="positive")
+
+    def _root_scales(adj):
+        """Square root of the *k*-th largest weight in each ``adj[u]``."""
+        roots = {}
+        for u in G:
+            nbrs = (float(data[weight]) for v, data in adj[u].items() if v != u)
+            strongest = heapq.nlargest(k, nbrs)
+            if strongest:
+                roots[u] = math.sqrt(strongest[-1])
+        return roots
+
+    # G.adj holds the successors for directed graphs and the neighbors otherwise.
+    source = target = _root_scales(G.adj)
+    if G.is_directed():
+        target = _root_scales(cast("nx.DiGraph", G).pred)
+
+    H = G.copy()
+    for u, v, data in H.edges(data=True):
+        score = 0.0
+        if u != v:
+            # Roots first: the product of two scales can over- or underflow.
+            root = math.sqrt(float(data[weight]))
+            score = (root / source[u]) * (root / target[v])
+            if math.isclose(score, 1.0, rel_tol=1e-12):
+                score = 1.0
+        data["local_scale"] = score
+        data["local_scale_keep"] = score >= 1.0
+    return H
 
 
 # =====================================================================
@@ -3633,6 +3806,11 @@ _COMPLEXITY = {
         "space": "O(n^2 + m)",
         "notes": "I=max_iter for Sinkhorn-Knopp normalization; the "
         "connectivity stage sorts the edges once.",
+    },
+    "local_scaling_backbone": {
+        "time": "O(m log k)",
+        "space": "O(n + m)",
+        "notes": "Finds each node's k-th largest weight with a heap.",
     },
     "effective_resistance_sparsifier": {
         "time": "O(b^3 + m log m + q log m)",

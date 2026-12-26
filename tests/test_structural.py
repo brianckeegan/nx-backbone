@@ -25,6 +25,7 @@ from nx_backbone import (
     global_threshold_filter,
     h_backbone,
     high_salience_skeleton,
+    local_scaling_backbone,
     maximum_spanning_tree_backbone,
     metric_backbone,
     modularity_backbone,
@@ -45,6 +46,13 @@ from nx_backbone.structural import _heaviest_tetrahedron
 
 def _kept(H, attr):
     return {frozenset((u, v)) for u, v, keep in H.edges(data=attr) if keep}
+
+
+def _pairs(H, attr):
+    """Kept edges as ordered pairs if *H* is directed, else as frozensets."""
+    if not H.is_directed():
+        return _kept(H, attr)
+    return {(u, v) for u, v, keep in H.edges(data=attr) if keep}
 
 
 def test_global_threshold_filter(weighted_triangle):
@@ -854,6 +862,95 @@ class TestDoublyStochasticConnectivity:
             rng.shuffle(nodes)
             G = _ds_graph(shuffled, nodes=nodes)
             assert _kept(doubly_stochastic_filter(G), "ds_keep") == expected, seed
+
+
+class TestLocalScaling:
+    @staticmethod
+    def _random(seed, directed):
+        rng = random.Random(seed)
+        G = nx.gnp_random_graph(12, rng.uniform(0.1, 0.9), seed=seed, directed=directed)
+        # Few distinct weights, so that many edges tie at a node's cutoff.
+        for *_, d in G.edges(data=True):
+            d["weight"] = rng.choice([0.1, 0.3, 0.7, 1, 2, 4, 9])
+        return G
+
+    @pytest.mark.parametrize("directed", [False, True])
+    def test_matches_exact_arithmetic(self, directed):
+        # The definition with fractions: s >= 1 iff w^2 >= w_(k)(u) w_(k)(v).
+        for seed in range(40):
+            G = self._random(seed, directed)
+            weights = nx.to_dict_of_dicts(G, edge_data=None)
+            k = 1 + seed % 5
+            H = local_scaling_backbone(G, k=k)
+
+            def scale(values, k=k):
+                values = sorted(map(Fraction, values), reverse=True)
+                return values[k - 1] if len(values) >= k else values[-1]
+
+            for u, v, d in H.edges(data=True):
+                out = [x["weight"] for x in weights[u].values()]
+                into = [weights[a][b]["weight"] for a, b in G.edges if b == v]
+                if not directed:
+                    into = [x["weight"] for x in weights[v].values()]
+                ratio = Fraction(d["weight"]) ** 2 / (scale(out) * scale(into))
+                assert d["local_scale"] == pytest.approx(math.sqrt(ratio))
+                if abs(ratio - 1) > 1e-9:  # 0.3 * 0.3 against 0.1 * 0.9 and the like
+                    assert d["local_scale_keep"] is (ratio > 1)
+                else:
+                    assert d["local_scale"] == 1.0 and d["local_scale_keep"] is True
+
+    def test_lies_between_the_strongest_ties_rules(self):
+        strict = 0
+        for seed in range(40):
+            for directed in (False, True):
+                G = self._random(seed, directed)
+                keep = _pairs(local_scaling_backbone(G, k=3), "local_scale_keep")
+                both, either = (
+                    _pairs(strongest_n_ties(G, 3, rule=r), "strongest_n_ties_keep")
+                    for r in ("both", "either")
+                )
+                assert both <= keep
+                if not directed:
+                    assert keep <= either
+                    strict += both < keep < either
+        assert strict > 10
+
+    def test_scale_and_power_do_not_matter(self, les_miserables_weighted):
+        G = les_miserables_weighted
+        base = local_scaling_backbone(G)
+        for c, p in ((0.1, 1), (1e-200, 1), (1e200, 1), (1, 3), (7, 0.5)):
+            H = local_scaling_backbone(
+                nb.transform_weights(G, lambda w, c=c, p=p: c * w**p)
+            )
+            for u, v, d in base.edges(data=True):
+                assert H[u][v]["local_scale"] == pytest.approx(d["local_scale"] ** p)
+                assert H[u][v]["local_scale_keep"] is d["local_scale_keep"]
+
+    def test_equal_weights_and_few_ties(self):
+        G = nx.gnp_random_graph(20, 0.3, seed=1)
+        nx.set_edge_attributes(G, 0.1, "weight")
+        assert {s for *_, s in local_scaling_backbone(G).edges(data="local_scale")} == {
+            1
+        }
+        # No node has more than k edges: every edge is kept, whatever its weight.
+        G = nx.path_graph(6)
+        nx.set_edge_attributes(G, {e: 10.0**i for i, e in enumerate(G.edges)}, "weight")
+        H = local_scaling_backbone(G, k=2)
+        assert all(keep for *_, keep in H.edges(data="local_scale_keep"))
+        with pytest.raises(ValueError, match="k must be >= 1"):
+            local_scaling_backbone(G, k=0)
+
+    def test_self_loops_are_not_ranked(self):
+        G = nx.path_graph(4)
+        nx.set_edge_attributes(G, {e: i for i, e in enumerate(G.edges, 1)}, "weight")
+        base = local_scaling_backbone(G, k=1)
+        G.add_edge(1, 1, weight=100)
+        G.add_edge("alone", "alone", weight=1)
+        H = local_scaling_backbone(G, k=1)
+        assert all(H.edges[e] == base.edges[e] for e in base.edges)
+        for v in (1, "alone"):
+            assert H[v][v]["local_scale"] == 0
+            assert H[v][v]["local_scale_keep"] is False
 
 
 class TestHBackbone:

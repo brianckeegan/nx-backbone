@@ -57,9 +57,15 @@ attribute name when calling a filter function.
    * - :func:`~nx_backbone.hypergeometric_filter`
      - ``hypergeometric_pvalue``
      - p-value (lower = more significant)
+   * - :func:`~nx_backbone.covariate_filter`
+     - ``covariate_pvalue``, ``covariate_expected``
+     - p-value (lower = more significant); the weight the null expects
    * - :func:`~nx_backbone.ecm_filter`
      - ``ecm_pvalue``
      - p-value (lower = more significant)
+   * - :func:`~nx_backbone.direction_filter`
+     - ``direction_pvalue``, ``direction_expected``
+     - p-value (lower = more significant); expected weight
    * - :func:`~nx_backbone.lans_filter`
      - ``lans_pvalue``
      - p-value (lower = more significant)
@@ -115,6 +121,10 @@ attribute name when calling a filter function.
      - ``ds_weight``, ``ds_keep``
      - Normalized weight (higher = more important); boolean keep flag from
        the connectivity stage
+   * - :func:`~nx_backbone.local_scaling_backbone`
+     - ``local_scale`` + ``local_scale_keep``
+     - Weight relative to both endpoints' *k*-th largest (higher = more
+       important); boolean keep flag (score of at least 1)
    * - :func:`~nx_backbone.effective_resistance_sparsifier`
      - ``effective_resistance``, ``resistance_leverage`` +
        ``resistance_keep``, ``resistance_weight``
@@ -391,6 +401,7 @@ the final backbone:
 - :func:`~nx_backbone.s_core_backbone` with ``s=...`` -> ``s_core_keep``
 - :func:`~nx_backbone.metric_backbone` -> ``metric_keep``
 - :func:`~nx_backbone.ultrametric_backbone` -> ``ultrametric_keep``
+- :func:`~nx_backbone.local_scaling_backbone` -> ``local_scale_keep``
 - :func:`~nx_backbone.spanner_backbone` -> ``spanner_keep``
 - :func:`~nx_backbone.effective_resistance_sparsifier` -> ``resistance_keep``
   (use the kept edges with ``weight="resistance_weight"``)

@@ -234,6 +234,18 @@ REFERENCES = _refs(
         pages="13416", doi="10.1038/s41598-021-92519-y",
     ),
     Reference(
+        "santossilva2006", "article",
+        ("Santos Silva, J. M. C.", "Tenreyro, S."), 2006,
+        "The log of gravity", "Review of Economics and Statistics", "88", "4",
+        "641--658", doi="10.1162/rest.88.4.641",
+    ),
+    Reference(
+        "krivitsky2012", "article", ("Krivitsky, P. N.",), 2012,
+        "Exponential-family random graph models for valued networks",
+        "Electronic Journal of Statistics", "6", pages="1100--1128",
+        doi="10.1214/12-EJS696",
+    ),
+    Reference(
         "gemmetto2017", "misc",
         ("Gemmetto, V.", "Cardillo, A.", "Garlaschelli, D."), 2017,
         "Irreducible network backbones: unbiased graph filtering via maximum "
@@ -401,6 +413,12 @@ REFERENCES = _refs(
         2005, "A tool for filtering information in complex systems",
         "Proceedings of the National Academy of Sciences", "102", "30",
         "10421--10426",
+    ),
+    Reference(
+        "berry2019", "article", ("Berry, T.", "Sauer, T."), 2019,
+        "Consistent manifold representation for topological data analysis",
+        "Foundations of Data Science", "1", "1", "1--38",
+        doi="10.3934/fods.2019001",
     ),
     Reference(
         "dimitriadis2017", "article",
@@ -607,6 +625,12 @@ REFERENCES = _refs(
         doi="10.1088/1367-2630/13/8/083001",
     ),
     Reference(
+        "newman2023", "article", ("Newman, M. E. J.",), 2023,
+        "Efficient computation of rankings from pairwise comparisons",
+        "Journal of Machine Learning Research", "24", "238", "1--25",
+        eprint="2207.00076",
+    ),
+    Reference(
         "nadini2020", "article",
         ("Nadini, M.", "Bongiorno, C.", "Rizzo, A.", "Porfiri, M."), 2020,
         "Detecting network backbones against time variations in node properties",
@@ -703,12 +727,27 @@ METHODS = {
         "edge ends that the nodes' strengths allow",
         ("casiraghi2017", "casiraghi2021"), test=True,
     ),
+    "covariate_filter": Method(
+        "the covariate filter of nx-backbone",
+        "which tests each edge's weight against a count model whose mean "
+        "depends on an effect of each endpoint and on covariates of the pair, "
+        "as in a gravity model with fixed effects",
+        ("santossilva2006", "krivitsky2012"), test=True,
+    ),
     "ecm_filter": Method(
         "the enhanced configuration model (ECM) filter",
         "which tests each edge's weight against the maximum-entropy ensemble "
         "of weighted graphs that preserves every node's degree and strength "
         "in expectation",
         ("gemmetto2017",), test=True,
+    ),
+    "direction_filter": Method(
+        "the direction filter",
+        "which takes the total weight between two nodes as given and tests "
+        "how it is split between the two directions, against a binomial null "
+        "model whose odds (a Bradley-Terry model) reflect how much each node "
+        "sends rather than receives",
+        ("newman2023",), test=True,
     ),
     "lans_filter": Method(
         "locally adaptive network sparsification (LANS)",
@@ -819,6 +858,12 @@ METHODS = {
         "Sinkhorn-Knopp algorithm, scores edges by their rescaled weight, "
         "and flags the strongest edges needed to connect each component",
         ("slater2009",),
+    ),
+    "local_scaling_backbone": Method(
+        "locally scaled neighbors",
+        "which divides each weight by the geometric mean of the k-th largest "
+        "weights of its two endpoints and flags the edges that score at least 1",
+        ("berry2019",),
     ),
     "effective_resistance_sparsifier": Method(
         "spectral sparsification by effective resistance",
@@ -1149,7 +1194,9 @@ SCORE_KEYS = {
     "noise_corrected_filter": "nc_pvalue",
     "marginal_likelihood_filter": "ml_pvalue",
     "hypergeometric_filter": "hypergeometric_pvalue",
+    "covariate_filter": "covariate_pvalue",
     "ecm_filter": "ecm_pvalue",
+    "direction_filter": "direction_pvalue",
     "lans_filter": "lans_pvalue",
     "multiple_linkage_analysis": "mla_keep",
     "mdl_backbone": "mdl_keep",
@@ -1167,6 +1214,7 @@ SCORE_KEYS = {
     "ultrametric_backbone": "ultrametric_keep",
     "spanner_backbone": "spanner_keep",
     "doubly_stochastic_filter": "ds_keep",
+    "local_scaling_backbone": "local_scale_keep",
     "effective_resistance_sparsifier": "resistance_keep",
     "edge_collapse_backbone": "edge_collapse_keep",
     "hodge_decomposition": "hodge_keep",
@@ -1463,7 +1511,9 @@ _UNIT_METHODS = frozenset(
     {
         "marginal_likelihood_filter",
         "hypergeometric_filter",
+        "covariate_filter",
         "ecm_filter",
+        "direction_filter",
         "noise_corrected_filter",
         "mdl_backbone",
     }
@@ -1521,6 +1571,22 @@ def _model_sentences(name, params, backbone, md):
             sentences.append(
                 "The null model was conditioned on the total weight observed "
                 f"within and between {known}."
+            )
+    if name == "covariate_filter":
+        covariates = params.pop("covariates", None)
+        if covariates:
+            names = ", ".join(code(str(c)) for c in covariates)
+            what = "covariate" if len(covariates) == 1 else "covariates"
+            sentences.append(f"The model had the {what} {names}.")
+        family = params.pop("family", "negative_binomial")
+        phi = getattr(backbone, "graph", {}).get("covariate_dispersion")
+        if family == "poisson":
+            sentences.append("Counts were taken to be Poisson distributed.")
+        else:
+            value = f" ({code(f'phi = {phi:.3g}')})" if isinstance(phi, float) else ""
+            sentences.append(
+                "Counts were taken to be negative binomial, with one dispersion "
+                f"estimated from all pairs of nodes{value}."
             )
     if name in _UNIT_METHODS and "unit" in params:
         unit = params.pop("unit")

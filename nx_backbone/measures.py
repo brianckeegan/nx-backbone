@@ -365,6 +365,10 @@ _NO_NULL = {
     "disparity_filter": _PER_NODE,
     "disparity": _PER_NODE,
     "polya_filter": _PER_NODE,
+    "direction_filter": (
+        "it takes the total weight of every pair of nodes from the network and "
+        "only models how that weight splits between the two directions"
+    ),
     "lans_filter": (
         "it ranks each weight among the weights of its node and has no null model"
     ),
@@ -391,6 +395,7 @@ def _null_models():
         "mlf": (unit_edges, ()),
         "noise_corrected_filter": (unit_edges, ()),
         "hypergeometric_filter": (statistical._hypergeometric_null, ()),
+        "covariate_filter": (statistical._covariate_null, ()),
         "ecm_filter": (statistical._ecm_null, ("edges",)),
         "gloss_filter": (
             statistical._gloss_null,
@@ -485,7 +490,8 @@ def check_null(
     method : string, optional (default="marginal_likelihood_filter")
         The method whose null is simulated: ``"marginal_likelihood_filter"``
         (or ``"mlf"``), ``"noise_corrected_filter"``,
-        ``"hypergeometric_filter"``, ``"ecm_filter"``, ``"gloss_filter"``,
+        ``"hypergeometric_filter"``, ``"covariate_filter"``, ``"ecm_filter"``,
+        ``"gloss_filter"``,
         ``"sdsm"``, ``"fdsm"``, ``"fixedfill"``, ``"fixedrow"`` or
         ``"fixedcol"``.  Other methods have no null for a whole network; see
         Notes.
@@ -507,6 +513,7 @@ def check_null(
     **null_kwargs : dict
         The arguments of *method* that change its null: ``unit``;
         ``groups`` and ``self_loops`` of :func:`hypergeometric_filter`;
+        ``covariates`` and ``family`` of :func:`covariate_filter`;
         ``max_iter`` and ``tol`` of :func:`ecm_filter`; ``agent_nodes`` of the
         bipartite methods.
 
@@ -601,6 +608,8 @@ def check_null(
       filter draws without, from an urn so large that this changes the
       variance of a weight by a share of at most one over the strength of
       its group.
+    - ``covariate_filter``: independent negative binomial or Poisson counts
+      with the fitted means.
     - ``ecm_filter``: independent links with the fitted probabilities, and
       geometric weights.
     - ``gloss_filter``: the links of *G*, with weights drawn from the
@@ -613,7 +622,10 @@ def check_null(
 
     :func:`disparity_filter` and :func:`polya_filter` have nulls for the links
     of one node at a time, which do not combine into a network: each weight
-    would be drawn twice.  :func:`lans_filter`,
+    would be drawn twice.  :func:`direction_filter` takes the total weight of
+    every pair of nodes as given and only models its direction, so its null
+    says nothing about which nodes are linked or how strongly.
+    :func:`lans_filter`,
     :func:`multiple_linkage_analysis`, :func:`mdl_backbone` and the
     structural methods have no null model.  All raise :class:`ValueError`.
 
@@ -675,7 +687,7 @@ def check_null(
     """
     import numpy as np
 
-    from nx_backbone import bipartite
+    from nx_backbone import bipartite, statistical
 
     models = _null_models()
     if method in _NO_NULL:
@@ -733,6 +745,12 @@ def check_null(
             for u, v, d in G.edges(data=True)
         )
         observed.add_edges_from(sorted(edges, key=lambda e: (rank[e[0]], rank[e[1]])))
+        if "covariates" in null_kwargs:  # arrays follow the order of G
+            order = [i for i, _ in sorted(enumerate(G), key=lambda e: rank[e[1]])]
+            tables = statistical._covariate_tables(G, null_kwargs["covariates"])
+            null_kwargs["covariates"] = {
+                name: x[np.ix_(order, order)] for name, x in tables.items()
+            }
         networks = sampler(observed, rng, weight=weight, **null_kwargs)
     if observed.number_of_edges() == nx.number_of_selfloops(observed):
         raise nx.NetworkXError(

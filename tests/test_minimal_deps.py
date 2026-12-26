@@ -54,6 +54,7 @@ PURE_PYTHON_WEIGHTED = [
     "multiple_linkage_analysis",
     "mdl_backbone",
     "strongest_n_ties",
+    "local_scaling_backbone",
     "global_sparsification",
     "primary_linkage_analysis",
     "edge_betweenness_filter",
