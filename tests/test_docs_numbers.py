@@ -159,6 +159,7 @@ def _statistical_counts():
         "polya": _kept("polya_filter", "polya_pvalue"),
         "gloss": _kept("gloss_filter", "gloss_pvalue"),
         "mla": _flagged("multiple_linkage_analysis"),
+        "mdl": _flagged("mdl_backbone", "mdl_keep"),
     }
 
 
@@ -376,6 +377,14 @@ NUMBERS = [
         _SB,
         "on Les Misérables it keeps {} edges.",
         lambda: (_kept("gloss_filter", "gloss_pvalue"),),
+    ),
+    (
+        _SB,
+        "the backbone has {} edges and the description is only {} shorter",
+        lambda: (
+            _flagged("mdl_backbone", "mdl_keep"),
+            f"{1 - _scored('mdl_backbone').graph['mdl_compression_ratio']:.1%}",
+        ),
     ),
     (
         "tutorials/structural_methods",

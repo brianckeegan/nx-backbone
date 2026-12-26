@@ -49,6 +49,7 @@ __all__ = [
     "ecm_filter",
     "lans_filter",
     "multiple_linkage_analysis",
+    "mdl_backbone",
     "polya_filter",
     "gloss_filter",
     # Statistical aliases

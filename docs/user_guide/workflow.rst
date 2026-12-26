@@ -63,6 +63,10 @@ attribute name when calling a filter function.
    * - :func:`~nx_backbone.multiple_linkage_analysis`
      - ``mla_keep`` (node attribute ``mla_rank``)
      - Boolean keep flag; ``method="lans"`` gives ``mla_pvalue`` + ``mla_keep``
+   * - :func:`~nx_backbone.mdl_backbone`
+     - ``mdl_keep`` (graph attributes ``mdl_description_length``,
+       ``mdl_compression_ratio``)
+     - Boolean keep flag
    * - :func:`~nx_backbone.polya_filter`
      - ``polya_pvalue``
      - p-value (lower = more significant)
@@ -289,6 +293,7 @@ the final backbone:
 - :func:`~nx_backbone.planar_maximally_filtered_graph` -> ``pmfg_keep``
 - :func:`~nx_backbone.maximum_spanning_tree_backbone` -> ``mst_keep``
 - :func:`~nx_backbone.multiple_linkage_analysis` -> ``mla_keep``
+- :func:`~nx_backbone.mdl_backbone` -> ``mdl_keep``
 - :func:`~nx_backbone.sparsify` / :func:`~nx_backbone.lspar` /
   :func:`~nx_backbone.local_degree` -> ``sparsify_keep``
 

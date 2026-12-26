@@ -37,6 +37,7 @@ DISPATCHABLE = {
     nb.ecm_filter: {},
     nb.lans_filter: {},
     nb.multiple_linkage_analysis: {},
+    nb.mdl_backbone: {},
     nb.polya_filter: {},
     nb.gloss_filter: {},
     # structural

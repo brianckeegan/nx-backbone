@@ -108,7 +108,7 @@ def draw_pvalues(mode):
     return fig
 
 
-# -- the eight methods, compared ------------------------------------------------
+# -- the nine methods, compared -------------------------------------------------
 
 
 @functools.cache
@@ -132,6 +132,7 @@ def _compared():
             "polya": nb.threshold_filter(nb.polya_filter(G), "polya_pvalue", ALPHA),
             "gloss": nb.threshold_filter(nb.gloss_filter(G), "gloss_pvalue", ALPHA),
             "mla": nb.boolean_filter(nb.multiple_linkage_analysis(G), "mla_keep"),
+            "mdl": nb.boolean_filter(nb.mdl_backbone(G), "mdl_keep"),
         }
     results = nb.compare_backbones(G, backbones)
     rows = sorted(
@@ -148,7 +149,7 @@ def _compared_alt() -> str:
     G, rows = _compared()
     listed = "; ".join(f"{name} {n} ({share:.0%})" for name, n, share in rows)
     return (
-        "Horizontal bar chart of the number of edges each of eight statistical "
+        "Horizontal bar chart of the number of edges each of nine statistical "
         f"backbones keeps of the {G.number_of_edges()} edges of Les Misérables, "
         f"largest first: {listed}."
     )
@@ -160,8 +161,8 @@ def _compared_caption() -> str:
     return (
         f"Same graph, same α = {ALPHA}, very different backbones: the edges "
         "each method keeps, from the "
-        ":func:`~nx_backbone.compare_backbones` call above (``mla`` uses its "
-        "keep flag, not a p-value). They range from "
+        ":func:`~nx_backbone.compare_backbones` call above (``mla`` and ``mdl`` use "
+        "their keep flags, not a p-value). They range from "
         f"{n_most} ({most}) to {n_least} ({least}) of "
         f"{G.number_of_edges()}, because each null model asks a different "
         "question of the same weights."

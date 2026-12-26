@@ -262,6 +262,12 @@ REFERENCES = _refs(
         "44", "2", "175--200", doi="10.2307/212355",
     ),
     Reference(
+        "kirkley2025", "article", ("Kirkley, A.",), 2025,
+        "Fast nonparametric inference of network backbones for weighted graph "
+        "sparsification", "Physical Review X", "15", pages="031013",
+        doi="10.1103/4pg6-mtmt",
+    ),
+    Reference(
         "yassin2023", "article",
         ("Yassin, A.", "Haidar, A.", "Cherifi, H.", "Seba, H.", "Togni, O."),
         2023,
@@ -644,6 +650,15 @@ METHODS = {
         "three, ... equally strong links, and keeps those links",
         ("vannuffel2007", "vannuffel2010", "weaver1954", "yassin2023"),
     ),
+    "mdl_backbone": Method(
+        "the local minimum description length (MDL) backbone",
+        "which splits each node's edges into a backbone and the rest so that "
+        "the weights of the two parts, each with its own geometric "
+        "distribution, take the fewest bits to describe, and keeps an edge "
+        "that either endpoint (in a directed network, its source) puts in the "
+        "backbone",
+        ("kirkley2025",),
+    ),
     "polya_filter": Method(
         "the Pólya filter",
         "which tests each edge's weight against a null model in which each "
@@ -1010,6 +1025,7 @@ SCORE_KEYS = {
     "ecm_filter": "ecm_pvalue",
     "lans_filter": "lans_pvalue",
     "multiple_linkage_analysis": "mla_keep",
+    "mdl_backbone": "mdl_keep",
     "polya_filter": "polya_pvalue",
     "gloss_filter": "gloss_pvalue",
     "global_threshold_filter": "global_threshold_keep",
@@ -1273,6 +1289,29 @@ def _entry_for(name, entry, params):
             "them within the node's neighborhood, and keeps the edges whose "
             "score is at least s at either endpoint",
         )
+    if name == "mdl_backbone":
+        fixed = params.get("model") == "microcanonical"
+        weights = (
+            "the weights of the two parts, given the total weight of each,"
+            if fixed
+            else "the weights of the two parts, each with its own geometric "
+            "distribution,"
+        )
+        if params.get("scope") == "global":
+            return replace(
+                entry,
+                label="the global minimum description length (MDL) backbone",
+                summary="which splits the edges into a backbone and the rest so "
+                f"that {weights} take the fewest bits to describe",
+            )
+        if fixed:
+            return replace(
+                entry,
+                summary="which splits each node's edges into a backbone and the "
+                f"rest so that {weights} take the fewest bits to describe, and "
+                "keeps an edge that either endpoint (in a directed network, its "
+                "source) puts in the backbone",
+            )
     if name == "strongest_n_ties" and params.get("rule") == "both":
         return replace(
             entry,
@@ -1287,7 +1326,12 @@ def _entry_for(name, entry, params):
 
 #: Scorers whose ``unit=`` converts weights to counts.
 _UNIT_METHODS = frozenset(
-    {"marginal_likelihood_filter", "ecm_filter", "noise_corrected_filter"}
+    {
+        "marginal_likelihood_filter",
+        "ecm_filter",
+        "noise_corrected_filter",
+        "mdl_backbone",
+    }
 )
 
 
@@ -1334,10 +1378,11 @@ def _model_sentences(name, params, backbone, md):
     if name in _UNIT_METHODS and "unit" in params:
         unit = params.pop("unit")
         if unit != 1:
+            step = "testing" if METHODS[name].test else "scoring"
             sentences.append(
                 "Edge weights were converted to counts in units of "
                 f"{code(f'unit = {_num(unit)}')} (count = weight / unit) before "
-                "testing."
+                f"{step}."
             )
     return sentences, keys, params
 

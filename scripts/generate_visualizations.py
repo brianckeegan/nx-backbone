@@ -305,6 +305,7 @@ def method_specs():
         _pvalue("statistical", "ecm_filter", "ecm_pvalue"),
         _pvalue("statistical", "lans_filter", "lans_pvalue"),
         _keep("statistical", "multiple_linkage_analysis", "mla_keep"),
+        _keep("statistical", "mdl_backbone", "mdl_keep"),
         _pvalue("statistical", "polya_filter", "polya_pvalue"),
         _pvalue("statistical", "gloss_filter", "gloss_pvalue"),
         # Structural
