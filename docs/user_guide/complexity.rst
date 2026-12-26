@@ -20,6 +20,10 @@ Statistical
      - Time
      - Space
      - Notes
+   * - ``direction_filter``
+     - ``O(I * (n + m))``
+     - ``O(n + m)``
+     - n=\|V\|, m=\|E\|, I=conjugate-gradient iterations, summed over the Newton steps.
    * - ``disparity``
      - ``O(n + m)``
      - ``O(n + m)``

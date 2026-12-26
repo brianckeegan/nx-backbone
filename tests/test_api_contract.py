@@ -68,6 +68,9 @@ class Spec:
         Attributes added to every node.
     directed
         Accepts directed graphs; otherwise must raise NetworkXNotImplemented.
+    undirected
+        Accepts undirected graphs; otherwise must raise NetworkXNotImplemented,
+        and every other check uses a directed graph.
     order_invariant
         Scores do not depend on node/edge insertion order (false when ties
         are broken by input order).  Checked by comparing *G* with a copy
@@ -91,6 +94,7 @@ class Spec:
     node_attrs: tuple = ()
     kwargs: dict = field(default_factory=dict)
     directed: bool = False
+    undirected: bool = True
     order_invariant: bool = True
     label_ties: bool = False
     allow_inf: bool = False
@@ -126,6 +130,8 @@ REGISTRY = [
          bad_weights=STATISTICAL_BAD),
     Spec(nb.ecm_filter, W, {"ecm_pvalue": P}, directed=True,
          bad_weights=STATISTICAL_BAD),
+    Spec(nb.direction_filter, W, {"direction_pvalue": P, "direction_expected": NONNEG},
+         directed=True, undirected=False, bad_weights=STATISTICAL_BAD),
     Spec(nb.lans_filter, W, {"lans_pvalue": P}, directed=True,
          bad_weights=STATISTICAL_BAD),
     Spec(nb.multiple_linkage_analysis, W, keep=("mla_keep",),
@@ -289,8 +295,19 @@ def _reversed(G):
     """Same graph with nodes and edges inserted in reverse order."""
     R = G.__class__()
     R.add_nodes_from(reversed(list(G.nodes(data=True))))
-    R.add_edges_from((v, u, d) for u, v, d in reversed(list(G.edges(data=True))))
+    R.add_edges_from(
+        (u, v, d) if G.is_directed() else (v, u, d)
+        for u, v, d in reversed(list(G.edges(data=True)))
+    )
     return R
+
+
+def _directed(G):
+    """*G* with both directions of every edge, some of them heavier."""
+    D = nx.DiGraph(G)
+    for i, (_, _, d) in enumerate(D.edges(data=True)):
+        d["weight"] += i % 4
+    return D
 
 
 def _snapshot(G):
@@ -361,6 +378,10 @@ def _check_scored_graph(spec, G, H, nodes=None, edges=None):
 
 def _check_graph_scorer(spec, G):
     name = spec.name
+    if not spec.undirected:
+        with pytest.raises(nx.NetworkXNotImplemented):
+            spec(G)
+        G = _directed(G)
     before = _snapshot(G)
     H = spec(G)
     assert _snapshot(G) == before, f"{name}: input graph was mutated"
@@ -379,8 +400,9 @@ def _check_graph_scorer(spec, G):
     HM = spec(M)
     _check_scored_graph(spec, M, HM, edges=_edge_set(M))
     if spec.order_invariant and not spec.label_ties:
+        key = tuple if G.is_directed() else frozenset
         relabeled = {
-            frozenset(labels[n] for n in edge): vals for edge, vals in scores.items()
+            key(labels[n] for n in edge): vals for edge, vals in scores.items()
         }
         _assert_same_scores(spec, relabeled, _scores(spec, HM), "with mixed labels")
 
@@ -394,7 +416,7 @@ def _check_graph_scorer(spec, G):
         with pytest.raises(nx.NetworkXNotImplemented):
             spec(D)
 
-    for E in (nx.Graph(), nx.empty_graph(3)):
+    for E in (type(G)(), nx.empty_graph(3, create_using=type(G))):
         HE = spec(E)
         assert set(HE) == set(E), f"{name}: empty graph lost or gained nodes"
         assert HE.number_of_edges() == 0, f"{name}: empty graph gained edges"
@@ -505,7 +527,7 @@ def test_contract(kind):
 
 def _check_rejects_invalid_weights(spec):
     for bad, pattern in spec.bad_weights.items():
-        G = nx.path_graph(4)
+        G = nx.path_graph(4, create_using=nx.Graph if spec.undirected else nx.DiGraph)
         nx.set_edge_attributes(G, 1.0, "weight")
         if bad is MISSING:
             del G[1][2]["weight"]

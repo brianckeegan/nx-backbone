@@ -99,6 +99,12 @@ Method comparison table
      - p-value
      - No guarantee
      - Statistical
+   * - :func:`~nx_backbone.direction_filter`
+     - Yes
+     - Only
+     - p-value
+     - No guarantee
+     - Statistical
    * - :func:`~nx_backbone.lans_filter`
      - Yes
      - Yes
@@ -313,6 +319,10 @@ many edges to keep instead:
   preserves both degree and strength sequences. Most computationally expensive
   but most principled.  On sparse graphs
   its p-values are small for most edges, whatever their weight; see its notes.
+
+- :func:`~nx_backbone.direction_filter`: For directed graphs. Asks not
+  whether an edge is heavy but whether it outweighs its reverse by more than
+  the two nodes' overall roles explain. Treats weights as integer counts.
 
 - :func:`~nx_backbone.lans_filter`: Nonparametric method using empirical
   CDFs. Makes no distributional assumptions but relies on sufficient data at

@@ -36,6 +36,7 @@ DISPATCHABLE = {
     nb.marginal_likelihood_filter: {},
     nb.hypergeometric_filter: {"groups": "club"},
     nb.ecm_filter: {},
+    nb.direction_filter: {},
     nb.lans_filter: {},
     nb.multiple_linkage_analysis: {},
     nb.mdl_backbone: {},

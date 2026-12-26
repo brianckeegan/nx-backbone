@@ -423,6 +423,8 @@ HYPERGRAPH_METHODS = {
 NOT_DRAWN = {
     # expands kalman_backbone's per-step series; drawn as kalman_backbone
     "kalman_snapshots",
+    # needs a directed network; the gallery's networks are undirected
+    "direction_filter",
     # short aliases of drawn methods
     "disparity",
     "mlf",

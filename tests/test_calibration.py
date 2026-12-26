@@ -368,3 +368,53 @@ def test_hypergeometric_small_groups_without_self_loops():
                 rejected += sum(p <= 0.05 for p in within)
             rates.append(rejected / (reps * n_groups * math.comb(size, 2)))
         assert rates == pytest.approx(expected, abs=0.02), per_node
+
+
+# ---------------------------------------------------------------------------
+# direction_filter: binomial splits with fitted Bradley-Terry odds
+# ---------------------------------------------------------------------------
+
+
+def _split_network(rng, n, m, mean, wobble=0.0):
+    """Geometric pair totals, split at random with odds set by node roles.
+
+    With *wobble*, each pair's log-odds also vary with that standard deviation.
+    """
+    role = rng.normal(0, 1, n)
+    G = nx.DiGraph()
+    for i, j in nx.gnm_random_graph(n, m, seed=int(rng.integers(2**31))).edges:
+        total = int(rng.geometric(1 / mean))
+        x = role[i] - role[j] + rng.normal(0, wobble)
+        w = int(rng.binomial(total, 1 / (1 + math.exp(-x))))
+        G.add_weighted_edges_from(
+            (u, v, k) for u, v, k in ((i, j, w), (j, i, total - w)) if k
+        )
+    return G
+
+
+def test_direction_filter_is_calibrated():
+    # Many neighbors and many units per pair: the fit absorbs little of each
+    # deviation and the p-values are nearly continuous.  One edge per pair,
+    # because the tails of an edge and of its reverse are complementary.
+    rng = np.random.default_rng(189)
+    G = _split_network(rng, 100, 4950, mean=10**5)
+    H = nb.direction_filter(G)
+    p = [d["direction_pvalue"] for u, v, d in H.edges(data=True) if u < v]
+    _assert_uniform(p, "direction")
+
+
+def test_direction_filter_on_sparse_graphs():
+    # Refitted to every simulated graph, the test stays below its level, and
+    # the more so the fewer neighbors a node has.
+    for neighbors, low, high in ((3, 0.0, 0.01), (8, 0.005, 0.03), (30, 0.01, 0.04)):
+        rng = np.random.default_rng(neighbors)
+        p = []
+        for _ in range(8):
+            G = _split_network(rng, 120, 60 * neighbors, mean=40)
+            H = nb.direction_filter(G)
+            p += [x for *_, x in H.edges(data="direction_pvalue")]
+        assert low <= np.mean(np.array(p) <= 0.05) <= high, neighbors
+    # Negative control: units that do not choose their direction independently.
+    rng = np.random.default_rng(1)
+    H = nb.direction_filter(_split_network(rng, 120, 1800, mean=40, wobble=1.0))
+    assert np.mean([x <= 0.05 for *_, x in H.edges(data="direction_pvalue")]) > 0.1

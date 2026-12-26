@@ -60,6 +60,9 @@ attribute name when calling a filter function.
    * - :func:`~nx_backbone.ecm_filter`
      - ``ecm_pvalue``
      - p-value (lower = more significant)
+   * - :func:`~nx_backbone.direction_filter`
+     - ``direction_pvalue``, ``direction_expected``
+     - p-value (lower = more significant); expected weight
    * - :func:`~nx_backbone.lans_filter`
      - ``lans_pvalue``
      - p-value (lower = more significant)

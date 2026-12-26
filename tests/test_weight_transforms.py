@@ -74,6 +74,7 @@ ROWS = [
     Row(*_row("marginal_likelihood_filter"), rescaling=False),
     Row(*_row("hypergeometric_filter"), rescaling=False),
     Row(*_row("ecm_filter"), rescaling=False),
+    Row(*_row("direction_filter"), rescaling=False),
     Row(*_row("noise_corrected_filter"), rescaling=False),
     Row(*_row("mdl_backbone"), rescaling=False),
     Row(*_row("polya_filter", "(exact p-values)"), rescaling=False),
@@ -93,6 +94,8 @@ def _scores(row, G):
     with warnings.catch_warnings():
         # doubly_stochastic_filter does not converge on Les Misérables.
         warnings.simplefilter("ignore", RuntimeWarning)
+        if row.func is nb.direction_filter:
+            G = nx.DiGraph(G)
         H = row.func(G, **row.kwargs)
     return {
         frozenset((u, v)): {k: x for k, x in d.items() if k != "weight"}

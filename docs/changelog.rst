@@ -56,6 +56,11 @@ Unreleased
   without the global mode (MacMahon & Garlaschelli, 2015) (#174). The graph is
   dense: sparsify it next. The Notes measure the spurious structure that
   autocorrelated observations cause.
+- :func:`~nx_backbone.direction_filter`, for directed graphs, tests whether an
+  edge outweighs its reverse by more than the two nodes' overall roles as
+  senders and receivers explain (#189). Given the total weight of a pair, its
+  split is binomial, with odds from a Bradley-Terry model fitted to the whole
+  network.
 
 **Documentation**
 

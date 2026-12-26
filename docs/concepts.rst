@@ -23,7 +23,7 @@ extended with a hypergraph module for higher-order networks.
 Statistical methods
 ^^^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.statistical` module provides ten methods, most of which
+The :mod:`~nx_backbone.statistical` module provides eleven methods, most of which
 test whether each edge's weight is statistically significant under a null
 model. These methods produce a p-value or score for each edge, or a keep flag.
 
@@ -32,6 +32,7 @@ model. These methods produce a p-value or score for each edge, or a keep flag.
 - :func:`~nx_backbone.marginal_likelihood_filter` -- binomial null considering both endpoints (Dianati, 2016)
 - :func:`~nx_backbone.hypergeometric_filter` -- urn (without replacement) null that can condition on known node groups (Casiraghi et al., 2017)
 - :func:`~nx_backbone.ecm_filter` -- maximum-entropy null model (Gemmetto et al., 2017)
+- :func:`~nx_backbone.direction_filter` -- for directed graphs, whether an edge outweighs its reverse more than the roles of its two nodes explain
 - :func:`~nx_backbone.lans_filter` -- nonparametric empirical CDF (Foti et al., 2011)
 - :func:`~nx_backbone.polya_filter` -- Pólya urn null with a reinforcement parameter that tolerates heterogeneous weights (Marcaccioli & Livan, 2019)
 - :func:`~nx_backbone.gloss_filter` -- global null that keeps the topology and draws weights from the observed weight distribution (Radicchi et al., 2011)
