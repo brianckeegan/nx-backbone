@@ -1941,7 +1941,8 @@ def covariate_filter(
         - a function ``f(u, v)`` that returns a number;
         - a mapping ``{(u, v): number}``;
         - a pandas ``DataFrame`` whose index and columns are the nodes;
-        - an ``n x n`` array in the order of ``list(G)``.
+        - an ``n x n`` array in the order of ``list(G)``.  The temporal functions
+          refuse one, because every step can have its own order.
 
         A missing or non-finite value raises an error, and so does the name of
         an edge attribute, which absent pairs do not have.  Entry (u, v) is for

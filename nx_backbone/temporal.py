@@ -2700,6 +2700,20 @@ def _bound_kwargs(method, method_kwargs):
     return {**bound, **method_kwargs}
 
 
+def _refuse_covariate_arrays(name, bound):
+    """A covariate array follows one node order, and each step has its own."""
+    if name != "covariate_filter" or not isinstance(bound.get("covariates"), Mapping):
+        return
+    for label, x in bound["covariates"].items():
+        if not (callable(x) or isinstance(x, (str, Mapping)) or hasattr(x, "loc")):
+            raise TypeError(
+                f"Covariate {label!r} is an array without node labels. The nodes can "
+                "come in a different order at every step, so its rows could be matched "
+                "to the wrong nodes. Pass a function of two nodes, a mapping with "
+                "every pair, or a DataFrame labeled by node."
+            )
+
+
 def _cut_settings(key, threshold, mode, mtc, sign):
     """Validate the per-step cut on *key*; return ``(flag, cut, side)``."""
     flag = key.endswith("_keep")
@@ -2932,7 +2946,9 @@ def backbone_stability(
     """
     name, func, key = _resolve_scorer(method, key)
     flag, cut, side = _cut_settings(key, threshold, mode, mtc, sign)
-    weight = _bound_kwargs(method, method_kwargs).get("weight", "weight")
+    bound = _bound_kwargs(method, method_kwargs)
+    _refuse_covariate_arrays(name, bound)
+    weight = bound.get("weight", "weight")
     steps = _steps(
         T,
         freq=freq,
@@ -3591,7 +3607,9 @@ def edge_persistence_hmm(
                 )
             parameters.update(method=name, key=key, sign=sign)
         parameters.update(method_kwargs)
-        bin_weight = _bound_kwargs(method, method_kwargs).get("weight", "weight")
+        bound = _bound_kwargs(method, method_kwargs)
+        _refuse_covariate_arrays(name, bound)
+        bin_weight = bound.get("weight", "weight")
     steps = _steps(
         T,
         freq=freq,
@@ -4192,6 +4210,7 @@ def kalman_backbone(
             "disparity_filter, or backbone_stability to follow LANS over time."
         )
     bound = _bound_kwargs(method, method_kwargs)
+    _refuse_covariate_arrays(name, bound)
     discrete_pvalues = _discrete_pvalues(name, bound)
     if discrete_pvalues and discrete == "raise":
         raise ValueError(
