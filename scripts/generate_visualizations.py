@@ -331,11 +331,13 @@ def method_specs():
         _keep(
             "structural", "effective_resistance_sparsifier", "resistance_keep", seed=42
         ),
+        _keep("structural", "edge_collapse_backbone", "edge_collapse_keep"),
         _keep("structural", "h_backbone", "h_backbone_keep"),
         _keep("structural", "modularity_backbone", "modularity_keep", seed=42),
         _keep("structural", "planar_maximally_filtered_graph", "pmfg_keep"),
         _keep("structural", "triangulated_maximally_filtered_graph", "tmfg_keep"),
         _keep("structural", "maximum_spanning_tree_backbone", "mst_keep"),
+        _keep("structural", "orthogonal_mst_backbone", "omst_keep"),
         # Proximity
         _top("neighborhood_overlap", "overlap"),
         _top("jaccard_backbone", "jaccard"),

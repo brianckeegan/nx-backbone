@@ -35,7 +35,7 @@ an aggregate summary in :doc:`../user_guide/complexity`.
      - 16
      - Projection backbones, fixed null models, and high-level wrappers
    * - :doc:`hypergraph`
-     - 23
+     - 25
      - MDL backbone, compression ratio, intersection / s-line graph, inclusion (toplex) reduction, order filter, s-components, spectral sparsifier, and statistically validated hypergraphs / cores
    * - :doc:`unweighted`
      - 3
@@ -53,8 +53,8 @@ an aggregate summary in :doc:`../user_guide/complexity`.
      - 1
      - Methods-section text and citations for a backbone (``describe_backbone``)
    * - :doc:`convert`
-     - 2
-     - NumPy/SciPy adjacency matrices and pandas edge lists to NetworkX graphs (``to_graph``), and correlation matrices to noise-filtered graphs (``correlation_filter``)
+     - 3
+     - NumPy/SciPy adjacency matrices and pandas edge lists to NetworkX graphs (``to_graph``), and correlation matrices to noise-filtered graphs (``correlation_filter``) or partial correlations (``partial_correlation_filter``)
    * - :doc:`temporal`
      - 15
      - Temporal networks as snapshots, events, or spans: form detection, conversions, binning, pandas event tables, and temporal backbone scores (observation fraction, persistence, backbone stability, weight trend, hidden Markov model of edge activity); DyNetX, teneto, and pathpy adapters

@@ -172,11 +172,13 @@ WEIGHTED_CASES = [
     Case("doubly_stochastic_filter", "threshold", "ds_weight", 0.1, "above"),
     _keep("doubly_stochastic_filter", "ds_keep", "doubly_stochastic_filter (ds_keep)"),
     _keep("effective_resistance_sparsifier", "resistance_keep", seed=42),
+    _keep("edge_collapse_backbone", "edge_collapse_keep"),
     _keep("h_backbone", "h_backbone_keep"),
     _keep("modularity_backbone", "modularity_keep", seed=42),
     _keep("planar_maximally_filtered_graph", "pmfg_keep"),
     _keep("triangulated_maximally_filtered_graph", "tmfg_keep"),
     _keep("maximum_spanning_tree_backbone", "mst_keep"),
+    _keep("orthogonal_mst_backbone", "omst_keep"),
     # Proximity
     _top("neighborhood_overlap", "overlap"),
     _top("jaccard_backbone", "jaccard"),

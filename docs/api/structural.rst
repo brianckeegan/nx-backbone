@@ -37,6 +37,8 @@ Complexity classes are provided in each function docstring.
 
 .. autofunction:: effective_resistance_sparsifier
 
+.. autofunction:: edge_collapse_backbone
+
 .. autofunction:: h_backbone
 
 .. autofunction:: modularity_backbone
@@ -46,6 +48,8 @@ Complexity classes are provided in each function docstring.
 .. autofunction:: triangulated_maximally_filtered_graph
 
 .. autofunction:: maximum_spanning_tree_backbone
+
+.. autofunction:: orthogonal_mst_backbone
 
 .. minigallery::
    nx_backbone.global_threshold_filter
@@ -60,11 +64,13 @@ Complexity classes are provided in each function docstring.
    nx_backbone.ultrametric_backbone
    nx_backbone.doubly_stochastic_filter
    nx_backbone.effective_resistance_sparsifier
+   nx_backbone.edge_collapse_backbone
    nx_backbone.h_backbone
    nx_backbone.modularity_backbone
    nx_backbone.planar_maximally_filtered_graph
    nx_backbone.triangulated_maximally_filtered_graph
    nx_backbone.maximum_spanning_tree_backbone
+   nx_backbone.orthogonal_mst_backbone
    :add-heading: Gallery Examples
 
 .. rubric:: Method gallery

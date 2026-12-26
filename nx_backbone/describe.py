@@ -356,6 +356,12 @@ REFERENCES = _refs(
         doi="10.1137/080734029",
     ),
     Reference(
+        "boissonnat2020", "inproceedings", ("Boissonnat, J.-D.", "Pritam, S."), 2020,
+        "Edge collapse and persistence of flag complexes",
+        "36th International Symposium on Computational Geometry (SoCG 2020)",
+        pages="19:1--19:15", doi="10.4230/LIPIcs.SoCG.2020.19",
+    ),
+    Reference(
         "zhang2018", "article",
         ("Zhang, R. J.", "Stanley, H. E.", "Ye, F. Y."), 2018,
         "Extracting h-backbone as a core structure in weighted networks",
@@ -381,6 +387,15 @@ REFERENCES = _refs(
         2005, "A tool for filtering information in complex systems",
         "Proceedings of the National Academy of Sciences", "102", "30",
         "10421--10426",
+    ),
+    Reference(
+        "dimitriadis2017", "article",
+        ("Dimitriadis, S. I.", "Salis, C.", "Tarnanas, I.", "Linden, D. E."),
+        2017, "Topological filtering of dynamic functional brain networks unfolds "
+        "informative chronnectomics: A novel data-driven thresholding scheme based "
+        "on orthogonal minimal spanning trees (OMSTs)",
+        "Frontiers in Neuroinformatics", "11", pages="28",
+        doi="10.3389/fninf.2017.00028",
     ),
     Reference(
         "massara2016", "article",
@@ -791,6 +806,13 @@ METHODS = {
         "expectation",
         ("spielman2011",),
     ),
+    "edge_collapse_backbone": Method(
+        "edge collapse",
+        "which removes dominated edges, from weakest to strongest, until none is "
+        "left; this preserves the connected components and the holes of the "
+        "network's clique complex",
+        ("boissonnat2020",),
+    ),
     "h_backbone": Method(
         "the h-backbone",
         "which keeps the union of the edges whose weight reaches the "
@@ -822,6 +844,13 @@ METHODS = {
     "maximum_spanning_tree_backbone": Method(
         "the maximum spanning tree",
         "which keeps the spanning tree (forest) with the largest total weight",
+    ),
+    "orthogonal_mst_backbone": Method(
+        "orthogonal minimum spanning trees (OMST)",
+        "which repeatedly removes the maximum spanning tree and keeps the "
+        "union of the first trees that maximizes global efficiency, relative "
+        "to the full network, minus the share of the total weight kept",
+        ("dimitriadis2017",),
     ),
     # --- proximity ---------------------------------------------------------
     "neighborhood_overlap": Method(
@@ -1108,11 +1137,13 @@ SCORE_KEYS = {
     "ultrametric_backbone": "ultrametric_keep",
     "doubly_stochastic_filter": "ds_keep",
     "effective_resistance_sparsifier": "resistance_keep",
+    "edge_collapse_backbone": "edge_collapse_keep",
     "h_backbone": "h_backbone_keep",
     "modularity_backbone": "modularity_keep",
     "planar_maximally_filtered_graph": "pmfg_keep",
     "triangulated_maximally_filtered_graph": "tmfg_keep",
     "maximum_spanning_tree_backbone": "mst_keep",
+    "orthogonal_mst_backbone": "omst_keep",
     "neighborhood_overlap": "overlap",
     "jaccard_backbone": "jaccard",
     "dice_backbone": "dice",

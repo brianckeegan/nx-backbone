@@ -23,7 +23,7 @@ The following methods support both directed and undirected graphs:
     :func:`~nx_backbone.polya_filter`,
     :func:`~nx_backbone.gloss_filter`
 
-**Structural (7 of 17)**:
+**Structural (7 of 19)**:
     :func:`~nx_backbone.global_threshold_filter`,
     :func:`~nx_backbone.strongest_n_ties`,
     :func:`~nx_backbone.global_sparsification`,
@@ -49,7 +49,7 @@ in-edges of its target.
     :func:`~nx_backbone.boolean_filter`,
     :func:`~nx_backbone.consensus_backbone`
 
-**Measures** (all 7):
+**Measures** (all 8):
     All evaluation functions work with directed graphs.
 
 Undirected-only methods
@@ -63,11 +63,13 @@ graph:
 - :func:`~nx_backbone.ultrametric_backbone`
 - :func:`~nx_backbone.doubly_stochastic_filter`
 - :func:`~nx_backbone.effective_resistance_sparsifier`
+- :func:`~nx_backbone.edge_collapse_backbone`
 - :func:`~nx_backbone.h_backbone`
 - :func:`~nx_backbone.modularity_backbone`
 - :func:`~nx_backbone.planar_maximally_filtered_graph`
 - :func:`~nx_backbone.triangulated_maximally_filtered_graph`
 - :func:`~nx_backbone.maximum_spanning_tree_backbone`
+- :func:`~nx_backbone.orthogonal_mst_backbone`
 - :func:`~nx_backbone.sparsify`
 - :func:`~nx_backbone.lspar`
 - :func:`~nx_backbone.local_degree`
