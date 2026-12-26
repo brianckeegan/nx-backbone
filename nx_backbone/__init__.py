@@ -71,6 +71,7 @@ __all__ = [
     "doubly_stochastic_filter",
     "effective_resistance_sparsifier",
     "edge_collapse_backbone",
+    "hodge_decomposition",
     "h_backbone",
     "modularity_backbone",
     "planar_maximally_filtered_graph",
