@@ -1629,6 +1629,13 @@ def local_scaling_backbone(G: nx.Graph, k: int = 5, weight: str = "weight") -> n
     the karate club (0.88 against 0.95).  The gain over them is mostly a score
     that can be cut anywhere.
 
+    Two cautions.  In a second simulation of hubs, in which nodes also had very
+    different weight scales, this method and
+    :func:`~nx_backbone.doubly_stochastic_filter` did equally well (AUC 0.75).
+    And dividing each weight by the square root of the product of its
+    endpoints' strengths did as well on average as this method; what it lacks
+    is that raising the weights to a power leaves the ranking unchanged.
+
     For a directed graph the source's scale is the *k*-th largest weight of its
     out-edges, and the target's that of its in-edges.
 
