@@ -51,6 +51,7 @@ def test_global_threshold_filter(weighted_triangle):
 def test_invalid_parameter_raises(weighted_triangle):
     for func, kwargs in [
         (strongest_n_ties, {"n": 0}),
+        (strongest_n_ties, {"rule": "mutual"}),
         (global_sparsification, {"s": 0.0}),
         (edge_betweenness_filter, {"s": 1.5}),
         (node_degree_filter, {"min_degree": -1}),
@@ -204,6 +205,96 @@ class TestStrongestNTiesAndPrimaryLinkage:
                     }
             H = strongest_n_ties(G, n=n)
             assert _kept(H, "strongest_n_ties_keep") == expected
+
+    def test_strongest_n_ties_both_directed(self, digraph):
+        # Every node's strongest out-edge is also its target's strongest in-edge.
+        def both(D, n):
+            H = strongest_n_ties(D, n=n, rule="both")
+            return {(u, v) for u, v, k in H.edges(data="strongest_n_ties_keep") if k}
+
+        assert both(digraph, 1) == {("a", "b"), ("b", "c"), ("c", "a")}
+        # A stronger in-edge of c displaces b -> c, although it stays b's
+        # strongest out-edge, which is all that "either" looks at.
+        digraph.add_edge("d", "c", weight=9)
+        assert both(digraph, 1) == {("a", "b"), ("d", "c"), ("c", "a")}
+        H = strongest_n_ties(digraph, n=1)
+        assert H["b"]["c"]["strongest_n_ties_keep"] is True
+
+    def test_strongest_n_ties_both_limits_hubs(self):
+        # Every leaf selects the hub; the hub selects its two strongest.
+        G = nx.star_graph(6)
+        for v in range(1, 7):
+            G[0][v]["weight"] = v
+        assert len(_kept(strongest_n_ties(G, n=2), "strongest_n_ties_keep")) == 6
+        H = strongest_n_ties(G, n=2, rule="both")
+        assert _kept(H, "strongest_n_ties_keep") == {
+            frozenset((0, 5)),
+            frozenset((0, 6)),
+        }
+
+    def test_strongest_n_ties_rules_match_brute_force(self):
+        # Oracle: v selects edge e if fewer than n of the other edges at v
+        # (out-edges of the source, in-edges of the target) are heavier.
+        def selects(edges, e, end, n, directed):
+            x = e[end]
+            rivals = [
+                f
+                for f in edges
+                if f != e and (f[end] == x if directed else x in f) and f[0] != f[1]
+            ]
+            return sum(edges[f] > edges[e] for f in rivals) < n
+
+        rng = random.Random(168)
+        kept_counts = {"either": 0, "both": 0}
+        for trial in range(120):
+            directed = trial % 2 == 1
+            size = rng.randint(2, 11)
+            n = rng.randint(1, 4)
+            G = nx.gnp_random_graph(size, rng.random(), seed=trial, directed=directed)
+            G.add_edges_from((v, v) for v in range(size) if rng.random() < 0.2)
+            # Labels of mixed types; few distinct weights on 2 of 3 graphs.
+            G = nx.relabel_nodes(G, {0: "0", 1: (1, "x"), 2: 2.5})
+            for *_, d in G.edges(data=True):
+                d["weight"] = rng.randint(-1, 3) if trial % 3 else rng.random()
+            edges = {(u, v): w for u, v, w in G.edges(data="weight")}
+            for rule in ("either", "both"):
+                expected = set()
+                for u, v in edges:
+                    if u == v:
+                        continue
+                    source = selects(edges, (u, v), 0, n, directed)
+                    target = selects(edges, (u, v), 1, n, directed)
+                    if rule == "both":
+                        keep = source and target
+                    else:
+                        keep = source or (target and not directed)
+                    if keep:
+                        expected.add((u, v))
+                H = strongest_n_ties(G, n=n, rule=rule)
+                kept = {e for e in H.edges if H.edges[e]["strongest_n_ties_keep"]}
+                assert kept == expected, (trial, rule)
+                kept_counts[rule] += len(kept)
+                # Neither node nor edge order matters.
+                R = G.__class__()
+                R.add_nodes_from(reversed(list(G)))
+                R.add_edges_from(
+                    (u, v, d) if directed else (v, u, d)
+                    for u, v, d in reversed(list(G.edges(data=True)))
+                )
+                S = strongest_n_ties(R, n=n, rule=rule)
+                assert all(
+                    S.edges[e]["strongest_n_ties_keep"] == (e in expected)
+                    for e in edges
+                ), (trial, rule)
+                if rule == "either":
+                    either = expected
+                    continue
+                assert expected <= either
+                if trial % 3 == 0:  # no ties
+                    B = nx.DiGraph(list(expected)) if directed else nx.Graph(expected)
+                    degrees = [B.out_degree, B.in_degree] if directed else [B.degree]
+                    assert all(d <= n for deg in degrees for _, d in deg())
+        assert 0 < kept_counts["both"] < kept_counts["either"]
 
     def test_primary_linkage_directed(self, digraph):
         H = primary_linkage_analysis(digraph)

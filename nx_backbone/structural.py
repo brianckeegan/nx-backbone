@@ -42,7 +42,7 @@ from __future__ import annotations
 import heapq
 import math
 import warnings
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import networkx as nx
 
@@ -273,23 +273,36 @@ def global_threshold_filter(
 
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
-def strongest_n_ties(G: nx.Graph, n: int = 1, weight: str = "weight") -> nx.Graph:
+def strongest_n_ties(
+    G: nx.Graph, n: int = 1, weight: str = "weight", rule: str = "either"
+) -> nx.Graph:
     """Score edges by strongest-*n* membership per node.
 
     For each node, select the *n* incident edges with the largest
     *weight* value, together with every edge tied with the *n*-th
-    largest.  An edge is kept if *either* endpoint selects it
-    (OR semantics).  For directed graphs the selection is based on
-    out-edges.
+    largest.  By default an edge is kept if *either* endpoint selects it
+    (OR semantics); with ``rule="both"`` it is kept only if both do.  See
+    *rule* for directed graphs.
 
     Parameters
     ----------
     G : graph
         A NetworkX graph.
     n : int, optional (default=1)
-        Number of strongest edges to keep per node.  Must be at least 1.
+        Number of strongest edges each node selects.  Must be at least 1.
     weight : string, optional (default="weight")
         Edge attribute key used as the weight.
+    rule : {"either", "both"}, optional (default="either")
+        Which selected edges are kept.
+
+        - ``"either"``: those selected by at least one endpoint.  For
+          directed graphs only out-edges are ranked: an edge is kept if it is
+          among its source's top *n* out-edges, whatever its rank among its
+          target's in-edges.
+        - ``"both"``: those selected by both endpoints.  For directed graphs
+          the source ranks its out-edges and the target its in-edges, so an
+          edge is kept if it is among the source's top *n* out-edges and the
+          target's top *n* in-edges.
 
     Returns
     -------
@@ -300,15 +313,33 @@ def strongest_n_ties(G: nx.Graph, n: int = 1, weight: str = "weight") -> nx.Grap
     Raises
     ------
     ValueError
-        If *n* < 1.
+        If *n* < 1 or *rule* is unknown.
     NetworkXError
         If a weight is not a finite number.
     NetworkXNotImplemented
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
 
+    See Also
+    --------
+    primary_linkage_analysis : Keep one strongest out-edge per node.
+    backbone_from_weighted : Score and filter in one call.
+
     Notes
     -----
+    ``rule="both"`` on an undirected graph is the mutual
+    *n*-nearest-neighbor graph of cluster analysis (Brito et al., 1997,
+    https://doi.org/10.1016/S0167-7152(96)00213-1), with larger weights read
+    as smaller distances.
+
+    With ``rule="either"`` a node can keep far more than *n* edges, because
+    its neighbors may select it, and every node that has an edge to another
+    node (an out-edge, if directed) keeps at least one.  With
+    ``rule="both"`` no node keeps more than *n* edges (*n* out-edges and *n*
+    in-edges if directed) unless weights tie at its cutoff, but a node that
+    is among the strongest of none of its neighbors is left isolated.  The ``"both"``
+    backbone is always a subset of the ``"either"`` one.
+
     Ties are kept together: a node selects every edge whose weight is at
     least its *n*-th largest weight, so it can select more than *n* edges
     when several are tied at that cutoff (and selects all of its edges if
@@ -335,22 +366,42 @@ def strongest_n_ties(G: nx.Graph, n: int = 1, weight: str = "weight") -> nx.Grap
     Node ``"a"`` keeps only ``("a", "b")``; ``"c"`` and ``"d"`` each keep
     their edge to ``"a"``, the heavier of their two.  With ``n=2``, ``"a"``
     keeps both of its weight-2 edges, which tie for second place.
+
+    Only ``("a", "b")`` is the strongest edge of both of its endpoints:
+
+    >>> H = strongest_n_ties(G, n=1, rule="both")
+    >>> sorted(boolean_filter(H, "strongest_n_ties_keep").edges())
+    [('a', 'b')]
     """
     if n < 1:
         raise ValueError("n must be >= 1")
+    if rule not in ("either", "both"):
+        raise ValueError(f"rule must be 'either' or 'both', got {rule!r}")
     _check_weights(G, weight, "strongest_n_ties", missing_ok=True)
 
-    kept_edges = set()
-    # G[u] holds the successors for directed graphs and the neighbors
-    # otherwise.  Only weights are compared, so mixed-type node labels are
-    # never compared and adjacency order cannot affect the result.
-    for u in G.nodes():
-        nbrs = [(data.get(weight, 0), v) for v, data in G[u].items() if v != u]
-        if len(nbrs) > n:
-            cutoff = heapq.nlargest(n, (w for w, _ in nbrs))[-1]
-            nbrs = [(w, v) for w, v in nbrs if w >= cutoff]
-        for _, v in nbrs:
-            kept_edges.add(_edge_key(G, u, v))
+    def _selected(adj):
+        """Pairs ``(u, v)`` where ``v`` is among the top *n* of ``adj[u]``."""
+        pairs = set()
+        # Only weights are compared, so mixed-type node labels are never
+        # compared and adjacency order cannot affect the result.
+        for u in G.nodes():
+            nbrs = [(data.get(weight, 0), v) for v, data in adj[u].items() if v != u]
+            if len(nbrs) > n:
+                cutoff = heapq.nlargest(n, (w for w, _ in nbrs))[-1]
+                nbrs = [(w, v) for w, v in nbrs if w >= cutoff]
+            pairs.update((u, v) for _, v in nbrs)
+        return pairs
+
+    # G.adj holds the successors for directed graphs and the neighbors
+    # otherwise.
+    selected = _selected(G.adj)
+    if rule == "both":
+        if G.is_directed():
+            by_target = _selected(cast("nx.DiGraph", G).pred)
+        else:
+            by_target = selected
+        selected = {(u, v) for u, v in selected if (v, u) in by_target}
+    kept_edges = {_edge_key(G, u, v) for u, v in selected}
 
     H = G.copy()
     _mark_kept_edges(H, kept_edges, "strongest_n_ties_keep")

@@ -67,6 +67,7 @@ def test_references_exist_and_are_used():
     used = {k for entry in METHODS.values() for k in entry.refs}
     used |= {"neal2023", "holm1979", "hochberg1988", "benjamini1995"}
     used |= {"benjamini2001", "vandepol1990"}
+    used |= {"brito1997"}  # strongest_n_ties, cited only with rule="both"
     for entry in METHODS.values():  # cited only when tested with null=
         used |= {k for _, keys in entry.nulls.values() for k in keys}
     assert used <= set(REFERENCES)
@@ -221,6 +222,18 @@ def test_parameters_are_listed():
     assert "Other parameters: s=0.5." in text
     md = nb.describe_backbone("strongest_n_ties", n=2, style="markdown")
     assert "`n=2`" in md
+
+
+def test_mutual_strongest_ties_are_described():
+    either = nb.describe_backbone("strongest_n_ties", n=2, rule="either")
+    assert "for every node, its n heaviest" in either
+    assert "Brito" not in either
+    both = nb.describe_backbone("strongest_n_ties", n=2, rule="both")
+    assert "n heaviest of both of their endpoints" in both
+    assert "for every node, its n heaviest" not in both
+    assert "Brito et al., 1997" in both
+    bib = nb.describe_backbone("strongest_n_ties", rule="both", style="bibtex")
+    assert r"journal = {Statistics \& Probability Letters}" in bib
 
 
 def test_disparity_concentration_is_described():
