@@ -32,7 +32,8 @@ are needed for statistical methods (:func:`~nx_backbone.marginal_likelihood_filt
 :func:`~nx_backbone.doubly_stochastic_filter`,
 :func:`~nx_backbone.local_path_index`, and KS measures
 (:func:`~nx_backbone.ks_degree`, :func:`~nx_backbone.ks_weight`),
-:func:`~nx_backbone.bootstrap_support`, :func:`~nx_backbone.qap_test`,
+:func:`~nx_backbone.bootstrap_support`,
+:func:`~nx_backbone.check_null`, :func:`~nx_backbone.qap_test`,
 and statistically validated hypergraphs
 (:func:`~nx_backbone.statistically_validated_hypergraph`)::
 

@@ -15,7 +15,7 @@ is a sparser graph that preserves the essential structure of the original.
 Taxonomy of methods
 -------------------
 
-The 98 functions in ``nx-backbone`` are organized into ten modules based
+The 99 functions in ``nx-backbone`` are organized into ten modules based
 on the approach they take. The method taxonomy aligns with the categories used
 in ``netbone`` (Yassin et al., 2023; https://gitlab.liris.cnrs.fr/coregraphie/netbone),
 extended with a hypergraph module for higher-order networks.
@@ -315,5 +315,7 @@ how well a backbone preserves the properties of the original graph:
 - **Comparison**: :func:`~nx_backbone.compare_backbones`
 - **Sensitivity to chance in the counts**:
   :func:`~nx_backbone.bootstrap_support`
+- **Null models**: :func:`~nx_backbone.check_null` compares the network, not a
+  backbone, with simulations of the null model behind a method's p-values
 - **Association with another network**, not with a backbone of the same graph:
   :func:`~nx_backbone.qap_test`

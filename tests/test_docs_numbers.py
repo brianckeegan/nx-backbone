@@ -265,6 +265,7 @@ def _accepts_directed(module, name):
         "compare_backbones": (D, {"D": D}),
         "reachability": (D,),
         "bootstrap_support": (D, "disparity_filter"),
+        "check_null": (D,),
     }
     try:
         if module == "measures":
