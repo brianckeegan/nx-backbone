@@ -199,3 +199,103 @@ def draw_vote_counts(mode):
     ax.grid(axis="y")
     ax.set_title("How many backbones keep each edge")
     return fig
+
+
+NULLS = {
+    "marginal_likelihood_filter": "strengths",
+    "ecm_filter": "degrees and strengths",
+}
+STATISTICS = {
+    "edges": "Edges",
+    "max_weight": "Largest weight",
+    "max_degree": "Largest degree",
+    "transitivity": "Transitivity",
+    "shared_partners": "Shared partners",
+    "mean_distance": "Mean distance",
+}
+
+
+@functools.cache
+def _null_checks():
+    """The page's two checks of §5, with the simulated values."""
+    return {
+        method: nb.check_null(_graph(), method, seed=1, return_simulations=True)
+        for method in NULLS
+    }
+
+
+def _where(r):
+    if r["constrained"]:
+        return "in the middle, by construction"
+    if r["observed"] < r["low"]:
+        return "below"
+    return "above" if r["observed"] > r["high"] else "inside"
+
+
+def _check_alt() -> str:
+    parts = []
+    for method, checks in _null_checks().items():
+        rows = "; ".join(
+            f"{label.lower()} {checks[s]['observed']:.3g}, simulated "
+            f"{checks[s]['low']:.3g} to {checks[s]['high']:.3g}"
+            for s, label in STATISTICS.items()
+        )
+        parts.append(f"{method}: {rows}.")
+    return (
+        f"{len(STATISTICS)} small panels, one per statistic, each with two horizontal "
+        "box plots of the values in 100 simulated networks, one per null model, and "
+        "a vertical line at the value of Les Misérables. " + " ".join(parts)
+    )
+
+
+def _check_caption() -> str:
+    inside = {
+        method: [
+            label.lower()
+            for s, label in STATISTICS.items()
+            if _where(checks[s]) == "inside"
+        ]
+        for method, checks in _null_checks().items()
+    }
+    ml, ecm = (", ".join(v) or "none" for v in inside.values())
+    return (
+        "Les Misérables (vertical line) among 100 networks simulated from the null "
+        "that fits the strengths, :func:`~nx_backbone.marginal_likelihood_filter`, and "
+        "from the one that fits degrees and strengths, "
+        ":func:`~nx_backbone.ecm_filter`. Boxes span the quartiles, whiskers 95% of the "
+        f"networks. Statistics within the whiskers: {ml} for the first null; {ecm} "
+        "for the second, besides the number of edges, which it fits."
+    )
+
+
+@figure("check-null", alt=_check_alt, caption=_check_caption)
+def draw_check_null(mode):
+    p = style.palette(mode)
+    checks = _null_checks()
+    fig, axes = plt.subplots(
+        2, 3, figsize=(6.8, 3.4), sharey=True, layout="constrained"
+    )
+    line = None
+    for ax, (s, label) in zip(axes.flat, STATISTICS.items(), strict=True):
+        ink = {"color": p.kept, "lw": 1.2}
+        ax.boxplot(
+            [c[s]["simulated"] for c in checks.values()],
+            orientation="horizontal",
+            whis=(2.5, 97.5),
+            showfliers=False,
+            widths=0.5,
+            boxprops=ink,
+            whiskerprops=ink,
+            capprops=ink,
+            medianprops=ink,
+        )
+        line = ax.axvline(checks["ecm_filter"][s]["observed"], color=p.ink, lw=1.5)
+        ax.set_title(label)
+        ax.set_yticks([1, 2], list(NULLS.values()))
+        ax.set_ylim(2.6, 0.4)
+        ax.margins(x=0.08)
+        ax.tick_params(axis="y", length=0)
+        ax.grid(axis="x")
+    fig.legend([line], ["Les Misérables"], loc="outside lower center", frameon=False)
+    fig.supylabel("Null model fits", fontsize=9, color=p.ink)
+    return fig
