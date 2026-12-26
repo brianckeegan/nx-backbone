@@ -99,6 +99,11 @@ Unreleased
   ``k``-th largest weight of both endpoints (Berry & Sauer, 2019) (#208). It
   lies between the two rules of :func:`~nx_backbone.strongest_n_ties` and gives
   a score that can be cut anywhere.
+- :func:`~nx_backbone.direction_filter`, for directed graphs, tests whether an
+  edge outweighs its reverse by more than the two nodes' overall roles as
+  senders and receivers explain (#189). Given the total weight of a pair, its
+  split is binomial, with odds from a Bradley-Terry model fitted to the whole
+  network.
 
 **Documentation**
 

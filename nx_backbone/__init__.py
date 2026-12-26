@@ -49,6 +49,7 @@ __all__ = [
     "marginal_likelihood_filter",
     "hypergeometric_filter",
     "ecm_filter",
+    "direction_filter",
     "lans_filter",
     "multiple_linkage_analysis",
     "mdl_backbone",

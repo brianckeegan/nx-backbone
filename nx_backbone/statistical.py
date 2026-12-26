@@ -17,6 +17,8 @@ hypergeometric_filter
     Casiraghi et al. (2017) -- urn null conditional on known node groups.
 ecm_filter
     Gemmetto et al. (2017) -- enhanced configuration model.
+direction_filter
+    Bradley-Terry model of how each pair's weight splits between directions.
 lans_filter
     Foti et al. (2011) -- nonparametric, empirical CDF-based.
 multiple_linkage_analysis
@@ -53,6 +55,7 @@ __all__ = [
     "marginal_likelihood_filter",
     "hypergeometric_filter",
     "ecm_filter",
+    "direction_filter",
     "lans_filter",
     "multiple_linkage_analysis",
     "mdl_backbone",
@@ -2873,6 +2876,287 @@ def _ecm_newton(out_side, in_side, self_pairs, directed, theta0, max_iter, tol):
 
 
 # =====================================================================
+# Direction filter -- Bradley-Terry split of each pair's total weight
+# =====================================================================
+
+
+@not_implemented_for("undirected")
+@not_implemented_for("multigraph")
+@_dispatchable(edge_attrs="weight")
+def direction_filter(
+    G: nx.DiGraph,
+    weight: str = "weight",
+    unit: float = 1,
+) -> nx.DiGraph:
+    r"""Test whether each edge outweighs its reverse more than expected.
+
+    The other filters test how heavy an edge is.  This one takes the total
+    weight of each pair of nodes, :math:`t_{ij} = w_{ij} + w_{ji}`, as given
+    and tests how it is split between the two directions.  Under the null
+    model each of the :math:`t_{ij}` unit edges points from *i* to *j*
+    independently with probability
+
+    .. math::
+
+        q_{ij} = \frac{r_i}{r_i + r_j},
+
+    where :math:`r_i > 0` measures how much node *i* sends rather than
+    receives.  This is the Bradley-Terry model of paired comparisons [1]_, in
+    which *i* "beats" *j* :math:`w_{ij}` times.  The :math:`r_i` are fitted by
+    maximum likelihood, which makes the expected out- and in-strength of every
+    node equal to the observed ones.  The p-value of the edge *i* → *j* is the
+    binomial upper tail :math:`P(X \geq w_{ij})`,
+    :math:`X \sim B(t_{ij}, q_{ij})`.
+
+    Parameters
+    ----------
+    G : networkx.DiGraph
+        A directed NetworkX graph.  The counts ``weight / unit`` are rounded
+        to the nearest integer, so the method is meant for count data.
+    weight : string, optional (default="weight")
+        Edge attribute key for weights.  All weights must be positive.
+    unit : float, optional (default=1)
+        Weight of one unit edge: the model is applied to the counts
+        ``round(weight / unit)``.  The p-values depend on it.
+
+    Returns
+    -------
+    H : graph
+        A copy of *G* with edge attributes ``"direction_pvalue"`` and
+        ``"direction_expected"``, the expected weight
+        :math:`t_{ij} q_{ij}` in the units of *weight*.
+
+    Raises
+    ------
+    NetworkXError
+        If any edge has a non-positive, non-finite, or missing weight.
+    NetworkXNotImplemented
+        If *G* is undirected or a multigraph.
+    ExceededMaxIterations
+        If the fit does not converge.
+    ValueError
+        If *unit* is not a finite number greater than 0.
+
+    Warns
+    -----
+    UserWarning
+        If a count ``weight / unit`` is not an integer, so that rounding
+        changes it.  A count below 0.5 rounds to 0, and its p-value is 1.
+
+    See Also
+    --------
+    disparity_filter : Tests how heavy an edge is among its node's edges.
+    marginal_likelihood_filter : Binomial null for the weight of an edge.
+    hodge_decomposition : Splits net flows into hierarchy and circulation.
+
+    Notes
+    -----
+    **What it finds.**  Edges whose direction the two nodes' overall roles do
+    not explain: a flow that is not returned between nodes that otherwise give
+    and take, or one that runs against the usual direction.  A heavy edge that
+    is returned in proportion is not significant, and a light one can be.  To
+    require both, also apply a filter for weight.  The total of a pair carries
+    no information here, so clusters, distance, or whatever else makes two
+    nodes interact much *in both directions* does not affect the test.
+
+    The two edges of a pair are tested one-sided, and their tails are
+    complementary: an edge that is weaker than expected has a reverse edge
+    that is stronger than expected.  There is therefore no ``signed=`` option.
+
+    **One-way ties can be untestable.**  If no path leads back from *j* to
+    *i*, the likelihood is largest when all of the pair's weight points from
+    *i* to *j*.  The model then expects exactly what was observed, and the
+    p-value is 1.  This holds for every edge between two strongly connected
+    components: for all edges of an acyclic graph, and for all edges of a node
+    that only sends or only receives.  Within a strongly connected component
+    the maximum-likelihood :math:`r_i` are finite and unique up to a common
+    factor [1]_.
+
+    **Level and power.**  The test is conservative, because counts are
+    discrete and because the fit absorbs part of every deviation, the more so
+    the fewer neighbors a node has.  In simulated networks of 120 nodes with
+    unequal roles, 10% of the pairs had the odds of their split multiplied by
+    5.  The columns give the share of the other edges with a p-value of at
+    most 0.05, and the share of the tilted edges found (20 networks per row,
+    about 40 units per pair on average):
+
+    ==============  ==========  =============  =================================
+    mean number of  noise kept  tilted edges   same, :func:`disparity_filter`
+    neighbors                   found          (noise kept, tilted edges found)
+    ==============  ==========  =============  =================================
+    3               1%          20%            9%, 18%
+    8               3%          62%            10%, 20%
+    30              4%          72%            9%, 20%
+    ==============  ==========  =============  =================================
+
+    With nothing planted it kept 0.2%, 1% and 2%.
+
+    The null assumes that units choose their direction independently.
+    Bursts, such as a thread of messages, violate this and make the test
+    reject too often: when each pair's log-odds varied with a standard
+    deviation of 0.6 around the model, it kept 10% of the edges with nothing
+    planted (8 neighbors).
+
+    **Why not a model of reciprocated weight.**  The Weighted Reciprocated
+    Configuration Model [2]_ splits each pair into a reciprocated part,
+    :math:`\min(w_{ij}, w_{ji})`, and the rest, and fixes the totals of both
+    for every node.  Its p-values are probabilities over all pairs of nodes,
+    so they share the problem described in :func:`ecm_filter`: with the model
+    refitted to each of its own simulated networks, 10% to 15% of the edges
+    with a non-reciprocated part had one of at most 0.05 with nothing to find.
+
+    The fit takes a few Newton steps, each solved by conjugate gradients in
+    time proportional to the number of edges.  It needs SciPy.
+
+    References
+    ----------
+    .. [1] Newman, M. E. J. (2023). Efficient computation of rankings from
+       pairwise comparisons. *Journal of Machine Learning Research*, 24(238),
+       1-25. arXiv:2207.00076.
+    .. [2] Squartini, T., Picciolo, F., Ruzzenenti, F., & Garlaschelli, D.
+       (2013). Reciprocity of weighted networks. *Scientific Reports*, 3,
+       2729. https://doi.org/10.1038/srep02729
+
+    Examples
+    --------
+    Four people write to each other about equally often, except that *a*
+    rarely answers *b*:
+
+    >>> import networkx as nx
+    >>> from nx_backbone import direction_filter, threshold_filter
+    >>> G = nx.DiGraph()
+    >>> G.add_weighted_edges_from((u, v, 20) for u in "abcd" for v in "abcd" if u != v)
+    >>> G["a"]["b"]["weight"] = 4
+    >>> H = direction_filter(G)
+    >>> backbone = threshold_filter(H, "direction_pvalue", 0.05)
+    >>> list(backbone.edges)
+    [('b', 'a')]
+    """
+    import numpy as np
+
+    _validate_unit(unit)
+    H = G.copy()
+    _validate_weights(H, weight)
+    if G.number_of_edges() == 0:
+        return H
+    _warn_non_integer_counts(
+        G,
+        weight,
+        unit,
+        "direction_filter",
+        "they are rounded to the nearest integer, and a count below 0.5 "
+        "becomes 0 (p-value 1).",
+    )
+
+    index = {v: i for i, v in enumerate(G)}
+    # Counts of each pair of nodes, in both directions, keyed by index order.
+    pairs: dict[tuple[int, int], list[float]] = {}
+    for u, v, d in G.edges(data=True):
+        i, j = index[u], index[v]
+        if i != j:
+            counts = pairs.setdefault((min(i, j), max(i, j)), [0.0, 0.0])
+            counts[i > j] = float(round(_as_count(d[weight], unit)))
+    ends = np.array(list(pairs), dtype=np.int64).reshape(-1, 2)
+    split = np.array(list(pairs.values()), dtype=float).reshape(-1, 2)
+    log_odds = dict(zip(pairs, _fit_bradley_terry(len(G), ends, split).tolist()))
+
+    betainc = _betainc_function()
+    for u, v, data in H.edges(data=True):
+        i, j = index[u], index[v]
+        k = float(round(_as_count(data[weight], unit)))
+        total, q = k, 1.0
+        if i != j:
+            key = (min(i, j), max(i, j))
+            total = sum(pairs[key])
+            x = log_odds[key] if i < j else -log_odds[key]
+            q = 1 / (1 + math.exp(-x)) if x > -700 else 0.0
+        testable = 0 < q < 1 and k > 0
+        p_hi = _binomial_tails(k, total, q, betainc)[0] if testable else 1.0
+        data["direction_pvalue"] = float(p_hi)
+        data["direction_expected"] = float(total * q * unit)
+    return H
+
+
+def _fit_bradley_terry(n, ends, split, max_iter=200, tol=1e-10):
+    """Maximum-likelihood log-odds that a unit of each pair points forward.
+
+    Row *k* of *ends* is a pair of node indices ``(i, j)``, and row *k* of
+    *split* its counts ``(w_ij, w_ji)``.  The log-odds are ``x_i - x_j`` with
+    ``x = log r``.  Pairs in two strongly connected components have infinite
+    log-odds in the observed direction (see ``direction_filter``); pairs
+    without counts have 0.  The concave log-likelihood is maximized by damped
+    Newton steps; its Hessian is minus a graph Laplacian.
+    """
+    import numpy as np
+    from scipy import sparse
+    from scipy.sparse.linalg import cg
+    from scipy.special import expit
+
+    i, j = ends.T
+    forward, backward = split.T
+    sends = np.concatenate([i, j]), np.concatenate([j, i])
+    counts = np.concatenate([forward, backward])
+    seen = counts > 0
+    A = sparse.coo_array((counts[seen], (sends[0][seen], sends[1][seen])), shape=(n, n))
+    _, component = sparse.csgraph.connected_components(A, connection="strong")
+    inside = component[i] == component[j]
+    log_odds = np.where(forward > 0, np.inf, -np.inf)
+    log_odds[forward + backward == 0] = 0.0
+    if not inside.any():
+        return log_odds
+
+    i, j, forward, backward = i[inside], j[inside], forward[inside], backward[inside]
+    total = forward + backward
+
+    def at_nodes(at_i, at_j):
+        return np.bincount(i, at_i, n) + np.bincount(j, at_j, n)
+
+    def loss(x):
+        d = x[i] - x[j]
+        return forward @ np.logaddexp(0, -d) + backward @ np.logaddexp(0, d)
+
+    # Allowed error of each node's strength: relative to the smaller of its
+    # out- and in-strength, plus rounding error.
+    strength = at_nodes(total, total)
+    smaller = np.minimum(at_nodes(forward, backward), at_nodes(backward, forward))
+    allowed = np.where(strength > 0, tol * smaller + 1e-13 * strength, 1.0)
+    x = np.zeros(n)
+    current = loss(x)
+    for _ in range(max_iter):
+        d = x[i] - x[j]
+        residual = forward - total * expit(d)
+        gradient = at_nodes(residual, -residual)
+        error = np.max(np.abs(gradient) / allowed)
+        if error <= 1:
+            log_odds[inside] = d
+            return log_odds
+        curvature = total * expit(d) * expit(-d)
+        diagonal = at_nodes(curvature, curvature)
+        off = sparse.coo_array((curvature, (i, j)), shape=(n, n))
+        laplacian = (sparse.diags_array(diagonal) - off - off.T).tocsr()
+        relative = np.max(np.abs(gradient) / np.maximum(strength, 1.0))
+        step, _ = cg(
+            laplacian,
+            gradient,
+            rtol=min(0.1, math.sqrt(relative)),
+            maxiter=10 * n,
+            M=sparse.diags_array(1 / np.where(diagonal > 0, diagonal, 1.0)),
+        )
+        size = 1.0
+        while size > 1e-10:
+            candidate = loss(x + size * step)
+            if candidate <= current * (1 + 1e-12):
+                break
+            size /= 2
+        x = x + size * step
+        current = candidate
+    raise nx.ExceededMaxIterations(
+        "direction_filter: the fit of the Bradley-Terry model did not converge "
+        f"in {max_iter} iterations."
+    )
+
+
+# =====================================================================
 # 5. LANS -- Foti et al. (2011)
 # =====================================================================
 
@@ -4422,6 +4706,11 @@ _COMPLEXITY = {
             "is used up to 4000 parameters, Newton-CG above. "
             "missing_as_zero=True adds O(n^2) time and space."
         ),
+    },
+    "direction_filter": {
+        "time": "O(I * (n + m))",
+        "space": "O(n + m)",
+        "notes": "n=|V|, m=|E|, I=conjugate-gradient iterations, summed over the Newton steps.",
     },
     "lans_filter": {
         "time": "O(m log n)",

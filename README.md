@@ -52,7 +52,7 @@ The [installation guide](https://www.brianckeegan.com/nx-backbone/install.html) 
 
 | Module | Description | Key Functions |
 |--------|-------------|---------------|
-| **statistical** | Hypothesis-testing methods | `disparity_filter`, `noise_corrected_filter`, `marginal_likelihood_filter`, `ecm_filter`, `lans_filter`, `multiple_linkage_analysis`, `mdl_backbone`, `polya_filter`, `gloss_filter`, `hypergeometric_filter` |
+| **statistical** | Hypothesis-testing methods | `disparity_filter`, `noise_corrected_filter`, `marginal_likelihood_filter`, `ecm_filter`, `direction_filter`, `lans_filter`, `multiple_linkage_analysis`, `mdl_backbone`, `polya_filter`, `gloss_filter`, `hypergeometric_filter` |
 | **structural** | Topology-based methods | `global_threshold_filter`, `strongest_n_ties`, `global_sparsification`, `primary_linkage_analysis`, `edge_betweenness_filter`, `node_degree_filter`, `high_salience_skeleton`, `metric_backbone`, `ultrametric_backbone`, `doubly_stochastic_filter`, `local_scaling_backbone`, `effective_resistance_sparsifier`, `edge_collapse_backbone`, `hodge_decomposition`, `h_backbone`, `modularity_backbone`, `planar_maximally_filtered_graph`, `triangulated_maximally_filtered_graph`, `maximum_spanning_tree_backbone`, `orthogonal_mst_backbone`, `s_core_backbone` |
 | **proximity** | Neighborhood-similarity scoring | `jaccard_backbone`, `dice_backbone`, `cosine_backbone`, `hub_promoted_index`, `hub_depressed_index`, `adamic_adar_index`, `resource_allocation_index`, `local_path_index`, and more |
 | **hybrid** | Combined approaches | `glab_filter` |
@@ -324,6 +324,7 @@ Key papers behind the implemented methods:
 - Massara, G. P., Di Matteo, T., & Aste, T. (2016). [Network filtering for big data: Triangulated maximally filtered graph](https://doi.org/10.1093/comnet/cnw015). *Journal of Complex Networks*, 5(2), 161-178. [arXiv:1505.02445](https://arxiv.org/abs/1505.02445).
 - Simas, T., Correia, R. B., & Rocha, L. M. (2021). [The distance backbone of complex networks](https://doi.org/10.1093/comnet/cnab021). *J. Complex Networks*, 9(6), cnab021.
 - Newman, M. E. J. (2001). [Scientific collaboration networks. II. Shortest paths, weighted networks, and centrality](https://doi.org/10.1103/PhysRevE.64.016132). *Physical Review E*, 64, 016132.
+- Newman, M. E. J. (2023). [Efficient computation of rankings from pairwise comparisons](https://arxiv.org/abs/2207.00076). *Journal of Machine Learning Research*, 24(238), 1-25.
 - Nadini, M., Bongiorno, C., Rizzo, A., & Porfiri, M. (2020). [Detecting network backbones against time variations in node properties](https://doi.org/10.1007/s11071-019-05134-y). *Nonlinear Dynamics*, 99(1), 855-878.
 - Neal, Z. P. (2014). [The backbone of bipartite projections](https://doi.org/10.1016/j.socnet.2014.06.001). *Social Networks*, 39, 84-97.
 - Neal, Z. P., Domagalski, R., & Sagan, B. (2021). [Comparing alternatives to the fixed degree sequence model for extracting the backbone of bipartite projections](https://doi.org/10.1038/s41598-021-03238-3). *Scientific Reports*, 11, 23929.
@@ -340,6 +341,7 @@ Key papers behind the implemented methods:
 - Spielman, D. A., & Srivastava, N. (2011). [Graph sparsification by effective resistances](https://doi.org/10.1137/080734029). *SIAM Journal on Computing*, 40(6), 1913-1926. [arXiv:0803.0929](https://arxiv.org/abs/0803.0929).
 - Jiang, X., Lim, L.-H., Yao, Y., & Ye, Y. (2011). [Statistical ranking and combinatorial Hodge theory](https://doi.org/10.1007/s10107-010-0419-x). *Mathematical Programming*, 127(1), 203-244. [arXiv:0811.1067](https://arxiv.org/abs/0811.1067).
 - Squartini, T., & Garlaschelli, D. (2011). [Analytical maximum-likelihood method to detect patterns in real networks](https://doi.org/10.1088/1367-2630/13/8/083001). *New Journal of Physics*, 13, 083001.
+- Squartini, T., Picciolo, F., Ruzzenenti, F., & Garlaschelli, D. (2013). [Reciprocity of weighted networks](https://doi.org/10.1038/srep02729). *Scientific Reports*, 3, 2729.
 - van de Pol, F., & Langeheine, R. (1990). [Mixed Markov latent class models](https://doi.org/10.2307/271087). *Sociological Methodology*, 20, 213.
 - Van Nuffel, N. (2007). [Determination of the number of significant flows in origin-destination specific analysis: the case of commuting in Flanders](https://doi.org/10.1080/00343400701281808). *Regional Studies*, 41(4), 509-524.
 - Van Nuffel, N., Derudder, B., & Witlox, F. (2010). [Even important connections are not always meaningful: on the use of a polarisation measure in a typology of European cities in air transport networks](https://doi.org/10.1111/j.1467-9663.2009.00547.x). *Tijdschrift voor Economische en Sociale Geografie*, 101(3), 333-348.

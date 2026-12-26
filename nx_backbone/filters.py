@@ -354,6 +354,7 @@ def transform_weights(
     Count-based null models (:func:`~nx_backbone.marginal_likelihood_filter`,
     :func:`~nx_backbone.hypergeometric_filter`,
     :func:`~nx_backbone.ecm_filter`,
+    :func:`~nx_backbone.direction_filter`,
     :func:`~nx_backbone.noise_corrected_filter`,
     :func:`~nx_backbone.polya_filter`) treat weights as numbers of
     events, which a continuous transform does not preserve, and binning

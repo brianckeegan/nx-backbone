@@ -606,6 +606,12 @@ REFERENCES = _refs(
         doi="10.1088/1367-2630/13/8/083001",
     ),
     Reference(
+        "newman2023", "article", ("Newman, M. E. J.",), 2023,
+        "Efficient computation of rankings from pairwise comparisons",
+        "Journal of Machine Learning Research", "24", "238", "1--25",
+        eprint="2207.00076",
+    ),
+    Reference(
         "nadini2020", "article",
         ("Nadini, M.", "Bongiorno, C.", "Rizzo, A.", "Porfiri, M."), 2020,
         "Detecting network backbones against time variations in node properties",
@@ -708,6 +714,14 @@ METHODS = {
         "of weighted graphs that preserves every node's degree and strength "
         "in expectation",
         ("gemmetto2017",), test=True,
+    ),
+    "direction_filter": Method(
+        "the direction filter",
+        "which takes the total weight between two nodes as given and tests "
+        "how it is split between the two directions, against a binomial null "
+        "model whose odds (a Bradley-Terry model) reflect how much each node "
+        "sends rather than receives",
+        ("newman2023",), test=True,
     ),
     "lans_filter": Method(
         "locally adaptive network sparsification (LANS)",
@@ -1147,6 +1161,7 @@ SCORE_KEYS = {
     "marginal_likelihood_filter": "ml_pvalue",
     "hypergeometric_filter": "hypergeometric_pvalue",
     "ecm_filter": "ecm_pvalue",
+    "direction_filter": "direction_pvalue",
     "lans_filter": "lans_pvalue",
     "multiple_linkage_analysis": "mla_keep",
     "mdl_backbone": "mdl_keep",
@@ -1461,6 +1476,7 @@ _UNIT_METHODS = frozenset(
         "marginal_likelihood_filter",
         "hypergeometric_filter",
         "ecm_filter",
+        "direction_filter",
         "noise_corrected_filter",
         "mdl_backbone",
     }

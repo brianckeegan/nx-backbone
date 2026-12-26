@@ -461,6 +461,8 @@ HYPERGRAPH_METHODS = {
 NOT_DRAWN = {
     # expands kalman_backbone's per-step series; drawn as kalman_backbone
     "kalman_snapshots",
+    # compares the two directions of a tie; no gallery network has two-way ties
+    "direction_filter",
     # short aliases of drawn methods
     "disparity",
     "mlf",

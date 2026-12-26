@@ -112,6 +112,12 @@ Method comparison table
      - p-value
      - No guarantee
      - Statistical
+   * - :func:`~nx_backbone.direction_filter`
+     - Yes
+     - Only
+     - p-value
+     - No guarantee
+     - Statistical
    * - :func:`~nx_backbone.lans_filter`
      - Yes
      - Yes
@@ -318,7 +324,7 @@ A p-value answers the question its null model asks. To see how a network
 differs from the null of one of these methods, simulate it with
 :func:`~nx_backbone.check_null` (see :ref:`check-null`).
 
-Most of the ten statistical methods test edge significance, but they differ in
+Most of the eleven statistical methods test edge significance, but they differ in
 their null models (the tutorial :ref:`tutorial-statistical-nulls` runs seven of
 them on one network and shows what each choice does); the last two choose how
 many edges to keep instead:
@@ -354,6 +360,10 @@ many edges to keep instead:
   preserves both degree and strength sequences. Most computationally expensive
   but most principled.  On sparse graphs
   its p-values are small for most edges, whatever their weight; see its notes.
+
+- :func:`~nx_backbone.direction_filter`: For directed graphs. Asks not
+  whether an edge is heavy but whether it outweighs its reverse by more than
+  the two nodes' overall roles explain. Treats weights as integer counts.
 
 - :func:`~nx_backbone.lans_filter`: Nonparametric method using empirical
   CDFs. Makes no distributional assumptions but relies on sufficient data at

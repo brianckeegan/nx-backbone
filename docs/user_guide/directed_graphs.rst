@@ -12,12 +12,13 @@ Supported methods
 The following methods support both directed and undirected graphs, except
 where noted:
 
-**Statistical methods** (all 10):
+**Statistical methods** (all 11):
     :func:`~nx_backbone.disparity_filter`,
     :func:`~nx_backbone.noise_corrected_filter`,
     :func:`~nx_backbone.marginal_likelihood_filter`,
     :func:`~nx_backbone.hypergeometric_filter`,
     :func:`~nx_backbone.ecm_filter`,
+    :func:`~nx_backbone.direction_filter` (directed graphs only),
     :func:`~nx_backbone.lans_filter`,
     :func:`~nx_backbone.multiple_linkage_analysis`,
     :func:`~nx_backbone.mdl_backbone`,
@@ -78,10 +79,31 @@ graph:
 - :func:`~nx_backbone.lspar`
 - :func:`~nx_backbone.local_degree`
 
+One direction against the other
+-------------------------------
+
+Two methods compare *u* → *v* with *v* → *u*, and both need a directed graph;
+the others score the two edges separately.
+:func:`~nx_backbone.hodge_decomposition` starts from the net flow of each pair
+and asks whether it follows a hierarchy (see below).
+:func:`~nx_backbone.direction_filter` is a significance test: it takes the total weight between
+two nodes as given and tests whether one direction has more of it than the two
+nodes' overall roles, as senders or receivers, explain. Use it to find flows
+that are not returned, and a filter for weight to find flows that are heavy.
+An edge can pass one test and fail the other::
+
+    H = nb.direction_filter(nb.disparity_filter(G))
+    one_sided = nb.threshold_filter(H, "direction_pvalue", 0.05)
+    heavy_and_one_sided = nb.threshold_filter(one_sided, "disparity_pvalue", 0.05)
+
+A tie that is never part of a directed cycle gets a p-value of 1, because the
+roles alone can explain it, so the test has nothing to say about acyclic
+graphs.
+
 Behavior differences
 --------------------
 
-The statistical methods test a directed edge *u* → *v* against the
+The other statistical methods test a directed edge *u* → *v* against the
 source's out-links and the target's in-links. The local filters
 (:func:`~nx_backbone.disparity_filter`, :func:`~nx_backbone.lans_filter`,
 :func:`~nx_backbone.polya_filter`) run one test from each side and keep the

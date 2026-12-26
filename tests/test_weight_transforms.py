@@ -50,6 +50,11 @@ def _dense_ring():
     return G
 
 
+def _two_way():
+    """Les Misérables with both directions of every edge."""
+    return nx.DiGraph(nx.les_miserables_graph())
+
+
 def _row(name, qualifier="", **kw):
     label = f":func:`~nx_backbone.{name}`" + (f" {qualifier}" if qualifier else "")
     return label, getattr(nb, name)
@@ -95,6 +100,7 @@ ROWS = [
     Row(*_row("marginal_likelihood_filter"), rescaling=False),
     Row(*_row("hypergeometric_filter"), rescaling=False),
     Row(*_row("ecm_filter"), rescaling=False),
+    Row(*_row("direction_filter"), rescaling=False, graph=_two_way),
     Row(*_row("noise_corrected_filter"), rescaling=False),
     Row(*_row("mdl_backbone"), rescaling=False),
     Row(*_row("polya_filter", "(exact p-values)"), rescaling=False),
