@@ -49,7 +49,7 @@ pip install -e ".[full]"
 | **hypergraph** | Higher-order (hypergraph) backbones | `mdl_hypergraph_backbone`, `local_mdl_hypergraph_backbone`, `hypergraph_compression_ratio`, `intersection_graph`, `maximal_hyperedges`, `order_filter`, `s_components`, `statistically_validated_hypergraph`, `statistically_validated_cores` |
 | **hypergraph_io** | Hypergraph ingestion and interoperability | `hypergraph_to_bipartite`, `read_hif`, `write_hif`, `from_xgi`/`to_xgi`, `from_hypernetx`/`to_hypernetx`, `from_hypergraphx`/`to_hypergraphx`, `from_hat`/`to_hat` |
 | **unweighted** | Sparsification for unweighted graphs | `sparsify`, `lspar`, `local_degree` |
-| **convert** | Array and data-frame input | `to_graph` (NumPy/SciPy sparse adjacency matrices, pandas edge lists) |
+| **convert** | Array and data-frame input | `to_graph` (NumPy/SciPy sparse adjacency matrices, pandas edge lists), `correlation_filter` (correlation matrices) |
 | **filters** | Post-hoc filtering and preprocessing | `threshold_filter`, `fraction_filter`, `boolean_filter`, `consensus_backbone`, `adjust_pvalues`, `multigraph_to_weighted`, `transform_weights` |
 | **temporal** | Temporal networks (snapshots, events, and spans) and their backbones | `temporal_form`, `convert_temporal`, `flatten_temporal`, `snapshots_from_events`, `snapshots_from_spans`, `events_from_snapshots`, `spans_from_snapshots`, `from_event_table`, `to_event_table`, `observation_fraction`, `persistence`, `backbone_stability`, `weight_trend`, `kalman_backbone`, `edge_persistence_hmm` |
 | **temporal_io** | Temporal network interoperability | `from_dynetx`/`to_dynetx`, `from_teneto`/`to_teneto`, `from_pathpy`/`to_pathpy` |
@@ -293,6 +293,7 @@ Key papers behind the implemented methods:
 - Kalman, R. E. (1960). [A new approach to linear filtering and prediction problems](https://doi.org/10.1115/1.3662552). *Journal of Basic Engineering*, 82(1), 35-45.
 - Kirkley, A. (2025). [Fast nonparametric inference of network backbones for weighted graph sparsification](https://doi.org/10.1103/4pg6-mtmt). *Physical Review X*, 15, 031013.
 - Kobayashi, T., Takaguchi, T., & Barrat, A. (2019). [The structured backbone of temporal social ties](https://doi.org/10.1038/s41467-018-08160-3). *Nature Communications*, 10, 220.
+- MacMahon, M., & Garlaschelli, D. (2015). [Community detection for correlation matrices](https://doi.org/10.1103/PhysRevX.5.021006). *Physical Review X*, 5, 021006.
 - Magelinski, T., Bartulovic, M., & Carley, K. M. (2021). [Measuring node contribution to community structure with modularity vitality](https://doi.org/10.1109/TNSE.2020.3049068). *IEEE Transactions on Network Science and Engineering*, 8(1), 707-723. [arXiv:2003.00056](https://arxiv.org/abs/2003.00056).
 - Marcaccioli, R., & Livan, G. (2019). [A Pólya urn approach to information filtering in complex networks](https://doi.org/10.1038/s41467-019-08667-3). *Nature Communications*, 10, 745.
 - Simas, T., Correia, R. B., & Rocha, L. M. (2021). [The distance backbone of complex networks](https://doi.org/10.1093/comnet/cnab021). *J. Complex Networks*, 9(6), cnab021.

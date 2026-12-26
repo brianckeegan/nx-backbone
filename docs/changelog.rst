@@ -24,6 +24,11 @@ Unreleased
   ``method="strongest_n_ties"`` in
   :func:`~nx_backbone.backbone_from_weighted` and
   :func:`~nx_backbone.backbone`, with ``n`` and ``rule``.
+- :func:`~nx_backbone.correlation_filter` turns a correlation matrix into a
+  weighted graph without the noise that random-matrix theory predicts and
+  without the global mode (MacMahon & Garlaschelli, 2015) (#174). The graph is
+  dense: sparsify it next. The Notes measure the spurious structure that
+  autocorrelated observations cause.
 
 **Infrastructure**
 

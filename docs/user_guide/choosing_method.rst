@@ -18,6 +18,13 @@ Decision guide
     :func:`~nx_backbone.fixedcol`. Projection weighting can be selected
     with ``projection="simple"|"hyper"|"probs"|"ycn"``.
 
+**Do you have a correlation matrix?**
+    Correlations can be negative and do not add up at a node, so the null
+    models of the statistical methods do not apply to them. Turn the matrix
+    into a graph with :func:`~nx_backbone.correlation_filter`, which removes
+    noise and the global mode, then sparsify it; see
+    :ref:`workflow-correlations`.
+
 **Is your graph unweighted?**
     Use the :mod:`~nx_backbone.unweighted` module:
     :func:`~nx_backbone.sparsify` (generic framework),
