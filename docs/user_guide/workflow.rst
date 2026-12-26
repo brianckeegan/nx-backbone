@@ -57,9 +57,15 @@ attribute name when calling a filter function.
    * - :func:`~nx_backbone.hypergeometric_filter`
      - ``hypergeometric_pvalue``
      - p-value (lower = more significant)
+   * - :func:`~nx_backbone.covariate_filter`
+     - ``covariate_pvalue``, ``covariate_expected``
+     - p-value (lower = more significant); the weight the null expects
    * - :func:`~nx_backbone.ecm_filter`
      - ``ecm_pvalue``
      - p-value (lower = more significant)
+   * - :func:`~nx_backbone.direction_filter`
+     - ``direction_pvalue``, ``direction_expected``
+     - p-value (lower = more significant); expected weight
    * - :func:`~nx_backbone.lans_filter`
      - ``lans_pvalue``
      - p-value (lower = more significant)
@@ -108,10 +114,17 @@ attribute name when calling a filter function.
    * - :func:`~nx_backbone.ultrametric_backbone`
      - ``ultrametric_keep``
      - Boolean keep flag
+   * - :func:`~nx_backbone.spanner_backbone`
+     - ``spanner_keep``
+     - Boolean keep flag
    * - :func:`~nx_backbone.doubly_stochastic_filter`
      - ``ds_weight``, ``ds_keep``
      - Normalized weight (higher = more important); boolean keep flag from
        the connectivity stage
+   * - :func:`~nx_backbone.local_scaling_backbone`
+     - ``local_scale`` + ``local_scale_keep``
+     - Weight relative to both endpoints' *k*-th largest (higher = more
+       important); boolean keep flag (score of at least 1)
    * - :func:`~nx_backbone.effective_resistance_sparsifier`
      - ``effective_resistance``, ``resistance_leverage`` +
        ``resistance_keep``, ``resistance_weight``
@@ -436,6 +449,107 @@ matrix, not a graph or a thresholded matrix: a missing correlation is unknown,
 not zero. With fewer than about three observations per variable, expect little
 or no gain over the plain correlations, and compare the two.
 
+.. _workflow-layers:
+
+Several networks of the same nodes
+----------------------------------
+
+You may have one network per year, place or kind of tie, and want one backbone
+from all of them. **If the weights are in the same unit, add the networks and
+test once.** This finds more than testing each network and combining the
+p-values, because an edge that is slightly too heavy in every layer is clearly
+too heavy in the sum::
+
+    # layers: a dict of graphs, one per layer, for example {2023: G1, 2024: G2}
+    total = nb.flatten_temporal(layers)      # adds the weights of each pair
+    scored = nb.marginal_likelihood_filter(total)
+
+For the parallel edges of a multigraph, use
+``nb.multigraph_to_weighted(MG, aggregate="sum")``. Convert the weights to one
+unit first (hours and minutes, for example): in a raw sum, the layer with the
+largest numbers decides everything.
+
+If there is no common unit (calls and euros), score each layer with the method
+and the ``unit=`` that suit it, and combine the p-values of each pair with
+SciPy's :func:`~scipy.stats.combine_pvalues`::
+
+    from scipy.stats import combine_pvalues
+
+    scored = [nb.disparity_filter(G) for G in layers.values()]
+    score = "disparity_pvalue"               # may differ from layer to layer
+
+    combined = nx.compose_all(scored)        # every pair with an edge in some layer
+    for u, v, data in combined.edges(data=True):
+        # A pair without an edge in a layer is no evidence there: p = 1.
+        ps = [H.edges[u, v][score] if H.has_edge(u, v) else 1.0 for H in scored]
+        data["combined_pvalue"] = combine_pvalues(ps, method="fisher").pvalue
+
+    n = combined.number_of_nodes()
+    pairs = n * (n - 1) // (1 if combined.is_directed() else 2)
+    backbone = nb.threshold_filter(
+        combined, "combined_pvalue", 0.05, mtc="bh", n_tests=pairs
+    )
+
+The table shows simulated networks of 100 nodes with four layers and 50 pairs
+that are five times as heavy as expected in every layer. The filter is
+:func:`~nx_backbone.marginal_likelihood_filter`, with the Benjamini-Hochberg
+correction over all pairs at 10%. Each cell gives the percentage of the planted
+pairs found, and in parentheses the percentage of the kept edges that are false
+(means of 20 simulations):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 15 15 15 15
+
+   * - Layers
+     - Add, test once
+     - Fisher
+     - Tippett
+     - First layer only
+   * - Same unit
+     - 41 (3)
+     - 29 (1)
+     - 8 (3)
+     - 3 (3)
+   * - Units of 1, 10, 100 and 1000, not converted
+     - 80 (**97**)
+     - 29 (1)
+     - 8 (3)
+     - 3 (3)
+   * - Other nodes active in each layer
+     - 37 (12)
+     - 20 (0)
+     - 15 (2)
+     - 5 (4)
+   * - Each pair heavy (15 times) in one layer only
+     - 34 (4)
+     - 34 (0)
+     - 53 (3)
+     - 12 (3)
+   * - Layers that share 70% of their events
+     - 55 (**90**)
+     - 35 (**72**)
+     - 3 (0)
+     - 4 (4)
+
+- **Fisher's method** rewards evidence spread over layers. Use
+  ``method="tippett"``, which looks only at the smallest p-value, to find pairs
+  that stand out in a single layer. Heard and Rubin-Delanchy (`2018
+  <https://doi.org/10.1093/biomet/asx076>`__) show which method is best for
+  which kind of evidence.
+- **Do not use** ``method="stouffer"`` **when pairs are absent from some
+  layers**: one p-value of 1 makes the combined p-value 1, however strong the
+  other layers are.
+- **The layers must be independent observations.** If they record the same
+  events (a call log and the billing data made from it), neither adding nor
+  Fisher's method is valid, as the last row shows: use one of the layers.
+- P-values of counts are discrete, and combining them is stricter than the level
+  you choose. That is part of what it loses against adding.
+
+To ask instead which edges are in the backbone of *every* layer, use
+:func:`~nx_backbone.consensus_backbone`; for layers in time order, see
+:doc:`temporal`.
+
 Visual comparison
 -----------------
 
@@ -464,6 +578,8 @@ the final backbone:
 - :func:`~nx_backbone.s_core_backbone` with ``s=...`` -> ``s_core_keep``
 - :func:`~nx_backbone.metric_backbone` -> ``metric_keep``
 - :func:`~nx_backbone.ultrametric_backbone` -> ``ultrametric_keep``
+- :func:`~nx_backbone.local_scaling_backbone` -> ``local_scale_keep``
+- :func:`~nx_backbone.spanner_backbone` -> ``spanner_keep``
 - :func:`~nx_backbone.effective_resistance_sparsifier` -> ``resistance_keep``
   (use the kept edges with ``weight="resistance_weight"``)
 - :func:`~nx_backbone.edge_collapse_backbone` -> ``edge_collapse_keep``

@@ -137,6 +137,11 @@ because on Les Misérables it keeps a single tree under every transform.
      - yes
      - no
      - Row and column scaling absorbs a constant factor.
+   * - :func:`~nx_backbone.local_scaling_backbone`
+     - yes
+     - no
+     - Divides weights by each other. A power :math:`w^p` changes the scores
+       but not their order or the kept edges; other transforms can change both.
    * - :func:`~nx_backbone.triangulated_maximally_filtered_graph`
      - yes
      - no
@@ -146,6 +151,10 @@ because on Les Misérables it keeps a single tree under every transform.
      - no
      - Shortest paths on distances :math:`1/w`: a factor rescales every path
        alike, a nonlinear transform does not.
+   * - :func:`~nx_backbone.spanner_backbone`
+     - yes
+     - no
+     - Compares sums of distances :math:`1/w`.
    * - :func:`~nx_backbone.orthogonal_mst_backbone`
      - yes
      - no
@@ -175,10 +184,18 @@ because on Les Misérables it keeps a single tree under every transform.
      - no
      - no
      - Weights are counts of unit edges; set ``unit=`` instead.
+   * - :func:`~nx_backbone.covariate_filter`
+     - no
+     - no
+     - Weights are counts of events; set ``unit=`` instead.
    * - :func:`~nx_backbone.ecm_filter`
      - no
      - no
      - Weights are integer counts; set ``unit=`` instead.
+   * - :func:`~nx_backbone.direction_filter`
+     - no
+     - no
+     - Weights are counts of unit edges; set ``unit=`` instead.
    * - :func:`~nx_backbone.noise_corrected_filter`
      - no
      - no
@@ -228,7 +245,7 @@ same edges as thresholding :math:`w` at :math:`t`.
 
 Some transforms are best avoided:
 
-- **Before the count models** (MLF, hypergeometric, ECM, noise-corrected, Pólya
+- **Before the count models** (MLF, hypergeometric, covariate, ECM, noise-corrected, Pólya
   with integer weights): a continuous transform destroys the meaning of a
   weight as a number of events, and binning (``KBinsDiscretizer``) gives
   ordinal bin labels, not counts.  Use ``unit=`` (below) for a change of unit.
@@ -241,7 +258,9 @@ Count units
 
 :func:`~nx_backbone.marginal_likelihood_filter`,
 :func:`~nx_backbone.hypergeometric_filter`,
-:func:`~nx_backbone.ecm_filter`, and
+:func:`~nx_backbone.ecm_filter`,
+:func:`~nx_backbone.covariate_filter`,
+:func:`~nx_backbone.direction_filter`, and
 :func:`~nx_backbone.noise_corrected_filter` treat each weight as a
 number of events, so their p-values depend on the unit the weights are
 recorded in.  Their ``unit=`` argument sets the weight of one event: the
@@ -252,8 +271,8 @@ Misérables, ``unit=0.1`` (each co-appearance counted as ten events) keeps 215
 instead of 126 edges for MLF at ``alpha = 0.05``, 89 instead of 72 for the ECM,
 and 215 instead of 126 for the noise-corrected filter.
 
-These scorers warn when ``weight / unit`` is not an integer count.  MLF and
-the hypergeometric filter round a count below 0.5 to 0 (the edge then gets an
+These scorers warn when ``weight / unit`` is not an integer count.  MLF,
+the hypergeometric filter and the direction filter round a count below 0.5 to 0 (the edge then gets an
 upper-tail p-value of 1; with ``signed=True`` it is tested as a weight of
 0), and the ECM raises a count below 1.5 to 1.
 :func:`~nx_backbone.mdl_backbone` takes the same ``unit=`` and rounds as the

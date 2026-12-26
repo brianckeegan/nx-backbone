@@ -119,6 +119,17 @@ but uses minimax paths instead of shortest paths::
     backbone = nb.boolean_filter(scored, "ultrametric_keep")
     print(f"Ultrametric backbone: {backbone.number_of_edges()} edges")
 
+**Greedy spanner** (Althöfer et al., 1993): Visits the edges from strongest to
+weakest and drops an edge if the edges kept so far connect its endpoints by a
+path of at most ``stretch`` times its length. No distance in the backbone is
+more than ``stretch`` times the original one. A larger ``stretch`` gives a
+smaller backbone::
+
+    scored = nb.spanner_backbone(G, stretch=2)
+    backbone = nb.boolean_filter(scored, "spanner_keep")
+    print(f"Spanner: {backbone.number_of_edges()} edges")
+    print(f"Connected: {nx.is_connected(backbone)}")
+
 Normalization
 -------------
 
@@ -151,6 +162,16 @@ weights, since it spreads each row's unit sum over every node::
 On Les Misérables this keeps 220 edges and connects every node. Without
 smoothing the filter also keeps 220 edges, but only 211 of them are the same,
 and the backbone falls into 5 components, because some scores shrink to 0.
+
+**Locally scaled neighbors** (Berry & Sauer, 2019): Divides each weight by the
+geometric mean of the *k*-th largest weights of both endpoints. A score of 1 or
+more means that the edge is strong on the scale of its two endpoints. There is
+nothing to converge, and the cost is that of finding each node's strongest
+edges::
+
+    H = nb.local_scaling_backbone(G, k=5)
+    backbone = nb.boolean_filter(H, "local_scale_keep")
+    print(f"Locally scaled: {backbone.number_of_edges()} edges")
 
 Spectral
 --------

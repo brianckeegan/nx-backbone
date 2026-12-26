@@ -95,6 +95,32 @@ Unreleased
   resistance between two of their nodes, and returns the kept ones with new
   weights that preserve every cut in expectation. For hyperedges of size two
   the two functions agree draw by draw.
+- :func:`~nx_backbone.local_scaling_backbone` compares each weight with the
+  ``k``-th largest weight of both endpoints (Berry & Sauer, 2019) (#208). It
+  lies between the two rules of :func:`~nx_backbone.strongest_n_ties` and gives
+  a score that can be cut anywhere.
+- :func:`~nx_backbone.direction_filter`, for directed graphs, tests whether an
+  edge outweighs its reverse by more than the two nodes' overall roles as
+  senders and receivers explain (#189). Given the total weight of a pair, its
+  split is binomial, with odds from a Bradley-Terry model fitted to the whole
+  network.
+- :func:`~nx_backbone.covariate_filter`: p-values given node strengths and
+  covariates of node pairs, such as distance (#187). Every pair of nodes needs a
+  value, and a missing one raises. Counts are negative binomial by default, since
+  Poisson p-values are too small for real counts. It helps in dense networks,
+  not in sparse ones; for known groups ``hypergeometric_filter`` stays the better
+  choice. :func:`~nx_backbone.check_null` can simulate its null.
+- :func:`~nx_backbone.spanner_backbone` (Althöfer et al., 1993) keeps an edge
+  only if the stronger edges kept before it leave its endpoints more than
+  ``stretch`` times its length apart, so no distance in the backbone is more
+  than ``stretch`` times the original one (#206). It works on directed graphs
+  too. Which of several equally strong edges is kept depends on the node labels.
+- :func:`~nx_backbone.bootstrap_support`: how often each edge stays in the
+  backbone when the weights, read as counts, are redrawn from Poisson
+  distributions (Rosvall & Bergstrom, 2010) (#205). It works with any static
+  method and shows which edges are close calls. It measures sensitivity to
+  chance, not whether an edge is real, and is too optimistic for the edges that
+  were kept: the Notes give the simulated size of that bias.
 
 **Documentation**
 
@@ -107,6 +133,9 @@ Unreleased
   strengths must become lengths first (#211).
 - The README and the installation page now cover PyPI, conda and GitHub, with
   the extras in quotes so that the commands work in zsh (#214).
+- A section of :doc:`user_guide/workflow` on several networks of the same nodes:
+  add them and test once when their weights share a unit, otherwise combine the
+  p-values with SciPy, with the measured cost of each choice (#209).
 
 **Infrastructure**
 
