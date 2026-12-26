@@ -26,6 +26,7 @@ EXPECTED_EDGES = {
     "lans_filter": 109,
     "multiple_linkage_analysis": 205,
     "multiple_linkage_analysis(method='lans', alpha=0.05)": 109,
+    "mdl_backbone": 16,
     "polya_filter": 12,
     "gloss_filter": 3,
     "global_threshold_filter(threshold=2)": 157,
@@ -41,6 +42,7 @@ EXPECTED_EDGES = {
     "doubly_stochastic_filter": 109,
     # Sinkhorn-Knopp does not converge here; see the Notes of the docstring.
     "doubly_stochastic_filter (ds_keep)": 220,
+    "effective_resistance_sparsifier": 151,
     "h_backbone": 18,
     "modularity_backbone": 63,
     "planar_maximally_filtered_graph": 162,

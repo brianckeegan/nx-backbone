@@ -164,6 +164,10 @@ checks that this table matches the tests.
      - no
      - no
      - Weights are counts of interactions; set ``unit=`` instead.
+   * - :func:`~nx_backbone.mdl_backbone`
+     - no
+     - no
+     - Weights are integer counts; set ``unit=`` instead.
    * - :func:`~nx_backbone.polya_filter` (exact p-values)
      - no
      - no
@@ -173,6 +177,12 @@ checks that this table matches the tests.
      - no
      - Scores are strengths: a factor :math:`c` multiplies them by :math:`c`,
        and the core at :math:`c s` is the old core at :math:`s`.
+   * - :func:`~nx_backbone.effective_resistance_sparsifier`
+     - no
+     - no
+     - Weights are conductances: a factor :math:`c` divides the resistances
+       and multiplies the new weights by :math:`c`.  The leverages and, for a
+       given seed, the kept edges stay the same.
    * - :func:`~nx_backbone.h_backbone`
      - no
      - no
@@ -219,7 +229,8 @@ and 215 instead of 126 for the noise-corrected filter.
 The three scorers warn when ``weight / unit`` is not an integer count.  MLF
 rounds a count below 0.5 to 0 (the edge then gets an upper-tail p-value of
 1; with ``signed=True`` it is tested as a weight of 0), and the ECM
-raises a count below 1.5 to 1.
+raises a count below 1.5 to 1.  :func:`~nx_backbone.mdl_backbone` takes the
+same ``unit=`` and rounds as the ECM does, with the same warning.
 
 .. page-figure:: weight_transforms/edge-counts
 

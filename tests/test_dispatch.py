@@ -37,6 +37,7 @@ DISPATCHABLE = {
     nb.ecm_filter: {},
     nb.lans_filter: {},
     nb.multiple_linkage_analysis: {},
+    nb.mdl_backbone: {},
     nb.polya_filter: {},
     nb.gloss_filter: {},
     # structural
@@ -51,6 +52,7 @@ DISPATCHABLE = {
     nb.metric_backbone: {},
     nb.ultrametric_backbone: {},
     nb.doubly_stochastic_filter: {},
+    nb.effective_resistance_sparsifier: {"seed": 1},
     nb.h_backbone: {},
     nb.modularity_backbone: {"seed": 1},
     nb.planar_maximally_filtered_graph: {},

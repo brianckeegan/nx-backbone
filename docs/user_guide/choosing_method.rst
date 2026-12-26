@@ -36,6 +36,10 @@ Decision guide
     - **Topological structure**: Use methods from
       :mod:`~nx_backbone.structural` to extract edges that are important
       for the network's topology (shortest paths, spanning trees, planarity).
+      To make a dense graph cheaper for cuts, diffusion or random walks
+      rather than to pick out its important edges, use
+      :func:`~nx_backbone.effective_resistance_sparsifier`, which reweights
+      the edges it keeps.
 
     - **Neighborhood similarity**: Use methods from
       :mod:`~nx_backbone.proximity` to score edges based on how
@@ -101,6 +105,12 @@ Method comparison table
      - No guarantee
      - Statistical
    * - :func:`~nx_backbone.multiple_linkage_analysis`
+     - Yes
+     - Yes
+     - Keep flag
+     - No guarantee
+     - Statistical
+   * - :func:`~nx_backbone.mdl_backbone`
      - Yes
      - Yes
      - Keep flag
@@ -172,6 +182,12 @@ Method comparison table
      - Score + keep flag
      - Spans each component (``ds_keep``)
      - Structural
+   * - :func:`~nx_backbone.effective_resistance_sparsifier`
+     - Yes
+     - No
+     - Scored graph + new weights
+     - No guarantee
+     - Structural
    * - :func:`~nx_backbone.h_backbone`
      - Yes
      - No
@@ -242,9 +258,10 @@ Method comparison table
 Choosing a statistical method
 -----------------------------
 
-All eight statistical methods test edge significance, but they differ in their
-null models (the tutorial :ref:`tutorial-statistical-nulls` runs seven of them
-on one network and shows what each choice does):
+Most of the nine statistical methods test edge significance, but they differ in
+their null models (the tutorial :ref:`tutorial-statistical-nulls` runs seven of
+them on one network and shows what each choice does); the last two choose how
+many edges to keep instead:
 
 - :func:`~nx_backbone.disparity_filter`: Assumes each node's total
   strength is uniformly distributed across its edges. Works well for
@@ -290,3 +307,10 @@ on one network and shows what each choice does):
   number per node in ``mla_rank``). There is no significance level, and every
   node keeps at least its strongest link. ``method="lans"`` thresholds LANS
   p-values instead, as version 0.2 did.
+
+- :func:`~nx_backbone.mdl_backbone`: Splits each node's edges (or, with
+  ``scope="global"``, all edges) into a backbone and the rest so that the
+  weights take the fewest bits to describe (``mdl_keep``). There is no
+  significance level, and the backbone is empty when the weights are too
+  similar. Needs count weights (``unit=``) and nodes with more than a few
+  links: a node of degree 1 never keeps its edge.

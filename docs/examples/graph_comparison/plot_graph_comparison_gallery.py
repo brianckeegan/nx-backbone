@@ -57,6 +57,7 @@ statistical = {
     "multiple_linkage_analysis": lambda: nb.boolean_filter(
         nb.multiple_linkage_analysis(G), "mla_keep"
     ),
+    "mdl_backbone": lambda: nb.boolean_filter(nb.mdl_backbone(G), "mdl_keep"),
     "polya_filter": lambda: below(nb.polya_filter(G), "polya_pvalue"),
     "gloss_filter": lambda: below(nb.gloss_filter(G), "gloss_pvalue"),
     "glab_filter": lambda: below(nb.glab_filter(G), "glab_pvalue"),

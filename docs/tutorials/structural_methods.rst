@@ -143,6 +143,25 @@ On Les Misérables this keeps 220 edges and connects every node. Without
 smoothing the filter also keeps 220 edges, but only 211 of them are the same,
 and the backbone falls into 5 components, because some scores shrink to 0.
 
+Spectral
+--------
+
+**Effective-resistance sparsifier** (Spielman & Srivastava, 2011): Treats each
+edge as a resistor and draws edges, with replacement, in proportion to weight
+times effective resistance (the *leverage*: 1 for a bridge, small for an edge
+with many parallel paths). Each drawn edge gets a new weight, so that cuts and
+the graph Laplacian are preserved on average. Analyze the result with the new
+weight, not the original one::
+
+    scored = nb.effective_resistance_sparsifier(G, samples=150, seed=42)
+    sparsifier = nb.boolean_filter(scored, "resistance_keep")
+    print(f"Sparsifier: {sparsifier.number_of_edges()} edges")
+    print(sparsifier.size(weight="resistance_weight"), G.size(weight="weight"))
+
+The method is meant for dense graphs: the number of draws that a given accuracy
+needs grows with the number of nodes, not of edges. A sparse graph like this
+one has few edges to spare.
+
 Index-based
 -----------
 

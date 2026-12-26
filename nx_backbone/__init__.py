@@ -49,6 +49,7 @@ __all__ = [
     "ecm_filter",
     "lans_filter",
     "multiple_linkage_analysis",
+    "mdl_backbone",
     "polya_filter",
     "gloss_filter",
     # Statistical aliases
@@ -67,6 +68,7 @@ __all__ = [
     "metric_backbone",
     "ultrametric_backbone",
     "doubly_stochastic_filter",
+    "effective_resistance_sparsifier",
     "h_backbone",
     "modularity_backbone",
     "planar_maximally_filtered_graph",

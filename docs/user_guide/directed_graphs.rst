@@ -11,17 +11,18 @@ Supported methods
 
 The following methods support both directed and undirected graphs:
 
-**Statistical methods** (all 8):
+**Statistical methods** (all 9):
     :func:`~nx_backbone.disparity_filter`,
     :func:`~nx_backbone.noise_corrected_filter`,
     :func:`~nx_backbone.marginal_likelihood_filter`,
     :func:`~nx_backbone.ecm_filter`,
     :func:`~nx_backbone.lans_filter`,
     :func:`~nx_backbone.multiple_linkage_analysis`,
+    :func:`~nx_backbone.mdl_backbone`,
     :func:`~nx_backbone.polya_filter`,
     :func:`~nx_backbone.gloss_filter`
 
-**Structural (7 of 15)**:
+**Structural (7 of 16)**:
     :func:`~nx_backbone.global_threshold_filter`,
     :func:`~nx_backbone.strongest_n_ties`,
     :func:`~nx_backbone.global_sparsification`,
@@ -29,6 +30,10 @@ The following methods support both directed and undirected graphs:
     :func:`~nx_backbone.edge_betweenness_filter`,
     :func:`~nx_backbone.node_degree_filter`,
     :func:`~nx_backbone.s_core_backbone`
+
+For directed graphs :func:`~nx_backbone.strongest_n_ties` ranks each node's
+out-edges only; with ``rule="both"`` an edge must also be among the strongest
+in-edges of its target.
 
 **Hybrid methods**:
     :func:`~nx_backbone.glab_filter`
@@ -55,6 +60,7 @@ graph:
 - :func:`~nx_backbone.metric_backbone`
 - :func:`~nx_backbone.ultrametric_backbone`
 - :func:`~nx_backbone.doubly_stochastic_filter`
+- :func:`~nx_backbone.effective_resistance_sparsifier`
 - :func:`~nx_backbone.h_backbone`
 - :func:`~nx_backbone.modularity_backbone`
 - :func:`~nx_backbone.planar_maximally_filtered_graph`
@@ -76,8 +82,9 @@ smaller p-value: an edge can be significant from either end.
 :func:`~nx_backbone.ecm_filter` and :func:`~nx_backbone.gloss_filter`
 build one null model from the source's out-strength (and out-degree) and the
 target's in-strength (and in-degree).
-:func:`~nx_backbone.multiple_linkage_analysis` fits each node's out-links
-only. For proximity methods on directed graphs, neighborhoods are defined
+:func:`~nx_backbone.multiple_linkage_analysis` and
+:func:`~nx_backbone.mdl_backbone` (with ``scope="local"``) use each node's
+out-links only. For proximity methods on directed graphs, neighborhoods are defined
 using successors.
 
 .. page-figure:: directed_graphs/out-in-tests
