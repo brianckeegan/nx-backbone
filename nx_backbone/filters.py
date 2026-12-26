@@ -11,7 +11,7 @@ import math
 import numbers
 import operator
 import warnings
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import networkx as nx
 
@@ -27,6 +27,7 @@ if TYPE_CHECKING:
 __all__ = [
     "multigraph_to_weighted",
     "threshold_filter",
+    "select_threshold",
     "fraction_filter",
     "boolean_filter",
     "consensus_backbone",
@@ -649,6 +650,7 @@ def threshold_filter(
 
     See Also
     --------
+    select_threshold : Choose *threshold* from the backbone's connectivity.
     fraction_filter : Keep a fixed share of elements instead.
     boolean_filter : Keep edges flagged by a ``*_keep`` attribute.
     adjust_pvalues : The multiple-testing corrections behind ``mtc``.
@@ -731,6 +733,202 @@ def threshold_filter(
         raise ValueError(f"filter_on must be 'edges' or 'nodes', got {filter_on!r}")
 
 
+def select_threshold(
+    G: nx.Graph, score: str, mode: str = "below", min_component: float = 1.0
+) -> float:
+    """Return the strictest cutoff that keeps the largest component together.
+
+    Raises the bar of :func:`threshold_filter` as far as possible while the
+    backbone's largest connected component still has at least the share
+    *min_component* of the nodes in the largest connected component of *G*.
+    With ``min_component=1`` this is the percolation threshold of [1]_: the
+    last cutoff before the largest component starts breaking apart.
+
+    Parameters
+    ----------
+    G : graph
+        A NetworkX graph with a computed score attribute on edges.  Directed
+        graphs are measured by their weakly connected components.
+    score : string
+        Edge attribute to cut on.
+    mode : {"below", "above"}, optional (default="below")
+        The *mode* the cutoff will be used with in :func:`threshold_filter`:
+        ``"below"`` for scores where small values are kept (p-values),
+        ``"above"`` where large ones are (weights, salience).
+    min_component : float, optional (default=1.0)
+        Share of the size of the largest component of *G* that the largest
+        component of the backbone must reach, in (0, 1].
+
+    Returns
+    -------
+    threshold : float
+        The cutoff.  ``threshold_filter(G, score, threshold, mode=mode)``
+        meets the target, and no stricter cutoff that keeps any edge does.
+        In mode ``"above"`` it equals the score of the weakest edge kept.  In
+        mode ``"below"``, where :func:`threshold_filter` keeps only scores
+        strictly less than the cutoff, it is the next floating-point number
+        after that score, so it exceeds 1 if edges with p-value 1 are needed.
+
+    Raises
+    ------
+    ValueError
+        If *mode* is not ``"below"`` or ``"above"``, or *min_component* is not
+        in (0, 1].
+    NetworkXError
+        If no edge has a score, or if the edges that have one cannot reach
+        the target whatever the cutoff.
+
+    See Also
+    --------
+    threshold_filter : Apply the cutoff.
+    fraction_filter : Keep a fixed share of the edges instead.
+    maximum_spanning_tree_backbone : Keep only the edges connectivity needs.
+
+    Notes
+    -----
+    **The cutoff is not a significance level.**  It is computed from the same
+    scores that it is then compared with.  P-values filtered this way have no
+    error-rate meaning: the result controls neither the chance of a false
+    positive per edge nor a family-wise error or false discovery rate, however
+    small the cutoff is.  Report it as a connectivity criterion, and use a
+    level fixed in advance (with ``mtc`` if needed) to claim significance.
+    The cutoff refers to the scores as stored, so do not combine it with the
+    ``mtc`` argument of :func:`threshold_filter`, which changes them.
+
+    With ``min_component=1`` a single edge sets the cutoff: the weakest edge
+    of a maximum spanning tree (a minimum one in mode ``"below"``) of the
+    largest component.  One node attached only by a poorly scored edge
+    therefore keeps every better scored edge of the graph in the backbone.  A
+    *min_component* below 1 lets such nodes go.  [1]_ cuts edge weights
+    (correlations); applying the rule to p-values or other scores is an
+    extension.
+
+    Edges with equal scores are kept or dropped together, so the backbone can
+    be larger than connectivity requires.  Edges whose score is missing or NaN
+    are never kept, as in :func:`threshold_filter`, but they do count toward
+    the components of *G*, which is why the target can be out of reach.
+
+    The target is a number of nodes.  Isolated nodes and the smaller
+    components of a disconnected *G* do not affect it, and may break apart; if
+    another component is nearly as large as the largest one, it may be the one
+    that meets a *min_component* below 1.
+
+    References
+    ----------
+    .. [1] Bordier, C., Nicolini, C., & Bifone, A. (2017). Graph analysis and
+       modularity of brain functional connectivity networks: Searching for the
+       optimal threshold. *Frontiers in Neuroscience*, 11, 441.
+       https://doi.org/10.3389/fnins.2017.00441
+
+    Examples
+    --------
+    Two triangles joined by an edge of weight 2.  Any cutoff above 2
+    separates them:
+
+    >>> import networkx as nx
+    >>> from nx_backbone import select_threshold, threshold_filter
+    >>> G = nx.Graph()
+    >>> G.add_weighted_edges_from(
+    ...     [(0, 1, 5), (1, 2, 4), (0, 2, 1), (2, 3, 2), (3, 4, 6), (4, 5, 3), (3, 5, 1)]
+    ... )
+    >>> t = select_threshold(G, "weight", mode="above")
+    >>> t
+    2.0
+    >>> backbone = threshold_filter(G, "weight", t, mode="above")
+    >>> sorted(backbone.edges())
+    [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5)]
+
+    Half of the nodes stay together up to a cutoff of 4:
+
+    >>> select_threshold(G, "weight", mode="above", min_component=0.5)
+    4.0
+
+    On p-values the cutoff is not a significance level.  Keeping half of the
+    characters of Les Misérables connected takes one far above 0.05:
+
+    >>> from nx_backbone import disparity_filter
+    >>> H = disparity_filter(nx.les_miserables_graph())
+    >>> t = select_threshold(H, "disparity_pvalue", min_component=0.5)
+    >>> round(t, 3)
+    0.263
+    >>> backbone = threshold_filter(H, "disparity_pvalue", t)
+    >>> len(max(nx.connected_components(backbone), key=len)), len(H)
+    (39, 77)
+
+    Keeping all of them connected takes every edge, because the edge with the
+    largest p-value is some node's only link to the rest:
+
+    >>> t = select_threshold(H, "disparity_pvalue")
+    >>> backbone = threshold_filter(H, "disparity_pvalue", t)
+    >>> backbone.number_of_edges(), H.number_of_edges()
+    (254, 254)
+    """
+    if mode not in ("below", "above"):
+        raise ValueError(f"mode must be 'below' or 'above', got {mode!r}")
+    if not 0 < min_component <= 1:
+        raise ValueError(f"min_component must be in (0, 1], got {min_component!r}")
+
+    from nx_backbone.structural import _ceil_share
+
+    # Sort Python numbers: NumPy would round a float64 to compare it with a
+    # float32.  No score is below an infinite one, so mode "below" cannot keep
+    # an edge that scores inf.
+    unreachable = math.inf if mode == "below" else None
+    edges = []
+    low_precision = False
+    for u, v, data in G.edges(data=True):
+        raw: Any = data.get(score)
+        val = python_number(raw)
+        if val is None or val != val or val == unreachable:
+            continue
+        if not isinstance(raw, float) and hasattr(raw, "dtype"):
+            low_precision = low_precision or raw.dtype.kind == "f"
+        edges.append((val, u, v))
+    if not edges:
+        raise nx.NetworkXError(f"no edge of G has a usable {score!r} score")
+    edges.sort(key=lambda e: e[0], reverse=mode == "above")
+
+    components = (
+        nx.weakly_connected_components(cast("nx.DiGraph", G))
+        if G.is_directed()
+        else nx.connected_components(G)
+    )
+    size = max(map(len, components))
+    needed = _ceil_share(min_component, size)
+
+    # Add the edges from the best score down, one group of ties at a time.
+    forest: Any = nx.utils.UnionFind()
+    largest = 1
+    for i, (val, u, v) in enumerate(edges):
+        forest.union(u, v)
+        largest = max(largest, forest.weights[forest[u]])
+        last_of_ties = i + 1 == len(edges) or edges[i + 1][0] != val
+        if largest >= needed and last_of_ties:
+            break
+    else:
+        raise nx.NetworkXError(
+            f"no cutoff on {score!r} connects {needed} nodes "
+            f"(min_component={min_component:g} of the {size} in the largest "
+            f"component of G): the {len(edges)} of {G.number_of_edges()} edges "
+            f"with a usable score connect at most {largest}"
+        )
+
+    # The strictest float that *val* passes.  float() is exact for floats, but
+    # can round a large integer or a long double in either direction.
+    threshold = float(val)
+    if mode == "below":
+        threshold = math.nextafter(threshold, math.inf)
+    elif threshold > val:
+        threshold = math.nextafter(threshold, -math.inf)
+    if low_precision:
+        # A NumPy float32 rounds a Python float to its own precision before
+        # comparing, but not a NumPy float64 (a subclass of float).
+        import numpy as np
+
+        threshold = np.float64(threshold)
+    return threshold
+
+
 @_dispatchable
 def fraction_filter(
     G: nx.Graph,
@@ -771,6 +969,7 @@ def fraction_filter(
     See Also
     --------
     threshold_filter : Keep elements passing a fixed cutoff instead.
+    select_threshold : Choose that cutoff from the backbone's connectivity.
 
     Examples
     --------
@@ -938,6 +1137,11 @@ _COMPLEXITY = {
     "threshold_filter": {
         "time": "O(n + m)",
         "space": "O(n + m)",
+    },
+    "select_threshold": {
+        "time": "O(n + m log m)",
+        "space": "O(n + m)",
+        "notes": "One sort of the edges and one union-find pass.",
     },
     "fraction_filter": {
         "time": "O(m log m)",

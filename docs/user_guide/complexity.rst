@@ -403,6 +403,10 @@ Filters
      - ``O(m)``
      - ``O(n + m)``
      - m counts input edge instances for multigraphs.
+   * - ``select_threshold``
+     - ``O(n + m log m)``
+     - ``O(n + m)``
+     - One sort of the edges and one union-find pass.
    * - ``threshold_filter``
      - ``O(n + m)``
      - ``O(n + m)``
