@@ -365,6 +365,10 @@ _NO_NULL = {
     "disparity_filter": _PER_NODE,
     "disparity": _PER_NODE,
     "polya_filter": _PER_NODE,
+    "direction_filter": (
+        "it takes the total weight of every pair of nodes from the network and "
+        "only models how that weight splits between the two directions"
+    ),
     "lans_filter": (
         "it ranks each weight among the weights of its node and has no null model"
     ),
@@ -618,7 +622,10 @@ def check_null(
 
     :func:`disparity_filter` and :func:`polya_filter` have nulls for the links
     of one node at a time, which do not combine into a network: each weight
-    would be drawn twice.  :func:`lans_filter`,
+    would be drawn twice.  :func:`direction_filter` takes the total weight of
+    every pair of nodes as given and only models its direction, so its null
+    says nothing about which nodes are linked or how strongly.
+    :func:`lans_filter`,
     :func:`multiple_linkage_analysis`, :func:`mdl_backbone` and the
     structural methods have no null model.  All raise :class:`ValueError`.
 

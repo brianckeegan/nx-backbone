@@ -53,7 +53,11 @@ if TYPE_CHECKING:
     from typing import Any
 
     from nx_backbone._typing import Hyperedges
-    from nx_backbone.hypergraph import HypergraphBackbone, ValidatedHypergraph
+    from nx_backbone.hypergraph import (
+        HypergraphBackbone,
+        HypergraphSparsifier,
+        ValidatedHypergraph,
+    )
 
 __all__ = ["describe_backbone"]
 
@@ -404,6 +408,12 @@ REFERENCES = _refs(
         "10421--10426",
     ),
     Reference(
+        "berry2019", "article", ("Berry, T.", "Sauer, T."), 2019,
+        "Consistent manifold representation for topological data analysis",
+        "Foundations of Data Science", "1", "1", "1--38",
+        doi="10.3934/fods.2019001",
+    ),
+    Reference(
         "dimitriadis2017", "article",
         ("Dimitriadis, S. I.", "Salis, C.", "Tarnanas, I.", "Linden, D. E."),
         2017, "Topological filtering of dynamic functional brain networks unfolds "
@@ -518,6 +528,13 @@ REFERENCES = _refs(
         "Hypergraph backboning", eprint="2606.00893",
     ),
     Reference(
+        "lee2023", "inproceedings", ("Lee, J. R.",), 2023,
+        "Spectral hypergraph sparsification via chaining",
+        "Proceedings of the 55th Annual ACM Symposium on Theory of Computing "
+        "(STOC 2023)", pages="207--218", doi="10.1145/3564246.3585165",
+        eprint="2209.04539",
+    ),
+    Reference(
         "musciotto2021", "article",
         ("Musciotto, F.", "Battiston, F.", "Mantegna, R. N."), 2021,
         "Detecting informative higher-order interactions in statistically "
@@ -599,6 +616,12 @@ REFERENCES = _refs(
         "Analytical maximum-likelihood method to detect patterns in real "
         "networks", "New Journal of Physics", "13", pages="083001",
         doi="10.1088/1367-2630/13/8/083001",
+    ),
+    Reference(
+        "newman2023", "article", ("Newman, M. E. J.",), 2023,
+        "Efficient computation of rankings from pairwise comparisons",
+        "Journal of Machine Learning Research", "24", "238", "1--25",
+        eprint="2207.00076",
     ),
     Reference(
         "nadini2020", "article",
@@ -711,6 +734,14 @@ METHODS = {
         "in expectation",
         ("gemmetto2017",), test=True,
     ),
+    "direction_filter": Method(
+        "the direction filter",
+        "which takes the total weight between two nodes as given and tests "
+        "how it is split between the two directions, against a binomial null "
+        "model whose odds (a Bradley-Terry model) reflect how much each node "
+        "sends rather than receives",
+        ("newman2023",), test=True,
+    ),
     "lans_filter": Method(
         "locally adaptive network sparsification (LANS)",
         "which tests each edge's weight nonparametrically against the "
@@ -812,6 +843,12 @@ METHODS = {
         "Sinkhorn-Knopp algorithm, scores edges by their rescaled weight, "
         "and flags the strongest edges needed to connect each component",
         ("slater2009",),
+    ),
+    "local_scaling_backbone": Method(
+        "locally scaled neighbors",
+        "which divides each weight by the geometric mean of the k-th largest "
+        "weights of its two endpoints and flags the edges that score at least 1",
+        ("berry2019",),
     ),
     "effective_resistance_sparsifier": Method(
         "spectral sparsification by effective resistance",
@@ -1032,6 +1069,15 @@ METHODS = {
         "or set",
         kind=H,
     ),
+    "hypergraph_resistance_sparsifier": Method(
+        "spectral hypergraph sparsification by effective resistance",
+        "which draws hyperedges with replacement with probability proportional "
+        "to their weight times the largest effective resistance between two of "
+        "their nodes, in the graph that spreads each hyperedge's weight evenly "
+        "over its pairs, and gives each drawn hyperedge a new weight so that "
+        "the hypergraph's energy is preserved in expectation",
+        ("lee2023",), H,
+    ),
     "statistically_validated_hypergraph": Method(
         "the statistically validated hypergraph (SVH)",
         "which tests each hyperedge's multiplicity against a binomial null "
@@ -1135,6 +1181,7 @@ SCORE_KEYS = {
     "hypergeometric_filter": "hypergeometric_pvalue",
     "covariate_filter": "covariate_pvalue",
     "ecm_filter": "ecm_pvalue",
+    "direction_filter": "direction_pvalue",
     "lans_filter": "lans_pvalue",
     "multiple_linkage_analysis": "mla_keep",
     "mdl_backbone": "mdl_keep",
@@ -1151,6 +1198,7 @@ SCORE_KEYS = {
     "metric_backbone": "metric_keep",
     "ultrametric_backbone": "ultrametric_keep",
     "doubly_stochastic_filter": "ds_keep",
+    "local_scaling_backbone": "local_scale_keep",
     "effective_resistance_sparsifier": "resistance_keep",
     "edge_collapse_backbone": "edge_collapse_keep",
     "hodge_decomposition": "hodge_keep",
@@ -1210,6 +1258,7 @@ EXCLUDED = {
     "s_components": "a hypergraph connectivity helper, not a backbone",
     "hypergraph_compression_ratio": "a measure of the MDL backbone",
     "HypergraphBackbone": "a result class",
+    "HypergraphSparsifier": "a result class",
     "ValidatedHypergraph": "a result class",
     **dict.fromkeys(
         (
@@ -1448,6 +1497,7 @@ _UNIT_METHODS = frozenset(
         "hypergeometric_filter",
         "covariate_filter",
         "ecm_filter",
+        "direction_filter",
         "noise_corrected_filter",
         "mdl_backbone",
     }
@@ -1762,6 +1812,7 @@ def describe_backbone(
     backbone: nx.Graph
     | Hyperedges
     | HypergraphBackbone
+    | HypergraphSparsifier
     | ValidatedHypergraph
     | None = None,
     style: str = "text",

@@ -356,6 +356,7 @@ def method_specs():
         _keep("structural", "metric_backbone", "metric_keep"),
         _keep("structural", "ultrametric_backbone", "ultrametric_keep"),
         _above("structural", "doubly_stochastic_filter", "ds_weight", 0.1),
+        _keep("structural", "local_scaling_backbone", "local_scale_keep"),
         _keep(
             "structural", "effective_resistance_sparsifier", "resistance_keep", seed=42
         ),
@@ -461,6 +462,8 @@ HYPERGRAPH_METHODS = {
 NOT_DRAWN = {
     # expands kalman_backbone's per-step series; drawn as kalman_backbone
     "kalman_snapshots",
+    # compares the two directions of a tie; no gallery network has two-way ties
+    "direction_filter",
     # short aliases of drawn methods
     "disparity",
     "mlf",
@@ -483,10 +486,13 @@ NOT_DRAWN = {
     "intersection_graph",
     "hypergraph_compression_ratio",
     "HypergraphBackbone",
+    "HypergraphSparsifier",
     "ValidatedHypergraph",
     "maximal_hyperedges",
     "order_filter",
     "s_components",
+    # pays off with many more hyperedges than nodes; Davis has 14 events
+    "hypergraph_resistance_sparsifier",
     # validates no hyperedge of the 14 Davis events at any usual alpha, so
     # its figure would show nothing; the hypergraph tutorial covers it
     "statistically_validated_hypergraph",
