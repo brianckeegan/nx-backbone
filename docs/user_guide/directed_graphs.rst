@@ -56,8 +56,9 @@ an edge with the source's out-edges and the target's in-edges.
     :func:`~nx_backbone.boolean_filter`,
     :func:`~nx_backbone.consensus_backbone`
 
-**Measures** (all 9):
-    All evaluation functions work with directed graphs.
+**Measures** (all 10):
+    All evaluation functions work with directed graphs
+    (:func:`~nx_backbone.bootstrap_support` if the method it runs does).
 
 Undirected-only methods
 -----------------------

@@ -165,6 +165,7 @@ __all__ = [
     "ks_degree",
     "ks_weight",
     "compare_backbones",
+    "bootstrap_support",
     "check_null",
     "qap_test",
     # Visualization

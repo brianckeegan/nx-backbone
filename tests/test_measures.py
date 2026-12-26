@@ -2,6 +2,8 @@
 
 import itertools
 import math
+import random
+from functools import partial
 
 import networkx as nx
 import numpy as np
@@ -478,3 +480,190 @@ def test_qap_rejects_bad_input():
     for bad in ({"statistic": "x"}, {"alternative": "x"}, {"n_permutations": 0}):
         with pytest.raises(ValueError, match=next(iter(bad))):
             nb.qap_test(G, H, **bad)
+
+
+# ---------------------------------------------------------------------------
+# bootstrap_support
+# ---------------------------------------------------------------------------
+
+
+def _support(G, method, **kwargs):
+    H = nb.bootstrap_support(G, method, **kwargs)
+    return {frozenset(e[:2]): e[2] for e in H.edges(data="bootstrap_support")}
+
+
+def test_bootstrap_support_matches_exact_enumeration():
+    # The exact probability that each edge of a small graph is kept, summed
+    # over every vector of counts up to 10 (P(X > 10) = 3e-4 for a mean of 3).
+    counts = {(0, 1): 1, (1, 2): 2, (0, 2): 3}
+    G = nx.Graph()
+    G.add_weighted_edges_from((u, v, w) for (u, v), w in counts.items())
+    cases = [
+        ("maximum_spanning_tree_backbone", "mst_keep", {}),
+        ("metric_backbone", "metric_keep", {}),
+        ("global_threshold_filter", "global_threshold_keep", {}),
+        ("disparity_filter", "disparity_pvalue", {"threshold": 0.3}),
+    ]
+    r = 1500
+    for name, key, cut in cases:
+        method = getattr(nb, name)
+        if name == "global_threshold_filter":  # its threshold is not the cut
+            method = partial(method, threshold=3)
+        exact = dict.fromkeys(counts, 0.0)
+        for draw in itertools.product(range(11), repeat=3):
+            p = math.prod(
+                stats.poisson.pmf(k, w) for k, w in zip(draw, counts.values())
+            )
+            R = nx.Graph()
+            R.add_nodes_from(G)
+            R.add_weighted_edges_from((*e, k) for e, k in zip(counts, draw) if k)
+            if p < 1e-8 or not R.number_of_edges():
+                continue
+            H = method(R)
+            for (u, v), k in zip(counts, draw):
+                if k and (H[u][v][key] < 0.3 if cut else H[u][v][key]):
+                    exact[u, v] += p
+        got = _support(G, method, n_resamples=r, seed=7, **cut)
+        for e, p in exact.items():
+            error = 4 * math.sqrt(p * (1 - p) / r) + 1e-3
+            assert got[frozenset(e)] == pytest.approx(p, abs=error), (name, e)
+    # A cut at 3 has a closed form: the Poisson tail.
+    for e, w in counts.items():
+        got = _support(G, partial(nb.global_threshold_filter, threshold=3), seed=1)
+        assert got[frozenset(e)] == pytest.approx(stats.poisson.sf(2, w), abs=0.15)
+
+
+def test_bootstrap_support_returns_the_scored_graph(les_miserables_weighted):
+    G = les_miserables_weighted
+    G.graph["name"] = "lm"
+    G.nodes["Valjean"]["group"] = 1
+    scored = nb.disparity_filter(G)
+    H = nb.bootstrap_support(G, "disparity", n_resamples=20, seed=0)
+    support = nx.get_edge_attributes(H, "bootstrap_support")
+    assert len(support) == G.number_of_edges()
+    for _, _, d in H.edges(data=True):
+        del d["bootstrap_support"]
+    assert nx.utils.graphs_equal(H, scored)
+    assert set(support.values()) <= {k / 20 for k in range(21)}
+
+
+def test_bootstrap_support_goes_to_0_or_1_with_large_counts():
+    # The relative noise of a count w is 1 / sqrt(w), so with a factor of 1e8
+    # only edges on the edge of the cut can change; distinct weights have none.
+    G = nx.gnp_random_graph(20, 0.4, seed=2)
+    rng = random.Random(0)
+    for u, v in G.edges():
+        G[u][v]["weight"] = round(1e8 * rng.uniform(1, 10))
+    for method, key in (
+        (nb.maximum_spanning_tree_backbone, "mst_keep"),
+        (partial(nb.strongest_n_ties, n=2), "strongest_n_ties_keep"),
+    ):
+        kept = method(G).edges(data=key)
+        assert _support(G, method, n_resamples=10, seed=0) == {
+            frozenset((u, v)): float(k) for u, v, k in kept
+        }
+
+
+def test_bootstrap_support_order_seed_and_direction(les_miserables_weighted):
+    G = les_miserables_weighted
+    R = nx.Graph()
+    R.add_nodes_from(reversed(list(G)))
+    R.add_edges_from((v, u, d) for u, v, d in reversed(list(G.edges(data=True))))
+    kwargs = {"n_resamples": 15}
+    base = _support(G, "noise_corrected_filter", seed=5, **kwargs)
+    assert _support(R, "noise_corrected_filter", seed=5, **kwargs) == base
+    assert _support(G, "noise_corrected_filter", seed=6, **kwargs) != base
+    rng = np.random.default_rng(5)  # a generator starts at the same state
+    assert _support(G, "noise_corrected_filter", seed=rng, **kwargs) == base
+
+    # The two directions of a pair are drawn and counted separately.
+    D = nx.DiGraph()
+    D.add_weighted_edges_from([(0, 1, 40), (1, 0, 1), (1, 2, 40), (2, 0, 40)])
+    H = nb.bootstrap_support(
+        D, partial(nb.global_threshold_filter, threshold=10), seed=0
+    )
+    assert [d["bootstrap_support"] for *_, d in sorted(H.edges(data=True))] == [
+        1.0,
+        0.0,
+        1.0,
+        1.0,
+    ]
+
+
+def test_bootstrap_support_unit_and_weight_name(les_miserables_weighted):
+    # Weights of 10 per event with unit=10 are the same data; the unit reaches
+    # the method, whose p-values depend on it.
+    G = les_miserables_weighted
+    T = nx.Graph()
+    T.add_edges_from((u, v, {"w": 10 * d["weight"]}) for u, v, d in G.edges(data=True))
+    kwargs = {"n_resamples": 10, "seed": 3}
+    for method in ("noise_corrected_filter", "disparity_filter"):
+        assert _support(T, method, unit=10, weight="w", **kwargs) == _support(
+            G, method, **kwargs
+        )
+    bound = partial(nb.noise_corrected_filter, weight="w", unit=10)
+    assert _support(T, bound, unit=10, **kwargs) == _support(
+        G, "noise_corrected_filter", **kwargs
+    )
+    # Counts in other units are noisier: the variance is unit * weight.
+    G = nx.Graph()
+    G.add_edge(0, 1, weight=100)
+    cut = partial(nb.global_threshold_filter, threshold=95)
+    fine = _support(G, cut, n_resamples=2000, seed=0)[frozenset((0, 1))]
+    coarse = _support(G, cut, n_resamples=2000, seed=0, unit=20)[frozenset((0, 1))]
+    assert fine == pytest.approx(stats.poisson.sf(94, 100), abs=0.04)
+    assert coarse == pytest.approx(stats.poisson.sf(4, 5), abs=0.04)
+
+
+def test_bootstrap_support_zero_weights_and_empty_redraws():
+    G = nx.Graph()
+    G.add_weighted_edges_from([(0, 1, 0), (1, 2, 1)])
+    cut = partial(nb.global_threshold_filter, threshold=0)
+    got = _support(G, cut, n_resamples=2000, seed=0)
+    assert got[frozenset((0, 1))] == 0  # a count of 0 is redrawn as 0
+    assert got[frozenset((1, 2))] == pytest.approx(1 - math.exp(-1), abs=0.04)
+    H = nb.bootstrap_support(nx.empty_graph(3), "disparity_filter")
+    assert list(H) == [0, 1, 2] and H.number_of_edges() == 0
+
+
+def test_bootstrap_support_rejects_bad_input():
+    G = nx.Graph()
+    G.add_weighted_edges_from([(0, 1, 3), (1, 2, 2)])
+    for error, match, kwargs in (
+        (ValueError, "Unknown method", {"method": "no_such_method"}),
+        (ValueError, "bipartite method", {"method": "sdsm"}),
+        (ValueError, "temporal method", {"method": "persistence"}),
+        (ValueError, "pass threshold=", {"method": "high_salience_skeleton"}),
+        (ValueError, "keep flag", {"method": "metric_backbone", "threshold": 1}),
+        (ValueError, "n_resamples", {"n_resamples": 0}),
+        (ValueError, "unit must be", {"unit": 0}),
+        (ValueError, "sign must be", {"sign": 2}),
+        (ValueError, "no sign attribute", {"sign": -1}),
+        (nx.NetworkXError, "no 'w' attribute", {"weight": "w"}),
+        (nx.NetworkXError, "input; pass key=", {"key": "nope", "threshold": 0.1}),
+    ):
+        with pytest.raises(error, match=match):
+            nb.bootstrap_support(G, **{"method": "disparity_filter", **kwargs})
+    with pytest.raises(nx.NetworkXNotImplemented):
+        nb.bootstrap_support(nx.MultiGraph(G), "disparity_filter")
+    with pytest.raises(nx.NetworkXNotImplemented):
+        nb.bootstrap_support(G.to_directed(), "metric_backbone")
+    G[0][1]["weight"] = -1
+    with pytest.raises(nx.NetworkXError, match="negative"):
+        nb.bootstrap_support(G, "maximum_spanning_tree_backbone")
+    G[0][1]["weight"] = 0.4
+    with pytest.warns(UserWarning, match="1 of 2 weights are not integer counts"):
+        nb.bootstrap_support(G, "maximum_spanning_tree_backbone", n_resamples=2)
+
+    calls = []
+
+    def fails_on_redraw(G):
+        calls.append(G)
+        if len(calls) > 1:
+            raise RuntimeError("too small")
+        return nb.disparity_filter(G)
+
+    G[0][1]["weight"] = 50
+    with pytest.raises(RuntimeError) as info:
+        nb.bootstrap_support(G, fails_on_redraw, key="disparity_pvalue")
+    assert "redraw 0" in info.value.__notes__[0]
