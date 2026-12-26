@@ -106,6 +106,12 @@ Method comparison table
      - Keep flag
      - No guarantee
      - Statistical
+   * - :func:`~nx_backbone.mdl_backbone`
+     - Yes
+     - Yes
+     - Keep flag
+     - No guarantee
+     - Statistical
    * - :func:`~nx_backbone.global_threshold_filter`
      - Yes
      - Yes
@@ -236,9 +242,10 @@ Method comparison table
 Choosing a statistical method
 -----------------------------
 
-All eight statistical methods test edge significance, but they differ in their
-null models (the tutorial :ref:`tutorial-statistical-nulls` runs seven of them
-on one network and shows what each choice does):
+Most of the nine statistical methods test edge significance, but they differ in
+their null models (the tutorial :ref:`tutorial-statistical-nulls` runs seven of
+them on one network and shows what each choice does); the last two choose how
+many edges to keep instead:
 
 - :func:`~nx_backbone.disparity_filter`: Assumes each node's total
   strength is uniformly distributed across its edges. Works well for
@@ -284,3 +291,10 @@ on one network and shows what each choice does):
   number per node in ``mla_rank``). There is no significance level, and every
   node keeps at least its strongest link. ``method="lans"`` thresholds LANS
   p-values instead, as version 0.2 did.
+
+- :func:`~nx_backbone.mdl_backbone`: Splits each node's edges (or, with
+  ``scope="global"``, all edges) into a backbone and the rest so that the
+  weights take the fewest bits to describe (``mdl_keep``). There is no
+  significance level, and the backbone is empty when the weights are too
+  similar. Needs count weights (``unit=``) and nodes with more than a few
+  links: a node of degree 1 never keeps its edge.

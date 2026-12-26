@@ -26,6 +26,7 @@ EXPECTED_EDGES = {
     "lans_filter": 109,
     "multiple_linkage_analysis": 205,
     "multiple_linkage_analysis(method='lans', alpha=0.05)": 109,
+    "mdl_backbone": 16,
     "polya_filter": 12,
     "gloss_filter": 3,
     "global_threshold_filter(threshold=2)": 157,

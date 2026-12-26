@@ -4,6 +4,13 @@ Changelog
 Unreleased
 ----------
 
+**New features**
+
+- :func:`~nx_backbone.mdl_backbone`: the minimum description length backbone of
+  a weighted graph (Kirkley, 2025), which chooses its own size (#170). It
+  splits each node's edges, or all edges, into a backbone and the rest so that
+  the weights take the fewest bits to describe.
+
 **Infrastructure**
 
 - The conda workflow installs ``conda-build`` into the base environment (#16).

@@ -72,6 +72,7 @@ ROWS = [
     Row(*_row("marginal_likelihood_filter"), rescaling=False),
     Row(*_row("ecm_filter"), rescaling=False),
     Row(*_row("noise_corrected_filter"), rescaling=False),
+    Row(*_row("mdl_backbone"), rescaling=False),
     Row(*_row("polya_filter", "(exact p-values)"), rescaling=False),
     Row(*_row("h_backbone"), rescaling=False),
     Row(

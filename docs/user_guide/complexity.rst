@@ -48,6 +48,10 @@ Statistical
      - ``O(n + m)``
      - ``O(n + m)``
      - n=\|V\|, m=\|E\|. missing_as_zero=True adds O(n^2) time and space.
+   * - ``mdl_backbone``
+     - ``O(m log m)``
+     - ``O(n + m)``
+     - Dominated by sorting the weights.
    * - ``mlf``
      - ``O(n + m)``
      - ``O(n + m)``
