@@ -112,6 +112,10 @@ because on Les Misérables it keeps a single tree under every transform.
      - yes
      - yes
      - Minimax paths depend only on the order of the weights.
+   * - :func:`~nx_backbone.edge_collapse_backbone`
+     - yes
+     - yes
+     - Removes edges in weight order.
    * - :func:`~nx_backbone.disparity_filter` (any ``a``)
      - yes
      - no

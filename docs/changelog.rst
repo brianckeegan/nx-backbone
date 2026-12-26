@@ -71,6 +71,11 @@ Unreleased
   procedure; Dekker et al., 2007) of whether a backbone is associated with
   another network on the same nodes (#190). It is not for comparing two
   backbones of the same graph, which are associated by construction.
+- :func:`~nx_backbone.edge_collapse_backbone`: removes edges without
+  changing the network's connected components or the holes that no triangles
+  fill (Boissonnat & Pritam, 2020), weakest edges first (#179).
+  ``persistent=True`` preserves them at every weight threshold. Dense groups
+  shrink to almost a tree, so it is not for studying communities.
 
 **Documentation**
 

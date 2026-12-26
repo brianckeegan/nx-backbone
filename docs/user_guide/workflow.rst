@@ -118,6 +118,11 @@ attribute name when calling a filter function.
      - scores (higher leverage = harder to replace) + boolean keep flag and
        the kept edges' **new weight**, which replaces the original weight in
        any analysis of the sparsifier
+   * - :func:`~nx_backbone.edge_collapse_backbone`
+     - ``edge_collapse_keep``; ``edge_collapse_weight`` with
+       ``persistent=True``
+     - Boolean keep flag; the largest weight threshold at which the edge is
+       needed (``-inf`` if removed)
    * - :func:`~nx_backbone.h_backbone`
      - ``h_backbone_keep``
      - Boolean keep flag
@@ -378,6 +383,7 @@ the final backbone:
 - :func:`~nx_backbone.ultrametric_backbone` -> ``ultrametric_keep``
 - :func:`~nx_backbone.effective_resistance_sparsifier` -> ``resistance_keep``
   (use the kept edges with ``weight="resistance_weight"``)
+- :func:`~nx_backbone.edge_collapse_backbone` -> ``edge_collapse_keep``
 - :func:`~nx_backbone.h_backbone` -> ``h_backbone_keep``
 - :func:`~nx_backbone.modularity_backbone` -> ``modularity_keep``
 - :func:`~nx_backbone.planar_maximally_filtered_graph` -> ``pmfg_keep``

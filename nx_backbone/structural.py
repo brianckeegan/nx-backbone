@@ -32,6 +32,8 @@ doubly_stochastic_filter
 effective_resistance_sparsifier
     Spielman & Srivastava (2011) -- sampled, reweighted edges that preserve
     the Laplacian.
+edge_collapse_backbone
+    Boissonnat & Pritam (2020) -- fewer edges, same components and holes.
 h_backbone
     Zhang et al. (2018) -- h-index inspired.
 modularity_backbone
@@ -82,6 +84,7 @@ __all__ = [
     "ultrametric_backbone",
     "doubly_stochastic_filter",
     "effective_resistance_sparsifier",
+    "edge_collapse_backbone",
     "h_backbone",
     "modularity_backbone",
     "planar_maximally_filtered_graph",
@@ -1807,6 +1810,257 @@ def _effective_resistances(G, weight):
 
 
 # =====================================================================
+# 6c. Edge collapse -- Boissonnat & Pritam (2020)
+# =====================================================================
+
+
+@not_implemented_for("directed")
+@not_implemented_for("multigraph")
+@_dispatchable(edge_attrs="weight")
+def edge_collapse_backbone(
+    G: nx.Graph, weight: str | None = "weight", persistent: bool = False
+) -> nx.Graph:
+    r"""Remove edges without changing the network's components and holes.
+
+    Fill in every clique of the graph: each triangle becomes a solid tile,
+    each 4-clique a solid tetrahedron, and so on (the *clique complex*).  A
+    *hole* is a cycle that the tiles do not fill.  Edge collapse [1]_ removes
+    edges that this shape does not need.  An edge :math:`(u, v)` is
+    *dominated* if some third node :math:`z` is adjacent to *u*, to *v* and to
+    every common neighbor of *u* and *v*,
+
+    .. math::
+
+        N[u] \cap N[v] \subseteq N[z], \qquad z \notin \{u, v\},
+
+    where :math:`N[x]` is *x* and its neighbors.  Removing a dominated edge
+    does not change the topology (the homotopy type) of the clique complex.
+    The backbone is what remains after removing the weakest dominated edge,
+    again and again, until no edge is dominated.
+
+    Parameters
+    ----------
+    G : graph
+        An undirected NetworkX graph.
+    weight : string or None, optional (default="weight")
+        Edge attribute key used as the weight.  Larger weights mean stronger
+        ties, and any finite number is allowed.  Only the order of the weights
+        matters.  ``None`` ignores weights; the choice among equivalent
+        backbones is then largely arbitrary (see Notes).
+    persistent : bool, optional (default=False)
+        Preserve the components and holes of *G* at every weight threshold,
+        not only those of the whole graph (Algorithm 1 of [1]_).  Keeps more
+        edges, and needs *weight*.
+
+    Returns
+    -------
+    H : graph
+        A copy of *G* with boolean ``"edge_collapse_keep"`` on edges.  With
+        ``persistent=True`` each edge also has a float
+        ``"edge_collapse_weight"``, the largest threshold at which it is
+        needed: at most its own weight, and ``-inf`` if it is removed.
+        Thresholding this score at any *t* (``mode="above"``) gives a graph
+        with the topology of *G* thresholded at *t*.
+
+    Raises
+    ------
+    ValueError
+        If *persistent* is true and *weight* is ``None``.
+    NetworkXError
+        If an edge has no *weight* attribute or a weight that is not a
+        finite number.
+    NetworkXNotImplemented
+        If *G* is directed or a multigraph.  Collapse parallel edges first
+        with :func:`~nx_backbone.multigraph_to_weighted`.
+
+    See Also
+    --------
+    maximum_spanning_tree_backbone : Keeps the components and no cycle.
+    metric_backbone : Keeps the shortest paths.
+
+    Notes
+    -----
+    **What is preserved.**  The connected components, the holes, and their
+    higher-dimensional analogues, exactly.  No significance level or target
+    size is involved.  Once no triangle is left, the backbone is a spanning
+    forest plus one edge per hole, and no subgraph with the same components
+    and number of holes has fewer edges.
+
+    **What it is not for.**  A clique has no holes, so it shrinks to a tree,
+    and any dense group shrinks to nearly one: density, clustering, communities,
+    degrees and path lengths are not preserved.  It does not separate signal
+    from noise either: an edge that is there by chance is kept if it closes a
+    hole.  Edges in no triangle are never dominated, so a graph with few
+    triangles hardly shrinks.
+
+    **Order.** Different removal orders give different backbones with the
+    same topology. The weakest edge goes first; among equal weights, the one
+    whose endpoints share the fewest neighbors in *G*; among those, the
+    order of the node labels as strings decides. The result therefore does
+    not depend on the order of nodes and edges in *G* (unless two labels
+    have the same type and string form), but with ties it can depend on the labels.
+    This cannot be avoided: in a triangle with equal weights one edge must
+    go, and nothing but its label tells it apart. On Les Misérables, whose
+    weights are small integers, the backbones of two random relabelings
+    share 74% of their combined edges on average (40 relabelings), and with
+    ``weight=None`` 48%; the number of edges is 79 every time. With distinct
+    weights the labels play no part.
+
+    **Thresholds.** The default preserves the topology of the whole graph
+    only. Thresholding the default backbone by weight does not in general
+    give the topology of *G* at that threshold; use ``persistent=True`` and
+    threshold ``"edge_collapse_weight"`` for that, not the original weight.
+    How many edges ``persistent=True`` removes depends on the weights. On a
+    random geometric graph with 2000 nodes and 56,885 edges it keeps 11% of
+    the edges if weights decrease with distance, but 92% if they are random;
+    the default keeps 1,999 edges, a spanning tree, in both cases. Between
+    tied weights the algorithm adds edges one at a time, in the reverse of
+    the order above. The persistent backbone can contain dominated edges.
+
+    Self-loops are never kept.
+
+    References
+    ----------
+    .. [1] Boissonnat, J.-D., & Pritam, S. (2020). Edge collapse and
+       persistence of flag complexes. *36th International Symposium on
+       Computational Geometry (SoCG 2020)*, LIPIcs 164, 19:1-19:15.
+       https://doi.org/10.4230/LIPIcs.SoCG.2020.19
+
+    Examples
+    --------
+    A ring of four nodes, with a triangle on one of its sides: the ring is a
+    hole and stays, and the triangle loses its weakest edge.
+
+    >>> import networkx as nx
+    >>> from nx_backbone import boolean_filter, edge_collapse_backbone
+    >>> G = nx.Graph()
+    >>> G.add_weighted_edges_from(
+    ...     [(1, 2, 5), (2, 3, 5), (3, 4, 5), (4, 1, 5), (1, 5, 2), (2, 5, 1)]
+    ... )
+    >>> H = edge_collapse_backbone(G)
+    >>> [(u, v) for u, v, keep in H.edges(data="edge_collapse_keep") if not keep]
+    [(2, 5)]
+
+    Les Misérables has three holes, so its 77 nodes need 76 + 3 edges:
+
+    >>> G = nx.les_miserables_graph()
+    >>> H = edge_collapse_backbone(G)
+    >>> boolean_filter(H, "edge_collapse_keep").number_of_edges()
+    79
+
+    Eight more preserve the components and holes at every weight threshold:
+
+    >>> H = edge_collapse_backbone(G, persistent=True)
+    >>> boolean_filter(H, "edge_collapse_keep").number_of_edges()
+    87
+    """
+    if weight is None:
+        if persistent:
+            raise ValueError("persistent=True needs edge weights, got weight=None")
+    else:
+        _check_weights(G, weight, "edge_collapse_backbone")
+
+    # Nodes as integers in label order, and their closed neighborhoods.
+    index = {
+        v: i for i, v in enumerate(sorted(G, key=lambda v: (str(v), type(v).__name__)))
+    }
+    closed = [{i} for i in range(len(index))]
+    edges = []
+    for u, v, data in G.edges(data=True):
+        i, j = sorted((index[u], index[v]))
+        if i != j:
+            closed[i].add(j)
+            closed[j].add(i)
+            edges.append((0.0 if weight is None else float(data[weight]), i, j))
+    # Strongest first; the last of them is the first to be removed.
+    edges.sort(key=lambda e: (-e[0], -len(closed[e[1]] & closed[e[2]]), e[1], e[2]))
+    pairs = [(i, j) for _, i, j in edges]
+    if persistent:
+        needed_at = _collapse_filtration(pairs, len(index))
+    else:
+        needed_at = {k: k for k in _collapse_edges(pairs, closed)}
+    entry = {pairs[k]: edges[at][0] for k, at in needed_at.items()}
+
+    H = G.copy()
+    for u, v, data in H.edges(data=True):
+        i, j = sorted((index[u], index[v]))
+        data["edge_collapse_keep"] = (i, j) in entry
+        if persistent:
+            data["edge_collapse_weight"] = entry.get((i, j), -math.inf)
+    return H
+
+
+def _collapse_edges(pairs, closed):
+    """Remove the last dominated edge of *pairs* until none is left.
+
+    *closed* holds the closed neighborhoods and is modified.  Returns the
+    positions of the edges that remain.  An edge that is not dominated can
+    become so only when its common neighborhood shrinks, that is, when an edge
+    is removed that forms a triangle with it, so only those are tried again.
+    """
+    position = {}
+    for k, (u, v) in enumerate(pairs):
+        position[u, v] = position[v, u] = k
+    kept = set(range(len(pairs)))
+    queue = [-k for k in reversed(range(len(pairs)))]  # sorted, hence a heap
+    waiting = set(kept)
+    while queue:
+        k = -heapq.heappop(queue)
+        waiting.discard(k)
+        u, v = pairs[k]
+        common = closed[u] & closed[v]
+        others = common - {u, v}
+        if not any(common <= closed[z] for z in others):
+            continue
+        kept.discard(k)
+        closed[u].discard(v)
+        closed[v].discard(u)
+        for x in others:
+            for again in (position[u, x], position[v, x]):
+                if again not in waiting:
+                    waiting.add(again)
+                    heapq.heappush(queue, -again)
+    return kept
+
+
+def _collapse_filtration(pairs, n):
+    """Algorithm 1 of Boissonnat & Pritam (2020) on edges entering in order.
+
+    Returns ``{position: critical index}`` of the kept edges.  Instead of
+    copying the graph for every backward loop and deleting edges from it, an
+    edge carries the step at which it entered, or -1 once it is critical: the
+    graph that the loop sees at edge *j* is the set of edges with a step of at
+    most *j*.  The loop visits only the edges next to a new critical edge
+    (Lemma 5), latest first.
+    """
+    step = [{v: -1} for v in range(n)]
+    critical: dict[int, int] = {}
+    for i, (u, v) in enumerate(pairs):
+        step[u][v] = step[v][u] = i
+        queue = [-i]
+        while queue:
+            j = -heapq.heappop(queue)
+            if j in critical:
+                continue
+            a, b = sorted(pairs[j], key=lambda x: len(step[x]))
+            common = [
+                x
+                for x, s in step[a].items()
+                if s <= j and step[b].get(x, math.inf) <= j
+            ]
+            others = [x for x in common if x not in (a, b)]
+            if any(all(step[z].get(x, math.inf) <= j for x in common) for z in others):
+                continue
+            critical[j] = i
+            step[a][b] = step[b][a] = -1
+            for x in others:
+                for s in (step[a][x], step[b][x]):
+                    if s >= 0:
+                        heapq.heappush(queue, -s)
+    return critical
+
+
+# =====================================================================
 # 7. h-backbone -- Zhang et al. (2018)
 # =====================================================================
 
@@ -2811,6 +3065,13 @@ _COMPLEXITY = {
         "space": "O(b^2 + m)",
         "notes": "b=nodes of the largest biconnected component (exact "
         "resistances by dense Cholesky), q=samples.",
+    },
+    "edge_collapse_backbone": {
+        "time": "O(m log m + m k^3)",
+        "space": "O(n + m)",
+        "notes": "k=maximum degree. persistent=True: O(m p k^2 log m), p=edges not "
+        "dominated when they enter. Worst cases; fast when neighborhoods are "
+        "small.",
     },
     "h_backbone": {
         "time": "O(nm + m log m)",
