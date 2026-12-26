@@ -133,6 +133,7 @@ not only for the edges, so pass a function of two nodes or a complete table::
     towns.add_weighted_edges_from(
         (u, v, 1 + round(50 * math.exp(-4 * distance(u, v)))) for u, v in towns.edges
     )
+    towns[0][1]["weight"] += 40  # more trade than the distance explains
 
     H = nb.covariate_filter(towns, {"distance": distance})
     backbone = nb.threshold_filter(H, "covariate_pvalue", 0.05)
