@@ -14,7 +14,8 @@ networks, organized into the following submodules:
   ``hypergraph_io`` (HIF, xgi, HyperNetX, HypergraphX, HAT)
 - **unweighted**: Sparsification for unweighted graphs (LSpar, local degree)
 - **filters**: Post-hoc filtering utilities (threshold, fraction, boolean, consensus)
-- **measures**: Evaluation measures for comparing backbones
+- **measures**: Evaluation measures for comparing backbones, and simulation
+  checks of null models
 - **visualization**: Graph-comparison plotting helpers
 - **describe**: Methods-section text and citations for a backbone
 - **convert**: NumPy/SciPy adjacency matrices and pandas edge lists to graphs
@@ -71,11 +72,14 @@ __all__ = [
     "spanner_backbone",
     "doubly_stochastic_filter",
     "effective_resistance_sparsifier",
+    "edge_collapse_backbone",
+    "hodge_decomposition",
     "h_backbone",
     "modularity_backbone",
     "planar_maximally_filtered_graph",
     "triangulated_maximally_filtered_graph",
     "maximum_spanning_tree_backbone",
+    "orthogonal_mst_backbone",
     # Proximity
     "neighborhood_overlap",
     "jaccard_backbone",
@@ -156,6 +160,8 @@ __all__ = [
     "ks_degree",
     "ks_weight",
     "compare_backbones",
+    "check_null",
+    "qap_test",
     # Visualization
     "graph_difference",
     "compare_graphs",
@@ -165,6 +171,7 @@ __all__ = [
     # Conversion
     "to_graph",
     "correlation_filter",
+    "partial_correlation_filter",
     # Temporal networks
     "temporal_form",
     "convert_temporal",

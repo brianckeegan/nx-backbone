@@ -92,6 +92,10 @@ Structural
      - ``O(nm + n^2 log n)``
      - ``O(n + m)``
      - Dominated by weighted Brandes edge-betweenness.
+   * - ``edge_collapse_backbone``
+     - ``O(m log m + m k^3)``
+     - ``O(n + m)``
+     - k=maximum degree. persistent=True: O(m p k^2 log m), p=edges not dominated when they enter. Worst cases; fast when neighborhoods are small.
    * - ``effective_resistance_sparsifier``
      - ``O(b^3 + m log m + q log m)``
      - ``O(b^2 + m)``
@@ -112,6 +116,10 @@ Structural
      - ``O(nm + n^2 log n)``
      - ``O(n + m)``
      - Runs a shortest-path tree from each root.
+   * - ``hodge_decomposition``
+     - ``O(sum_v deg(v)^2 + k (m + t))``
+     - ``O(n + m + t)``
+     - t=triangles, k=LSMR iterations, which grow with the condition number.  SciPy is required.
    * - ``maximum_spanning_tree_backbone``
      - ``O(m log n)``
      - ``O(n + m)``
@@ -128,6 +136,10 @@ Structural
      - ``O(n + m)``
      - ``O(n + m)``
      -
+   * - ``orthogonal_mst_backbone``
+     - ``O(T * nm log n)``
+     - ``O(n^2 + m)``
+     - T=trees tried (at most max_trees), each with one all-pairs shortest path computation.
    * - ``planar_maximally_filtered_graph``
      - ``O(mn + m log m)``
      - ``O(n + m)``
@@ -435,6 +447,10 @@ Measures
      - Time
      - Space
      - Notes
+   * - ``check_null``
+     - ``O(b * (S + n * m))``
+     - ``O(S + n + m)``
+     - b=simulations, m=edges of a simulated network, S=cost of one draw from the null: O(T) or O(n^2), whichever is smaller, for T unit edges; O(n^2) time and space for the ECM, whose fit is extra. n \* m is for mean_distance.
    * - ``compare_backbones``
      - ``O(b * C)``
      - ``O(b * q)``
@@ -455,6 +471,10 @@ Measures
      - ``O(n)``
      - ``O(n)``
      -
+   * - ``qap_test``
+     - ``O(p * (n + m log m))``
+     - ``O(n + m + p)``
+     - p=permutations; m is the larger of the two edge counts.
    * - ``reachability``
      - ``O(n + m)``
      - ``O(n)``
@@ -507,6 +527,10 @@ Convert
      - ``O(n^3)``
      - ``O(n^2)``
      - Eigendecomposition; the graph has n(n - 1)/2 edges.
+   * - ``partial_correlation_filter``
+     - ``O(n^3)``
+     - ``O(n^2)``
+     - Eigendecomposition; the graph has up to n(n - 1)/2 edges.
 
 Temporal
 --------

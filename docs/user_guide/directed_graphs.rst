@@ -9,7 +9,8 @@ methods work with directed graphs and how their behavior differs.
 Supported methods
 -----------------
 
-The following methods support both directed and undirected graphs:
+The following methods support both directed and undirected graphs, except
+where noted:
 
 **Statistical methods** (all 10):
     :func:`~nx_backbone.disparity_filter`,
@@ -23,7 +24,7 @@ The following methods support both directed and undirected graphs:
     :func:`~nx_backbone.polya_filter`,
     :func:`~nx_backbone.gloss_filter`
 
-**Structural (8 of 18)**:
+**Structural (9 of 21)**:
     :func:`~nx_backbone.global_threshold_filter`,
     :func:`~nx_backbone.strongest_n_ties`,
     :func:`~nx_backbone.global_sparsification`,
@@ -31,7 +32,8 @@ The following methods support both directed and undirected graphs:
     :func:`~nx_backbone.edge_betweenness_filter`,
     :func:`~nx_backbone.node_degree_filter`,
     :func:`~nx_backbone.s_core_backbone`,
-    :func:`~nx_backbone.spanner_backbone`
+    :func:`~nx_backbone.spanner_backbone`,
+    :func:`~nx_backbone.hodge_decomposition` (directed graphs only)
 
 For directed graphs :func:`~nx_backbone.strongest_n_ties` ranks each node's
 out-edges only; with ``rule="both"`` an edge must also be among the strongest
@@ -50,7 +52,7 @@ in-edges of its target.
     :func:`~nx_backbone.boolean_filter`,
     :func:`~nx_backbone.consensus_backbone`
 
-**Measures** (all 7):
+**Measures** (all 9):
     All evaluation functions work with directed graphs.
 
 Undirected-only methods
@@ -64,11 +66,13 @@ graph:
 - :func:`~nx_backbone.ultrametric_backbone`
 - :func:`~nx_backbone.doubly_stochastic_filter`
 - :func:`~nx_backbone.effective_resistance_sparsifier`
+- :func:`~nx_backbone.edge_collapse_backbone`
 - :func:`~nx_backbone.h_backbone`
 - :func:`~nx_backbone.modularity_backbone`
 - :func:`~nx_backbone.planar_maximally_filtered_graph`
 - :func:`~nx_backbone.triangulated_maximally_filtered_graph`
 - :func:`~nx_backbone.maximum_spanning_tree_backbone`
+- :func:`~nx_backbone.orthogonal_mst_backbone`
 - :func:`~nx_backbone.sparsify`
 - :func:`~nx_backbone.lspar`
 - :func:`~nx_backbone.local_degree`
@@ -108,6 +112,17 @@ strength, in plus out.
 :func:`~nx_backbone.spanner_backbone` measures distances along the direction of the
 edges. No directed distance becomes more than ``stretch`` times longer, but the
 bound on the number of edges holds for undirected graphs only.
+
+:func:`~nx_backbone.hodge_decomposition` is about direction itself, so it raises
+``NetworkXNotImplemented`` for undirected graphs. It looks only at the **net**
+flow of each pair of nodes and splits it into a hierarchy (every node has a
+potential, and flow runs toward higher potential) and circulation around
+cycles. A reciprocal tie with equal weights has no net flow and is never kept::
+
+    H = nb.hodge_decomposition(G)                     # hierarchy
+    hierarchy = nb.boolean_filter(H, "hodge_keep")    # has no directed cycle
+    H = nb.hodge_decomposition(G, part="cyclic")      # circulation
+    print(H.graph["hodge_gradient_share"])            # how hierarchical is G?
 
 Example
 -------

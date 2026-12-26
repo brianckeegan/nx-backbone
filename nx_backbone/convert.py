@@ -21,6 +21,8 @@ A correlation matrix is not an adjacency matrix: every pair has an entry, and
 most of it can be noise.  :func:`~nx_backbone.correlation_filter` removes
 the part that random-matrix theory attributes to noise and returns a graph of
 what is left, which a sparsifier then thins.
+:func:`~nx_backbone.partial_correlation_filter` instead removes the part of
+each correlation that other variables explain.
 
 For the way back, :func:`~networkx.convert_matrix.to_pandas_edgelist` returns
 a backbone, or a scored graph, as a tidy ``DataFrame`` with ``source`` and
@@ -58,7 +60,7 @@ if TYPE_CHECKING:
 
     from nx_backbone._typing import GraphInput
 
-__all__ = ["to_graph", "correlation_filter"]
+__all__ = ["to_graph", "correlation_filter", "partial_correlation_filter"]
 
 
 def _is_dataframe(data: object) -> TypeGuard[pd.DataFrame]:
@@ -421,6 +423,7 @@ def correlation_filter(
 
     See Also
     --------
+    partial_correlation_filter : Remove indirect correlations instead of noise.
     to_graph : Read a matrix as an adjacency matrix, without filtering.
     planar_maximally_filtered_graph : A sparsifier made for correlations.
 
@@ -548,6 +551,259 @@ def correlation_filter(
     return G
 
 
+def _shrinkage_ridge(A, n_observations):
+    """Ridge penalty equivalent to the shrinkage of Chen et al. (2010), eq. (23).
+
+    Their estimate ``(1 - rho) S + rho F`` has the target *F* = I for a
+    correlation matrix, so it is proportional to ``S + rho / (1 - rho) I``.
+    Infinite if ``rho`` is 1: nothing is left of the correlations.
+    """
+    n = len(A)
+    squares = float((A * A).sum())  # Tr(S^2); Tr(S) = n
+    top = (1 - 2 / n) * squares + n * n
+    bottom = (n_observations + 1 - 2 / n) * (squares - n)
+    return top / (bottom - top) if bottom > top else math.inf
+
+
+def _finite(x, zero):
+    """Whether *x* is a finite number > 0, or >= 0 with *zero*."""
+    try:
+        return not isinstance(x, bool) and (0 < x or (zero and x == 0)) and x < math.inf
+    except TypeError:
+        return False
+
+
+def partial_correlation_filter(
+    C: npt.ArrayLike | pd.DataFrame,
+    n_observations: float | None = None,
+    ridge: float | None = None,
+    nodelist: Sequence[Hashable] | None = None,
+) -> nx.Graph:
+    r"""Turn a correlation matrix into a graph of partial correlations.
+
+    If A drives B and B drives C, then A and C are correlated although nothing
+    links them directly.  The *partial* correlation of two variables is what
+    is left of their correlation once all the other variables are held fixed;
+    for A and C it is zero.  With a ridge penalty :math:`\lambda` on the
+    correlation matrix *C*, it is
+
+    .. math::
+
+        \rho_{ij} = \frac{-Q_{ij}}{\sqrt{Q_{ii} Q_{jj}}}, \qquad
+        Q = (C + \lambda I)^{-1} .
+
+    ``ridge=0`` gives the ordinary partial correlations, which need many more
+    observations than variables.  The penalty shrinks the correlations toward
+    zero before the matrix is inverted, which makes the inverse exist, and
+    less noisy, when observations are few.
+
+    **The graph is dense**: this step removes indirect effects, not edges.
+    Follow it with a sparsifier that accepts negative weights, such as
+    :func:`~nx_backbone.global_threshold_filter` or
+    :func:`~nx_backbone.global_sparsification`.
+
+    Parameters
+    ----------
+    C : array-like or DataFrame
+        The correlation matrix: square, symmetric, finite, with a unit
+        diagonal, for example from ``numpy.corrcoef(X)`` (one row per
+        variable) or ``df.corr()`` (one column per variable).
+    n_observations : float, optional
+        Number of observations *T* the correlations were computed from.  The
+        penalty is then chosen from it and *C* (see Notes).  Use a smaller,
+        effective number if the observations are not independent.
+    ridge : float, optional
+        The penalty :math:`\lambda \ge 0`, instead of *n_observations*.
+        Exactly one of the two is needed: the matrix alone does not tell how
+        noisy it is.
+    nodelist : sequence or None, optional (default=None)
+        Node labels for the rows and columns.  The default is the column
+        labels of a ``DataFrame``, else ``0, 1, ..., N - 1``.
+
+    Returns
+    -------
+    G : networkx.Graph
+        A graph with a node for every variable.  The partial correlations are
+        the ``"weight"`` of its edges, in [-1, 1].  Pairs whose partial
+        correlation is exactly 0 have no edge.  ``G.graph["ridge"]`` is the
+        penalty used.  It is infinite, and the graph has no edges, if the
+        correlations are no larger than noise would make them.
+
+    Raises
+    ------
+    TypeError
+        If *C* is a graph, or if not exactly one of *n_observations* and
+        *ridge* is given.
+    ValueError
+        If *C* is not a correlation matrix; if *n_observations* is not a
+        finite number greater than 0, or *ridge* not one of at least 0; if
+        *C* plus the penalty is not positive definite; or if *nodelist* does
+        not match *C*.
+
+    See Also
+    --------
+    correlation_filter : Remove noise and a common factor instead.
+    to_graph : Read a matrix as an adjacency matrix, without filtering.
+
+    Notes
+    -----
+    **A matrix, not a graph.**  Every partial correlation depends on all the
+    entries of *C*, so every pair needs a value.  A pair without an edge in a
+    graph has an unknown correlation, not a correlation of zero, so graphs
+    raise.  Do not threshold the correlations first.  Counts, distances and
+    other similarities are not correlations, and nothing here applies to them.
+
+    **The penalty.**  With *n_observations*, it is the oracle approximating
+    shrinkage of Chen et al. [1]_ (their eq. 23): the estimate
+    :math:`(1 - \rho) C + \rho I` has the same partial correlations as
+    :math:`\lambda = \rho / (1 - \rho)`.  They derive :math:`\rho` for the
+    covariance matrix of independent Gaussian observations, to minimize the
+    mean squared error of that matrix; it is applied here to the correlation
+    matrix, and it is not optimal for finding edges.  For variables that are
+    not related at all, it left no edges in 47% to 86% of simulated matrices
+    (*N* from 10 to 200, *T* from *N* / 2 to 100 *N*), and a dense graph of
+    weak edges in the rest.
+
+    **When it helps.**  Simulated Gaussian data of *N* = 30 variables, where
+    45 random pairs have a nonzero partial correlation: share of true pairs
+    among the 45 strongest, averaged over 20 simulations.
+
+    =====  ============  =============  ==============  ============
+    *T*    Correlations  ``ridge=0.1``  With *T* given  Best penalty
+    =====  ============  =============  ==============  ============
+    15     0.36          0.20           0.33            0.38
+    30     0.47          0.28           0.45            0.51
+    90     0.63          0.64           0.72            0.77
+    300    0.69          0.94           0.94            0.96
+    3,000  0.71          1.00           1.00            1.00
+    =====  ============  =============  ==============  ============
+
+    Chains, trees, small-world and denser networks, and *N* = 100, gave the
+    same picture: a gain from about three observations per variable on, and
+    little or none with one or fewer.  For networks with hubs, partial
+    correlations did worse than plain ones when observations were few (0.33
+    against 0.44 at *T* = 30).
+
+    The gain needs strong indirect correlations.  In a second simulation of
+    the same size, the plain correlations of networks with weak ones already
+    ranked 0.89 of the pairs correctly at *T* = 300, and the partial
+    correlations 0.86; at *T* = 3,000 it was 0.98 and 1.00.
+
+    The gain is for a cutoff on the weights, which would otherwise keep the
+    indirect pairs around strong links.  A maximum spanning tree drops the
+    weakest link of every cycle, and with it most indirect pairs: over the
+    same six kinds of networks, the spanning tree of the partial correlations
+    had at most 0.03 more true links than that of the plain ones, and up to
+    0.19 fewer with few observations.
+
+    **What a partial correlation is not.**  It is not a causal effect, and it
+    has no direction.  A variable that is missing from the matrix is not held
+    fixed.  Two causes of the same variable get a partial correlation even if
+    they are independent.  The penalized values are shrunk and have no known
+    null distribution, so their size is not a significance level.
+
+    **Network deconvolution** [2]_ of a correlation matrix gives
+    :math:`-m\, Q_{ij}` off the diagonal, with :math:`\lambda = m - 1` and
+    *m* its scaling constant: the same quantity without the division by
+    :math:`\sqrt{Q_{ii} Q_{jj}}`.
+
+    References
+    ----------
+    .. [1] Chen, Y., Wiesel, A., Eldar, Y. C., & Hero, A. O. (2010). Shrinkage
+       algorithms for MMSE covariance estimation. *IEEE Transactions on Signal
+       Processing*, 58(10), 5016-5029.
+    .. [2] Feizi, S., Marbach, D., Médard, M., & Kellis, M. (2013). Network
+       deconvolution as a general method to distinguish direct dependencies in
+       networks. *Nature Biotechnology*, 31(8), 726-733.
+
+    Examples
+    --------
+    A chain of three variables.  The ends are correlated only through the
+    middle:
+
+    >>> import numpy as np
+    >>> import nx_backbone as nb
+    >>> C = [[1, 0.8, 0.64], [0.8, 1, 0.8], [0.64, 0.8, 1]]
+    >>> G = nb.partial_correlation_filter(C, ridge=0, nodelist="abc")
+    >>> for u, v, w in G.edges(data="weight"):
+    ...     print(u, v, abs(round(w, 3)))
+    a b 0.625
+    a c 0.0
+    b c 0.625
+
+    A chain of 30 variables, estimated from 200 observations.  Of the 29
+    strongest correlations, 15 join neighbors in the chain; of the 29
+    strongest partial correlations, all 29 do:
+
+    >>> rng = np.random.default_rng(1)
+    >>> X = rng.normal(size=(30, 200))
+    >>> for i in range(1, 30):
+    ...     X[i] += rng.uniform(0.6, 1.4) * X[i - 1]
+    >>> C = np.corrcoef(X).round(6)
+    >>> raw = nb.to_graph(C - np.eye(30))
+    >>> partial = nb.partial_correlation_filter(C, n_observations=200)
+    >>> print(round(partial.graph["ridge"], 3))
+    0.017
+    >>> for G in (raw, partial):
+    ...     H = nb.global_sparsification(G, s=29 / G.number_of_edges())
+    ...     backbone = nb.boolean_filter(H, "global_sparsification_keep")
+    ...     print(backbone.number_of_edges(), sum(v - u == 1 for u, v in backbone.edges))
+    29 15
+    29 29
+    """
+    if isinstance(C, nx.Graph):
+        raise TypeError(
+            "Expected a correlation matrix, got a graph. A pair without an edge "
+            "has an unknown correlation, not a correlation of 0."
+        )
+    if (n_observations is None) == (ridge is None):
+        raise TypeError("Pass exactly one of n_observations and ridge.")
+    if n_observations is not None and not _finite(n_observations, zero=False):
+        raise ValueError(
+            f"n_observations must be a finite number > 0, got {n_observations!r}."
+        )
+    if ridge is not None and not _finite(ridge, zero=True):
+        raise ValueError(f"ridge must be a finite number >= 0, got {ridge!r}.")
+    if _is_dataframe(C):
+        if not C.columns.equals(C.index):
+            raise ValueError(
+                "The rows and columns of a correlation DataFrame must have the "
+                "same labels; compute it with df.corr()."
+            )
+        if nodelist is None:
+            nodelist = C.columns.tolist()
+    import numpy as np
+
+    A = _check_correlation(C)
+    n = len(A)
+    if nodelist is not None:
+        nodelist = _check_nodelist(nodelist, n)
+    if ridge is None:
+        ridge = _shrinkage_ridge(A, n_observations) if n > 1 else 0.0
+    partial = np.zeros((n, n))
+    if n > 1 and ridge < math.inf:
+        values, vectors = np.linalg.eigh(A)
+        values += ridge
+        if values[0] <= 1e-10 * values[-1]:
+            raise ValueError(
+                f"The correlation matrix plus ridge={ridge:g} is not positive "
+                f"definite (smallest eigenvalue {values[0]:.3g}), so it has no "
+                "usable inverse. This happens with fewer observations than "
+                "variables, with a variable that is a combination of others, "
+                "and with correlations computed from different observations for "
+                "different pairs. Pass a larger ridge."
+            )
+        Q = (vectors / values) @ vectors.T
+        scale = np.sqrt(np.diagonal(Q))
+        partial = -Q / np.outer(scale, scale)
+        # Exactly symmetric and in range despite rounding.
+        partial = np.clip((partial + partial.T) / 2.0, -1.0, 1.0)
+        np.fill_diagonal(partial, 0.0)
+    G = _from_adjacency(partial, nodelist, False, "weight")
+    G.graph["ridge"] = float(ridge)
+    return G
+
+
 _COMPLEXITY = {
     "to_graph": {
         "time": "O(n + m)",
@@ -558,6 +814,11 @@ _COMPLEXITY = {
         "time": "O(n^3)",
         "space": "O(n^2)",
         "notes": "Eigendecomposition; the graph has n(n - 1)/2 edges.",
+    },
+    "partial_correlation_filter": {
+        "time": "O(n^3)",
+        "space": "O(n^2)",
+        "notes": "Eigendecomposition; the graph has up to n(n - 1)/2 edges.",
     },
 }
 

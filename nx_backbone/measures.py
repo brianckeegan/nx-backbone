@@ -1,9 +1,20 @@
-"""Evaluation measures for comparing backbones against their original network."""
+"""Evaluation measures for backbones.
+
+Most functions here compare a backbone with the network it came from.
+:func:`~nx_backbone.qap_test` instead tests whether a backbone is associated
+with *another* network on the same nodes, such as friendship, geography or an
+earlier period.
+:func:`~nx_backbone.check_null` compares the network with the null model behind a
+backbone's p-values.
+"""
 
 from __future__ import annotations
 
 import inspect
-from typing import TYPE_CHECKING
+import itertools
+import math
+from functools import partial
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 import networkx as nx
 
@@ -12,6 +23,12 @@ from nx_backbone._weights import python_number
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Hashable, Iterable, Mapping
+    from typing import Literal
+
+    import numpy as np
+    import numpy.typing as npt
+
+    from nx_backbone._typing import GraphInput, Seed
 
 __all__ = [
     "node_fraction",
@@ -21,7 +38,12 @@ __all__ = [
     "ks_degree",
     "ks_weight",
     "compare_backbones",
+    "check_null",
+    "qap_test",
 ]
+
+_QAP_STATISTICS = ("pearson", "spearman")
+_QAP_ALTERNATIVES = ("two-sided", "greater", "less")
 
 
 def node_fraction(original: nx.Graph, backbone: nx.Graph) -> float:
@@ -323,6 +345,434 @@ def compare_backbones(
     return results
 
 
+# Statistics that check_null compares, in the order it reports them.
+_NULL_STATISTICS = (
+    "edges",
+    "max_weight",
+    "max_degree",
+    "max_strength",
+    "transitivity",
+    "shared_partners",
+    "mean_distance",
+)
+
+# Why a method has no null that check_null can simulate.
+_PER_NODE = (
+    "it tests how each node divides its strength among its links, one node at a "
+    "time, and defines no distribution of whole networks"
+)
+_NO_NULL = {
+    "disparity_filter": _PER_NODE,
+    "disparity": _PER_NODE,
+    "polya_filter": _PER_NODE,
+    "lans_filter": (
+        "it ranks each weight among the weights of its node and has no null model"
+    ),
+    "lans": "it ranks each weight among the weights of its node and has no null model",
+    "multiple_linkage_analysis": "it fits ideal distributions and has no null model",
+    "mdl_backbone": "it minimizes a description length and has no null model",
+    "glab_filter": (
+        "it tests one edge at a time and defines no distribution of whole networks"
+    ),
+}
+
+
+def _null_models():
+    """``{method: (sampler, statistics that the null reproduces)}``.
+
+    ``sampler(G, rng, **parameters)`` yields networks from the null without
+    end.  Those statistics equal the observed ones, always or on average.
+    """
+    from nx_backbone import bipartite, statistical
+
+    unit_edges = statistical._marginal_likelihood_null
+    models = {
+        "marginal_likelihood_filter": (unit_edges, ()),
+        "mlf": (unit_edges, ()),
+        "noise_corrected_filter": (unit_edges, ()),
+        "hypergeometric_filter": (statistical._hypergeometric_null, ()),
+        "ecm_filter": (statistical._ecm_null, ("edges",)),
+        "gloss_filter": (
+            statistical._gloss_null,
+            (
+                "edges",
+                "max_degree",
+                "transitivity",
+                "shared_partners",
+                "mean_distance",
+            ),
+        ),
+    }
+    for model in ("sdsm", "fdsm", "fixedfill", "fixedrow", "fixedcol"):
+        models[model] = (partial(bipartite._null_projections, model), ())
+    return models
+
+
+def _network_statistics(H, weight, names):
+    """The statistics *names* of :data:`_NULL_STATISTICS`, without self-loops."""
+    import numpy as np
+    import scipy.sparse as sp
+    from scipy.sparse.csgraph import shortest_path
+
+    index = {v: i for i, v in enumerate(H)}
+    n = len(index)
+    links = [
+        (index[u], index[v], float(w)) for u, v, w in H.edges(data=weight) if u != v
+    ]
+    i, j = np.array([e[:2] for e in links], dtype=np.intp).reshape(-1, 2).T
+    w = np.array([e[2] for e in links])
+    ends = np.concatenate([i, j])
+    degree = np.bincount(ends, minlength=n)
+    out: dict[str, float] = {
+        "edges": len(w),
+        "max_weight": float(w.max(initial=0.0)),
+        "max_degree": int(degree.max(initial=0)),
+        "max_strength": float(
+            np.bincount(ends, weights=np.concatenate([w, w])).max(initial=0.0)
+        ),
+    }
+    if {"transitivity", "shared_partners"} & set(names):
+        # Links in either direction, once per ordered pair.
+        A = sp.csr_array((np.ones(2 * len(w)), (ends, np.r_[j, i])), shape=(n, n))
+        A.data[:] = 1.0
+        k = A.sum(axis=1)
+        closed = float((A @ A).multiply(A).sum())
+        out["transitivity"] = closed / max(float((k * (k - 1)).sum()), 1.0)
+        out["shared_partners"] = closed / max(A.nnz, 1)
+    if "mean_distance" in names:
+        A = sp.csr_array((np.ones(len(w)), (i, j)), shape=(n, n))
+        total = pairs = 0
+        for start in range(0, n, 256):  # a dense block of rows at a time
+            d = shortest_path(
+                A,
+                directed=H.is_directed(),
+                unweighted=True,
+                indices=np.arange(start, min(start + 256, n)),
+            )
+            reached = d[np.isfinite(d)]
+            total += reached.sum()
+            pairs += np.count_nonzero(reached)
+        out["mean_distance"] = float(total / pairs) if pairs else math.nan
+    return {name: out[name] for name in names}
+
+
+def check_null(
+    G: GraphInput,
+    method: str = "marginal_likelihood_filter",
+    n_simulations: int = 100,
+    statistics: Iterable[str | Callable[[nx.Graph], float]] | None = None,
+    weight: str = "weight",
+    seed: Seed = None,
+    return_simulations: bool = False,
+    **null_kwargs: Any,
+) -> dict[str, dict[str, Any]]:
+    r"""Compare a network with simulations of the null model behind a filter.
+
+    The p-values of a backbone method are only as good as its null model.
+    This function draws *n_simulations* networks from the null that *method*
+    fits to *G*, computes the same statistics on each, and shows where the
+    observed network falls among them: the usual check of a network model
+    [1]_, [2]_, applied to the nulls of this package.  It describes how the
+    network differs from the null; it does not say whether to use the method.
+
+    Parameters
+    ----------
+    G : graph
+        The network that *method* scores: a weighted graph or, for a bipartite
+        method, a bipartite graph or an agents x artifacts incidence matrix.
+        For bipartite methods the statistics are those of the projection on
+        the agents, weighted by co-occurrence (:func:`simple_projection`).
+    method : string, optional (default="marginal_likelihood_filter")
+        The method whose null is simulated: ``"marginal_likelihood_filter"``
+        (or ``"mlf"``), ``"noise_corrected_filter"``,
+        ``"hypergeometric_filter"``, ``"ecm_filter"``, ``"gloss_filter"``,
+        ``"sdsm"``, ``"fdsm"``, ``"fixedfill"``, ``"fixedrow"`` or
+        ``"fixedcol"``.  Other methods have no null for a whole network; see
+        Notes.
+    n_simulations : int, optional (default=100)
+        Number of networks to simulate.
+    statistics : iterable of string or callable, optional
+        What to compare: names from the list in Notes, or functions that take
+        a graph and return a number, reported under their ``__name__``.
+        Defaults to every statistic in the list.
+    weight : string, optional (default="weight")
+        Edge attribute key for weights.
+    seed : int, Generator, RandomState, or None, optional (default=None)
+        Random state.  For a given seed the result does not depend on the
+        order of the nodes and edges of *G*, unless two nodes have the same
+        string form.
+    return_simulations : bool, optional (default=False)
+        If ``True``, each entry also holds the simulated values, under
+        ``"simulated"``, for a histogram or a box plot.
+    **null_kwargs : dict
+        The arguments of *method* that change its null: ``unit``;
+        ``groups`` and ``self_loops`` of :func:`hypergeometric_filter`;
+        ``max_iter`` and ``tol`` of :func:`ecm_filter`; ``agent_nodes`` of the
+        bipartite methods.
+
+    Returns
+    -------
+    results : dict
+        ``{statistic: entry}``, where each entry is a dictionary with
+
+        - ``"observed"``: the value for *G*;
+        - ``"median"``, ``"low"`` and ``"high"``: the median and the 2.5% and
+          97.5% quantiles of the simulated values;
+        - ``"pvalue"``: the two-sided Monte Carlo p-value, twice the smaller
+          of the shares of networks, *G* included, with a value at least as
+          large or at least as small.  It cannot be below
+          ``2 / (n_simulations + 1)``;
+        - ``"constrained"``: ``True`` if the null reproduces this statistic by
+          construction, so that agreement says nothing.
+
+        A value that is undefined (NaN) for *G* gives NaN; simulated
+        networks for which it is undefined are left out.
+
+    Raises
+    ------
+    NetworkXError
+        If *G* has no edge between distinct nodes, or is not valid input for
+        *method*.
+    NetworkXNotImplemented
+        If *G* is a multigraph, or is directed and *method* is bipartite.
+    TypeError
+        If *null_kwargs* has an argument that the null does not depend on.
+    ValueError
+        If *method* has no null that can be simulated, a statistic is
+        unknown or named twice, or *n_simulations* is less than 1.
+
+    See Also
+    --------
+    compare_backbones : Compare backbones with the original network.
+
+    Notes
+    -----
+    **Reading the result.**  A null model is meant to differ from the data
+    where the data have structure: backbones look for ties that the null does
+    not explain.  A mismatch is therefore no reason to reject a method, nor a
+    match a reason to trust it, and a small p-value here only says that the
+    difference is not simulation noise.  What matters is *which* statistics
+    differ, and whether that is what you mean to test:
+
+    - *edges*, *max_weight*: fewer edges and larger weights than simulated
+      mean that weight is concentrated on fewer pairs than the null allows.
+      If that reflects how the weights arise (events come in bursts, or most
+      pairs never meet) rather than ties you want to find, p-values are too
+      small.
+    - *max_degree*, *max_strength*: whether the null reproduces the hubs.
+    - *transitivity*, *shared_partners*, *mean_distance*: clustering and
+      distances.  None of the nulls has clustering beyond what the degrees or
+      strengths imply, except :func:`gloss_filter`, which keeps the links
+      as they are.  An excess is structure that the p-values of single edges
+      do not account for.
+
+    For example, networks of 100 nodes were simulated with nothing to find
+    and a mean strength of 100 (8 each).  With Poisson weights,
+    :func:`marginal_likelihood_filter` gave 2% of the node pairs a p-value of
+    at most 0.05, and the number of edges was within 1% of the simulated
+    median on average.  With negative binomial weights of the same mean, whose
+    variance grows as :math:`\mu + 2\mu^2`, it gave 8% of the pairs such a
+    p-value; the networks had 28% fewer edges than the null, and a largest
+    weight 2.7 times as large.
+
+    **What it does not show.**  A network can match its null and still have
+    many small p-values on its edges, because the p-values of these filters
+    are over all pairs of nodes (see the Notes of :func:`ecm_filter`).  To see
+    how many edges a filter would keep if the null were true, count them as a
+    statistic of your own, as in the second example.
+
+    **Statistics.**  All ignore self-loops.  *edges*: number of edges;
+    *max_weight*, *max_degree*, *max_strength*: the largest values, over in-
+    and out-edges for directed graphs; *transitivity*: share of connected
+    triples that are closed; *shared_partners*: mean number of common
+    neighbors of linked nodes (both ignore edge directions);
+    *mean_distance*: mean number of steps between nodes joined by a path,
+    along edge directions.
+
+    **The nulls.**  Each is fitted to *G* and simulated as follows.
+
+    - ``marginal_likelihood_filter`` and ``noise_corrected_filter``: each
+      unit edge picks both endpoints in proportion to their strengths.  A
+      unit edge can join a node to itself; if *G* has no self-loops, these
+      are discarded, so that the simulated networks have slightly less
+      weight than *G*.
+    - ``hypergeometric_filter``: the same within each pair of groups, with
+      the block totals fixed.  Unit edges are drawn with replacement; the
+      filter draws without, from an urn so large that this changes the
+      variance of a weight by a share of at most one over the strength of
+      its group.
+    - ``ecm_filter``: independent links with the fitted probabilities, and
+      geometric weights.
+    - ``gloss_filter``: the links of *G*, with weights drawn from the
+      observed ones.
+    - ``sdsm``: independent cells with the :func:`bicm` probabilities.
+      ``fdsm``: a curveball Markov chain with fixed agent and artifact
+      degrees, so successive networks are not quite independent.
+      ``fixedfill``, ``fixedrow`` and ``fixedcol``: uniform incidence
+      matrices with that margin fixed.
+
+    :func:`disparity_filter` and :func:`polya_filter` have nulls for the links
+    of one node at a time, which do not combine into a network: each weight
+    would be drawn twice.  :func:`lans_filter`,
+    :func:`multiple_linkage_analysis`, :func:`mdl_backbone` and the
+    structural methods have no null model.  All raise :class:`ValueError`.
+
+    **Calibration.**  The null is fitted to the network it is compared with,
+    so the p-values are not exact.  Over 40 networks simulated from each of
+    seven nulls (fitted to Les Misérables, as it is or with random edge
+    directions, and to the karate club with groups) and then checked with 39
+    simulations, between 0% and 7% of all p-values were at most 0.05.  The
+    exception was *mean_distance*, at up to 25%: nodes that lose all
+    their links in one simulation cannot get them back in the next.
+
+    **Cost.**  Each simulation builds a graph; the default statistics add a
+    breadth-first search from every node.  Leaving out ``"mean_distance"``
+    saves half or more of the time for networks of thousands of nodes.
+
+    References
+    ----------
+    .. [1] Hunter, D. R., Goodreau, S. M., & Handcock, M. S. (2008). Goodness
+       of fit of social network models. *Journal of the American Statistical
+       Association*, 103(481), 248-258.
+    .. [2] Cranmer, S. J., Leifeld, P., McClurg, S. D., & Rolfe, M. (2017).
+       Navigating the range of statistical tools for inferential network
+       analysis. *American Journal of Political Science*, 61(1), 237-251.
+
+    Examples
+    --------
+    The null of the marginal likelihood filter spreads the weights of Les
+    Misérables over far more pairs than are linked.  The enhanced
+    configuration model reproduces the number of links and the largest
+    weight, but not the clustering:
+
+    >>> import networkx as nx
+    >>> from nx_backbone import check_null, marginal_likelihood_filter
+    >>> G = nx.les_miserables_graph()
+    >>> names = ["edges", "max_weight", "transitivity"]
+    >>> for method in ["marginal_likelihood_filter", "ecm_filter"]:
+    ...     print(method)
+    ...     for name, r in check_null(G, method, statistics=names, seed=1).items():
+    ...         print(f"{name:13}{r['observed']:7.2f}{r['low']:8.2f}{r['high']:8.2f}")
+    marginal_likelihood_filter
+    edges         254.00  435.00  483.52
+    max_weight     31.00    9.00   17.05
+    transitivity    0.50    0.43    0.48
+    ecm_filter
+    edges         254.00  230.95  278.52
+    max_weight     31.00   19.48   70.35
+    transitivity    0.50    0.20    0.28
+
+    Any function of a graph can be a statistic.  This one counts the edges
+    that the marginal likelihood filter would keep.  It keeps 126 of the
+    observed ones, and about 40 in networks from its own null:
+
+    >>> def kept(H):
+    ...     scored = marginal_likelihood_filter(H)
+    ...     return sum(p < 0.05 for *_, p in scored.edges(data="ml_pvalue"))
+    >>> r = check_null(G, "marginal_likelihood_filter", statistics=[kept], seed=1)
+    >>> r["kept"]["observed"], r["kept"]["median"]
+    (126.0, 41.0)
+    """
+    import numpy as np
+
+    from nx_backbone import bipartite
+
+    models = _null_models()
+    if method in _NO_NULL:
+        raise ValueError(f"{method} has no null to simulate: {_NO_NULL[method]}.")
+    if method not in models:
+        raise ValueError(
+            f"check_null cannot simulate a null for method {method!r}. Choose one "
+            f"of: {', '.join(models)}."
+        )
+    sampler, constrained = models[method]
+    allowed = set(inspect.signature(sampler).parameters) - {"B", "G", "rng", "weight"}
+    if unknown := set(null_kwargs) - allowed:
+        raise TypeError(
+            f"check_null got unexpected arguments {sorted(unknown)} for {method}, "
+            f"whose null depends on {sorted(allowed) or 'no arguments'}."
+        )
+    if n_simulations < 1:
+        raise ValueError(f"n_simulations must be at least 1, got {n_simulations!r}.")
+    wanted: dict[str, Callable[[nx.Graph], float] | None] = {}
+    for s in _NULL_STATISTICS if statistics is None else statistics:
+        name = s if isinstance(s, str) else getattr(s, "__name__", repr(s))
+        if isinstance(s, str) and s not in _NULL_STATISTICS:
+            raise ValueError(
+                f"Unknown statistic {s!r}. Pass a function of a graph, or one of: "
+                f"{', '.join(_NULL_STATISTICS)}."
+            )
+        if name in wanted:
+            raise ValueError(f"Two statistics are named {name!r}.")
+        wanted[name] = None if isinstance(s, str) else s
+    built_in = [name for name, func in wanted.items() if func is None]
+
+    def measure(H):
+        values = _network_statistics(H, weight, built_in) if built_in else {}
+        for name, func in wanted.items():
+            values[name] = values[name] if func is None else float(func(H))
+        return values
+
+    rng = bipartite._as_generator(seed)
+    if isinstance(sampler, partial):  # a bipartite model: compare projections
+        bipartite._reject_directed_or_multigraph(G)
+        inc = bipartite._incidence(G, null_kwargs.get("agent_nodes"))
+        observed = bipartite._projection_graph(inc, "simple", weight=weight)
+        networks = sampler(G, rng, weight=weight, **null_kwargs)
+    else:
+        if not isinstance(G, nx.Graph):
+            raise nx.NetworkXError(f"{method} needs a graph, got {type(G).__name__}.")
+        if G.is_multigraph():
+            raise nx.NetworkXNotImplemented("not implemented for multigraph type")
+        # A fixed order, so that a seed does not depend on the input order.
+        observed = G.__class__()
+        observed.add_nodes_from(sorted(G.nodes(data=True), key=lambda nd: str(nd[0])))
+        rank = {v: i for i, v in enumerate(observed)}
+        edges = (
+            (u, v, d) if G.is_directed() or rank[u] <= rank[v] else (v, u, d)
+            for u, v, d in G.edges(data=True)
+        )
+        observed.add_edges_from(sorted(edges, key=lambda e: (rank[e[0]], rank[e[1]])))
+        networks = sampler(observed, rng, weight=weight, **null_kwargs)
+    if observed.number_of_edges() == nx.number_of_selfloops(observed):
+        raise nx.NetworkXError(
+            "The network has no edges between distinct nodes, so there is nothing "
+            "to compare with a null model."
+        )
+    loops = nx.number_of_selfloops(observed) > 0
+
+    simulated: dict[str, list[float]] = {name: [] for name in wanted}
+    for H in itertools.islice(networks, n_simulations):
+        if not loops:
+            H.remove_edges_from(list(nx.selfloop_edges(H)))
+        for name, value in measure(H).items():
+            simulated[name].append(value)
+
+    actual = measure(observed)
+    result: dict[str, dict[str, Any]] = {}
+    for name, draws in simulated.items():
+        value = actual[name]
+        x = np.array([v for v in draws if not math.isnan(v)])
+        low = median = high = pvalue = math.nan
+        if len(x) and not math.isnan(value):
+            low, median, high = np.quantile(x, [0.025, 0.5, 0.975]).tolist()
+            # Values that differ by rounding only are ties.
+            near = np.isclose(x, value, rtol=1e-9, atol=0.0)
+            tail = min((near | (x > value)).sum(), (near | (x < value)).sum())
+            pvalue = min(1.0, 2.0 * (int(tail) + 1) / (len(x) + 1))
+        result[name] = {
+            "observed": value,
+            "median": median,
+            "low": low,
+            "high": high,
+            "pvalue": pvalue,
+            "constrained": name in constrained and wanted[name] is None,
+        }
+        if return_simulations:
+            result[name]["simulated"] = draws
+    return result
+
+
 def _accepts_weight(func):
     try:
         params = inspect.signature(func).parameters
@@ -331,6 +781,317 @@ def _accepts_weight(func):
     return "weight" in params or any(
         p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values()
     )
+
+
+class QAPResult(NamedTuple):
+    """Result of :func:`qap_test`.
+
+    Attributes
+    ----------
+    statistic : float
+        The observed correlation.
+    pvalue : float
+        The p-value of the test.
+    null_distribution : numpy.ndarray
+        The correlation after each random relabeling.
+
+    Examples
+    --------
+    >>> import networkx as nx
+    >>> from nx_backbone import qap_test
+    >>> G = nx.les_miserables_graph()
+    >>> statistic, pvalue, null = qap_test(G, G, n_permutations=99, seed=0)
+    >>> round(statistic, 6), pvalue, len(null)
+    (1.0, 0.01, 99)
+    """
+
+    statistic: float
+    pvalue: float
+    null_distribution: npt.NDArray[np.float64]
+
+
+def qap_test(
+    G: nx.Graph,
+    H: nx.Graph,
+    weight: str | None = None,
+    statistic: Literal["pearson", "spearman"] = "pearson",
+    alternative: Literal["two-sided", "greater", "less"] = "two-sided",
+    n_permutations: int = 999,
+    seed: Seed = None,
+) -> QAPResult:
+    """Test whether two networks on the same nodes are associated.
+
+    **Do not use this test to compare two backbones of the same graph, or a
+    backbone with the graph it came from.** Their edges come from the same
+    source, so they are associated by construction, and a small p-value says
+    nothing. Use it to compare a backbone with a network measured
+    independently of it: friendship, geography, an earlier period.
+
+    The quadratic assignment procedure (QAP, or Mantel test) [1]_ correlates
+    the two networks over all pairs of nodes, then relabels the nodes of one
+    of them at random, many times, and correlates again. The p-value is the
+    share of relabelings with an association at least as strong as the
+    observed one. A relabeling moves whole rows and columns of the adjacency
+    matrix together, so each network keeps its structure, hubs included. An
+    ordinary correlation test treats the pairs as independent, which they are
+    not: pairs that share a node are related.
+
+    Parameters
+    ----------
+    G, H : graph
+        Two NetworkX graphs with the same nodes, both directed or both
+        undirected. Node order does not matter, and self-loops are ignored.
+        A pair without an edge has the value 0, and pairs without an edge in
+        either network count too.
+    weight : string or None, optional (default=None)
+        Edge attribute that holds the value of a pair, in both graphs. With
+        None, every edge has the value 1, so the test asks whether the same
+        pairs are linked. The two graphs may use different units.
+    statistic : {"pearson", "spearman"}, optional (default="pearson")
+        The correlation. ``"spearman"`` correlates the ranks of the values
+        instead, so a few very large weights do not dominate it. The two are
+        equal if ``weight`` is None.
+    alternative : {"two-sided", "greater", "less"}, optional (default="two-sided")
+        Which relabelings count as at least as strong: those whose correlation
+        is at least as large as the observed one (``"greater"``), at most as
+        large (``"less"``), or at least as far from zero (``"two-sided"``).
+    n_permutations : int, optional (default=999)
+        Number of random relabelings. The smallest possible p-value is
+        ``1 / (n_permutations + 1)``.
+    seed : int, numpy.random.Generator, numpy.random.RandomState or None, optional
+        Seed for the random relabelings.
+
+    Returns
+    -------
+    result : QAPResult
+        A named tuple with fields ``statistic`` (the observed correlation),
+        ``pvalue``, and ``null_distribution`` (the correlations of the random
+        relabelings, a NumPy array of length *n_permutations*).
+
+    Raises
+    ------
+    NetworkXError
+        If the graphs do not have the same nodes, if one is directed and the
+        other is not, if an edge has no numeric, finite *weight*, or if one
+        network has the same value on every pair (no edges, for example), so
+        that no correlation is defined.
+    NetworkXNotImplemented
+        If a graph is a multigraph.
+    ValueError
+        If *statistic*, *alternative* or *n_permutations* is invalid.
+
+    See Also
+    --------
+    compare_backbones : Compare backbones of one graph descriptively.
+
+    Notes
+    -----
+    **What the test assumes.** The p-value is valid if, when the networks are
+    unrelated, every assignment of the nodes of one network to the nodes of
+    the other is equally likely. It counts the observed labeling as one of
+    the relabelings, ``(count + 1) / (n_permutations + 1)``, so it is never 0.
+
+    **What a small p-value means.** That the labels matter, not that the two
+    networks agree pair by pair. If the same nodes are hubs in both networks,
+    the hubs' pairs are linked in both, and the test rejects even if the ties
+    are otherwise independent. In 1000 simulated pairs of networks with 50
+    nodes, at most 125 expected edges and heavy-tailed node activities, it
+    rejected at the 0.05 level in 4% of the pairs with independent activities
+    (an ordinary correlation test: 13%), and in more than 99% of the pairs
+    that shared their activities. Controlling for a third network, or for
+    activity, needs a regression with permuted residuals [1]_ [2]_, which
+    this function does not do.
+
+    A significant association with *H* also does not show that a backbone is
+    *more* related to *H* than the full network is: test both, and compare the
+    correlations.
+
+    **Missing nodes raise.** A node that one network lacks may have no ties
+    there, or may never have been observed, and only you know which. Adding
+    unobserved nodes to both networks as isolates gives them the same empty
+    rows, which the test takes for an association: with 30 observed nodes and
+    20 added ones, it rejected for all of 300 pairs of independent random
+    networks. If the node has no ties, add it
+    (``H.add_nodes_from(G)``); if it was not observed, leave it out of both
+    (``G.subgraph(H)``). Keep the isolated nodes of a backbone for the same
+    reason (``include_all_nodes=True``, the default of the filters).
+
+    **Distances.** A pair without an edge has the value 0, so a network of
+    distances needs an edge for every pair, or must be turned into
+    proximities first. Closer pairs then have smaller values, and the
+    correlation with a network of ties is negative.
+
+    References
+    ----------
+    .. [1] Dekker, D., Krackhardt, D. & Snijders, T. A. B. (2007).
+       Sensitivity of MRQAP tests to collinearity and autocorrelation
+       conditions. *Psychometrika*, 72(4), 563-581.
+       https://doi.org/10.1007/s11336-007-9016-1
+    .. [2] Cranmer, S. J., Leifeld, P., McClurg, S. D. & Rolfe, M. (2017).
+       Navigating the range of statistical tools for inferential network
+       analysis. *American Journal of Political Science*, 61(1), 237-251.
+       https://doi.org/10.1111/ajps.12263
+
+    Examples
+    --------
+    Marriages and business ties among Florentine families, two networks that
+    were recorded separately:
+
+    >>> import networkx as nx
+    >>> from nx_backbone import qap_test
+    >>> marriage = nx.florentine_families_graph()
+    >>> business = nx.Graph()
+    >>> business.add_nodes_from(marriage)
+    >>> business.add_edges_from(
+    ...     [
+    ...         ("Medici", "Barbadori"),
+    ...         ("Medici", "Ridolfi"),
+    ...         ("Medici", "Tornabuoni"),
+    ...         ("Peruzzi", "Strozzi"),
+    ...     ]
+    ... )
+    >>> result = qap_test(marriage, business, seed=0)
+    >>> result.pvalue < 0.05
+    True
+    """
+    import numpy as np
+
+    from nx_backbone.bipartite import _as_generator
+
+    if statistic not in _QAP_STATISTICS:
+        raise ValueError(
+            f"statistic must be one of {_QAP_STATISTICS}, got {statistic!r}"
+        )
+    if alternative not in _QAP_ALTERNATIVES:
+        raise ValueError(
+            f"alternative must be one of {_QAP_ALTERNATIVES}, got {alternative!r}"
+        )
+    if n_permutations < 1:
+        raise ValueError(f"n_permutations must be at least 1, got {n_permutations}")
+    if G.is_multigraph() or H.is_multigraph():
+        raise nx.NetworkXNotImplemented("not implemented for multigraph type")
+    if G.is_directed() != H.is_directed():
+        raise nx.NetworkXError(
+            "qap_test: G and H must be both directed or both undirected"
+        )
+    _check_same_nodes(G, H)
+
+    n = G.number_of_nodes()
+    n_pairs = n * (n - 1) if G.is_directed() else n * (n - 1) // 2
+    index = {v: i for i, v in enumerate(G)}
+    a = _pair_values(G, "G", index, weight, statistic, n_pairs)
+    b = _pair_values(H, "H", index, weight, statistic, n_pairs)
+    if len(a.value) > len(b.value):
+        a, b = b, a  # relabel the network with fewer edges: less work, same null
+
+    order = np.argsort(b.source * n + b.target)
+    codes = (b.source * n + b.target)[order]
+    b_value = b.value[order]
+    scale = n_pairs * a.sd * b.sd
+
+    def correlation(label):
+        """Correlation once node ``i`` of the first network is ``label[i]``."""
+        i, j = label[a.source], label[a.target]
+        if not G.is_directed():
+            i, j = np.minimum(i, j), np.maximum(i, j)
+        code = i * n + j
+        at = np.minimum(np.searchsorted(codes, code), len(codes) - 1)
+        product = a.value @ np.where(codes[at] == code, b_value[at], 0.0)
+        return (product - n_pairs * a.mean * b.mean) / scale
+
+    rng = _as_generator(seed)
+    observed = correlation(np.arange(n))
+    null = np.array([correlation(rng.permutation(n)) for _ in range(n_permutations)])
+
+    # Relabelings with the same correlation must count as ties, although their
+    # sums are added up in different orders.
+    tol = 1e-12 * a.rms * b.rms / (a.sd * b.sd)
+    if alternative == "greater":
+        count = np.count_nonzero(null >= observed - tol)
+    elif alternative == "less":
+        count = np.count_nonzero(null <= observed + tol)
+    else:
+        count = np.count_nonzero(np.abs(null) >= abs(observed) - tol)
+    pvalue = (int(count) + 1) / (n_permutations + 1)
+    return QAPResult(float(observed), pvalue, null)
+
+
+def _check_same_nodes(G, H):
+    """Raise unless *G* and *H* have the same nodes, saying how to fix it."""
+    for name, other, missing in (
+        ("H", "G", [v for v in G if v not in H]),
+        ("G", "H", [v for v in H if v not in G]),
+    ):
+        if missing:
+            raise nx.NetworkXError(
+                f"qap_test: {len(missing)} node(s) of {other} are not in {name}, "
+                f"such as {missing[0]!r}. If they have no ties there, add them "
+                f"({name}.add_nodes_from({other})); if they were not observed "
+                f"there, leave them out ({other}.subgraph({name}))."
+            )
+
+
+class _PairValues(NamedTuple):
+    """Off-diagonal values of a network, shifted so that non-edges have 0."""
+
+    source: npt.NDArray[np.int64]
+    target: npt.NDArray[np.int64]
+    value: npt.NDArray[np.float64]
+    mean: float  # of all pairs, as are the next two
+    sd: float
+    rms: float
+
+
+def _pair_values(G, name, index, weight, statistic, n_pairs):
+    import numpy as np
+
+    from nx_backbone.structural import _check_weights
+
+    if weight is not None:
+        _check_weights(G, weight, "qap_test")
+    source, target, value = [], [], []
+    for u, v, data in G.edges(data=True):
+        i, j = index[u], index[v]
+        if i == j:
+            continue
+        if not G.is_directed() and i > j:
+            i, j = j, i
+        source.append(i)
+        target.append(j)
+        value.append(1.0 if weight is None else float(data[weight]))
+    x = np.array(value, dtype=float)
+    n_absent = n_pairs - len(x)
+    if len(x) == 0 or (x.min() == x.max() and (n_absent == 0 or x[0] == 0)):
+        raise nx.NetworkXError(
+            f"qap_test: every pair of {name} has the same value, so its "
+            "correlation with another network is undefined"
+        )
+    if statistic == "spearman":
+        x = _ranks_from_zero(x, n_absent) / n_pairs
+    mean = x.sum() / n_pairs
+    # The absent pairs, all 0, each add mean**2.
+    variance = (((x - mean) ** 2).sum() + n_absent * mean**2) / n_pairs
+    return _PairValues(
+        np.array(source, dtype=np.int64),
+        np.array(target, dtype=np.int64),
+        x,
+        float(mean),
+        math.sqrt(variance),
+        math.sqrt((x @ x) / n_pairs),
+    )
+
+
+def _ranks_from_zero(x, n_zeros):
+    """Average ranks of *x* and *n_zeros* zeros, minus the rank of zero."""
+    import numpy as np
+
+    values, inverse, counts = np.unique(
+        np.append(x, 0.0), return_inverse=True, return_counts=True
+    )
+    counts[np.searchsorted(values, 0.0)] += n_zeros - 1  # one zero was appended
+    ranks = np.cumsum(counts) - (counts - 1) / 2
+    ranks -= ranks[np.searchsorted(values, 0.0)]
+    return ranks[inverse[:-1]]
 
 
 _COMPLEXITY = {
@@ -362,6 +1123,21 @@ _COMPLEXITY = {
         "time": "O(b * C)",
         "space": "O(b * q)",
         "notes": "b=backbones, q=measures, C=cost per measure evaluation.",
+    },
+    "check_null": {
+        "time": "O(b * (S + n * m))",
+        "space": "O(S + n + m)",
+        "notes": (
+            "b=simulations, m=edges of a simulated network, S=cost of one draw "
+            "from the null: O(T) or O(n^2), whichever is smaller, for T unit "
+            "edges; O(n^2) time and space for the ECM, whose fit is extra. "
+            "n * m is for mean_distance."
+        ),
+    },
+    "qap_test": {
+        "time": "O(p * (n + m log m))",
+        "space": "O(n + m + p)",
+        "notes": "p=permutations; m is the larger of the two edge counts.",
     },
 }
 

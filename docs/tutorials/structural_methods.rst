@@ -101,6 +101,15 @@ connectivity::
     print(f"Metric backbone: {backbone.number_of_edges()} edges")
     print(f"Connected: {nx.is_connected(backbone)}")
 
+**Orthogonal minimum spanning trees** (Dimitriadis et al., 2017): Removes the
+maximum spanning tree, takes the next one from the edges left over, and so on,
+and keeps as many trees as maximize global efficiency minus the share of the
+weight kept. Needs no threshold and can keep loops::
+
+    scored = nb.orthogonal_mst_backbone(G)
+    backbone = nb.boolean_filter(scored, "omst_keep")
+    print(f"OMST: {backbone.number_of_edges()} edges")
+
 .. page-figure:: gallery:structural/metric_backbone
 
 **Ultrametric backbone** (Simas et al., 2021): Similar to metric backbone
@@ -172,6 +181,47 @@ weight, not the original one::
 The method is meant for dense graphs: the number of draws that a given accuracy
 needs grows with the number of nodes, not of edges. A sparse graph like this
 one has few edges to spare.
+
+Topology-preserving
+-------------------
+
+**Edge collapse** (Boissonnat & Pritam, 2020): Fills in every triangle and
+larger clique, and removes edges as long as that changes neither the connected
+components nor the *holes*, the cycles that no triangles fill. The weakest edge
+that can go goes first::
+
+    scored = nb.edge_collapse_backbone(G)
+    backbone = nb.boolean_filter(scored, "edge_collapse_keep")
+    print(f"Edge collapse: {backbone.number_of_edges()} edges")
+
+Les Misérables has three holes, so 79 edges remain: a spanning tree of 76 and
+one more for each hole. Dense groups shrink to almost a tree, so do not use this
+backbone to study communities, clustering or path lengths. To keep the
+components and holes at every weight threshold, pass ``persistent=True`` and
+threshold the ``"edge_collapse_weight"`` score.
+
+Hierarchy and circulation
+-------------------------
+
+**Hodge decomposition** (Jiang et al., 2011): For directed graphs only. Splits
+the net flow of each pair of nodes into a *gradient*, the differences of one
+potential per node, and circulation around cycles. The backbone keeps the edges
+on which the chosen part exceeds half of the net flow. Here is a chain of command
+with a shortcut, followed by a triangle in which flow goes around::
+
+    D = nx.DiGraph()
+    D.add_weighted_edges_from([
+        ("a", "b", 1), ("b", "c", 1), ("a", "c", 2),   # hierarchy
+        ("c", "d", 3), ("d", "e", 3), ("e", "c", 3),   # circulation
+    ])
+    scored = nb.hodge_decomposition(D)
+    backbone = nb.boolean_filter(scored, "hodge_keep")
+    print(f"Hierarchy: {sorted(backbone.edges)}")
+    print(f"{scored.graph['hodge_gradient_share']:.0%} of the squared flow")
+
+    scored = nb.hodge_decomposition(D, part="cyclic")
+    backbone = nb.boolean_filter(scored, "hodge_keep")
+    print(f"Circulation: {sorted(backbone.edges)}")
 
 Index-based
 -----------

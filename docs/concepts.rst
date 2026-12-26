@@ -15,7 +15,7 @@ is a sparser graph that preserves the essential structure of the original.
 Taxonomy of methods
 -------------------
 
-The 93 functions in ``nx-backbone`` are organized into ten modules based
+The 99 functions in ``nx-backbone`` are organized into ten modules based
 on the approach they take. The method taxonomy aligns with the categories used
 in ``netbone`` (Yassin et al., 2023; https://gitlab.liris.cnrs.fr/coregraphie/netbone),
 extended with a hypergraph module for higher-order networks.
@@ -87,7 +87,7 @@ methods a rescaling or an increasing transform leaves unchanged.
 Structural methods
 ^^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.structural` module provides seventeen methods that use
+The :mod:`~nx_backbone.structural` module provides twenty methods that use
 topological properties of the network directly, without hypothesis testing.
 
 - **Simple filters**: :func:`~nx_backbone.global_threshold_filter`,
@@ -105,11 +105,16 @@ topological properties of the network directly, without hypothesis testing.
 - **Normalization**: :func:`~nx_backbone.doubly_stochastic_filter`
 - **Spectral**: :func:`~nx_backbone.effective_resistance_sparsifier`, which
   also gives the kept edges new weights
+- **Topology-preserving**: :func:`~nx_backbone.edge_collapse_backbone`, which
+  keeps the components and the holes that no triangles fill
+- **Flow decomposition**: :func:`~nx_backbone.hodge_decomposition` (directed
+  graphs only), which separates hierarchy from circulation
 - **Index-based**: :func:`~nx_backbone.h_backbone`
 - **Community-based**: :func:`~nx_backbone.modularity_backbone`
 - **Constrained**: :func:`~nx_backbone.planar_maximally_filtered_graph`,
   :func:`~nx_backbone.triangulated_maximally_filtered_graph`,
-  :func:`~nx_backbone.maximum_spanning_tree_backbone`
+  :func:`~nx_backbone.maximum_spanning_tree_backbone`,
+  :func:`~nx_backbone.orthogonal_mst_backbone`
 
 Proximity methods
 ^^^^^^^^^^^^^^^^^
@@ -309,3 +314,7 @@ how well a backbone preserves the properties of the original graph:
 - **Distribution preservation**: :func:`~nx_backbone.ks_degree`,
   :func:`~nx_backbone.ks_weight`
 - **Comparison**: :func:`~nx_backbone.compare_backbones`
+- **Null models**: :func:`~nx_backbone.check_null` compares the network, not a
+  backbone, with simulations of the null model behind a method's p-values
+- **Association with another network**, not with a backbone of the same graph:
+  :func:`~nx_backbone.qap_test`

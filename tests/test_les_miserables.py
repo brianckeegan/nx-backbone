@@ -45,11 +45,13 @@ EXPECTED_EDGES = {
     # Sinkhorn-Knopp does not converge here; see the Notes of the docstring.
     "doubly_stochastic_filter (ds_keep)": 220,
     "effective_resistance_sparsifier": 151,
+    "edge_collapse_backbone": 79,
     "h_backbone": 18,
     "modularity_backbone": 63,
     "planar_maximally_filtered_graph": 162,
     "triangulated_maximally_filtered_graph": 159,
     "maximum_spanning_tree_backbone": 76,
+    "orthogonal_mst_backbone": 76,
     "neighborhood_overlap": 76,
     "jaccard_backbone": 76,
     "dice_backbone": 76,

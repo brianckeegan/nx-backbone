@@ -8,6 +8,7 @@ rejection, empty graphs, mixed labels, no input mutation) is covered by
 import itertools
 import math
 import random
+import sys
 import warnings
 from fractions import Fraction
 
@@ -28,6 +29,7 @@ from nx_backbone import (
     metric_backbone,
     modularity_backbone,
     node_degree_filter,
+    orthogonal_mst_backbone,
     planar_maximally_filtered_graph,
     primary_linkage_analysis,
     s_core_backbone,
@@ -1196,6 +1198,106 @@ def test_maximum_spanning_tree_selects_heaviest_edges():
         frozenset((0, 1)),
         frozenset((1, 2)),
     }
+
+
+class TestOrthogonalMST:
+    @staticmethod
+    def _brute_force(G):
+        """Every tree, and the cost efficiency of every union, with NetworkX."""
+        n = G.number_of_nodes()
+        left = nx.Graph(G)
+        left.remove_edges_from(list(nx.selfloop_edges(left)))
+
+        def efficiency(H):
+            paths = nx.all_pairs_dijkstra_path_length(
+                H, weight=lambda u, v, d: 1 / d["weight"]
+            )
+            return sum(1 / d for s, ds in paths for t, d in ds.items() if s != t) / (
+                n * (n - 1)
+            )
+
+        full, total = efficiency(left), left.size("weight")
+        union = nx.empty_graph(G)
+        trees, scores = [], []
+        while left.number_of_edges():
+            tree = nx.maximum_spanning_tree(left)
+            trees.append({frozenset(e) for e in tree.edges})
+            left.remove_edges_from(tree.edges)
+            union.add_edges_from(tree.edges(data=True))
+            scores.append(efficiency(union) / full - union.size("weight") / total)
+        return trees, scores
+
+    @staticmethod
+    def _graphs(count):
+        # Sparse to complete, some disconnected; a third have tied weights.
+        rng = random.Random(0)
+        for trial in range(count):
+            n, p = rng.randint(2, 18), rng.choice([0.15, 0.4, 1.0])
+            G = nx.gnp_random_graph(n, p, seed=trial)
+            for *_, d in G.edges(data=True):
+                d["weight"] = (
+                    rng.uniform(0.01, 1),
+                    rng.randint(1, 4),
+                    rng.paretovariate(0.7),
+                )[trial % 3]
+            if G.number_of_edges():
+                yield G
+
+    @pytest.mark.parametrize("scipy", [True, False])
+    def test_matches_brute_force(self, scipy, monkeypatch):
+        if scipy:
+            pytest.importorskip("scipy")
+        else:
+            monkeypatch.setitem(sys.modules, "scipy.sparse", None)
+        chosen, disconnected = [], 0
+        for G in self._graphs(150):
+            trees, scores = self._brute_force(G)
+            disconnected += not nx.is_connected(G)
+            for max_trees in (None, 1, 2):
+                H = orthogonal_mst_backbone(G, max_trees=max_trees)
+                found = [set() for _ in trees]
+                for u, v, r in H.edges(data="omst_round"):
+                    found[r - 1].add(frozenset((u, v)))
+                assert found == trees
+                kept = _kept(H, "omst_keep")
+                m = sum(len(kept & tree) > 0 for tree in trees)
+                assert kept == set().union(*trees[:m])
+                assert scores[m - 1] >= max(scores[:max_trees]) - 1e-12
+                if max_trees is None:
+                    chosen.append(m)
+        assert max(chosen) > 1 and disconnected > 10
+
+    def test_correlations_keep_several_trees(self):
+        np = pytest.importorskip("numpy")
+        rng = np.random.default_rng(0)
+        X = rng.normal(size=(40, 5)) @ rng.normal(size=(5, 500))
+        C = abs(np.corrcoef(X / 5**0.5 + rng.normal(size=(40, 500))))
+        G = nx.complete_graph(40)
+        for u, v, d in G.edges(data=True):
+            d["weight"] = C[u, v]
+        trees, scores = self._brute_force(G)
+        best = int(np.argmax(scores)) + 1
+        kept = _kept(orthogonal_mst_backbone(G), "omst_keep")
+        assert best > 1 and kept == set().union(*trees[:best])
+        # All of the network has all of the efficiency at all of the cost.
+        assert scores[-1] == pytest.approx(0)
+
+    def test_first_round_is_the_spanning_tree(self):
+        G = nx.les_miserables_graph()  # integer weights, many ties
+        H = orthogonal_mst_backbone(G, max_trees=1)
+        assert _kept(H, "omst_keep") == _kept(
+            maximum_spanning_tree_backbone(G), "mst_keep"
+        )
+
+    def test_loops_and_invalid_max_trees(self, weighted_triangle):
+        weighted_triangle.add_edge(0, 0, weight=100.0)
+        H = orthogonal_mst_backbone(weighted_triangle)
+        assert H[0][0]["omst_keep"] is False and H[0][0]["omst_round"] == 0
+        assert sorted(r for *_, r in H.edges(data="omst_round")) == [0, 1, 1, 2]
+        G = nx.Graph([(0, 0, {"weight": 1.0})])
+        assert orthogonal_mst_backbone(G)[0][0]["omst_keep"] is False
+        with pytest.raises(ValueError, match="max_trees"):
+            orthogonal_mst_backbone(weighted_triangle, max_trees=0)
 
 
 # ---------------------------------------------------------------------------

@@ -261,7 +261,11 @@ def _methods(module):
 def _accepts_directed(module, name):
     func = getattr(getattr(nb, module), name)
     D = _DIRECTED
-    args = {"compare_backbones": (D, {"D": D}), "reachability": (D,)}
+    args = {
+        "compare_backbones": (D, {"D": D}),
+        "reachability": (D,),
+        "check_null": (D,),
+    }
     try:
         if module == "measures":
             func(*args.get(name, (D, D)))
