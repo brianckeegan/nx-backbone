@@ -118,7 +118,7 @@ topological properties of the network directly, without hypothesis testing.
 Proximity methods
 ^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.proximity` module provides twelve methods that
+The :mod:`~nx_backbone.proximity` module provides thirteen methods that
 score each edge based on how similar the neighborhoods of its endpoints are.
 High-scoring edges are structurally embedded within communities, while
 low-scoring edges tend to be bridges.
@@ -126,7 +126,9 @@ low-scoring edges tend to be bridges.
 Methods include :func:`~nx_backbone.jaccard_backbone`,
 :func:`~nx_backbone.dice_backbone`, :func:`~nx_backbone.cosine_backbone`,
 :func:`~nx_backbone.adamic_adar_index`,
-:func:`~nx_backbone.resource_allocation_index`, and more.
+:func:`~nx_backbone.resource_allocation_index`, and more.  Most count shared
+neighbors; :func:`~nx_backbone.ricci_curvature_backbone` also sees neighbors
+that are adjacent to each other.
 
 Hybrid methods
 ^^^^^^^^^^^^^^

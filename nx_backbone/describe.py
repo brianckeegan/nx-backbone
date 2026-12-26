@@ -352,6 +352,19 @@ REFERENCES = _refs(
         doi="10.1137/080734029",
     ),
     Reference(
+        "ollivier2009", "article", ("Ollivier, Y.",), 2009,
+        "Ricci curvature of Markov chains on metric spaces",
+        "Journal of Functional Analysis", "256", "3", "810--864",
+        doi="10.1016/j.jfa.2008.11.001",
+    ),
+    Reference(
+        "ni2019", "article",
+        ("Ni, C.-C.", "Lin, Y.-Y.", "Luo, F.", "Gao, J."), 2019,
+        "Community detection on networks with Ricci flow",
+        "Scientific Reports", "9", pages="9984",
+        doi="10.1038/s41598-019-46380-9",
+    ),
+    Reference(
         "jiang2011", "article",
         ("Jiang, X.", "Lim, L.-H.", "Yao, Y.", "Ye, Y."), 2011,
         "Statistical ranking and combinatorial Hodge theory",
@@ -922,6 +935,13 @@ METHODS = {
         "its endpoints plus a down-weighted count of paths of length three",
         ("lu2009",), U,
     ),
+    "ricci_curvature_backbone": Method(
+        "Ollivier-Ricci curvature",
+        "which scores each edge by how far the neighborhood of one endpoint has "
+        "to be moved to become the neighborhood of the other: high inside "
+        "densely linked groups, negative on bridges between them",
+        ("ollivier2009", "ni2019"), U,
+    ),
     # --- hybrid ------------------------------------------------------------
     "glab_filter": Method(
         "the globally and locally adaptive backbone (GLAB)",
@@ -1152,6 +1172,7 @@ SCORE_KEYS = {
     "resource_allocation_index": "resource_allocation",
     "graph_distance_proximity": "dist",
     "local_path_index": "lp",
+    "ricci_curvature_backbone": "ricci_curvature",
     "glab_filter": "glab_pvalue",
     "sparsify": "sparsify_keep",
     "lspar": "sparsify_keep",

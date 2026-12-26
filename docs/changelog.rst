@@ -88,6 +88,11 @@ Unreleased
   edges on which the chosen part exceeds half of the net flow; the backbone of
   the hierarchy has no directed cycle. Reciprocal ties count by their net flow
   only, so a balanced one counts as zero.
+- :func:`~nx_backbone.ricci_curvature_backbone` scores edges by Ollivier-Ricci
+  curvature (Ollivier, 2009; Ni et al., 2019): high inside densely linked groups,
+  negative on bridges (#180). Unlike the other proximity scores it sees neighbors
+  that are adjacent without being shared, which helps most on sparse networks and
+  networks with hubs. It is much slower: a few milliseconds per edge.
 
 **Documentation**
 

@@ -84,6 +84,15 @@ matrix powers::
 
     H = nb.local_path_index(G, epsilon=0.01)
 
+**Ricci curvature** (Ollivier, 2009; Ni et al., 2019): How far one endpoint's
+neighborhood has to be moved to become the other's. Neighbors that are adjacent
+to each other count as close even if none is shared, so it also works in sparse
+networks with few triangles. High inside groups, negative on bridges. It solves
+one transport problem per edge, so it is much slower than the other scores::
+
+    H = nb.ricci_curvature_backbone(G)
+    bridges = nb.threshold_filter(H, "ricci_curvature", 0, mode="below")
+
 Filtering by proximity
 -----------------------
 

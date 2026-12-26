@@ -92,6 +92,7 @@ __all__ = [
     "resource_allocation_index",
     "graph_distance_proximity",
     "local_path_index",
+    "ricci_curvature_backbone",
     # Hybrid
     "glab_filter",
     # Bipartite

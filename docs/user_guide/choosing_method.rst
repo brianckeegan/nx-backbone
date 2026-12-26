@@ -267,7 +267,7 @@ Method comparison table
      - p-value
      - No guarantee
      - Hybrid
-   * - Proximity methods (12)
+   * - Proximity methods (13)
      - No
      - Yes
      - Score

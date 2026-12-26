@@ -554,7 +554,7 @@ NUMBERS = [
     ),
     (_DG, "**Statistical methods** (all {}):", lambda: _all_directed("statistical")),
     (_DG, "**Structural ({} of {})**", lambda: _directed_count("structural")),
-    (_DG, "**Proximity methods** (all {}):", lambda: _all_directed("proximity")),
+    (_DG, "**Proximity methods** ({*}):", lambda: _all_directed("proximity")),
     (_DG, "**Measures** (all {}):", lambda: _all_directed("measures")),
 ]
 

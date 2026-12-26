@@ -75,6 +75,7 @@ DISPATCHABLE = {
     nb.resource_allocation_index: {},
     nb.graph_distance_proximity: {},
     nb.local_path_index: {"weight": "weight"},
+    nb.ricci_curvature_backbone: {"weight": "weight"},
     # hybrid
     nb.glab_filter: {},
     # unweighted

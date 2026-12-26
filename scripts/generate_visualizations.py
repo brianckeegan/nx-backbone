@@ -386,6 +386,7 @@ def method_specs():
         _top("resource_allocation_index", "resource_allocation"),
         _top("graph_distance_proximity", "dist", all_pairs=False),
         _top("local_path_index", "lp"),
+        _top("ricci_curvature_backbone", "ricci_curvature"),
         # Hybrid
         _pvalue("hybrid", "glab_filter", "glab_pvalue"),
         # Unweighted

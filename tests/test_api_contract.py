@@ -215,6 +215,9 @@ REGISTRY = [
          directed=True),
     Spec(nb.graph_distance_proximity, U, {"dist": P}, directed=True),
     Spec(nb.local_path_index, U, {"lp": NONNEG}, directed=True),
+    Spec(nb.ricci_curvature_backbone, U, {"ricci_curvature": (-2.0, 1.0)}),
+    Spec(nb.ricci_curvature_backbone, W, {"ricci_curvature": (-2.0, 1.0)},
+         kwargs={"weight": "weight", "idleness": 0.5}, bad_weights=POSITIVE_BAD),
     # --- unweighted sparsification -------------------------------------------
     Spec(nb.sparsify, U, {"sparsify_score": ANY}, keep=("sparsify_keep",),
          allow_inf=True),

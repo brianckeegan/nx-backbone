@@ -35,6 +35,8 @@ Complexity classes are provided in each function docstring.
 
 .. autofunction:: local_path_index
 
+.. autofunction:: ricci_curvature_backbone
+
 .. minigallery::
    nx_backbone.neighborhood_overlap
    nx_backbone.jaccard_backbone
@@ -48,6 +50,7 @@ Complexity classes are provided in each function docstring.
    nx_backbone.resource_allocation_index
    nx_backbone.graph_distance_proximity
    nx_backbone.local_path_index
+   nx_backbone.ricci_curvature_backbone
    :add-heading: Gallery Examples
 
 .. rubric:: Method gallery
