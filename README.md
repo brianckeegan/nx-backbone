@@ -53,7 +53,7 @@ pip install -e ".[full]"
 | **filters** | Post-hoc filtering and preprocessing | `threshold_filter`, `select_threshold`, `fraction_filter`, `boolean_filter`, `consensus_backbone`, `adjust_pvalues`, `multigraph_to_weighted`, `transform_weights` |
 | **temporal** | Temporal networks (snapshots, events, and spans) and their backbones | `temporal_form`, `convert_temporal`, `flatten_temporal`, `snapshots_from_events`, `snapshots_from_spans`, `events_from_snapshots`, `spans_from_snapshots`, `from_event_table`, `to_event_table`, `observation_fraction`, `persistence`, `backbone_stability`, `weight_trend`, `kalman_backbone`, `edge_persistence_hmm` |
 | **temporal_io** | Temporal network interoperability | `from_dynetx`/`to_dynetx`, `from_teneto`/`to_teneto`, `from_pathpy`/`to_pathpy` |
-| **measures** | Evaluation and comparison | `node_fraction`, `edge_fraction`, `weight_fraction`, `reachability`, `ks_degree`, `ks_weight`, `compare_backbones`, `qap_test` |
+| **measures** | Evaluation and comparison | `node_fraction`, `edge_fraction`, `weight_fraction`, `reachability`, `ks_degree`, `ks_weight`, `compare_backbones`, `check_null`, `qap_test` |
 | **visualization** | Graph comparison plotting | `graph_difference`, `compare_graphs`, `save_graph_comparison` |
 | **describe** | Methods text and citations | `describe_backbone` |
 
@@ -243,7 +243,7 @@ results = nb.compare_backbones(G, backbones)
 ## Dependencies
 
 - **Required**: Python >= 3.12, `networkx >= 3.4` (version floors match NetworkX's own)
-- **Optional**: `numpy >= 2.2`, `scipy >= 1.15` (`[full]`: some statistical methods, bipartite null models, SVH/SVC, `doubly_stochastic_filter`, `local_path_index`, KS measures, `qap_test`) and `matplotlib >= 3.10` (`[viz]`: visualization helpers and the docs gallery). Calling a function whose optional dependency is missing raises `ImportError`; the pure-Python methods work with NetworkX alone.
+- **Optional**: `numpy >= 2.2`, `scipy >= 1.15` (`[full]`: some statistical methods, bipartite null models, SVH/SVC, `doubly_stochastic_filter`, `local_path_index`, KS measures, `check_null`, `qap_test`) and `matplotlib >= 3.10` (`[viz]`: visualization helpers and the docs gallery). Calling a function whose optional dependency is missing raises `ImportError`; the pure-Python methods work with NetworkX alone.
 - **pandas (optional, lazily imported)**: data-frame input (`to_graph`, bipartite incidence tables), pandas event tables (`from_event_table`, `to_event_table`), and frequency strings such as `freq="1D"` in the temporal module. Install it separately (`pip install pandas`). `transform_weights` accepts scikit-learn transformers by duck typing, so scikit-learn is never required.
 - **Backends (optional)**: install a NetworkX backend such as `nx-parallel` and pass `backend="parallel"` (see the backends user-guide page).
 - **Hypergraph interop (optional, lazily imported)**: `xgi >= 0.9.1`, `hypernetx >= 2.3.10`, `hypergraphx >= 1.7.7`, `HypergraphAnalysisToolbox >= 1.1.18` (extras `[xgi]`, `[hypernetx]`, `[hypergraphx]`, `[hat]`, or all four with `[interop]`)
@@ -300,6 +300,7 @@ Key papers behind the implemented methods:
 - Gemmetto, V., Cardillo, A., & Garlaschelli, D. (2017). [Irreducible network backbones: unbiased graph filtering via maximum entropy](https://arxiv.org/abs/1706.00230). arXiv:1706.00230.
 - Grady, D., Thiemann, C., & Brockmann, D. (2012). [Robust classification of salient links in complex networks](https://doi.org/10.1038/ncomms1847). *Nature Communications*, 3, 864.
 - Hamann, M., Lindner, G., Meyerhenke, H., Staudt, C. L., and Wagner, D. (2016). [Structure-Preserving Sparsification Methods for Social Networks](https://doi.org/10.1007/s13278-016-0332-2). Social Network Analysis and Mining, 6, 22.
+- Hunter, D. R., Goodreau, S. M., & Handcock, M. S. (2008). [Goodness of fit of social network models](https://doi.org/10.1198/016214507000000446). *Journal of the American Statistical Association*, 103(481), 248-258.
 - Kalman, R. E. (1960). [A new approach to linear filtering and prediction problems](https://doi.org/10.1115/1.3662552). *Journal of Basic Engineering*, 82(1), 35-45.
 - Kirkley, A. (2025). [Fast nonparametric inference of network backbones for weighted graph sparsification](https://doi.org/10.1103/4pg6-mtmt). *Physical Review X*, 15, 031013.
 - Kobayashi, T., Takaguchi, T., & Barrat, A. (2019). [The structured backbone of temporal social ties](https://doi.org/10.1038/s41467-018-08160-3). *Nature Communications*, 10, 220.
