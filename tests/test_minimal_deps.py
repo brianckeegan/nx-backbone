@@ -65,6 +65,7 @@ PURE_PYTHON_WEIGHTED = [
     "h_backbone",
     "modularity_backbone",
     "planar_maximally_filtered_graph",
+    "triangulated_maximally_filtered_graph",
     "maximum_spanning_tree_backbone",
     "orthogonal_mst_backbone",
     "jaccard_backbone",

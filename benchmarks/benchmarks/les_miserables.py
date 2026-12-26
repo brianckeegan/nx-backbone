@@ -175,6 +175,7 @@ WEIGHTED_CASES = [
     _keep("h_backbone", "h_backbone_keep"),
     _keep("modularity_backbone", "modularity_keep", seed=42),
     _keep("planar_maximally_filtered_graph", "pmfg_keep"),
+    _keep("triangulated_maximally_filtered_graph", "tmfg_keep"),
     _keep("maximum_spanning_tree_backbone", "mst_keep"),
     _keep("orthogonal_mst_backbone", "omst_keep"),
     # Proximity

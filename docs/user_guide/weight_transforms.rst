@@ -133,6 +133,10 @@ because on Les Misérables it keeps a single tree under every transform.
      - yes
      - no
      - Row and column scaling absorbs a constant factor.
+   * - :func:`~nx_backbone.triangulated_maximally_filtered_graph`
+     - yes
+     - no
+     - Compares sums of three weights.
    * - :func:`~nx_backbone.metric_backbone`
      - yes
      - no

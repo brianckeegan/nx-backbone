@@ -74,6 +74,7 @@ ROWS = [
     ),
     Row(*_row("gloss_filter")),
     Row(*_row("doubly_stochastic_filter")),
+    Row(*_row("triangulated_maximally_filtered_graph")),
     Row(*_row("metric_backbone")),
     # On Les Misérables it keeps one tree, which no increasing transform changes.
     Row(*_row("orthogonal_mst_backbone"), graph=_dense_ring),
