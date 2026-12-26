@@ -78,8 +78,9 @@ NumPy and SciPy are needed for statistical methods
 :func:`~nx_backbone.doubly_stochastic_filter`,
 :func:`~nx_backbone.local_path_index`, KS measures
 (:func:`~nx_backbone.ks_degree`, :func:`~nx_backbone.ks_weight`),
-:func:`~nx_backbone.qap_test`, and statistically validated hypergraphs
-(:func:`~nx_backbone.statistically_validated_hypergraph`), among others::
+:func:`~nx_backbone.check_null`, :func:`~nx_backbone.qap_test`,
+and statistically validated hypergraphs
+(:func:`~nx_backbone.statistically_validated_hypergraph`)::
 
     pip install "nx-backbone[full]"
 

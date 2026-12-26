@@ -253,7 +253,71 @@ signed test keeps fewer strong edges than the one-tailed test at the same
 :math:`\alpha` (105 rather than 126 here) and should be corrected in the
 same way.
 
-5. Reporting the backbone
+5. Does the null model resemble the network?
+--------------------------------------------
+
+Every p-value above compares an edge with a null model. How far is that model
+from Les Misérables? :func:`~nx_backbone.check_null` draws networks from it
+and computes the same statistics on each:
+
+>>> check = nb.check_null(G, "marginal_likelihood_filter", seed=1)
+>>> for name, r in check.items():
+...     print(f"{name:16}{r['observed']:8.2f}{r['low']:9.2f} -{r['high']:7.2f}")
+edges             254.00   435.00 - 483.52
+max_weight         31.00     9.00 -  17.05
+max_degree         36.00    39.00 -  49.00
+max_strength      158.00   118.95 - 167.00
+transitivity        0.50     0.43 -   0.48
+shared_partners     5.52     8.61 -  10.36
+mean_distance       2.64     1.96 -   2.13
+
+The first column is the network and the range holds 95% of 100 simulations.
+The null spreads the 820 co-appearances over far more pairs than
+ever meet, and none of its pairs meets as often as the closest one here.
+
+This is not a failed test. The null assumes that characters meet in
+proportion to how often they appear, and a backbone is a search for exceptions
+to that. It does change how to read a p-value: a small one says "these two
+meet more often than if everyone mixed", which is true of many pairs in a story
+with scenes and families. The enhanced configuration model also knows how
+*many* others each character meets:
+
+>>> ecm = nb.check_null(G, "ecm_filter", seed=1)
+>>> for name in ["edges", "max_weight", "transitivity"]:
+...     r = ecm[name]
+...     print(f"{name:16}{r['observed']:8.2f}{r['low']:9.2f} -{r['high']:7.2f}")
+edges             254.00   230.95 - 278.52
+max_weight         31.00    19.48 -  70.35
+transitivity        0.50     0.20 -   0.28
+>>> [name for name, r in ecm.items() if r["constrained"]]
+['edges']
+
+The number of edges agrees by construction, so that says nothing
+(``"constrained"``). The largest weight is new information: with the degrees
+known, a weight of 31 is unremarkable. The clustering is not explained by
+either null.
+
+.. page-figure:: validating_backbones/check-null
+
+A statistic can be any function of a graph. This one asks how many edges the
+marginal likelihood filter would keep at 0.05 in networks from each null, where
+there is nothing to find:
+
+>>> def kept(H):
+...     scored = nb.marginal_likelihood_filter(H)
+...     return sum(p < 0.05 for _, _, p in scored.edges(data="ml_pvalue"))
+>>> for method in ["marginal_likelihood_filter", "ecm_filter"]:
+...     r = nb.check_null(G, method, statistics=[kept], seed=1)["kept"]
+...     print(f"{method}: {r['median']:.0f}, observed {r['observed']:.0f}")
+marginal_likelihood_filter: 41, observed 126
+ecm_filter: 102, observed 126
+
+If the filter's own null held, about 41 edges would pass. In networks that
+only share the degrees and strengths of this one, 102 do: most of the 126
+edges say that characters have few and strong ties, not that these ties
+are special.
+
+6. Reporting the backbone
 -------------------------
 
 A methods section should name the method and its null model, give
@@ -311,6 +375,9 @@ Before reporting a backbone:
 #. Fix :math:`\alpha` and the correction in advance; report both.
 #. Check that the backbone is not empty, or close to what chance alone
    would produce, after correction.
+#. Look at how the network differs from the method's null model
+   (:func:`~nx_backbone.check_null`), and whether that is what you mean to
+   test.
 #. Compare it with at least one method based on a different idea, using
    the fraction, reachability and KS measures.
 #. Report which edges are robust across methods (consensus or vote

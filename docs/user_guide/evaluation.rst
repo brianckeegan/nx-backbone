@@ -119,6 +119,49 @@ only you know whether a missing node had no ties or was not observed. A small
 p-value can mean only that the same nodes are hubs in both networks: the test
 does not control for how active each node is.
 
+.. _check-null:
+
+Comparing the network with a null model
+---------------------------------------
+
+The measures above look at a backbone. :func:`~nx_backbone.check_null` looks
+at the model behind its p-values: it simulates networks from the null that a
+method fits, and shows where the observed network falls among them::
+
+    result = nb.check_null(G, "marginal_likelihood_filter", seed=1)
+    result["edges"]
+    # {'observed': 254, 'median': 463.0, 'low': 435.0, 'high': 483.5, ...}
+
+It is not a test to pass. A null model is meant to miss what a backbone looks
+for, so the question is which differences there are, and whether they are what
+you mean to test:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 66
+
+   * - The network has
+     - What it can mean
+   * - fewer edges and larger weights
+     - The null spreads weight over too many pairs. Counts that come in
+       bursts do this too, with no special ties, and make p-values too small.
+       Try :func:`~nx_backbone.ecm_filter`, which also keeps the degrees.
+   * - a smaller or larger hub
+     - The null misjudges the degrees or strengths, and with them the
+       expected weights of the hub's edges.
+   * - more clustering, longer distances
+     - Structure beyond degrees and strengths. No null for weights or links
+       here reproduces it, except by keeping the links
+       (:func:`~nx_backbone.gloss_filter`). If known groups explain it, use
+       ``hypergeometric_filter(groups=...)``.
+   * - a statistic marked ``"constrained"``
+     - Nothing: the null reproduces it by construction.
+
+Only nulls for a whole network can be simulated. The disparity and Pólya
+filters test one node's links at a time, and LANS has no model; for them
+:func:`~nx_backbone.check_null` raises an error. For a worked example, see
+:doc:`../tutorials/validating_backbones`.
+
 Reporting a backbone
 --------------------
 

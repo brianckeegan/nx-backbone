@@ -27,4 +27,5 @@ independently of it, not for two backbones of the same graph.
 
 .. autofunction:: compare_backbones
 
+.. autofunction:: check_null
 .. autofunction:: qap_test
