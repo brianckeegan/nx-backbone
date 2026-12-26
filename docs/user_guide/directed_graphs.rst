@@ -22,13 +22,14 @@ The following methods support both directed and undirected graphs:
     :func:`~nx_backbone.polya_filter`,
     :func:`~nx_backbone.gloss_filter`
 
-**Structural (6 of 15)**:
+**Structural (7 of 16)**:
     :func:`~nx_backbone.global_threshold_filter`,
     :func:`~nx_backbone.strongest_n_ties`,
     :func:`~nx_backbone.global_sparsification`,
     :func:`~nx_backbone.primary_linkage_analysis`,
     :func:`~nx_backbone.edge_betweenness_filter`,
-    :func:`~nx_backbone.node_degree_filter`
+    :func:`~nx_backbone.node_degree_filter`,
+    :func:`~nx_backbone.s_core_backbone`
 
 For directed graphs :func:`~nx_backbone.strongest_n_ties` ranks each node's
 out-edges only; with ``rule="both"`` an edge must also be among the strongest
@@ -94,6 +95,10 @@ that leave *i* through it (null model on the out-degree of *i*) and an
 *in-importance* from the shortest paths that reach *j* through it (null
 model on the in-degree of *j*); ``glab_pvalue`` is the smaller of the two.
 On a symmetric directed graph this equals the undirected p-value.
+
+:func:`~nx_backbone.node_degree_filter` and
+:func:`~nx_backbone.s_core_backbone` use a node's total degree and total
+strength, in plus out.
 
 Example
 -------

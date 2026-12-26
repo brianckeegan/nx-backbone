@@ -164,6 +164,7 @@ WEIGHTED_CASES = [
         "node_degree_filter(min_degree=2)",
         min_degree=2,
     ),
+    _keep("s_core_backbone", "s_core_keep", "s_core_backbone(s=20)", s=20),
     Case("high_salience_skeleton", "threshold", "salience", 0.5, "above"),
     _keep("metric_backbone", "metric_keep"),
     _keep("ultrametric_backbone", "ultrametric_keep"),

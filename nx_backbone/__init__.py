@@ -63,6 +63,7 @@ __all__ = [
     "primary_linkage_analysis",
     "edge_betweenness_filter",
     "node_degree_filter",
+    "s_core_backbone",
     "high_salience_skeleton",
     "metric_backbone",
     "ultrametric_backbone",

@@ -24,6 +24,10 @@ Unreleased
   ``method="strongest_n_ties"`` in
   :func:`~nx_backbone.backbone_from_weighted` and
   :func:`~nx_backbone.backbone`, with ``n`` and ``rule``.
+- :func:`~nx_backbone.s_core_backbone`: the s-core decomposition (Eidsaa &
+  Almaas, 2013), a k-core that uses node strengths. One pass scores every
+  node and edge by the threshold at which it drops out; ``s=`` also flags the
+  core at one threshold (#176).
 
 - :func:`~nx_backbone.threshold_filter` and
   :func:`~nx_backbone.adjust_pvalues` take ``n_tests=``, the number of tests to

@@ -19,6 +19,8 @@ edge_betweenness_filter
     Girvan & Newman (2002) -- keep top edge-betweenness edges.
 node_degree_filter
     Keep nodes above a minimum degree threshold.
+s_core_backbone
+    Eidsaa & Almaas (2013) -- k-core decomposition with node strengths.
 high_salience_skeleton
     Grady et al. (2012) -- shortest-path tree participation.
 metric_backbone
@@ -48,7 +50,7 @@ import operator
 import warnings
 from bisect import bisect_right
 from collections import Counter
-from itertools import accumulate
+from itertools import accumulate, chain
 from typing import TYPE_CHECKING, cast
 
 import networkx as nx
@@ -68,6 +70,7 @@ __all__ = [
     "primary_linkage_analysis",
     "edge_betweenness_filter",
     "node_degree_filter",
+    "s_core_backbone",
     "high_salience_skeleton",
     "metric_backbone",
     "ultrametric_backbone",
@@ -733,6 +736,180 @@ def node_degree_filter(G: nx.Graph, min_degree: int = 1) -> nx.Graph:
     for u, v, data in H.edges(data=True):
         data["node_degree_keep"] = (u in keep_nodes) and (v in keep_nodes)
     return H
+
+
+# =====================================================================
+# s-core -- Eidsaa & Almaas (2013)
+# =====================================================================
+
+
+@not_implemented_for("multigraph")
+@_dispatchable(edge_attrs="weight")
+def s_core_backbone(
+    G: nx.Graph, s: float | None = None, weight: str = "weight"
+) -> nx.Graph:
+    r"""Score nodes and edges by the s-core decomposition.
+
+    The *s-core* of a weighted network is what remains after repeatedly
+    removing every node whose strength (sum of link weights) among the nodes
+    still present is **not above** a threshold *s* [1]_.  It is the largest set
+    of nodes that each have strength :math:`> s` within the set.  The cores are
+    nested: a higher threshold gives a subset.
+
+    Each node *i* is scored by the threshold at which it drops out,
+
+    .. math::
+
+        c_i = \max_{S \ni i}\, \min_{j \in S}\, \sum_{k \in S} w_{jk},
+
+    so *i* is in the *s*-core exactly when :math:`c_i > s`.  One pass finds the
+    scores for every threshold.  With unit weights they are the core numbers
+    of the k-core decomposition.
+
+    Parameters
+    ----------
+    G : graph
+        A NetworkX graph.  The strength of a node in a directed graph is its
+        total strength, in plus out (see Notes).
+    s : float, optional (default=None)
+        Threshold of the core to keep, at least 0.  ``None`` only computes the
+        scores.
+    weight : string, optional (default="weight")
+        Edge attribute key used as the weight.  Weights must be non-negative.
+
+    Returns
+    -------
+    H : graph
+        A copy of *G* with the float ``"s_core"`` on nodes, :math:`c_i`, and
+        on edges, the smaller score of the two endpoints (the threshold at
+        which the edge drops out).  If *s* is given, also a boolean
+        ``"s_core_keep"`` on nodes and edges, ``True`` in the *s*-core.
+
+    Raises
+    ------
+    ValueError
+        If *s* is negative or not finite.
+    NetworkXError
+        If an edge has no *weight* attribute or a weight that is negative or
+        not finite.
+    NetworkXNotImplemented
+        If *G* is a multigraph.  Collapse parallel edges first with
+        :func:`~nx_backbone.multigraph_to_weighted`.
+
+    See Also
+    --------
+    node_degree_filter : One pass over the degrees, without repeating.
+    networkx.algorithms.core.core_number : The unweighted decomposition.
+
+    Notes
+    -----
+    **The threshold is strict.**  A node whose remaining strength equals *s*
+    is removed, whereas a node is in the *k*-core if its remaining degree is
+    *at least k*.  With unit weights and an integer *s*, the *s*-core is
+    therefore the *(s + 1)*-core of :func:`networkx.algorithms.core.k_core`.
+    ``threshold_filter(H, "s_core", t, mode="above")`` keeps
+    :math:`c \ge t`, the convention of the *k*-core: at a value of *t* that is
+    itself a score, it keeps the nodes that ``s=t`` removes.
+
+    **Rounding.**  Strengths are added and subtracted in exact integer
+    arithmetic and rounded once, at the end, so no error builds up and the
+    scores do not depend on the order of nodes or edges.  A weight such as 0.1
+    still is not exactly one tenth: a score within a relative ``1e-9`` of *s*
+    counts as equal to it, and the node is removed.
+
+    **Conventions.**  Self-loops do not count towards the strength: a node is
+    not held in a core by a link to itself.  An isolated node has score 0 and
+    is in no *s*-core.  In a directed graph both the links a node sends and
+    those it receives count, as in
+    :func:`networkx.algorithms.core.core_number` and
+    :func:`node_degree_filter`; the scores are those of the undirected graph
+    with the weights of both directions summed.
+
+    A score is a strength *within a core*, so it is at most the node's
+    strength: a hub whose links all go to weak nodes has a low score.  Two
+    nodes joined by a very heavy link have a score of at least its weight and
+    can form the innermost core on their own.
+
+    References
+    ----------
+    .. [1] Eidsaa, M., & Almaas, E. (2013). s-core network decomposition: A
+       generalization of k-core analysis to weighted networks. *Physical
+       Review E*, 88(6), 062819.
+
+    Examples
+    --------
+    A triangle of strong links with a chain hanging off it.  Node 3 has
+    strength 5, but 1 of it comes from node 4, which drops out first:
+
+    >>> import networkx as nx
+    >>> from nx_backbone import boolean_filter, s_core_backbone
+    >>> G = nx.Graph()
+    >>> G.add_weighted_edges_from(
+    ...     [(0, 1, 3), (0, 2, 3), (1, 2, 3), (2, 3, 4), (3, 4, 1)]
+    ... )
+    >>> H = s_core_backbone(G, s=4)
+    >>> dict(H.nodes(data="s_core"))
+    {0: 6.0, 1: 6.0, 2: 6.0, 3: 4.0, 4: 1.0}
+    >>> [v for v, keep in H.nodes(data="s_core_keep") if keep]
+    [0, 1, 2]
+    >>> sorted(boolean_filter(H, "s_core_keep").edges())
+    [(0, 1), (0, 2), (1, 2)]
+    """
+    _check_weights(G, weight, "s_core_backbone", sign="nonnegative")
+    if s is not None and not 0 <= s < math.inf:
+        raise ValueError(f"s must be a finite, non-negative number, got {s!r}")
+    H = G.copy()
+    core = _s_core_numbers(G, weight)
+    nx.set_node_attributes(H, core, "s_core")
+    for u, v, data in H.edges(data=True):
+        data["s_core"] = min(core[u], core[v])
+    if s is not None:
+        for data in chain(H.nodes.values(), H.edges.values()):
+            c = data["s_core"]
+            data["s_core_keep"] = c > s and not math.isclose(c, s, rel_tol=1e-9)
+    return H
+
+
+def _s_core_numbers(G, weight):
+    """``{node: threshold at which it drops out}`` by peeling with a heap.
+
+    Always removes a node of smallest remaining strength; its score is the
+    largest strength removed so far (Batagelj and Zaversnik's algorithm for
+    core numbers, with a heap in place of degree buckets).
+    """
+    # A float is an integer over a power of two.  Over the common denominator
+    # the weights are integers, and adding and subtracting them is exact.
+    ratios = {
+        (u, v): float(w).as_integer_ratio()
+        for u, v, w in G.edges(data=weight)
+        if u != v
+    }
+    scale = max((den for _, den in ratios.values()), default=1)
+
+    index = {v: i for i, v in enumerate(G)}
+    neighbors = [{} for _ in index]
+    for (u, v), (num, den) in ratios.items():
+        i, j, w = index[u], index[v], num * (scale // den)
+        # Reciprocal directed edges add up.
+        neighbors[i][j] = neighbors[i].get(j, 0) + w
+        neighbors[j][i] = neighbors[j].get(i, 0) + w
+
+    strength = [sum(nbrs.values()) for nbrs in neighbors]
+    heap = [(x, i) for i, x in enumerate(strength)]
+    heapq.heapify(heap)
+    level = 0
+    core = [None] * len(strength)
+    while heap:
+        x, i = heapq.heappop(heap)
+        if core[i] is not None or x != strength[i]:
+            continue  # an outdated entry
+        level = max(level, x)
+        core[i] = level / scale
+        for j, w in neighbors[i].items():
+            if core[j] is None and w:
+                strength[j] -= w
+                heapq.heappush(heap, (strength[j], j))
+    return dict(zip(G, core, strict=True))
 
 
 # =====================================================================
@@ -2120,6 +2297,11 @@ _COMPLEXITY = {
     "node_degree_filter": {
         "time": "O(n + m)",
         "space": "O(n + m)",
+    },
+    "s_core_backbone": {
+        "time": "O(m log m)",
+        "space": "O(n + m)",
+        "notes": "Peels the nodes with a heap; one pass scores every threshold.",
     },
     "high_salience_skeleton": {
         "time": "O(nm + n^2 log n)",
