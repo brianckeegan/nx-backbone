@@ -6,6 +6,10 @@ Unreleased
 
 **New features**
 
+- :func:`~nx_backbone.orthogonal_mst_backbone` (Dimitriadis et al. 2017) keeps
+  the union of the first edge-disjoint maximum spanning trees that maximizes
+  global cost efficiency, so it adds loops back to the spanning tree without a
+  threshold (#173). ``max_trees`` bounds the number of trees.
 - :func:`~nx_backbone.triangulated_maximally_filtered_graph` (Massara, Di
   Matteo and Aste 2016) builds a planar backbone by inserting nodes into
   triangular faces, without a planarity test per edge (#172). On a complete

@@ -75,6 +75,7 @@ __all__ = [
     "planar_maximally_filtered_graph",
     "triangulated_maximally_filtered_graph",
     "maximum_spanning_tree_backbone",
+    "orthogonal_mst_backbone",
     # Proximity
     "neighborhood_overlap",
     "jaccard_backbone",
