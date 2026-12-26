@@ -88,7 +88,7 @@ methods a rescaling or an increasing transform leaves unchanged.
 Structural methods
 ^^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.structural` module provides twenty methods that use
+The :mod:`~nx_backbone.structural` module provides twenty-one methods that use
 topological properties of the network directly, without hypothesis testing.
 
 - **Simple filters**: :func:`~nx_backbone.global_threshold_filter`,
@@ -102,7 +102,8 @@ topological properties of the network directly, without hypothesis testing.
 - **Shortest-path methods**: :func:`~nx_backbone.high_salience_skeleton`,
   :func:`~nx_backbone.metric_backbone`,
   :func:`~nx_backbone.ultrametric_backbone`
-- **Normalization**: :func:`~nx_backbone.doubly_stochastic_filter`
+- **Normalization**: :func:`~nx_backbone.doubly_stochastic_filter`,
+  :func:`~nx_backbone.local_scaling_backbone`
 - **Spectral**: :func:`~nx_backbone.effective_resistance_sparsifier`, which
   also gives the kept edges new weights
 - **Topology-preserving**: :func:`~nx_backbone.edge_collapse_backbone`, which
@@ -179,6 +180,9 @@ hyperedges).
 - :func:`~nx_backbone.order_filter` -- select hyperedges by order (size)
 - :func:`~nx_backbone.s_components` -- s-connected components of a
   hypergraph
+- :func:`~nx_backbone.hypergraph_resistance_sparsifier` -- random sample of
+  reweighted hyperedges that preserves cuts and energies in expectation (Lee,
+  2023)
 - :func:`~nx_backbone.statistically_validated_hypergraph` and
   :func:`~nx_backbone.statistically_validated_cores` -- statistical
   validation of recurring hyperedges/groups under a null model (Musciotto,
@@ -186,6 +190,7 @@ hyperedges).
 
 Because a hypergraph backbone is a subset of hyperedges rather than a graph, this
 module returns a :class:`~nx_backbone.HypergraphBackbone` (or
+:class:`~nx_backbone.HypergraphSparsifier` or
 :class:`~nx_backbone.ValidatedHypergraph`) result instead of using the
 :mod:`~nx_backbone.filters` utilities.
 

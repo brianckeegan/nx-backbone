@@ -88,6 +88,7 @@ ROWS = [
     ),
     Row(*_row("gloss_filter")),
     Row(*_row("doubly_stochastic_filter")),
+    Row(*_row("local_scaling_backbone")),
     Row(*_row("triangulated_maximally_filtered_graph")),
     Row(*_row("metric_backbone")),
     # On Les Misérables it keeps one tree, which no increasing transform changes.
