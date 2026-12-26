@@ -1,7 +1,7 @@
 Statistical Backbone Extraction
 ================================
 
-This tutorial demonstrates eight statistical backbone extraction methods.
+This tutorial demonstrates ten statistical backbone extraction methods.
 Each method tests whether an edge's weight is statistically significant under
 a null model.
 
@@ -104,6 +104,19 @@ binomial null model and treats weights as integer counts::
     backbone = nb.threshold_filter(H, "ml_pvalue", 0.05)
     print(f"Marginal likelihood backbone: {backbone.number_of_edges()} edges")
 
+Hypergeometric filter
+---------------------
+
+The hypergeometric filter (Casiraghi et al., 2017) is close to the marginal
+likelihood filter, but it can take known node groups into account.  With
+``groups=`` an edge is significant only if it is heavier than its endpoints'
+strengths *and* the total weight between their groups explain::
+
+    K = nx.karate_club_graph()
+    H = nb.hypergeometric_filter(K, groups="club")
+    backbone = nb.threshold_filter(H, "hypergeometric_pvalue", 0.05)
+    print(f"Hypergeometric (karate club): {backbone.number_of_edges()} edges")
+
 ECM filter
 ----------
 
@@ -195,6 +208,27 @@ networkx-backbone 0.2 and earlier)::
 
     H = nb.multiple_linkage_analysis(G, alpha=0.05, method="lans")
 
+MDL backbone
+------------
+
+The minimum description length (MDL) backbone (Kirkley, 2025) also has no
+significance level.  It splits each node's links into a backbone and the rest,
+describes the weights of the two parts by separate geometric distributions,
+and keeps the split that takes the fewest bits to write down::
+
+    H = nb.mdl_backbone(G)
+    backbone = nb.boolean_filter(H, "mdl_keep")
+    print(f"MDL backbone: {backbone.number_of_edges()} edges")
+    print(f"Compression ratio: {H.graph['mdl_compression_ratio']:.3f}")
+
+A node whose link weights look like draws from one distribution keeps nothing.
+On this graph the backbone has 16 edges and the description is only 1.4%
+shorter than without a backbone, so the weights hold little evidence of two
+kinds of links.  ``scope="global"`` splits all edges at once.  The paper's own
+experiments use ``model="microcanonical"``, which keeps an edge at most nodes
+even when the weights are random; see the Notes of
+:func:`~nx_backbone.mdl_backbone`.
+
 Comparing all statistical methods
 ----------------------------------
 
@@ -225,6 +259,7 @@ Use :func:`~nx_backbone.compare_backbones` to compare the results::
         "mla": nb.boolean_filter(
             nb.multiple_linkage_analysis(G), "mla_keep"
         ),
+        "mdl": nb.boolean_filter(nb.mdl_backbone(G), "mdl_keep"),
     }
 
     results = nb.compare_backbones(G, backbones)
@@ -288,6 +323,8 @@ References
   backbones: unbiased graph filtering via maximum entropy*. arXiv:1706.00230.
 - Foti, N. J., Hughes, J. M., & Rockmore, D. N. (2011). *Nonparametric
   sparsification of complex multiscale networks*. PLOS ONE, 6(2), e16431.
+- Kirkley, A. (2025). *Fast nonparametric inference of network backbones for
+  weighted graph sparsification*. Physical Review X, 15, 031013.
 - Marcaccioli, R., & Livan, G. (2019). *A Pólya urn approach to information
   filtering in complex networks*. Nature Communications, 10, 745.
 - Radicchi, F., Ramasco, J. J., & Fortunato, S. (2011). *Information filtering

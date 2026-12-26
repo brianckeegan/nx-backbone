@@ -22,11 +22,15 @@ network, with figures.
 
 .. autofunction:: marginal_likelihood_filter
 
+.. autofunction:: hypergeometric_filter
+
 .. autofunction:: ecm_filter
 
 .. autofunction:: lans_filter
 
 .. autofunction:: multiple_linkage_analysis
+
+.. autofunction:: mdl_backbone
 
 .. autofunction:: polya_filter
 
@@ -36,9 +40,11 @@ network, with figures.
    nx_backbone.disparity_filter
    nx_backbone.noise_corrected_filter
    nx_backbone.marginal_likelihood_filter
+   nx_backbone.hypergeometric_filter
    nx_backbone.ecm_filter
    nx_backbone.lans_filter
    nx_backbone.multiple_linkage_analysis
+   nx_backbone.mdl_backbone
    nx_backbone.polya_filter
    nx_backbone.gloss_filter
    :add-heading: Gallery Examples

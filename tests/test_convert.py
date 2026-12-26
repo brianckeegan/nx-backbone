@@ -30,6 +30,7 @@ ORDER_INVARIANT_SCORERS = [
     nb.disparity_filter,
     nb.noise_corrected_filter,
     nb.marginal_likelihood_filter,
+    nb.hypergeometric_filter,
     nb.ecm_filter,
     nb.lans_filter,
     nb.multiple_linkage_analysis,
@@ -58,6 +59,7 @@ WEIGHTED_METHODS = [
     ("mlf", {}),
     ("lans", {}),
     ("global", {"threshold": 3}),
+    ("strongest_n_ties", {"n": 2, "rule": "both"}),
 ]
 UNWEIGHTED_METHODS = [("sparsify", {"seed": 1}), ("lspar", {}), ("local_degree", {})]
 

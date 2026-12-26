@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import numbers
+import operator
 import warnings
 from typing import TYPE_CHECKING, cast
 
@@ -38,7 +39,9 @@ __all__ = [
 _MTC_METHODS = ("none", "bonferroni", "holm", "hochberg", "bh", "fdr", "by")
 
 
-def adjust_pvalues(pvalues: Iterable[float], method: str = "bh") -> list[float]:
+def adjust_pvalues(
+    pvalues: Iterable[float], method: str = "bh", n_tests: int | None = None
+) -> list[float]:
     """Apply a multiple-testing correction to a collection of p-values.
 
     Reproduces R's ``p.adjust`` for the methods used by Neal's *Backbone 3.0*
@@ -53,6 +56,10 @@ def adjust_pvalues(pvalues: Iterable[float], method: str = "bh") -> list[float]:
         One of ``"none"``, ``"bonferroni"``, ``"holm"`` (step-down),
         ``"hochberg"`` (step-up), ``"bh"``/``"fdr"`` (Benjamini-Hochberg), or
         ``"by"`` (Benjamini-Yekutieli).
+    n_tests : int or None, optional (default=None)
+        Number of tests to correct for, if more were made than there are
+        *pvalues*; the others count as p-values of 1.  Same as ``n`` in R's
+        ``p.adjust``.  ``None`` counts the p-values given.
 
     Returns
     -------
@@ -64,7 +71,8 @@ def adjust_pvalues(pvalues: Iterable[float], method: str = "bh") -> list[float]:
     Raises
     ------
     ValueError
-        If *method* is not recognized.
+        If *method* is not recognized, or *n_tests* is smaller than the
+        number of p-values.
 
     References
     ----------
@@ -83,6 +91,8 @@ def adjust_pvalues(pvalues: Iterable[float], method: str = "bh") -> list[float]:
     >>> from nx_backbone import adjust_pvalues
     >>> adjust_pvalues([0.01, 0.02, 0.5], method="bonferroni")
     [0.03, 0.06, 1.0]
+    >>> adjust_pvalues([0.01, 0.02, 0.5], method="bonferroni", n_tests=10)
+    [0.1, 0.2, 1.0]
     """
     method_l = method.lower()
     if method_l not in _MTC_METHODS:
@@ -90,21 +100,26 @@ def adjust_pvalues(pvalues: Iterable[float], method: str = "bh") -> list[float]:
 
     raw = [float(x) for x in pvalues]
     finite = [i for i, x in enumerate(raw) if not math.isnan(x)]
+    m = len(finite) if n_tests is None else operator.index(n_tests)
+    if m < len(finite):
+        raise ValueError(
+            f"n_tests must be at least the number of p-values ({len(finite)}), got {m}"
+        )
     adjusted = [math.nan] * len(raw)
-    for i, val in zip(finite, _adjust([raw[i] for i in finite], method_l)):
+    for i, val in zip(finite, _adjust([raw[i] for i in finite], method_l, m)):
         adjusted[i] = min(1.0, max(0.0, val))
     return adjusted
 
 
-def _adjust(p, method_l):
-    """Adjust a list of non-missing p-values (helper for adjust_pvalues)."""
+def _adjust(p, method_l, m):
+    """Adjust non-missing p-values for *m* tests (helper for adjust_pvalues)."""
     n = len(p)
     if n == 0:
         return []
     if method_l == "none":
         return list(p)
     if method_l == "bonferroni":
-        return [n * x for x in p]
+        return [m * x for x in p]
 
     if method_l == "holm":
         # Step-down over ascending p-values with running maximum.
@@ -112,7 +127,7 @@ def _adjust(p, method_l):
         out = [0.0] * n
         running = 0.0
         for rank, idx in enumerate(order):
-            running = max(running, (n - rank) * p[idx])
+            running = max(running, (m - rank) * p[idx])
             out[idx] = min(1.0, running)
         return out
 
@@ -122,18 +137,18 @@ def _adjust(p, method_l):
     running = float("inf")
     if method_l == "hochberg":
         for j, idx in enumerate(order):
-            running = min(running, (j + 1) * p[idx])
+            running = min(running, (m - n + j + 1) * p[idx])
             out[idx] = min(1.0, running)
         return out
     if method_l in ("bh", "fdr"):
         for j, idx in enumerate(order):
-            running = min(running, (n / (n - j)) * p[idx])
+            running = min(running, (m / (n - j)) * p[idx])
             out[idx] = min(1.0, running)
         return out
     # Benjamini-Yekutieli
-    c = sum(1.0 / k for k in range(1, n + 1))
+    c = sum(1.0 / k for k in range(1, m + 1))
     for j, idx in enumerate(order):
-        running = min(running, c * (n / (n - j)) * p[idx])
+        running = min(running, c * (m / (n - j)) * p[idx])
         out[idx] = min(1.0, running)
     return out
 
@@ -337,13 +352,14 @@ def transform_weights(
     produce negative weights.
 
     Count-based null models (:func:`~nx_backbone.marginal_likelihood_filter`,
+    :func:`~nx_backbone.hypergeometric_filter`,
     :func:`~nx_backbone.ecm_filter`,
     :func:`~nx_backbone.noise_corrected_filter`,
     :func:`~nx_backbone.polya_filter`) treat weights as numbers of
     events, which a continuous transform does not preserve, and binning
     (for example ``KBinsDiscretizer``) gives ordinal labels, not counts.  To
     change the size of one count use the ``unit=`` argument of the first
-    three instead (``polya_filter`` has none).
+    four instead (``polya_filter`` has none).
 
     Examples
     --------
@@ -549,7 +565,7 @@ def _is_score(val):
     return val is not None and not (isinstance(val, float) and math.isnan(val))
 
 
-def _warn_monte_carlo_floor(G, score, alpha, mtc, values):
+def _warn_monte_carlo_floor(G, score, alpha, mtc, values, n_tests):
     """Warn if *G* records a Monte Carlo floor that no *score* can pass.
 
     Scorers with Monte Carlo p-values (:func:`~nx_backbone.fdsm`) store the
@@ -564,13 +580,15 @@ def _warn_monte_carlo_floor(G, score, alpha, mtc, values):
     from nx_backbone._montecarlo import warn_if_unreachable
 
     method = score.removesuffix("_pvalue")
+    present = sum(1 for val in values if _is_score(val))
     warn_if_unreachable(
         method,
         trials=G.graph.get(f"{method}_trials"),
         floor=floor,
-        m=sum(1 for val in values if _is_score(val)),
+        m=present if n_tests is None else n_tests,
         alpha=alpha,
         mtc=mtc,
+        present=present,
     )
 
 
@@ -583,6 +601,7 @@ def threshold_filter(
     filter_on: str = "edges",
     include_all_nodes: bool = True,
     mtc: str = "none",
+    n_tests: int | None = None,
 ) -> nx.Graph:
     """Retain edges or nodes whose score passes a threshold test.
 
@@ -612,6 +631,12 @@ def threshold_filter(
         Multiple-testing correction applied to *score* values before
         thresholding (see :func:`adjust_pvalues`).  Only valid with
         ``mode="below"`` (p-values).  Default ``"none"`` leaves scores unchanged.
+    n_tests : int or None, optional (default=None)
+        Number of tests that *mtc* corrects for.  ``None`` counts the scored
+        elements.  For p-values that are probabilities over all node pairs,
+        such as those of :func:`~nx_backbone.ecm_filter`, use the number of
+        pairs: ``n * (n - 1) // 2`` for an undirected graph with ``n`` nodes,
+        ``n * (n - 1)`` for a directed one.
 
     Returns
     -------
@@ -634,8 +659,9 @@ def threshold_filter(
     ------
     ValueError
         If *mode* is not ``"below"`` or ``"above"``, if *filter_on* is
-        not ``"edges"`` or ``"nodes"``, or if *mtc* is used with
-        ``mode="above"``.
+        not ``"edges"`` or ``"nodes"``, if *mtc* is used with
+        ``mode="above"``, or if *n_tests* is used without *mtc* or is smaller
+        than the number of scored elements.
 
     Warns
     -----
@@ -661,6 +687,8 @@ def threshold_filter(
         raise ValueError(f"mode must be 'below' or 'above', got {mode!r}")
     if mtc != "none" and mode != "below":
         raise ValueError("mtc correction requires mode='below' (p-values)")
+    if n_tests is not None and mtc == "none":
+        raise ValueError("n_tests has no effect without a correction; set mtc")
 
     def _passes(val):
         return (mode == "below" and val < threshold) or (
@@ -672,10 +700,10 @@ def threshold_filter(
         scored = [e for e in _edge_iter(G) if e[3].get(score) is not None]
         if mode == "below":
             _warn_monte_carlo_floor(
-                G, score, threshold, mtc, [e[3][score] for e in scored]
+                G, score, threshold, mtc, [e[3][score] for e in scored], n_tests
             )
         if mtc != "none":
-            values = adjust_pvalues([e[3][score] for e in scored], mtc)
+            values = adjust_pvalues([e[3][score] for e in scored], mtc, n_tests)
         else:
             values = [e[3][score] for e in scored]
         for (u, v, key, data), val in zip(scored, values):
@@ -690,7 +718,7 @@ def threshold_filter(
             if data.get(score) is not None
         ]
         if mtc != "none":
-            values = adjust_pvalues([data[score] for _, data in scored], mtc)
+            values = adjust_pvalues([data[score] for _, data in scored], mtc, n_tests)
         else:
             values = [data[score] for _, data in scored]
         keep = {node for (node, _), val in zip(scored, values) if _passes(val)}

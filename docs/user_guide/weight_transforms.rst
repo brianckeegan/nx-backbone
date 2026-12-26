@@ -156,6 +156,10 @@ checks that this table matches the tests.
      - no
      - no
      - Weights are counts of unit edges; set ``unit=`` instead.
+   * - :func:`~nx_backbone.hypergeometric_filter`
+     - no
+     - no
+     - Weights are counts of unit edges; set ``unit=`` instead.
    * - :func:`~nx_backbone.ecm_filter`
      - no
      - no
@@ -164,10 +168,25 @@ checks that this table matches the tests.
      - no
      - no
      - Weights are counts of interactions; set ``unit=`` instead.
+   * - :func:`~nx_backbone.mdl_backbone`
+     - no
+     - no
+     - Weights are integer counts; set ``unit=`` instead.
    * - :func:`~nx_backbone.polya_filter` (exact p-values)
      - no
      - no
      - Weights are counts of urn draws.
+   * - :func:`~nx_backbone.s_core_backbone`
+     - no
+     - no
+     - Scores are strengths: a factor :math:`c` multiplies them by :math:`c`,
+       and the core at :math:`c s` is the old core at :math:`s`.
+   * - :func:`~nx_backbone.effective_resistance_sparsifier`
+     - no
+     - no
+     - Weights are conductances: a factor :math:`c` divides the resistances
+       and multiplies the new weights by :math:`c`.  The leverages and, for a
+       given seed, the kept edges stay the same.
    * - :func:`~nx_backbone.h_backbone`
      - no
      - no
@@ -189,10 +208,10 @@ same edges as thresholding :math:`w` at :math:`t`.
 
 Some transforms are best avoided:
 
-- **Before the count models** (MLF, ECM, noise-corrected, Pólya with integer
-  weights): a continuous transform destroys the meaning of a weight as a
-  number of events, and binning (``KBinsDiscretizer``) gives ordinal bin
-  labels, not counts.  Use ``unit=`` (below) for a change of unit.
+- **Before the count models** (MLF, hypergeometric, ECM, noise-corrected, Pólya
+  with integer weights): a continuous transform destroys the meaning of a
+  weight as a number of events, and binning (``KBinsDiscretizer``) gives
+  ordinal bin labels, not counts.  Use ``unit=`` (below) for a change of unit.
 - **Rank transforms before share-based methods**: after a uniform
   ``QuantileTransformer`` the disparity filter tests the shares of ranks.
   :func:`~nx_backbone.lans_filter` is the method for ranks.
@@ -201,20 +220,24 @@ Count units
 -----------
 
 :func:`~nx_backbone.marginal_likelihood_filter`,
+:func:`~nx_backbone.hypergeometric_filter`,
 :func:`~nx_backbone.ecm_filter`, and
 :func:`~nx_backbone.noise_corrected_filter` treat each weight as a
 number of events, so their p-values depend on the unit the weights are
 recorded in.  Their ``unit=`` argument sets the weight of one event: the
-models use the counts ``weight / unit`` (rounded to integers by MLF and ECM).
+models use the counts ``weight / unit`` (rounded to integers by all but the
+noise-corrected filter).
 The default, ``unit=1``, uses the weights themselves, as before.  On Les
 Misérables, ``unit=0.1`` (each co-appearance counted as ten events) keeps 215
 instead of 126 edges for MLF at ``alpha = 0.05``, 89 instead of 72 for the ECM,
 and 215 instead of 126 for the noise-corrected filter.
 
-The three scorers warn when ``weight / unit`` is not an integer count.  MLF
-rounds a count below 0.5 to 0 (the edge then gets an upper-tail p-value of
-1; with ``signed=True`` it is tested as a weight of 0), and the ECM
-raises a count below 1.5 to 1.
+These scorers warn when ``weight / unit`` is not an integer count.  MLF and
+the hypergeometric filter round a count below 0.5 to 0 (the edge then gets an
+upper-tail p-value of 1; with ``signed=True`` it is tested as a weight of
+0), and the ECM raises a count below 1.5 to 1.
+:func:`~nx_backbone.mdl_backbone` takes the same ``unit=`` and rounds as the
+ECM does, with the same warning.
 
 .. page-figure:: weight_transforms/edge-counts
 
