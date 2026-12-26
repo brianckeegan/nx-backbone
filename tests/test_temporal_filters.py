@@ -445,6 +445,9 @@ def test_score_keys_and_describe():
         kwargs = {
             "global_threshold_filter": {"threshold": 2},
             "modularity_backbone": {"seed": 1},
+            "covariate_filter": {
+                "covariates": {"x": lambda u, v: abs(len(u) - len(v))}
+            },
         }.get(name, {})
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
