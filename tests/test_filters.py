@@ -1,6 +1,7 @@
 """Tests for nx_backbone.filters."""
 
 import math
+import random
 
 import networkx as nx
 import pytest
@@ -28,6 +29,21 @@ def scored():
 
 
 class TestAdjustPvalues:
+    @pytest.mark.parametrize("method", ["bonferroni", "holm", "hochberg", "bh", "by"])
+    def test_n_tests_counts_the_rest_as_ones(self, method):
+        rng = random.Random(1)
+        for k in (0, 1, 2, 9):
+            p = [rng.random() ** 4 for _ in range(k)]
+            for m in (k, k + 1, 50):
+                padded = adjust_pvalues([*p, *[1.0] * (m - k)], method)[:k]
+                assert adjust_pvalues(p, method, n_tests=m) == padded
+        with_nan = adjust_pvalues([0.01, math.nan], method, n_tests=1)
+        assert with_nan[0] == 0.01
+        with pytest.raises(ValueError, match=r"at least the number of p-values \(2\)"):
+            adjust_pvalues([0.01, 0.02], method, n_tests=1)
+        with pytest.raises(TypeError):
+            adjust_pvalues([0.01], method, n_tests=2.5)
+
     PS = [0.001, 0.008, 0.012, 0.03, 0.04, 0.2, 0.5, 0.9]
 
     def test_bonferroni(self):
@@ -366,3 +382,19 @@ class TestConsensusBackbone:
         M1 = nx.MultiGraph([(0, 1), (1, 2)])
         M2 = nx.MultiGraph([(0, 1)])
         assert list(consensus_backbone(M1, M2).edges()) == [(0, 1)]
+
+
+def test_threshold_n_tests(scored):
+    def kept(**kwargs):
+        return threshold_filter(scored, "p", 0.05, **kwargs).number_of_edges()
+
+    assert kept(mtc="bonferroni") == kept(mtc="bonferroni", n_tests=4) == 1
+    assert kept(mtc="bonferroni", n_tests=5) == 0
+    with pytest.raises(ValueError, match="n_tests has no effect"):
+        kept(n_tests=5)
+    with pytest.raises(ValueError, match="at least the number"):
+        kept(mtc="bh", n_tests=1)
+    nx.set_node_attributes(scored, {"a": 0.01, "b": 0.6}, "p")
+    nodes = {"filter_on": "nodes", "mtc": "bh"}
+    assert list(threshold_filter(scored, "p", 0.05, **nodes)) == ["a"]
+    assert not len(threshold_filter(scored, "p", 0.05, **nodes, n_tests=6))

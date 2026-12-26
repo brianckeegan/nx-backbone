@@ -37,6 +37,18 @@ Unreleased
   make small groups look full of significant edges. Without groups, and with
   self-pairs, the p-values nearly equal ``marginal_likelihood_filter``'s.
 
+- :func:`~nx_backbone.threshold_filter` and
+  :func:`~nx_backbone.adjust_pvalues` take ``n_tests=``, the number of tests to
+  correct for, like ``n`` in R's ``p.adjust`` (#192). Use the number of node
+  pairs for p-values that are probabilities over all pairs.
+
+**Documentation**
+
+- ``ecm_filter`` now says that ``ecm_pvalue < 0.05`` keeps mostly noise on
+  sparse graphs (54% to 90% of the edges of simulated networks with nothing to
+  find), what a correction over all pairs costs in power, and that
+  ``disparity_filter`` is the better choice there (#192).
+
 **Infrastructure**
 
 - The conda workflow installs ``conda-build`` into the base environment (#16).

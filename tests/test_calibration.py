@@ -269,6 +269,35 @@ def test_noise_corrected_calibration_under_its_null(pvalue_method, low, high):
             assert B.number_of_edges() == 0, seed
 
 
+def test_ecm_pvalues_are_over_all_pairs():
+    """On a sparse ECM graph, tests of the edges alone keep mostly noise (#192)."""
+    n, rng = 150, np.random.default_rng(0)
+    i, j = np.triu_indices(n, 1)
+    y = rng.uniform(0.6, 0.95, n)
+    linked = rng.random(len(i)) < 4 / n
+    weights = rng.geometric(1 - y[i] * y[j])
+    G = nx.empty_graph(n)
+    G.add_weighted_edges_from(
+        (int(u), int(v), int(w))
+        for u, v, w in zip(i[linked], j[linked], weights[linked], strict=True)
+    )
+
+    def kept(H, score, **kwargs):
+        B = nb.threshold_filter(H, score, 0.05, **kwargs)
+        return B.number_of_edges() / G.number_of_edges()
+
+    H = nb.ecm_filter(G)
+    assert kept(H, "ecm_pvalue") > 0.5
+    assert kept(H, "ecm_pvalue", mtc="bh", n_tests=len(i)) == 0
+    # Counting absent pairs as tests is what ``missing_as_zero`` does.
+    absent = nb.ecm_filter(G, missing_as_zero=True)
+    for mtc in ("holm", "bh"):
+        a = nb.threshold_filter(H, "ecm_pvalue", 0.9, mtc=mtc, n_tests=len(i))
+        b = nb.threshold_filter(absent, "ecm_pvalue", 0.9, mtc=mtc)
+        assert nx.utils.edges_equal(a.edges(), b.edges())
+    assert kept(nb.disparity_filter(G), "disparity_pvalue") < 0.1
+
+
 # ---------------------------------------------------------------------------
 # Hypergeometric filter with known groups (#175)
 # ---------------------------------------------------------------------------

@@ -49,12 +49,6 @@ __all__ = [
 #: Confidence level of the one-sided upper bound from :func:`pvalue_resolution`.
 CONFIDENCE = 0.95
 
-# How each correction of ``adjust_pvalues`` scales the smallest p-value when
-# all m p-values sit at the floor: by m (Bonferroni, Holm), by the harmonic
-# number H_m (Benjamini-Yekutieli), or not at all (none, Hochberg, BH).
-_FAMILYWISE = ("bonferroni", "holm")
-_UNSCALED = ("none", "hochberg", "bh", "fdr")
-
 
 def pvalue_floor(trials: int, sides: int = 1) -> float:
     """Smallest p-value a ``(count + 1) / (trials + 1)`` estimate can take.
@@ -82,7 +76,26 @@ def _harmonic(m):
     return sum(1.0 / k for k in range(1, m + 1))
 
 
-def min_adjusted_pvalue(floor: float, m: int, mtc: str) -> float:
+def _scale(m: int, method: str, present: int | None) -> float:
+    """Smallest factor by which *method* multiplies p-values that all tie.
+
+    *present* of the *m* tests have a p-value; the others count as 1.
+    """
+    k = m if present is None else present
+    if k < 1 or method == "none":
+        return 1.0
+    if method in ("bonferroni", "holm"):
+        return float(m)
+    if method == "hochberg":
+        return float(m - k + 1)
+    if method == "by":
+        return _harmonic(m) * (m / k)
+    return m / k  # "bh"
+
+
+def min_adjusted_pvalue(
+    floor: float, m: int, mtc: str, present: int | None = None
+) -> float:
     """Smallest adjusted p-value attainable when no p-value is below *floor*.
 
     For every correction of :func:`~nx_backbone.adjust_pvalues` the adjusted
@@ -97,6 +110,10 @@ def min_adjusted_pvalue(floor: float, m: int, mtc: str) -> float:
       ``m`` p-values are at the floor;
     - ``"none"``: ``floor``.
 
+    If only *present* of the ``m`` tests have a p-value and the others count
+    as 1, ``"by"`` and ``"bh"`` have the further factor ``m / present`` and
+    ``"hochberg"`` the factor ``m - present + 1``.
+
     The arithmetic is the one ``adjust_pvalues`` uses, so the result is
     ``< alpha`` exactly when a p-value at the floor could pass ``alpha``.
 
@@ -108,6 +125,8 @@ def min_adjusted_pvalue(floor: float, m: int, mtc: str) -> float:
         Number of tests the correction is applied to.
     mtc : str
         Correction name, as for :func:`~nx_backbone.adjust_pvalues`.
+    present : int or None, optional (default=None)
+        Number of tests that have a p-value; ``None`` means all ``m``.
 
     Returns
     -------
@@ -124,20 +143,16 @@ def min_adjusted_pvalue(floor: float, m: int, mtc: str) -> float:
     method = mtc.lower()
     if method not in _MTC_METHODS:
         raise ValueError(f"method must be one of {_MTC_METHODS}, got {mtc!r}")
-    if m < 1 or method in _UNSCALED:
-        scaled = floor
-    elif method in _FAMILYWISE:
-        scaled = m * floor
-    else:  # "by"
-        scaled = _harmonic(m) * floor
-    return min(1.0, max(0.0, scaled))
+    return min(1.0, max(0.0, _scale(m, method, present) * floor))
 
 
-def trials_needed(m: int, alpha: float, mtc: str, sides: int = 1) -> int | None:
+def trials_needed(
+    m: int, alpha: float, mtc: str, sides: int = 1, present: int | None = None
+) -> int | None:
     """Fewest trials whose floor lets a corrected p-value fall below *alpha*.
 
     This is the smallest ``trials >= 1`` with
-    ``min_adjusted_pvalue(pvalue_floor(trials, sides), m, mtc) < alpha``,
+    ``min_adjusted_pvalue(pvalue_floor(trials, sides), m, mtc, present) < alpha``,
     about ``m * sides / alpha`` for Bonferroni and Holm, ``H_m * sides /
     alpha`` for BY and ``sides / alpha`` otherwise.  It is a necessary
     condition only: a pair whose true p-value is near the corrected
@@ -155,6 +170,8 @@ def trials_needed(m: int, alpha: float, mtc: str, sides: int = 1) -> int | None:
         Correction name, as for :func:`~nx_backbone.adjust_pvalues`.
     sides : {1, 2}, optional (default=1)
         As for :func:`pvalue_floor`.
+    present : int or None, optional (default=None)
+        As for :func:`min_adjusted_pvalue`.
 
     Returns
     -------
@@ -165,15 +182,10 @@ def trials_needed(m: int, alpha: float, mtc: str, sides: int = 1) -> int | None:
     if not alpha > 0:
         return None
     method = mtc.lower()
-    if m < 1 or method in _UNSCALED:
-        factor = 1.0
-    elif method in _FAMILYWISE:
-        factor = float(m)
-    else:
-        factor = _harmonic(m)
+    factor = _scale(m, method, present)
 
     def ok(t):
-        return min_adjusted_pvalue(pvalue_floor(t, sides), m, method) < alpha
+        return min_adjusted_pvalue(pvalue_floor(t, sides), m, method, present) < alpha
 
     # factor * sides / (t + 1) < alpha  <=>  t > factor * sides / alpha - 1;
     # start there and step past floating-point rounding at the boundary.
@@ -250,11 +262,12 @@ def warn_if_unreachable(
     m: int,
     alpha: float,
     mtc: str,
+    present: int | None = None,
 ) -> bool:
     """Warn when the floor leaves no test able to pass *alpha*.
 
     The ``RuntimeWarning`` fires exactly when
-    ``min_adjusted_pvalue(floor, m, mtc) >= alpha`` (and ``alpha > 0``):
+    ``min_adjusted_pvalue(floor, m, mtc, present) >= alpha`` (and ``alpha > 0``):
     then no p-value, whatever the data, can pass the correction.  It names
     the number of trials that would be needed when *trials* is known.
 
@@ -272,6 +285,8 @@ def warn_if_unreachable(
         Significance level.
     mtc : str
         Correction name, as for :func:`~nx_backbone.adjust_pvalues`.
+    present : int or None, optional (default=None)
+        As for :func:`min_adjusted_pvalue`.
 
     Returns
     -------
@@ -282,7 +297,7 @@ def warn_if_unreachable(
 
     if not alpha > 0:
         return False
-    best = min_adjusted_pvalue(floor, m, mtc)
+    best = min_adjusted_pvalue(floor, m, mtc, present)
     if best < alpha:
         return False
     method = mtc.lower()
@@ -301,7 +316,9 @@ def warn_if_unreachable(
             f"alpha = {alpha:g}"
         )
     advice = ""
-    needed = trials_needed(m, alpha, method, sides) if trials is not None else None
+    needed = (
+        trials_needed(m, alpha, method, sides, present) if trials is not None else None
+    )
     if needed is not None:
         refine = (
             "refine='splitting', which re-estimates the pairs at the floor, "
