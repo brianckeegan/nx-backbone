@@ -15,7 +15,7 @@ is a sparser graph that preserves the essential structure of the original.
 Taxonomy of methods
 -------------------
 
-The 88 functions in ``nx-backbone`` are organized into ten modules based
+The 91 functions in ``nx-backbone`` are organized into ten modules based
 on the approach they take. The method taxonomy aligns with the categories used
 in ``netbone`` (Yassin et al., 2023; https://gitlab.liris.cnrs.fr/coregraphie/netbone),
 extended with a hypergraph module for higher-order networks.
@@ -23,9 +23,9 @@ extended with a hypergraph module for higher-order networks.
 Statistical methods
 ^^^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.statistical` module provides nine methods that test
-whether each edge's weight is statistically significant under a null model.
-These methods produce a p-value or score for each edge, or a keep flag.
+The :mod:`~nx_backbone.statistical` module provides ten methods, most of which
+test whether each edge's weight is statistically significant under a null
+model. These methods produce a p-value or score for each edge, or a keep flag.
 
 - :func:`~nx_backbone.disparity_filter` -- uniform null model (Serrano et al., 2009)
 - :func:`~nx_backbone.noise_corrected_filter` -- Bayesian noise-corrected lift score with a standard deviation (Coscia & Neffke, 2017)
@@ -36,6 +36,7 @@ These methods produce a p-value or score for each edge, or a keep flag.
 - :func:`~nx_backbone.polya_filter` -- Pólya urn null with a reinforcement parameter that tolerates heterogeneous weights (Marcaccioli & Livan, 2019)
 - :func:`~nx_backbone.gloss_filter` -- global null that keeps the topology and draws weights from the observed weight distribution (Radicchi et al., 2011)
 - :func:`~nx_backbone.multiple_linkage_analysis` -- dominant links per node by fitting ideal distributions (Van Nuffel, 2007); ``method="lans"`` thresholds LANS p-values instead, as version 0.2 did
+- :func:`~nx_backbone.mdl_backbone` -- the split of the edges, or of each node's edges, that gives the shortest description of the weights (Kirkley, 2025)
 
 The noise-corrected backbone keeps an edge when its score exceeds ``delta``
 standard deviations (``nc_score > delta * nc_sdev``, with ``delta = 1.64`` in
@@ -47,6 +48,9 @@ links are dominant by comparing the node's sorted weight shares with ideal
 "one dominant link", "two equal links", ... distributions (by the coefficient
 of determination, as restated by Van Nuffel et al., 2010), whereas LANS gives
 every link a p-value from its node's empirical weight distribution.
+The MDL backbone is not a significance test either: it describes the weights of
+the kept and the dropped edges by two separate distributions and keeps the
+split that takes the fewest bits.
 
 P-values can be corrected for multiple comparisons with
 :func:`~nx_backbone.adjust_pvalues` or the ``mtc`` argument of
@@ -78,7 +82,7 @@ methods a rescaling or an increasing transform leaves unchanged.
 Structural methods
 ^^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.structural` module provides fourteen methods that use
+The :mod:`~nx_backbone.structural` module provides sixteen methods that use
 topological properties of the network directly, without hypothesis testing.
 
 - **Simple filters**: :func:`~nx_backbone.global_threshold_filter`,
@@ -88,10 +92,13 @@ topological properties of the network directly, without hypothesis testing.
   :func:`~nx_backbone.primary_linkage_analysis`,
   :func:`~nx_backbone.edge_betweenness_filter`,
   :func:`~nx_backbone.node_degree_filter`
+- **Core decomposition**: :func:`~nx_backbone.s_core_backbone`
 - **Shortest-path methods**: :func:`~nx_backbone.high_salience_skeleton`,
   :func:`~nx_backbone.metric_backbone`,
   :func:`~nx_backbone.ultrametric_backbone`
 - **Normalization**: :func:`~nx_backbone.doubly_stochastic_filter`
+- **Spectral**: :func:`~nx_backbone.effective_resistance_sparsifier`, which
+  also gives the kept edges new weights
 - **Index-based**: :func:`~nx_backbone.h_backbone`
 - **Community-based**: :func:`~nx_backbone.modularity_backbone`
 - **Constrained**: :func:`~nx_backbone.planar_maximally_filtered_graph`,

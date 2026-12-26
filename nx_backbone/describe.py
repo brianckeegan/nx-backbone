@@ -145,7 +145,7 @@ class Reference:
         fields = [
             ("author", " and ".join(self.authors)),
             ("title", self.title),
-            (field_name, "" if self.kind == "misc" else self.venue),
+            (field_name, "" if self.kind == "misc" else self.venue.replace("&", r"\&")),
             ("volume", self.volume),
             ("number", self.number),
             ("pages", self.pages),
@@ -276,6 +276,12 @@ REFERENCES = _refs(
         "44", "2", "175--200", doi="10.2307/212355",
     ),
     Reference(
+        "kirkley2025", "article", ("Kirkley, A.",), 2025,
+        "Fast nonparametric inference of network backbones for weighted graph "
+        "sparsification", "Physical Review X", "15", pages="031013",
+        doi="10.1103/4pg6-mtmt",
+    ),
+    Reference(
         "yassin2023", "article",
         ("Yassin, A.", "Haidar, A.", "Cherifi, H.", "Seba, H.", "Togni, O."),
         2023,
@@ -284,6 +290,13 @@ REFERENCES = _refs(
         doi="10.1038/s41598-023-42076-3",
     ),
     # --- structural --------------------------------------------------------
+    Reference(
+        "brito1997", "article",
+        ("Brito, M. R.", "Chávez, E. L.", "Quiroz, A. J.", "Yukich, J. E."), 1997,
+        "Connectivity of the mutual k-nearest-neighbor graph in clustering and "
+        "outlier detection", "Statistics & Probability Letters", "35", "1",
+        "33--42", doi="10.1016/S0167-7152(96)00213-1",
+    ),
     Reference(
         "satuluri2011", "inproceedings",
         ("Satuluri, V.", "Parthasarathy, S.", "Ruan, Y."), 2011,
@@ -325,6 +338,18 @@ REFERENCES = _refs(
         "A two-stage algorithm for extracting the multiscale backbone of "
         "complex weighted networks",
         "Proceedings of the National Academy of Sciences", "106", "26", "E66",
+    ),
+    Reference(
+        "eidsaa2013", "article", ("Eidsaa, M.", "Almaas, E."), 2013,
+        "s-core network decomposition: A generalization of k-core analysis to "
+        "weighted networks", "Physical Review E", "88", "6", "062819",
+        doi="10.1103/PhysRevE.88.062819",
+    ),
+    Reference(
+        "spielman2011", "article", ("Spielman, D. A.", "Srivastava, N."), 2011,
+        "Graph sparsification by effective resistances",
+        "SIAM Journal on Computing", "40", "6", "1913--1926",
+        doi="10.1137/080734029",
     ),
     Reference(
         "zhang2018", "article",
@@ -652,6 +677,15 @@ METHODS = {
         "three, ... equally strong links, and keeps those links",
         ("vannuffel2007", "vannuffel2010", "weaver1954", "yassin2023"),
     ),
+    "mdl_backbone": Method(
+        "the local minimum description length (MDL) backbone",
+        "which splits each node's edges into a backbone and the rest so that "
+        "the weights of the two parts, each with its own geometric "
+        "distribution, take the fewest bits to describe, and keeps an edge "
+        "that either endpoint (in a directed network, its source) puts in the "
+        "backbone",
+        ("kirkley2025",),
+    ),
     "polya_filter": Method(
         "the Pólya filter",
         "which tests each edge's weight against a null model in which each "
@@ -700,6 +734,13 @@ METHODS = {
         "together with the edges among them",
         ("freeman1978",),
     ),
+    "s_core_backbone": Method(
+        "the s-core decomposition",
+        "which repeatedly removes the nodes whose strength among the nodes "
+        "still present is not above a threshold, and scores each node by the "
+        "threshold at which it is removed",
+        ("eidsaa2013",),
+    ),
     "high_salience_skeleton": Method(
         "the high-salience skeleton",
         "which scores each edge by the fraction of shortest-path trees that "
@@ -724,6 +765,14 @@ METHODS = {
         "Sinkhorn-Knopp algorithm, scores edges by their rescaled weight, "
         "and flags the strongest edges needed to connect each component",
         ("slater2009",),
+    ),
+    "effective_resistance_sparsifier": Method(
+        "spectral sparsification by effective resistance",
+        "which draws edges with replacement with probability proportional to "
+        "their weight times their effective resistance, and gives each drawn "
+        "edge a new weight so that the graph Laplacian is preserved in "
+        "expectation",
+        ("spielman2011",),
     ),
     "h_backbone": Method(
         "the h-backbone",
@@ -1011,6 +1060,7 @@ SCORE_KEYS = {
     "ecm_filter": "ecm_pvalue",
     "lans_filter": "lans_pvalue",
     "multiple_linkage_analysis": "mla_keep",
+    "mdl_backbone": "mdl_keep",
     "polya_filter": "polya_pvalue",
     "gloss_filter": "gloss_pvalue",
     "global_threshold_filter": "global_threshold_keep",
@@ -1019,10 +1069,12 @@ SCORE_KEYS = {
     "primary_linkage_analysis": "primary_linkage_keep",
     "edge_betweenness_filter": "edge_betweenness_keep",
     "node_degree_filter": "node_degree_keep",
+    "s_core_backbone": "s_core",
     "high_salience_skeleton": "salience",
     "metric_backbone": "metric_keep",
     "ultrametric_backbone": "ultrametric_keep",
     "doubly_stochastic_filter": "ds_keep",
+    "effective_resistance_sparsifier": "resistance_keep",
     "h_backbone": "h_backbone_keep",
     "modularity_backbone": "modularity_keep",
     "planar_maximally_filtered_graph": "pmfg_keep",
@@ -1273,6 +1325,38 @@ def _entry_for(name, entry, params):
             "them within the node's neighborhood, and keeps the edges whose "
             "score is at least s at either endpoint",
         )
+    if name == "mdl_backbone":
+        fixed = params.get("model") == "microcanonical"
+        weights = (
+            "the weights of the two parts, given the total weight of each,"
+            if fixed
+            else "the weights of the two parts, each with its own geometric "
+            "distribution,"
+        )
+        if params.get("scope") == "global":
+            return replace(
+                entry,
+                label="the global minimum description length (MDL) backbone",
+                summary="which splits the edges into a backbone and the rest so "
+                f"that {weights} take the fewest bits to describe",
+            )
+        if fixed:
+            return replace(
+                entry,
+                summary="which splits each node's edges into a backbone and the "
+                f"rest so that {weights} take the fewest bits to describe, and "
+                "keeps an edge that either endpoint (in a directed network, its "
+                "source) puts in the backbone",
+            )
+    if name == "strongest_n_ties" and params.get("rule") == "both":
+        return replace(
+            entry,
+            summary="which keeps the edges that are among the n heaviest of both "
+            "of their endpoints (of the source's out-edges and the target's "
+            "in-edges in a directed network), counting any edges tied with the "
+            "n-th heaviest",
+            refs=("brito1997",),
+        )
     return entry
 
 
@@ -1283,6 +1367,7 @@ _UNIT_METHODS = frozenset(
         "hypergeometric_filter",
         "ecm_filter",
         "noise_corrected_filter",
+        "mdl_backbone",
     }
 )
 
@@ -1342,10 +1427,11 @@ def _model_sentences(name, params, backbone, md):
     if name in _UNIT_METHODS and "unit" in params:
         unit = params.pop("unit")
         if unit != 1:
+            step = "testing" if METHODS[name].test else "scoring"
             sentences.append(
                 "Edge weights were converted to counts in units of "
                 f"{code(f'unit = {_num(unit)}')} (count = weight / unit) before "
-                "testing."
+                f"{step}."
             )
     return sentences, keys, params
 

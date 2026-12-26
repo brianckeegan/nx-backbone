@@ -59,6 +59,7 @@ WEIGHTED_METHODS = [
     ("mlf", {}),
     ("lans", {}),
     ("global", {"threshold": 3}),
+    ("strongest_n_ties", {"n": 2, "rule": "both"}),
 ]
 UNWEIGHTED_METHODS = [("sparsify", {"seed": 1}), ("lspar", {}), ("local_degree", {})]
 
