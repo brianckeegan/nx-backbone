@@ -15,9 +15,9 @@ Every function that takes a graph and returns a scored copy of it is
 dispatchable, as NetworkX's own algorithms are:
 
 - statistical scorers (``disparity_filter``, ``noise_corrected_filter``,
-  ``marginal_likelihood_filter``, ``ecm_filter``, ``lans_filter``,
-  ``multiple_linkage_analysis``, ``mdl_backbone``, ``polya_filter``,
-  ``gloss_filter``);
+  ``marginal_likelihood_filter``, ``hypergeometric_filter``, ``ecm_filter``,
+  ``lans_filter``, ``multiple_linkage_analysis``, ``mdl_backbone``,
+  ``polya_filter``, ``gloss_filter``);
 - every structural method (``global_threshold_filter``, ``metric_backbone``,
   ``h_backbone``, ``maximum_spanning_tree_backbone``, ...);
 - proximity scores, ``glab_filter``, and the unweighted sparsifiers

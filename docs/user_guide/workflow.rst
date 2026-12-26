@@ -54,6 +54,9 @@ attribute name when calling a filter function.
    * - :func:`~nx_backbone.marginal_likelihood_filter`
      - ``ml_pvalue``
      - p-value (lower = more significant)
+   * - :func:`~nx_backbone.hypergeometric_filter`
+     - ``hypergeometric_pvalue``
+     - p-value (lower = more significant)
    * - :func:`~nx_backbone.ecm_filter`
      - ``ecm_pvalue``
      - p-value (lower = more significant)

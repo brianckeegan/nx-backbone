@@ -264,7 +264,12 @@ def test_disparity_concentration_is_described():
 
 
 def test_count_unit_is_described():
-    for name in ("marginal_likelihood_filter", "ecm_filter", "noise_corrected_filter"):
+    for name in (
+        "marginal_likelihood_filter",
+        "hypergeometric_filter",
+        "ecm_filter",
+        "noise_corrected_filter",
+    ):
         text = nb.describe_backbone(name, alpha=0.05, unit=0.25)
         assert (
             "Edge weights were converted to counts in units of unit = 0.25 "

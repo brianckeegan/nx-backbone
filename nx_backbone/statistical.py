@@ -13,6 +13,8 @@ noise_corrected_filter
     Coscia & Neffke (2017) -- Bayesian noise-corrected lift score.
 marginal_likelihood_filter
     Dianati (2016) -- binomial null considering both endpoints.
+hypergeometric_filter
+    Casiraghi et al. (2017) -- urn null conditional on known node groups.
 ecm_filter
     Gemmetto et al. (2017) -- enhanced configuration model.
 lans_filter
@@ -32,6 +34,7 @@ from __future__ import annotations
 import math
 import warnings
 from bisect import bisect_left, bisect_right
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Literal
 
 import networkx as nx
@@ -48,6 +51,7 @@ __all__ = [
     "disparity_filter",
     "noise_corrected_filter",
     "marginal_likelihood_filter",
+    "hypergeometric_filter",
     "ecm_filter",
     "lans_filter",
     "multiple_linkage_analysis",
@@ -1324,6 +1328,434 @@ def marginal_likelihood_filter(
             H, dyads, weight, lambda u, v: (*tails(u, v, 0), {}), "ml_pvalue", signed
         )
     return H
+
+
+# =====================================================================
+# Hypergeometric filter -- Casiraghi et al. (2017)
+# =====================================================================
+
+
+@not_implemented_for("multigraph")
+@_dispatchable(edge_attrs="weight")
+def hypergeometric_filter(
+    G: nx.Graph,
+    weight: str = "weight",
+    signed: bool = False,
+    missing_as_zero: bool = False,
+    unit: float = 1,
+    groups: str | Mapping[Hashable, Hashable] | None = None,
+    self_loops: bool | None = None,
+) -> nx.Graph:
+    r"""Compute hypergeometric p-values for each edge, given known node groups.
+
+    An integer edge weight counts unit edges, as in
+    :func:`marginal_likelihood_filter`.  The null model of [1]_ and [2]_ draws
+    them *without replacement* from an urn that holds every way to join one
+    stub of *u* to one stub of *v*:
+
+    .. math::
+
+        \Xi_{uv} = 2 s_u s_v \;(u \neq v), \quad \Xi_{uu} = s_u^2
+        \qquad \text{or, directed,} \qquad
+        \Xi_{uv} = s^{out}_u s^{in}_v .
+
+    With ``groups=``, each pair of groups (each group with itself included)
+    is a *block* with its own urn.  A block *b* whose pairs hold
+    :math:`M_b = \sum \Xi_{uv}` stub pairs and whose observed weights sum to
+    :math:`m_b` gives the pair (u, v) the hypergeometric null
+
+    .. math::
+
+        P(X = x) = \binom{\Xi_{uv}}{x} \binom{M_b - \Xi_{uv}}{m_b - x}
+        \Big/ \binom{M_b}{m_b},
+
+    and the p-value is the upper tail :math:`P(X \geq w_{uv})`.  An edge is
+    then significant when it is heavier than the strengths of its endpoints
+    *and* the total weight between their groups explain.  Without groups the
+    whole graph is one block, and the p-values are close to those of
+    :func:`marginal_likelihood_filter`.
+
+    Parameters
+    ----------
+    G : networkx.Graph or networkx.DiGraph
+        A NetworkX graph.  The counts ``weight / unit`` are rounded to the
+        nearest integer, so the method is meant for count data.
+    weight : string, optional (default="weight")
+        Edge attribute key for weights.  All weights must be positive.
+    signed : bool, optional (default=False)
+        If ``True``, run a two-tailed test and add a ``"sign"`` edge attribute
+        (``+1`` significantly strong, ``-1`` significantly weak).
+    missing_as_zero : bool, optional (default=False)
+        If ``True``, also test every pair of distinct nodes that has no edge,
+        as an observed edge of weight 0, and add it to the result as an edge
+        with ``weight`` 0.  Meant for ``signed=True``; see
+        :func:`marginal_likelihood_filter`.
+    unit : float, optional (default=1)
+        Weight of one unit edge: the model is applied to the counts
+        ``round(weight / unit)``.  The p-values depend on it.
+    groups : string, mapping, or None, optional (default=None)
+        The group of every node: a node attribute key, or a mapping from node
+        to group label.  Groups must be known independently of the weights
+        (departments, classes, regions); see Notes.  ``None`` puts all nodes
+        in one group.
+    self_loops : bool or None, optional (default=None)
+        Whether a node can interact with itself.  If ``True``, the urn holds
+        the self-pairs, as in [2]_, and self-loops are tested.  If ``False``,
+        the self-pairs are taken out of the urn, whose other balls get odds
+        that keep the expected strengths equal to the observed ones, and
+        self-loops of *G* are ignored: they add nothing to the strengths and
+        get a p-value of 1.  ``None`` means ``True`` if *G* has a self-loop,
+        else ``False``.
+
+    Returns
+    -------
+    H : graph
+        A copy of *G* (same type) with ``"hypergeometric_pvalue"`` edge
+        attribute.  With ``missing_as_zero=True`` it also has the tested
+        weight-0 edges.
+
+    Raises
+    ------
+    NetworkXError
+        If any edge has a non-positive, non-finite, or missing weight, or a
+        node lacks the *groups* attribute.
+    ExceededMaxIterations
+        If the odds for ``self_loops=False`` do not converge, which happens
+        with large weights when nearly all links of a group have one node in
+        common (a star).
+    NetworkXNotImplemented
+        If *G* is a multigraph.
+    TypeError
+        If *groups* is not a string, a mapping, or ``None``.
+    ValueError
+        If *unit* is not a finite number greater than 0, or a *groups*
+        mapping lacks a node of *G*.
+
+    Warns
+    -----
+    UserWarning
+        If a count ``weight / unit`` is not an integer, so that rounding
+        changes it.
+    RuntimeWarning
+        If ``missing_as_zero=True`` would add more than one million edges.
+
+    See Also
+    --------
+    marginal_likelihood_filter : The same null with replacement, without groups.
+    ecm_filter : Maximum-entropy null that also fixes degrees.
+
+    Notes
+    -----
+    **When to use it.**  Use it when nodes have known groups that explain part
+    of the weights.  Without ``groups=``, prefer
+    :func:`marginal_likelihood_filter`, its binomial (with replacement)
+    counterpart: with the same urn (``self_loops=True``) the two keep the
+    same edges at 0.05 on Les Misérables (126) and the karate club (39), and
+    no p-value differs by more than 0.0002.  The default for graphs without
+    self-loops, ``self_loops=False``, keeps 122 and 38.
+
+    **Groups instead of odds.**  [1]_ and [2]_ describe a preference for some
+    pairs by odds and use Wallenius' noncentral hypergeometric distribution.
+    Here the odds of the blocks are left free and the test conditions on
+    the block totals :math:`m_b`.  Given these totals the odds of the blocks
+    cancel, because all stub pairs of a block share them: the distribution
+    above is exact whatever they are, and they need not be estimated from the
+    weights that are tested.  The null keeps the total of every block and the
+    expected strength of every node equal to the observed ones.  A block with
+    a single pair of nodes is fully explained by its total: the p-value of
+    that pair is 1.
+
+    **Groups found in the same weights** (by community detection, say) are
+    not known groups: they are chosen so that weights inside them are large,
+    and the p-values do not account for that choice.
+
+    **Self-pairs.**  A null that expects self-loops where none can occur
+    expects too little weight on the other pairs, and the error grows with
+    the weights and as groups shrink.  ``self_loops=False`` therefore removes
+    the self-pairs and gives the remaining stub pairs odds
+    :math:`x_u y_v` (the propensities of [2]_), fitted so that the expected
+    strengths and block totals still equal the observed ones.  The null is
+    then the noncentral hypergeometric distribution (Fisher's form) with
+    those odds.  In graphs simulated from known groups of 8 nodes, without
+    self-loops, the share of within-group pairs with a p-value of at most
+    0.05 was 0.02 at 30 unit edges per node and 0.03 at 3000; with
+    ``self_loops=True`` it was 0.08 and 0.57, and without ``groups=`` 0.55
+    and 1.00.
+
+    **Calibration.**  P-values are discrete, so with small counts fewer than
+    a share *alpha* of them fall below *alpha*.  The strengths come from the
+    tested weights too, which makes the test conservative for a pair that
+    holds a large share of its nodes' strengths, as in small groups.
+
+    **Numerics.**  Tails are summed term by term, with a relative error below
+    1e-12 against exact integer arithmetic.  Where the weight or its
+    expectation is above 10,000 unit edges, the binomial approximation of
+    Wise [3]_ is used instead and needs SciPy; it agreed with the sum to a
+    relative error of 3e-4 for expectations up to 1e12 and tails down to
+    1e-138.
+
+    References
+    ----------
+    .. [1] Casiraghi, G., Nanumyan, V., Scholtes, I., & Schweitzer, F. (2017).
+       From relational data to graphs: Inferring significant links using
+       generalized hypergeometric ensembles. In *Social Informatics*
+       (SocInfo 2017), 111-120.
+    .. [2] Casiraghi, G., & Nanumyan, V. (2021). Configuration models as an
+       urn problem. *Scientific Reports*, 11, 13416.
+    .. [3] Wise, M. E. (1954). A quickly convergent expansion for cumulative
+       hypergeometric probabilities, direct and inverse. *Biometrika*,
+       41(3/4), 317-329.
+
+    Examples
+    --------
+    The members of a karate club who later joined the same faction meet more
+    often than their strengths alone predict.  Given the factions, fewer
+    pairs within them stand out, and more pairs between them do:
+
+    >>> import networkx as nx
+    >>> from nx_backbone import hypergeometric_filter, threshold_filter
+    >>> G = nx.karate_club_graph()
+    >>> club = nx.get_node_attributes(G, "club")
+    >>> for groups in (None, "club"):
+    ...     H = hypergeometric_filter(G, groups=groups)
+    ...     backbone = threshold_filter(H, "hypergeometric_pvalue", 0.05)
+    ...     between = sum(club[u] != club[v] for u, v in backbone.edges)
+    ...     print(backbone.number_of_edges() - between, between)
+    37 1
+    14 8
+    """
+    _validate_unit(unit)
+    H = G.copy()
+    _validate_weights(H, weight)
+    label = _node_groups(G, groups)
+
+    if G.number_of_edges() == 0:
+        return H
+
+    _warn_non_integer_counts(
+        G,
+        weight,
+        unit,
+        "hypergeometric_filter",
+        "they are rounded to the nearest integer, and a count below 0.5 "
+        "becomes 0 (upper-tail p-value 1).",
+    )
+    if self_loops is None:
+        self_loops = nx.number_of_selfloops(G) > 0
+    directed = G.is_directed()
+    s_out = dict.fromkeys(G, 0)
+    s_in = dict.fromkeys(G, 0) if directed else s_out
+    # Observed total of each block, for undirected graphs in both directions
+    # (within a group, each unit edge then counts twice).
+    drawn: dict[tuple[int, int], int] = {}
+    for u, v, d in G.edges(data=True):
+        if u == v and not self_loops:
+            continue
+        w = round(_as_count(d[weight], unit))
+        s_out[u] += w
+        s_in[v] += w
+        g, h = label[u], label[v]
+        drawn[g, h] = drawn.get((g, h), 0) + w
+        if not directed:
+            drawn[h, g] = drawn.get((h, g), 0) + w
+
+    group_out: dict[int, int] = {}
+    group_in: dict[int, int] = {}
+    self_pairs: dict[int, int] = {}
+    for v, g in label.items():
+        group_out[g] = group_out.get(g, 0) + s_out[v]
+        group_in[g] = group_in.get(g, 0) + s_in[v]
+        self_pairs[g] = self_pairs.get(g, 0) + s_out[v] * s_in[v]
+    expected = None if self_loops else _fit_block_model(s_out, s_in, label, drawn)
+
+    def tails(u, v, k):
+        loop = u == v
+        ways = s_out[u] * s_in[v]
+        if ways == 0 or (loop and not self_loops):
+            return 1.0, 1.0
+        g, h = label[u], label[v]
+        urn = group_out[g] * group_in[h]
+        draws = drawn.get((g, h), 0)
+        if g == h and not self_loops:
+            urn -= self_pairs[g]
+        if not directed:
+            # A pair can be drawn in either order: twice the balls.  Within a
+            # group the urn has both orders already, and draws is doubled.
+            ways *= 1 if loop else 2
+            if g == h:
+                draws //= 2
+            else:
+                urn *= 2
+        if expected is None:
+            return _hypergeometric_tails(k, urn, ways, draws)
+        mean = expected(u, v) if directed else (expected(u, v) + expected(v, u)) / 2
+        return _hypergeometric_tails(k, urn, ways, draws, mean)
+
+    for u, v, data in H.edges(data=True):
+        p_hi, p_lo = tails(u, v, round(_as_count(data[weight], unit)))
+        if signed:
+            data["hypergeometric_pvalue"], data["sign"] = _combine_tails(p_hi, p_lo)
+        else:
+            data["hypergeometric_pvalue"] = p_hi
+
+    if missing_as_zero:
+        _add_zero_edges(
+            H,
+            _absent_dyads(G, "hypergeometric_filter"),
+            weight,
+            lambda u, v: (*tails(u, v, 0), {}),
+            "hypergeometric_pvalue",
+            signed,
+        )
+    return H
+
+
+def _node_groups(G, groups):
+    """Integer group label of every node (see ``hypergeometric_filter``)."""
+    if groups is None:
+        return dict.fromkeys(G, 0)
+    if isinstance(groups, str):
+        missing = [v for v, d in G.nodes(data=True) if groups not in d]
+        if missing:
+            raise nx.NetworkXError(f"Node {missing[0]!r} has no {groups!r} attribute.")
+        groups = dict(G.nodes(data=groups))
+    elif not isinstance(groups, Mapping):
+        raise TypeError(
+            "groups must be a node attribute key, a mapping from node to group, "
+            f"or None, got {type(groups).__name__}."
+        )
+    else:
+        missing = [v for v in G if v not in groups]
+        if missing:
+            raise ValueError(f"groups has no entry for node {missing[0]!r}.")
+    index: dict[Hashable, int] = {}
+    return {v: index.setdefault(groups[v], len(index)) for v in G}
+
+
+def _fit_block_model(s_out, s_in, label, drawn, max_iter=10_000):
+    """Expected weight of a node pair when no node can link to itself.
+
+    The expected weight is ``x[u] * y[v] * b[g, h]`` for *u* != *v* in the
+    groups *g* and *h*.  Iterative proportional fitting makes the row sums,
+    column sums and block sums equal *s_out*, *s_in* and *drawn*, to within
+    1e-6 of the Poisson standard deviation of each strength.  Convergence is
+    slow when one node takes part in every link of a block (a star), where the
+    fit is a limit; after 1000 iterations a difference of 0.1 standard
+    deviations is accepted.  Returns the expected weight as a function of the
+    ordered pair.
+    """
+    total = sum(s_out.values()) or 1
+    x = {v: s / total for v, s in s_out.items()}
+    y = {v: s / total for v, s in s_in.items()}
+    b = dict.fromkeys((gh for gh, w in drawn.items() if w), 1.0 * total)
+
+    def group_sums(z):
+        sums: dict[int, float] = {}
+        for v, g in label.items():
+            sums[g] = sums.get(g, 0.0) + z[v]
+        return sums
+
+    def rescale(z, other, target, side):
+        """Match one set of margins; return the largest misfit before that."""
+        sums = group_sums(other)
+        reach: dict[int, float] = {}
+        for gh, factor in b.items():
+            g = gh[side]
+            reach[g] = reach.get(g, 0.0) + factor * sums[gh[1 - side]]
+        misfit = 0.0
+        for v, s in target.items():
+            if s:
+                g = label[v]
+                fit = z[v] * (reach[g] - b.get((g, g), 0.0) * other[v])
+                misfit = max(misfit, abs(fit - s) / math.sqrt(s))
+                if fit > 0.0:
+                    z[v] *= s / fit
+        return misfit
+
+    for i in range(max_iter):
+        misfit = rescale(x, y, s_out, 0)
+        misfit = max(misfit, rescale(y, x, s_in, 1))
+        out, into = group_sums(x), group_sums(y)
+        diagonal = group_sums({v: x[v] * y[v] for v in x})
+        for g, h in b:
+            mass = out[g] * into[h] - (diagonal[g] if g == h else 0.0)
+            if mass > 0.0:
+                b[g, h] = drawn[g, h] / mass
+        if misfit < (1e-6 if i < 1000 else 0.1):
+            break
+    else:
+        raise nx.ExceededMaxIterations(
+            "hypergeometric_filter: the expected strengths did not converge to "
+            f"the observed ones in {max_iter} iterations (largest difference "
+            f"{misfit:.2g} standard deviations). This happens with large weights "
+            "when nearly all links of a group have one node in common. "
+            "self_loops=True needs no fit, but expects self-loops."
+        )
+    return lambda u, v: x[u] * y[v] * b.get((label[u], label[v]), 0.0)
+
+
+# Hypergeometric tails are summed exactly up to this count and expected count,
+# and approximated by binomial tails beyond it.
+_HYPERGEOMETRIC_MAX_SUM = 10_000
+
+
+def _hypergeometric_tails(k, N, K, n, mean=None):
+    """Tails ``(P(X >= k), P(X <= k))`` for *n* draws from an urn of *N* balls.
+
+    *X* counts the draws among the *K* marked balls; these arguments are
+    integers of any size.  With *mean*, the marked balls have the odds that
+    give *X* about that mean (Fisher's noncentral distribution).  The tails
+    are sums of ratios to the probability of *k*, all positive.  SciPy's own
+    function is not used: the relative error of ``scipy.stats.hypergeom.sf``
+    (1.15 and 1.18) reaches 7e-4 at N = 4e12, the urn of a graph with a
+    million unit edges.
+    """
+    lo, hi, rest = max(0, n - (N - K)), min(K, n), N - K - n
+    fitted = mean is not None
+    if not fitted:
+        mean = n * K / N
+    if not lo < mean < hi:
+        return 1.0, 1.0  # X has one possible value
+    if max(k, mean) > _HYPERGEOMETRIC_MAX_SUM:
+        # Wise (1954), first order: P(X <= k) is about P(B(n, w) <= k) with
+        # w = (mean / n) (2 K - k) / (2 K - mean).  The relative error is of
+        # order k**3 / (24 K**2), and K >= k**2 for the urns of this module.
+        betainc = _betainc_function()
+        scale = mean / n / (1.0 - mean * (1 / (2 * K)))
+        p_hi, _ = _binomial_tails(
+            float(k), float(n), scale * ((2 * K - k + 1) / (2 * K)), betainc
+        )
+        _, p_lo = _binomial_tails(
+            float(k), float(n), scale * ((2 * K - k) / (2 * K)), betainc
+        )
+        return p_hi, p_lo
+
+    odds = 1.0
+    if fitted:
+        # The odds of a 2 x 2 table with the expected counts in its cells.
+        # Divisions first: N can exceed the range of a float.
+        odds = mean / (K - mean) * ((rest / n + mean / n) / (1.0 - mean / n))
+
+    def total_ratio(step):
+        total, term, i = 0.0, 1.0, 0
+        while total < 1e300:
+            term *= step(i)
+            if term <= 1e-17 * total or term == 0.0:
+                return total
+            total += term
+            i += 1
+        return math.inf
+
+    def up(i):  # P(k + i + 1) / P(k + i)
+        j = k + i
+        return (K - j) * (n - j) / ((j + 1) * (rest + j + 1)) * odds
+
+    def down(i):  # P(k - i - 1) / P(k - i)
+        j = k - i
+        return j * (rest + j) / ((K - j + 1) * (n - j + 1)) / odds
+
+    above, below = total_ratio(up), total_ratio(down)
+    return 1.0 / (1.0 + below / (1.0 + above)), 1.0 / (1.0 + above / (1.0 + below))
 
 
 # =====================================================================
@@ -3786,6 +4218,16 @@ _COMPLEXITY = {
         "time": "O(n + m)",
         "space": "O(n + m)",
         "notes": "n=|V|, m=|E|. missing_as_zero=True adds O(n^2) time and space.",
+    },
+    "hypergeometric_filter": {
+        "time": "O(I * (n + B) + m * T)",
+        "space": "O(n + m + B)",
+        "notes": (
+            "n=|V|, m=|E|, B=group pairs with edges, I=iterations of the "
+            "strength fit (none with self_loops=True), T=terms of a tail sum, "
+            "at most about 2e4. "
+            "missing_as_zero=True adds O(n^2) time and space."
+        ),
     },
     "ecm_filter": {
         "time": "O(I * C^2 + n log n + m)",

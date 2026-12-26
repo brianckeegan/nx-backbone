@@ -3766,6 +3766,7 @@ _DISCRETE_PVALUES = frozenset(
     {
         "noise_corrected_filter",
         "marginal_likelihood_filter",
+        "hypergeometric_filter",
         "ecm_filter",
         "polya_filter",
         "gloss_filter",
@@ -3918,6 +3919,7 @@ def kalman_backbone(
         (:func:`~nx_backbone.noise_corrected_filter` with its default
         exact binomial p-values,
         :func:`~nx_backbone.marginal_likelihood_filter`,
+        :func:`~nx_backbone.hypergeometric_filter`,
         :func:`~nx_backbone.ecm_filter`,
         :func:`~nx_backbone.polya_filter`,
         :func:`~nx_backbone.gloss_filter`).  ``"raise"`` refuses;

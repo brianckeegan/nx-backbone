@@ -28,6 +28,14 @@ Unreleased
   Almaas, 2013), a k-core that uses node strengths. One pass scores every
   node and edge by the threshold at which it drops out; ``s=`` also flags the
   core at one threshold (#176).
+- ``hypergeometric_filter``: p-values under the urn null model of Casiraghi et
+  al. (2017) and Casiraghi & Nanumyan (2021), which draws unit edges without
+  replacement (#175). ``groups=`` (a node attribute or a mapping) conditions
+  the null on the total weight within and between known node groups, so that
+  edges are not significant merely for being within a group. Graphs
+  without self-loops get a null without self-pairs, which would otherwise
+  make small groups look full of significant edges. Without groups, and with
+  self-pairs, the p-values nearly equal ``marginal_likelihood_filter``'s.
 - :func:`~nx_backbone.threshold_filter` and
   :func:`~nx_backbone.adjust_pvalues` take ``n_tests=``, the number of tests to
   correct for, like ``n`` in R's ``p.adjust`` (#192). Use the number of node
