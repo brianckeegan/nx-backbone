@@ -33,6 +33,8 @@ modularity_backbone
     Rajeh et al. (2022) -- nodes with the largest modularity vitality.
 planar_maximally_filtered_graph
     Tumminello et al. (2005) -- planar constraint.
+triangulated_maximally_filtered_graph
+    Massara et al. (2016) -- planar and chordal, built without planarity tests.
 maximum_spanning_tree_backbone
     Maximum spanning tree.
 """
@@ -40,6 +42,7 @@ maximum_spanning_tree_backbone
 from __future__ import annotations
 
 import heapq
+import itertools
 import math
 import warnings
 from typing import TYPE_CHECKING
@@ -68,6 +71,7 @@ __all__ = [
     "h_backbone",
     "modularity_backbone",
     "planar_maximally_filtered_graph",
+    "triangulated_maximally_filtered_graph",
     "maximum_spanning_tree_backbone",
 ]
 
@@ -1690,7 +1694,258 @@ def planar_maximally_filtered_graph(G: nx.Graph, weight: str = "weight") -> nx.G
 
 
 # =====================================================================
-# 10. Maximum spanning tree backbone
+# 10. Triangulated Maximally Filtered Graph (TMFG)
+# =====================================================================
+
+
+def _heaviest_tetrahedron(adj):
+    """Return four nodes whose six pairs have the largest total weight.
+
+    *adj* maps the nodes ``0..n-1`` (``n >= 4``) to ``{neighbor: weight}``
+    with weights ``>= 0``; a missing pair weighs 0.  The search is exact.  It
+    takes each edge ``ij`` as the heaviest of the tetrahedron, so that
+    ``6 * w_ij`` bounds the total and the search can stop early.
+    """
+    edges = sorted((-w, i, j) for i in adj for j, w in adj[i].items() if i < j)
+    best, found = 0.0, ()
+    if edges:
+        # The case that the search below skips: no edge between ij and km.
+        w, i, j = edges[0]
+        best, found = -w, (i, j)
+        for w2, k, m in edges:
+            if not {i, j} & {k, m}:
+                best, found = -w - w2, (i, j, k, m)
+                break
+    for w, i, j in edges:
+        w = -w
+        if 6 * w <= best:
+            break
+        to_pair = dict(adj[i])
+        for k, x in adj[j].items():
+            to_pair[k] = to_pair.get(k, 0.0) + x
+        del to_pair[i], to_pair[j]
+        order = sorted(to_pair, key=lambda k: (-to_pair[k], k))
+        for k in order:
+            # With k the better attached of the last two nodes k and m, both
+            # add at most to_pair[k], and the edge km weighs at most w.
+            total = w + to_pair[k]
+            if total + to_pair[k] + w <= best:
+                break
+            if total > best:
+                best, found = total, (i, j, k)
+            other = order[0] if order[0] != k else order[1] if order[1:] else None
+            if other is not None:
+                x = total + to_pair[other] + adj[k].get(other, 0.0)
+                if x > best:
+                    best, found = x, (i, j, k, other)
+            for m, x in adj[k].items():
+                if m != i and m != j:
+                    x += total + to_pair.get(m, 0.0)
+                    if x > best:
+                        best, found = x, (i, j, k, m)
+    spare = (v for v in adj if v not in found)
+    return sorted([*found, *(next(spare) for _ in range(4 - len(found)))])
+
+
+@not_implemented_for("directed")
+@not_implemented_for("multigraph")
+@_dispatchable(edge_attrs="weight")
+def triangulated_maximally_filtered_graph(
+    G: nx.Graph, weight: str = "weight"
+) -> nx.Graph:
+    """Construct the Triangulated Maximally Filtered Graph (TMFG).
+
+    Starts from the four nodes with the largest total weight and repeatedly
+    inserts the node that adds the most weight into a triangular face,
+    joining it to the three corners [1]_.  The graph stays planar at every
+    step, so no planarity test is needed.
+
+    Parameters
+    ----------
+    G : graph
+        An undirected NetworkX graph, usually complete, such as a
+        correlation matrix.
+    weight : string, optional (default="weight")
+        Edge attribute key used as the weight (may be negative, e.g.
+        correlations).
+
+    Returns
+    -------
+    H : graph
+        A copy of *G* with boolean ``"tmfg_keep"`` on edges.
+
+    Raises
+    ------
+    NetworkXError
+        If an edge has no *weight* attribute or a weight that is not a
+        finite number.
+    NetworkXNotImplemented
+        If *G* is directed or a multigraph.  Collapse parallel edges first
+        with :func:`~nx_backbone.multigraph_to_weighted`.
+
+    See Also
+    --------
+    planar_maximally_filtered_graph : Adds single edges, heaviest first.
+
+    Notes
+    -----
+    This is Algorithm 1 of [1]_, which uses only the node insertion (the "T2"
+    move) and the sum of the three new weights as the gain.  The paper's
+    variants that rewire edges or swap nodes afterward are not implemented.
+    The first four nodes are the exact maximum over all sets of four.
+
+    On a complete graph with ``n >= 3`` nodes the backbone has ``3(n - 2)``
+    edges and is planar, chordal and connected.  Like the PMFG it is a greedy
+    solution, and either can retain more weight.  On correlation matrices of
+    *n* series of length 1000 (1, 5 or 20 common normal factors plus noise of
+    equal variance), it retained on average 99.8% to 102.4% of the weight of
+    the PMFG, and between 94.6% and 106.2% on single matrices, at ``n = 50``,
+    100 and 200 (10, 5 and 3 matrices per setting).  On a shared machine it
+    took 0.03, 0.1 and 0.3 s, against 2, 5 to 10 and 64 to 84 s for the PMFG,
+    and 9 s at ``n = 1000``.
+
+    **Missing pairs.**  The algorithm is defined for complete graphs.  Here a
+    pair without an edge counts as weight 0, or as the smallest weight if that
+    is negative, and is dropped from the result, so the backbone never holds
+    an edge that is not in *G*.  It is then still planar, but it can have
+    fewer than ``3(n - 2)`` edges, need not be chordal, can leave out edges
+    that would still fit in a planar graph, and can be disconnected when *G*
+    is not.  With positive weights that takes a start whose four nodes are not
+    connected among themselves: of 2770 connected random graphs with 5 to 20
+    nodes and mean degree 2.5 to 4.5, it happened to 31 with very heavy-tailed
+    weights (Pareto, exponent 0.3) and to none with uniform ones.  On five random graphs with 60 nodes, edge probability 0.1 and
+    uniform weights, it retained 80% to 88% of the weight of the PMFG; at
+    probability 0.5, 104% to 109%.  Prefer
+    :func:`~nx_backbone.planar_maximally_filtered_graph` for sparse graphs.
+
+    **Signs.**  Strongly negative weights are the last to be kept.  To keep
+    strong correlations of either sign, pass their squares, as [1]_ does, or
+    their absolute values.
+
+    **Ties.**  Among placements with the same gain, the face whose corners
+    come first in the string order of the node labels is filled first, with
+    the node that comes first.  Tied choices for the first four nodes are also
+    settled by label.  The result does not depend on node or edge order, but
+    relabeling the nodes can change it when weights tie.  Ties are common in
+    sparse graphs: a node with a single edge into the graph built so far fits
+    equally well into every face at that neighbor.
+
+    Self-loops are never kept.  With fewer than four nodes every other edge is
+    kept.
+
+    References
+    ----------
+    .. [1] Massara, G. P., Di Matteo, T., & Aste, T. (2016). Network
+       filtering for big data: Triangulated maximally filtered graph.
+       *Journal of Complex Networks*, 5(2), 161-178.
+       https://doi.org/10.1093/comnet/cnw015
+
+    Examples
+    --------
+    >>> import networkx as nx
+    >>> from nx_backbone import boolean_filter, triangulated_maximally_filtered_graph
+    >>> G = nx.complete_graph(8)
+    >>> for u, v in G.edges:
+    ...     G[u][v]["weight"] = 1 / (1 + abs(u - v))
+    >>> H = triangulated_maximally_filtered_graph(G)
+    >>> backbone = boolean_filter(H, "tmfg_keep")
+    >>> backbone.number_of_edges() == 3 * (8 - 2)
+    True
+    >>> nx.is_planar(backbone), nx.is_chordal(backbone)
+    (True, True)
+    """
+    _check_weights(G, weight, "triangulated_maximally_filtered_graph")
+    H = G.copy()
+    # Work on ranks: sorting labels by their string form makes ties, and the
+    # order of floating-point sums, independent of node and edge order.
+    nodes = sorted(G, key=lambda v: (str(v), type(v).__name__))
+    rank = {v: i for i, v in enumerate(nodes)}
+    edges = [
+        (rank[u], rank[v], float(d[weight])) for u, v, d in G.edges(data=True) if u != v
+    ]
+    # Shift the weights so that a missing pair weighs 0 and none is negative.
+    # Each step adds the same number of pairs, so the shift changes no choice.
+    lowest = min(0.0, min((w for *_, w in edges), default=0.0))
+    adj: dict[int, dict[int, float]] = {i: {} for i in range(len(nodes))}
+    for i, j, w in edges:
+        adj[i][j] = adj[j][i] = w - lowest
+
+    if len(nodes) < 4:
+        keep_edges = {_edge_key(G, nodes[i], nodes[j]) for i, j, _ in edges}
+        _mark_kept_edges(H, keep_edges, "tmfg_keep")
+        return H
+
+    remaining = dict.fromkeys(adj)
+    pairs = []  # the edges of the triangulation, in the input or not
+    faces: list[tuple] = []
+
+    def insert(v, face):
+        pairs.extend((u, v) for u in face)
+        del remaining[v]
+        # The rows of inserted nodes list only the nodes still to be inserted.
+        for u in adj[v]:
+            if u not in remaining:
+                del adj[u][v]
+        adj[v] = {u: w for u, w in adj[v].items() if u in remaining}
+
+    def candidates(face):
+        # Yield (gain, node) from the best remaining node down: MaxGain and
+        # BestVertex of the paper, for one face.  Ever longer lists keep the
+        # number of scans small when many faces want the same nodes.
+        size = 1
+        while True:
+            gains = dict(adj[face[0]])
+            for u in face[1:]:
+                for v, w in adj[u].items():
+                    gains[v] = gains.get(v, 0.0) + w
+            gain = max(gains.values(), default=0.0)
+            if gain <= 0:
+                break
+            if size == 1:
+                top = [min(v for v, g in gains.items() if g == gain)]
+            else:
+                top = sorted(gains, key=lambda v: (-gains[v], v))[:size]
+            gains = {v: gains[v] for v in top if gains[v] > 0}
+            for v, gain in gains.items():
+                if v in remaining:
+                    yield gain, v
+            size *= 8
+        while True:  # no remaining node adds anything to this face
+            yield 0.0, next(iter(remaining))
+
+    def push(face, ranked):
+        gain, v = next(ranked)
+        heapq.heappush(faces, (-gain, face, v, ranked))
+
+    start = _heaviest_tetrahedron(adj)
+    for i, v in enumerate(start):
+        insert(v, start[:i])
+    if remaining:
+        for face in itertools.combinations(start, 3):
+            push(face, candidates(face))
+    while remaining:
+        _, face, v, ranked = heapq.heappop(faces)
+        if v not in remaining:
+            # Gains only fall as nodes are used up, so the outdated entry was
+            # an upper bound and only faces that reach the top need an update.
+            push(face, ranked)
+            continue
+        insert(v, face)
+        if remaining:
+            for a, b in itertools.combinations(face, 2):
+                new = tuple(sorted((a, b, v)))
+                push(new, candidates(new))
+
+    present = {(i, j) for i, j, _ in edges} | {(j, i) for i, j, _ in edges}
+    keep_edges = {
+        _edge_key(G, nodes[i], nodes[j]) for i, j in pairs if (i, j) in present
+    }
+    _mark_kept_edges(H, keep_edges, "tmfg_keep")
+    return H
+
+
+# =====================================================================
+# 11. Maximum spanning tree backbone
 # =====================================================================
 
 
@@ -1813,6 +2068,12 @@ _COMPLEXITY = {
     "planar_maximally_filtered_graph": {
         "time": "O(mn + m log m)",
         "space": "O(n + m)",
+    },
+    "triangulated_maximally_filtered_graph": {
+        "time": "O(n^2 log^2 n)",
+        "space": "O(n^2)",
+        "notes": "Plus an exact search for the first four nodes, "
+        "O(m^2 + mn log n) at worst.",
     },
     "maximum_spanning_tree_backbone": {
         "time": "O(m log n)",

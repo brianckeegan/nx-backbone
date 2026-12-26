@@ -279,6 +279,7 @@ the final backbone:
 - :func:`~nx_backbone.h_backbone` -> ``h_backbone_keep``
 - :func:`~nx_backbone.modularity_backbone` -> ``modularity_keep``
 - :func:`~nx_backbone.planar_maximally_filtered_graph` -> ``pmfg_keep``
+- :func:`~nx_backbone.triangulated_maximally_filtered_graph` -> ``tmfg_keep``
 - :func:`~nx_backbone.maximum_spanning_tree_backbone` -> ``mst_keep``
 - :func:`~nx_backbone.multiple_linkage_analysis` -> ``mla_keep``
 - :func:`~nx_backbone.sparsify` / :func:`~nx_backbone.lspar` /

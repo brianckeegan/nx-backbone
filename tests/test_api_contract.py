@@ -162,6 +162,8 @@ REGISTRY = [
          bad_weights={**OPTIONAL_BAD, -1.0: "negative"}),
     Spec(nb.planar_maximally_filtered_graph, W, keep=("pmfg_keep",),
          order_invariant=False, bad_weights=_NON_NUMERIC),
+    Spec(nb.triangulated_maximally_filtered_graph, W, keep=("tmfg_keep",),
+         label_ties=True, bad_weights=_NON_NUMERIC),
     Spec(nb.maximum_spanning_tree_backbone, W, keep=("mst_keep",),
          order_invariant=False, bad_weights=OPTIONAL_BAD),
     # --- hybrid ------------------------------------------------------------

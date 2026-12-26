@@ -4,6 +4,14 @@ Changelog
 Unreleased
 ----------
 
+**New features**
+
+- :func:`~nx_backbone.triangulated_maximally_filtered_graph` (Massara, Di
+  Matteo and Aste 2016) builds a planar backbone by inserting nodes into
+  triangular faces, without a planarity test per edge (#172). On a complete
+  graph it is also chordal and has ``3(n - 2)`` edges. Pairs that have no edge
+  in the input are never added.
+
 **Infrastructure**
 
 - The conda workflow installs ``conda-build`` into the base environment (#16).

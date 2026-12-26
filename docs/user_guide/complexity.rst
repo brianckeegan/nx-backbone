@@ -128,6 +128,10 @@ Structural
      - ``O(m log n)``
      - ``O(n + m)``
      - Worst-case across per-node strongest-edge selection.
+   * - ``triangulated_maximally_filtered_graph``
+     - ``O(n^2 log^2 n)``
+     - ``O(n^2)``
+     - Plus an exact search for the first four nodes, O(m^2 + mn log n) at worst.
    * - ``ultrametric_backbone``
      - ``O(mn + m log n)``
      - ``O(n + m)``

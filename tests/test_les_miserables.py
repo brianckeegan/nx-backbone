@@ -43,6 +43,7 @@ EXPECTED_EDGES = {
     "h_backbone": 18,
     "modularity_backbone": 63,
     "planar_maximally_filtered_graph": 162,
+    "triangulated_maximally_filtered_graph": 159,
     "maximum_spanning_tree_backbone": 76,
     "neighborhood_overlap": 76,
     "jaccard_backbone": 76,

@@ -42,7 +42,7 @@ pip install -e ".[full]"
 | Module | Description | Key Functions |
 |--------|-------------|---------------|
 | **statistical** | Hypothesis-testing methods | `disparity_filter`, `noise_corrected_filter`, `marginal_likelihood_filter`, `ecm_filter`, `lans_filter`, `multiple_linkage_analysis`, `polya_filter`, `gloss_filter` |
-| **structural** | Topology-based methods | `global_threshold_filter`, `strongest_n_ties`, `global_sparsification`, `primary_linkage_analysis`, `edge_betweenness_filter`, `node_degree_filter`, `high_salience_skeleton`, `metric_backbone`, `ultrametric_backbone`, `doubly_stochastic_filter`, `h_backbone`, `modularity_backbone`, `planar_maximally_filtered_graph`, `maximum_spanning_tree_backbone` |
+| **structural** | Topology-based methods | `global_threshold_filter`, `strongest_n_ties`, `global_sparsification`, `primary_linkage_analysis`, `edge_betweenness_filter`, `node_degree_filter`, `high_salience_skeleton`, `metric_backbone`, `ultrametric_backbone`, `doubly_stochastic_filter`, `h_backbone`, `modularity_backbone`, `planar_maximally_filtered_graph`, `triangulated_maximally_filtered_graph`, `maximum_spanning_tree_backbone` |
 | **proximity** | Neighborhood-similarity scoring | `jaccard_backbone`, `dice_backbone`, `cosine_backbone`, `hub_promoted_index`, `hub_depressed_index`, `adamic_adar_index`, `resource_allocation_index`, `local_path_index`, and more |
 | **hybrid** | Combined approaches | `glab_filter` |
 | **bipartite** | Bipartite projection backbones | `simple_projection`, `hyper_projection`, `probs_projection`, `ycn_projection`, `sdsm`, `fdsm`, `fixedfill`, `fixedrow`, `fixedcol`, `backbone`, `backbone_from_projection`, `backbone_from_weighted`, `backbone_from_unweighted` |
@@ -124,8 +124,11 @@ correction, the share of nodes, edges and weight kept, and the citations
 3.0's `narrative` option.
 
 ```python
-print(nb.describe_backbone("disparity_filter", alpha=0.05, mtc="bh",
-                           original=G, backbone=backbone))
+print(
+    nb.describe_backbone(
+        "disparity_filter", alpha=0.05, mtc="bh", original=G, backbone=backbone
+    )
+)
 print(nb.describe_backbone("disparity_filter", style="bibtex"))  # BibTeX entries
 ```
 
@@ -183,13 +186,13 @@ Backbone a hypergraph (a collection of arbitrary-size hyperedges) directly:
 # Parameter-free MDL backbone -- prunes nested/redundant hyperedges
 # (Kirkley, Felippe, Malizia & Battiston, 2026)
 H = [(1, 2, 3, 4), (1, 2, 3), (2, 3, 4), (8, 9)]
-result = nb.mdl_hypergraph_backbone(H)          # method="auto" runs both greedy
-print(result.backbone)            # [frozenset({1, 2, 3, 4}), frozenset({8, 9})]
-print(result.compression_ratio)   # inverse compression ratio eta
+result = nb.mdl_hypergraph_backbone(H)  # method="auto" runs both greedy
+print(result.backbone)  # [frozenset({1, 2, 3, 4}), frozenset({8, 9})]
+print(result.compression_ratio)  # inverse compression ratio eta
 # method="edge" (fastest single pass) or "node" are also available
 
 # Statistically validated hypergraph (Musciotto, Battiston & Mantegna, 2021)
-events = [(1, 2)] * 5 + [(3, 4)] * 100          # repeats = interaction counts
+events = [(1, 2)] * 5 + [(3, 4)] * 100  # repeats = interaction counts
 svh = nb.statistically_validated_hypergraph(events, alpha=0.05)
 ```
 
@@ -197,11 +200,11 @@ Interoperate with the higher-order ecosystem (all optional, lazily imported), or
 reuse the bipartite projection backbones via the incidence graph:
 
 ```python
-B, nodes = nb.hypergraph_to_bipartite(H)        # -> NetworkX bipartite graph
-scored = nb.sdsm(B, agent_nodes=nodes)          # projection backbone of a hypergraph
+B, nodes = nb.hypergraph_to_bipartite(H)  # -> NetworkX bipartite graph
+scored = nb.sdsm(B, agent_nodes=nodes)  # projection backbone of a hypergraph
 
-nb.write_hif(H, "graph.hif")                    # HIF interchange (xgi/HNX/HGX/HAT)
-edges = nb.from_xgi(xgi_hypergraph)             # xgi / hypernetx / hypergraphx / hat
+nb.write_hif(H, "graph.hif")  # HIF interchange (xgi/HNX/HGX/HAT)
+edges = nb.from_xgi(xgi_hypergraph)  # xgi / hypernetx / hypergraphx / hat
 ```
 
 ### Temporal networks
@@ -212,12 +215,12 @@ module converts between the three forms and collapses any of them into one
 static weighted graph for the methods above:
 
 ```python
-M = nb.from_event_table(df)                       # pandas: source, target, time
-weekly = nb.snapshots_from_events(M, freq="7D")   # bin events into snapshots
-H = nb.flatten_temporal(M, aggregate="count")     # one weighted edge per pair
+M = nb.from_event_table(df)  # pandas: source, target, time
+weekly = nb.snapshots_from_events(M, freq="7D")  # bin events into snapshots
+H = nb.flatten_temporal(M, aggregate="count")  # one weighted edge per pair
 backbone = nb.threshold_filter(nb.disparity_filter(H), "disparity_pvalue", 0.05)
 
-spans = nb.from_dynetx(dynamic_graph)             # DyNetX / teneto / pathpy
+spans = nb.from_dynetx(dynamic_graph)  # DyNetX / teneto / pathpy
 ```
 
 Temporal backbone scores (`observation_fraction` and `persistence`, with
@@ -290,6 +293,7 @@ Key papers behind the implemented methods:
 - Kobayashi, T., Takaguchi, T., & Barrat, A. (2019). [The structured backbone of temporal social ties](https://doi.org/10.1038/s41467-018-08160-3). *Nature Communications*, 10, 220.
 - Magelinski, T., Bartulovic, M., & Carley, K. M. (2021). [Measuring node contribution to community structure with modularity vitality](https://doi.org/10.1109/TNSE.2020.3049068). *IEEE Transactions on Network Science and Engineering*, 8(1), 707-723. [arXiv:2003.00056](https://arxiv.org/abs/2003.00056).
 - Marcaccioli, R., & Livan, G. (2019). [A Pólya urn approach to information filtering in complex networks](https://doi.org/10.1038/s41467-019-08667-3). *Nature Communications*, 10, 745.
+- Massara, G. P., Di Matteo, T., & Aste, T. (2016). [Network filtering for big data: Triangulated maximally filtered graph](https://doi.org/10.1093/comnet/cnw015). *Journal of Complex Networks*, 5(2), 161-178. [arXiv:1505.02445](https://arxiv.org/abs/1505.02445).
 - Simas, T., Correia, R. B., & Rocha, L. M. (2021). [The distance backbone of complex networks](https://doi.org/10.1093/comnet/cnab021). *J. Complex Networks*, 9(6), cnab021.
 - Newman, M. E. J. (2001). [Scientific collaboration networks. II. Shortest paths, weighted networks, and centrality](https://doi.org/10.1103/PhysRevE.64.016132). *Physical Review E*, 64, 016132.
 - Nadini, M., Bongiorno, C., Rizzo, A., & Porfiri, M. (2020). [Detecting network backbones against time variations in node properties](https://doi.org/10.1007/s11071-019-05134-y). *Nonlinear Dynamics*, 99(1), 855-878.

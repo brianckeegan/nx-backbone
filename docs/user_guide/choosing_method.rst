@@ -184,6 +184,12 @@ Method comparison table
      - Scored graph
      - Depends on filter
      - Structural
+   * - :func:`~nx_backbone.triangulated_maximally_filtered_graph`
+     - Yes
+     - No
+     - Scored graph
+     - No guarantee
+     - Structural
    * - :func:`~nx_backbone.maximum_spanning_tree_backbone`
      - Yes
      - No

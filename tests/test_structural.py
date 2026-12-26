@@ -5,6 +5,8 @@ rejection, empty graphs, mixed labels, no input mutation) is covered by
 ``test_api_contract.py``.
 """
 
+import itertools
+import math
 import random
 import warnings
 
@@ -29,8 +31,10 @@ from nx_backbone import (
     strongest_n_ties,
     structural,
     threshold_filter,
+    triangulated_maximally_filtered_graph,
     ultrametric_backbone,
 )
+from nx_backbone.structural import _heaviest_tetrahedron
 
 
 def _kept(H, attr):
@@ -803,6 +807,166 @@ class TestPMFG:
         assert planar_maximally_filtered_graph(G)[0][1]["pmfg_keep"] is True
         H = planar_maximally_filtered_graph(weighted_triangle)
         assert all(k for *_, k in H.edges(data="pmfg_keep"))
+
+
+def _literal_tmfg(W):
+    """Algorithm 1 of Massara et al. (2016) on a full matrix, with no cache.
+
+    Ties go to the first face, then the first node, in index order.
+    """
+    n = len(W)
+    start = max(
+        itertools.combinations(range(n), 4),
+        key=lambda c: sum(W[i][j] for i, j in itertools.combinations(c, 2)),
+    )
+    edges = set(itertools.combinations(start, 2))
+    faces = set(itertools.combinations(start, 3))
+    left = set(range(n)) - set(start)
+    while left:
+        (a, b, c), v = min(
+            itertools.product(faces, left),
+            key=lambda p: (
+                -(W[p[0][0]][p[1]] + W[p[0][1]][p[1]] + W[p[0][2]][p[1]]),
+                p,
+            ),
+        )
+        left.remove(v)
+        faces.remove((a, b, c))
+        faces |= {tuple(sorted(f)) for f in ((a, b, v), (a, c, v), (b, c, v))}
+        edges |= {tuple(sorted((u, v))) for u in (a, b, c)}
+    return edges
+
+
+class TestTMFG:
+    @staticmethod
+    def _random_graph(rng, n, p, draw):
+        # Two-digit labels, so that string order is the order of the indices.
+        G = nx.Graph()
+        G.add_nodes_from(f"{i:02d}" for i in range(n))
+        for u, v in itertools.combinations(list(G), 2):
+            if rng.random() < p:
+                G.add_edge(u, v, weight=draw())
+        return G
+
+    @staticmethod
+    def _kept_pairs(G):
+        return {
+            tuple(sorted((int(u), int(v))))
+            for u, v, k in triangulated_maximally_filtered_graph(G).edges(
+                data="tmfg_keep"
+            )
+            if k
+        }
+
+    def test_matches_literal_transcription(self):
+        rng = random.Random(0)
+        draws = [
+            rng.random,
+            lambda: rng.gauss(0, 1),
+            lambda: rng.paretovariate(1),
+            lambda: float(rng.randint(-2, 3)),  # many ties
+        ]
+        wrong = []
+        sparse = 0
+        for trial in range(240):
+            n, p = rng.randint(4, 13), (1.0, 1.0, 0.7, 0.4)[trial % 4]
+            draw = draws[trial // 4 % 4]
+            G = self._random_graph(rng, n, p, draw)
+            lowest = min([0.0, *(w for *_, w in G.edges(data="weight"))])
+            W = [[0.0] * n for _ in range(n)]
+            for i, j in itertools.permutations(range(n), 2):
+                u, v = f"{i:02d}", f"{j:02d}"
+                W[i][j] = G[u][v]["weight"] - lowest if G.has_edge(u, v) else 0.0
+            # The start is unique unless weights tie; pin it to the one used,
+            # after checking that its total is the maximum.
+            adj = {
+                i: {j: W[i][j] for j in range(n) if G.has_edge(f"{i:02d}", f"{j:02d}")}
+                for i in range(n)
+            }
+
+            def total(c, W=W):
+                return sum(W[i][j] for i, j in itertools.combinations(c, 2))
+
+            start = _heaviest_tetrahedron(adj)
+            best = max(map(total, itertools.combinations(range(n), 4)))
+            if not math.isclose(total(start), best, abs_tol=1e-9):
+                wrong.append((trial, "start"))
+                continue
+            for i, j in itertools.permutations(start, 2):
+                W[i][j] += 1e6  # makes the literal search start there too
+            expected = {
+                (i, j)
+                for i, j in _literal_tmfg(W)
+                if G.has_edge(f"{i:02d}", f"{j:02d}")
+            }
+            sparse += len(expected) < 3 * (n - 2)
+            if self._kept_pairs(G) != expected:
+                wrong.append((trial, n, p))
+        assert not wrong
+        assert sparse > 50
+
+    def test_planar_and_chordal(self):
+        rng = random.Random(1)
+        for n in (3, 4, 5, 20, 60):
+            for draw in (rng.random, lambda: rng.uniform(-1, 1), lambda: 1.0):
+                G = self._random_graph(rng, n, 1.0, draw)
+                H = triangulated_maximally_filtered_graph(G)
+                backbone = boolean_filter(H, "tmfg_keep")
+                assert backbone.number_of_edges() == 3 * (n - 2)
+                assert nx.check_planarity(backbone)[0]
+                assert nx.is_chordal(backbone)
+
+    def test_missing_pairs_are_never_added(self):
+        rng = random.Random(2)
+        for p in (0.0, 0.03, 0.1, 0.3, 0.8):
+            for draw in (rng.random, lambda: rng.uniform(-1, 1)):
+                G = self._random_graph(rng, 40, p, draw)
+                H = triangulated_maximally_filtered_graph(G)
+                assert set(H.edges) == set(G.edges)
+                backbone = boolean_filter(H, "tmfg_keep")
+                assert nx.check_planarity(backbone)[0]
+
+    def test_ties_and_order(self):
+        # Integer weights: the same edges whatever the order of construction.
+        rng = random.Random(3)
+        for p in (1.0, 0.4):
+            G = self._random_graph(rng, 25, p, lambda: rng.randint(1, 3))
+            expected = self._kept_pairs(G)
+            for _ in range(5):
+                nodes, edges = list(G), list(G.edges(data=True))
+                rng.shuffle(nodes)
+                rng.shuffle(edges)
+                H = nx.Graph()
+                H.add_nodes_from(nodes)
+                H.add_edges_from((v, u, d) for u, v, d in edges)
+                assert self._kept_pairs(H) == expected
+
+    def test_retained_weight_close_to_pmfg(self):
+        np = pytest.importorskip("numpy")
+        for seed in range(3):
+            rng = np.random.default_rng(seed)
+            factors = rng.normal(size=(30, 5)) @ rng.normal(size=(5, 500))
+            C = np.corrcoef(factors / 5**0.5 + rng.normal(size=(30, 500)))
+            G = nx.complete_graph(30)
+            for u, v, d in G.edges(data=True):
+                d["weight"] = C[u, v]
+            tmfg = boolean_filter(triangulated_maximally_filtered_graph(G), "tmfg_keep")
+            pmfg = boolean_filter(planar_maximally_filtered_graph(G), "pmfg_keep")
+            assert 0.9 < tmfg.size("weight") / pmfg.size("weight") < 1.1
+
+    def test_small_and_mixed_labels(self):
+        G = nx.Graph()
+        assert len(triangulated_maximally_filtered_graph(G)) == 0
+        G.add_weighted_edges_from([(0, "a", -1.0), ("a", (1, 2), 2.0), (0, 0, 9.0)])
+        H = triangulated_maximally_filtered_graph(G)
+        assert H[0]["a"]["tmfg_keep"] is H["a"][(1, 2)]["tmfg_keep"] is True
+        assert H[0][0]["tmfg_keep"] is False
+        # A single edge among six nodes, and two edges that share no node.
+        for pairs in ([(4, 5)], [(4, 5), (1, 3)]):
+            G = nx.empty_graph(6)
+            G.add_edges_from(pairs, weight=1.0)
+            H = triangulated_maximally_filtered_graph(G)
+            assert all(k for *_, k in H.edges(data="tmfg_keep"))
 
 
 def test_maximum_spanning_tree_selects_heaviest_edges():
