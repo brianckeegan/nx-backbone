@@ -43,6 +43,8 @@ Complexity classes are provided in each function docstring.
 
 .. autofunction:: planar_maximally_filtered_graph
 
+.. autofunction:: triangulated_maximally_filtered_graph
+
 .. autofunction:: maximum_spanning_tree_backbone
 
 .. minigallery::
@@ -61,6 +63,7 @@ Complexity classes are provided in each function docstring.
    nx_backbone.h_backbone
    nx_backbone.modularity_backbone
    nx_backbone.planar_maximally_filtered_graph
+   nx_backbone.triangulated_maximally_filtered_graph
    nx_backbone.maximum_spanning_tree_backbone
    :add-heading: Gallery Examples
 
