@@ -95,6 +95,8 @@ Unreleased
   sparse graphs (54% to 90% of the edges of simulated networks with nothing to
   find), what a correction over all pairs costs in power, and that
   ``disparity_filter`` is the better choice there (#192).
+- The README and the installation page now cover PyPI, conda and GitHub, with
+  the extras in quotes so that the commands work in zsh (#214).
 
 **Infrastructure**
 
