@@ -46,6 +46,13 @@ Unreleased
   :func:`~nx_backbone.adjust_pvalues` take ``n_tests=``, the number of tests to
   correct for, like ``n`` in R's ``p.adjust`` (#192). Use the number of node
   pairs for p-values that are probabilities over all pairs.
+- :func:`~nx_backbone.partial_correlation_filter` turns a correlation matrix
+  into a weighted graph of partial correlations, so that variables linked only
+  through others no longer look connected (#184). A ridge penalty makes it work
+  with few observations: give ``n_observations`` to have it chosen (Chen et
+  al., 2010), or ``ridge``. The graph is dense: sparsify it next. For a
+  correlation matrix this is network deconvolution (Feizi et al., 2013) with
+  an explicit penalty.
 
 **Documentation**
 

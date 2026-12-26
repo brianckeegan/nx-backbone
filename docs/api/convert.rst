@@ -8,6 +8,8 @@ Turn a NumPy or SciPy sparse adjacency matrix, or a pandas edge-list
 :func:`~nx_backbone.backbone_from_unweighted` accept these inputs
 directly. To go back to a ``DataFrame``, use
 :func:`~networkx.convert_matrix.to_pandas_edgelist`.
+A correlation matrix needs :func:`~nx_backbone.partial_correlation_filter`
+instead if indirect correlations should not count as links.
 Bipartite incidence matrices are accepted by the
 :doc:`bipartite functions <bipartite>` themselves.
 
@@ -17,3 +19,5 @@ Bipartite incidence matrices are accepted by the
 .. currentmodule:: nx_backbone
 
 .. autofunction:: to_graph
+
+.. autofunction:: partial_correlation_filter

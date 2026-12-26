@@ -162,6 +162,7 @@ __all__ = [
     "describe_backbone",
     # Conversion
     "to_graph",
+    "partial_correlation_filter",
     # Temporal networks
     "temporal_form",
     "convert_temporal",

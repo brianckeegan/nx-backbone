@@ -284,6 +284,35 @@ When no ``method`` is given, :func:`~nx_backbone.backbone` treats a
 any other matrix as a bipartite incidence matrix. Name a weighted or
 unweighted method to read a matrix as an adjacency matrix.
 
+.. _workflow-partial-correlations:
+
+Partial correlations
+--------------------
+
+Two variables can be correlated only because others link them. The edges
+around a strong link in a correlation network are often of this kind.
+:func:`~nx_backbone.partial_correlation_filter` replaces each correlation by
+what is left of it with all other variables held fixed. It returns a dense
+graph whose weights are partial correlations, positive or negative. They are
+not significance scores, so continue with a sparsifier rather than a p-value
+cut::
+
+    import numpy as np
+
+    X = ...                              # one row per variable, one column per time
+    C = np.corrcoef(X)                   # or df.corr(), one column per variable
+    G = nb.partial_correlation_filter(C, n_observations=X.shape[1])
+
+    # The strongest positive links, for example 5% of all pairs:
+    H = nb.global_sparsification(G, s=0.05)
+    backbone = nb.boolean_filter(H, "global_sparsification_keep")
+
+The number of observations sets a ridge penalty, which keeps the result stable
+when observations are few; pass ``ridge=`` to choose it yourself. Pass the full
+matrix, not a graph or a thresholded matrix: a missing correlation is unknown,
+not zero. With fewer than about three observations per variable, expect little
+or no gain over the plain correlations, and compare the two.
+
 Visual comparison
 -----------------
 

@@ -53,8 +53,8 @@ an aggregate summary in :doc:`../user_guide/complexity`.
      - 1
      - Methods-section text and citations for a backbone (``describe_backbone``)
    * - :doc:`convert`
-     - 1
-     - NumPy/SciPy adjacency matrices and pandas edge lists to NetworkX graphs (``to_graph``)
+     - 2
+     - NumPy/SciPy adjacency matrices and pandas edge lists to NetworkX graphs (``to_graph``), and correlation matrices to graphs of partial correlations (``partial_correlation_filter``)
    * - :doc:`temporal`
      - 15
      - Temporal networks as snapshots, events, or spans: form detection, conversions, binning, pandas event tables, and temporal backbone scores (observation fraction, persistence, backbone stability, weight trend, hidden Markov model of edge activity); DyNetX, teneto, and pathpy adapters

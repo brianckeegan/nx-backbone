@@ -18,6 +18,13 @@ Decision guide
     :func:`~nx_backbone.fixedcol`. Projection weighting can be selected
     with ``projection="simple"|"hyper"|"probs"|"ycn"``.
 
+**Do you have a correlation matrix with indirect links?**
+    If A drives B and B drives C, then A and C are correlated too. Use
+    :func:`~nx_backbone.partial_correlation_filter` to turn the matrix into a
+    graph of partial correlations, then sparsify it; see
+    :ref:`workflow-partial-correlations`. It needs several observations per
+    variable to be better than the plain correlations.
+
 **Is your graph unweighted?**
     Use the :mod:`~nx_backbone.unweighted` module:
     :func:`~nx_backbone.sparsify` (generic framework),
