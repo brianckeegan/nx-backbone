@@ -25,6 +25,8 @@ Complexity classes are provided in each function docstring.
 
 .. autofunction:: node_degree_filter
 
+.. autofunction:: s_core_backbone
+
 .. autofunction:: high_salience_skeleton
 
 .. autofunction:: metric_backbone
@@ -50,6 +52,7 @@ Complexity classes are provided in each function docstring.
    nx_backbone.primary_linkage_analysis
    nx_backbone.edge_betweenness_filter
    nx_backbone.node_degree_filter
+   nx_backbone.s_core_backbone
    nx_backbone.high_salience_skeleton
    nx_backbone.metric_backbone
    nx_backbone.ultrametric_backbone
