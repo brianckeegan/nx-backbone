@@ -1626,11 +1626,12 @@ class TestDisparityConcentration:
 _COUNT_SCORERS = [
     (nb.marginal_likelihood_filter, "ml_pvalue", {}),
     (nb.hypergeometric_filter, "hypergeometric_pvalue", {}),
+    (nb.covariate_filter, "covariate_pvalue", {"covariates": {}}),
     (nb.ecm_filter, "ecm_pvalue", {}),
     (nb.noise_corrected_filter, "nc_pvalue", {}),
     (nb.noise_corrected_filter, "nc_pvalue", {"method": "zscore"}),
 ]
-_COUNT_IDS = ["mlf", "hypergeometric", "ecm", "nc", "nc-zscore"]
+_COUNT_IDS = ["mlf", "hypergeometric", "covariate", "ecm", "nc", "nc-zscore"]
 
 
 class TestCountUnit:
@@ -1756,6 +1757,7 @@ def test_small_numpy_weights_do_not_overflow(cls, numpy_weights):
         (nb.noise_corrected_filter, {"method": "zscore", "unit": 0.5}),
         (nb.marginal_likelihood_filter, {"signed": True, "missing_as_zero": True}),
         (nb.hypergeometric_filter, {"signed": True, "missing_as_zero": True}),
+        (nb.covariate_filter, {"covariates": {}, "signed": True}),
         (nb.ecm_filter, {"signed": True, "missing_as_zero": True}),
         (nb.lans_filter, {"signed": True, "missing_as_zero": True}),
         (nb.multiple_linkage_analysis, {}),

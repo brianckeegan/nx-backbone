@@ -390,6 +390,9 @@ def _count_graph(rng, directed=False, loops=False, n=9):
     return G
 
 
+_COVARIATE = {"covariates": {"gap": lambda u, v: abs(u - v) ** 0.5}}
+
+
 def _simulate(method, G, reps, seed, **kwargs):
     sampler, _ = nb.measures._null_models()[method]
     return itertools.islice(sampler(G, np.random.default_rng(seed), **kwargs), reps)
@@ -413,6 +416,7 @@ def test_simulated_tails_are_the_pvalues():
                 {"groups": "group"},
                 False,
             ),
+            ("covariate_filter", "covariate_pvalue", _COVARIATE, False),
             ("ecm_filter", "ecm_pvalue", {}, False),
         ]
     ]
@@ -468,6 +472,7 @@ def test_simulated_margins_are_the_observed_ones():
         for method, kw, margins in [
             ("marginal_likelihood_filter", {}, ("weight",)),
             ("hypergeometric_filter", {"groups": "group"}, ("weight",)),
+            ("covariate_filter", _COVARIATE, ("weight",)),
             ("ecm_filter", {}, ("weight", None)),
         ]:
             sims = list(_simulate(method, G, reps, 3, **kw))

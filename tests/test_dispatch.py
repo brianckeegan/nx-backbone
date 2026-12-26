@@ -35,6 +35,7 @@ DISPATCHABLE = {
     nb.noise_corrected_filter: {},
     nb.marginal_likelihood_filter: {},
     nb.hypergeometric_filter: {"groups": "club"},
+    nb.covariate_filter: {"covariates": {"same": lambda u, v: (u < 17) == (v < 17)}},
     nb.ecm_filter: {},
     nb.lans_filter: {},
     nb.multiple_linkage_analysis: {},

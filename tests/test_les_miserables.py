@@ -23,6 +23,7 @@ EXPECTED_EDGES = {
     "noise_corrected_filter(method='zscore')": 98,
     "marginal_likelihood_filter": 126,
     "hypergeometric_filter": 122,
+    "covariate_filter(covariates={})": 74,
     "ecm_filter": 72,
     "lans_filter": 109,
     "multiple_linkage_analysis": 205,

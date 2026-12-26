@@ -82,6 +82,12 @@ Unreleased
   function of a graph (#188). It covers the marginal likelihood,
   noise-corrected, hypergeometric, ECM and GloSS filters and the five bipartite
   models, and says why the other methods have no null to simulate.
+- :func:`~nx_backbone.covariate_filter`: p-values given node strengths and
+  covariates of node pairs, such as distance (#187). Every pair of nodes needs a
+  value, and a missing one raises. Counts are negative binomial by default, since
+  Poisson p-values are too small for real counts. It helps in dense networks,
+  not in sparse ones; for known groups ``hypergeometric_filter`` stays the better
+  choice. :func:`~nx_backbone.check_null` can simulate its null.
 
 **Documentation**
 

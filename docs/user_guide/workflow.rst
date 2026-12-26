@@ -57,6 +57,9 @@ attribute name when calling a filter function.
    * - :func:`~nx_backbone.hypergeometric_filter`
      - ``hypergeometric_pvalue``
      - p-value (lower = more significant)
+   * - :func:`~nx_backbone.covariate_filter`
+     - ``covariate_pvalue``, ``covariate_expected``
+     - p-value (lower = more significant); the weight the null expects
    * - :func:`~nx_backbone.ecm_filter`
      - ``ecm_pvalue``
      - p-value (lower = more significant)

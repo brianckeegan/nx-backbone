@@ -245,7 +245,10 @@ _DIRECTED = nx.DiGraph()
 _DIRECTED.add_weighted_edges_from(
     [(0, 1, 5.0), (0, 2, 3.0), (1, 0, 2.0), (1, 2, 4.0), (2, 3, 6.0), (3, 0, 2.0)]
 )
-_REQUIRED = {"global_threshold_filter": {"threshold": 1.0}}
+_REQUIRED = {
+    "covariate_filter": {"covariates": {}},
+    "global_threshold_filter": {"threshold": 1.0},
+}
 
 
 def _methods(module):

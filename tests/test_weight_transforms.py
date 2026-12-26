@@ -85,6 +85,7 @@ ROWS = [
     Row(*_row("modularity_backbone"), {"seed": 1}),
     Row(*_row("marginal_likelihood_filter"), rescaling=False),
     Row(*_row("hypergeometric_filter"), rescaling=False),
+    Row(*_row("covariate_filter"), {"covariates": {}}, rescaling=False),
     Row(*_row("ecm_filter"), rescaling=False),
     Row(*_row("noise_corrected_filter"), rescaling=False),
     Row(*_row("mdl_backbone"), rescaling=False),

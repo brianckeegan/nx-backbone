@@ -175,6 +175,10 @@ because on Les Misérables it keeps a single tree under every transform.
      - no
      - no
      - Weights are counts of unit edges; set ``unit=`` instead.
+   * - :func:`~nx_backbone.covariate_filter`
+     - no
+     - no
+     - Weights are counts of events; set ``unit=`` instead.
    * - :func:`~nx_backbone.ecm_filter`
      - no
      - no
@@ -223,7 +227,7 @@ same edges as thresholding :math:`w` at :math:`t`.
 
 Some transforms are best avoided:
 
-- **Before the count models** (MLF, hypergeometric, ECM, noise-corrected, Pólya
+- **Before the count models** (MLF, hypergeometric, covariate, ECM, noise-corrected, Pólya
   with integer weights): a continuous transform destroys the meaning of a
   weight as a number of events, and binning (``KBinsDiscretizer``) gives
   ordinal bin labels, not counts.  Use ``unit=`` (below) for a change of unit.
@@ -236,6 +240,7 @@ Count units
 
 :func:`~nx_backbone.marginal_likelihood_filter`,
 :func:`~nx_backbone.hypergeometric_filter`,
+:func:`~nx_backbone.covariate_filter`,
 :func:`~nx_backbone.ecm_filter`, and
 :func:`~nx_backbone.noise_corrected_filter` treat each weight as a
 number of events, so their p-values depend on the unit the weights are
