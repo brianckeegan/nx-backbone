@@ -119,6 +119,17 @@ but uses minimax paths instead of shortest paths::
     backbone = nb.boolean_filter(scored, "ultrametric_keep")
     print(f"Ultrametric backbone: {backbone.number_of_edges()} edges")
 
+**Greedy spanner** (Althöfer et al., 1993): Visits the edges from strongest to
+weakest and drops an edge if the edges kept so far connect its endpoints by a
+path of at most ``stretch`` times its length. No distance in the backbone is
+more than ``stretch`` times the original one. A larger ``stretch`` gives a
+smaller backbone::
+
+    scored = nb.spanner_backbone(G, stretch=2)
+    backbone = nb.boolean_filter(scored, "spanner_keep")
+    print(f"Spanner: {backbone.number_of_edges()} edges")
+    print(f"Connected: {nx.is_connected(backbone)}")
+
 Normalization
 -------------
 
@@ -180,6 +191,19 @@ weight, not the original one::
 The method is meant for dense graphs: the number of draws that a given accuracy
 needs grows with the number of nodes, not of edges. A sparse graph like this
 one has few edges to spare.
+
+Transport network
+-----------------
+
+**Adaptive flow** (Katifori, Szöllősi & Magnasco, 2010): Keeps the edges of the
+network that carries flow between all pairs of nodes at the least cost, a model
+of leaf veins. It keeps every component connected, has no random step, and
+preserved diffusion better than other methods with as few edges. A smaller
+``gamma`` keeps fewer edges::
+
+    scored = nb.adaptive_flow_backbone(G)
+    transport = nb.boolean_filter(scored, "adaptive_flow_keep")
+    print(f"Adaptive flow: {transport.number_of_edges()} edges")
 
 Topology-preserving
 -------------------

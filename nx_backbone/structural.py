@@ -27,6 +27,8 @@ metric_backbone
     Simas et al. (2021) -- edges on shortest paths (sum distances).
 ultrametric_backbone
     Shortest paths using max distance.
+spanner_backbone
+    Althöfer et al. (1993) -- no path becomes more than a chosen factor longer.
 doubly_stochastic_filter
     Slater (2009) -- Sinkhorn-Knopp normalization plus connectivity stage.
 local_scaling_backbone
@@ -34,6 +36,9 @@ local_scaling_backbone
 effective_resistance_sparsifier
     Spielman & Srivastava (2011) -- sampled, reweighted edges that preserve
     the Laplacian.
+adaptive_flow_backbone
+    Katifori et al. (2010) -- edges that carry flow between all nodes at the
+    least cost.
 edge_collapse_backbone
     Boissonnat & Pritam (2020) -- fewer edges, same components and holes.
 hodge_decomposition
@@ -86,9 +91,11 @@ __all__ = [
     "high_salience_skeleton",
     "metric_backbone",
     "ultrametric_backbone",
+    "spanner_backbone",
     "doubly_stochastic_filter",
     "local_scaling_backbone",
     "effective_resistance_sparsifier",
+    "adaptive_flow_backbone",
     "edge_collapse_backbone",
     "hodge_decomposition",
     "h_backbone",
@@ -1193,6 +1200,203 @@ def _distance_backbone(G, weight="weight", ultrametric=False):
 
 
 # =====================================================================
+# 5b. Greedy spanner -- Althöfer et al. (1993)
+# =====================================================================
+
+
+@not_implemented_for("multigraph")
+@_dispatchable(edge_attrs="weight")
+def spanner_backbone(
+    G: nx.Graph, stretch: float = 2.0, weight: str = "weight"
+) -> nx.Graph:
+    """Extract a greedy spanner, in which no path is more than *stretch* times longer.
+
+    The length of an edge is the inverse of its weight, as in
+    :func:`~nx_backbone.metric_backbone`.  The edges are visited from the
+    shortest (strongest) to the longest, and an edge is kept unless the edges
+    kept so far already connect its endpoints by a path of at most *stretch*
+    times its own length [1]_ [2]_.  Where the metric backbone preserves every
+    shortest-path distance exactly, this trades accuracy for size, with a
+    guarantee.
+
+    Parameters
+    ----------
+    G : graph
+        A NetworkX graph, directed or undirected.
+    stretch : float, optional (default=2.0)
+        The largest factor by which a distance may grow, at least 1.
+        ``math.inf`` only preserves which nodes are connected.
+    weight : string, optional (default="weight")
+        Edge attribute key used as the weight.  All weights must be
+        positive.
+
+    Returns
+    -------
+    H : graph
+        A copy of *G* with boolean ``"spanner_keep"`` on each edge.
+
+    Raises
+    ------
+    ValueError
+        If *stretch* is not a number of at least 1.
+    NetworkXError
+        If an edge has no *weight* attribute or a weight that is not positive
+        and finite.
+    NetworkXNotImplemented
+        If *G* is a multigraph.  Collapse parallel edges first with
+        :func:`~nx_backbone.multigraph_to_weighted`.
+
+    See Also
+    --------
+    metric_backbone : Keep every edge that is a shortest path.
+    maximum_spanning_tree_backbone : The smallest connected backbone.
+    networkx.algorithms.sparsifiers.spanner : A faster randomized algorithm
+        that keeps more edges.
+
+    Notes
+    -----
+    **Guarantee.**  Every distance in the backbone is at most *stretch* times
+    the distance in *G*, and pairs that are connected stay connected.  It is
+    enough to check the edges: on a shortest path of *G*, each edge that was
+    dropped has a replacement at most *stretch* times as long.
+
+    **Between the metric backbone and a spanning tree.**  At ``stretch=1`` all
+    distances are preserved exactly.  The kept edges are then those of
+    :func:`~nx_backbone.metric_backbone` without the edges that tie with
+    another path.  With ``stretch=math.inf`` an undirected graph is reduced to
+    a maximum spanning forest.  The backbones for increasing values of
+    *stretch* are not always nested.
+
+    **What the guarantee is worth.**  It limits the worst case, not the
+    average.  The comparison is a maximum spanning tree plus the strongest
+    other edges, with the same number of edges as the backbone at
+    ``stretch=2``.  On Les Misérables and on a random graph (100 nodes, 1,486
+    edges, lognormal weights) the mean stretch over all pairs of nodes was no
+    better (1.14 against 1.12, and 1.08 for both), but the largest was 2.0
+    instead of 3.0.  On 300 points in the plane joined to their near
+    neighbors, with weight 1 / distance, the mean was 1.19 against 2.02 and
+    the largest 2.0 against 25: there the strongest edges are redundant local
+    ones.
+
+    **Size.**  For an undirected graph with *n* nodes and an odd *stretch* of
+    :math:`2k - 1`, the backbone has no cycle of :math:`2k` or fewer edges and
+    therefore :math:`O(n^{1 + 1/k})` edges [2]_.  The greedy result is not
+    always the smallest spanner of a given graph [2]_.
+
+    **Directed graphs.**  Distances follow the direction of the edges and the
+    guarantee is the same, but the size bound does not hold: if every edge
+    goes from one half of the nodes to the other, no edge can replace another
+    and all are kept at any *stretch*.
+
+    **Ties.**  Edges of equal weight are visited in the order of the string
+    form of their endpoints, so the result does not depend on the order of
+    nodes and edges, provided the nodes have distinct string forms.  Which of
+    several tied edges is kept is still arbitrary and can change if the nodes
+    are renamed.  This matters for small integer weights: over 50 random
+    relabelings of Les Misérables, where 97 of the 254 weights are 1, the
+    backbone at ``stretch=2`` had 83 to 92 edges and shared 79% of them on
+    average with the original one.  The guarantee holds for all of them.
+    Lengths are compared with a relative tolerance of
+    ``1e-9``, as in :func:`~nx_backbone.metric_backbone`: a path that equals
+    the limit up to rounding replaces the edge.  Self-loops are never on a
+    shortest path and are never kept.
+
+    **Cost.**  One bidirectional Dijkstra search per edge, which stops at the
+    length limit.  The searches usually end after a few nodes: a
+    scale-free graph with 20,000 nodes and 100,000 edges took about 20
+    seconds.
+
+    References
+    ----------
+    .. [1] Althöfer, I., Das, G., Dobkin, D., Joseph, D., & Soares, J. (1993).
+       On sparse spanners of weighted graphs. *Discrete & Computational
+       Geometry*, 9, 81-100.
+    .. [2] Ahmed, R., Bodwin, G., Sahneh, F. D., Hamm, K., Latifi Jebelli,
+       M. J., Kobourov, S., & Spence, R. (2020). Graph spanners: A tutorial
+       review. *Computer Science Review*, 37, 100253.
+
+    Examples
+    --------
+    The edge between 0 and 2 has length 1.  The path through 1 has length
+    1/4 + 1/2, which replaces it even at ``stretch=1``.  The edge between 0
+    and 3 has length 1/2, and the path through 2 has length 7/4, 3.5 times as
+    long:
+
+    >>> import networkx as nx
+    >>> from nx_backbone import boolean_filter, spanner_backbone
+    >>> G = nx.Graph()
+    >>> G.add_weighted_edges_from([(0, 1, 4), (1, 2, 2), (0, 2, 1), (2, 3, 1)])
+    >>> G.add_edge(0, 3, weight=2)
+    >>> sorted(boolean_filter(spanner_backbone(G, stretch=1), "spanner_keep").edges())
+    [(0, 1), (0, 3), (1, 2), (2, 3)]
+
+    The backbone of Les Misérables shrinks as the limit grows:
+
+    >>> G = nx.les_miserables_graph()
+    >>> for stretch in (1, 1.5, 2, 3):
+    ...     H = spanner_backbone(G, stretch=stretch)
+    ...     print(stretch, boolean_filter(H, "spanner_keep").number_of_edges())
+    1 157
+    1.5 118
+    2 86
+    3 76
+    """
+    try:
+        valid = not isinstance(stretch, bool) and stretch >= 1
+    except TypeError:
+        valid = False
+    if not valid:  # also NaN, which fails every comparison
+        raise ValueError(f"stretch must be a number of at least 1, got {stretch!r}")
+    _check_weights(G, weight, "spanner_backbone", sign="positive")
+
+    lengths = [
+        (1.0 / float(data[weight]), _str_tie_key(G, u, v), u, v)
+        for u, v, data in G.edges(data=True)
+        if u != v
+    ]
+    lengths.sort(key=lambda e: e[:2])
+    succ: dict = {node: {} for node in G}
+    pred: dict = {node: {} for node in G} if G.is_directed() else succ
+    keep_edges = set()
+    for length, _, u, v in lengths:
+        if not _path_within(succ, pred, u, v, stretch * length * (1 + 1e-9)):
+            succ[u][v] = pred[v][u] = length
+            keep_edges.add(_edge_key(G, u, v))
+
+    H = G.copy()
+    _mark_kept_edges(H, keep_edges, "spanner_keep")
+    return H
+
+
+def _path_within(succ, pred, source, target, limit):
+    """Whether a path of length at most *limit* leads from *source* to *target*.
+
+    *succ* and *pred* map each node to ``{neighbor: length}`` along and against
+    the direction of the edges (the same object for an undirected graph).
+    Bidirectional Dijkstra search that gives up once the two searches together
+    have covered *limit*.
+    """
+    dist = ({source: 0.0}, {target: 0.0})
+    # Heaps of (distance, counter, node): the counter avoids comparing nodes.
+    heaps = ([(0.0, 0, source)], [(0.0, 0, target)])
+    counter = itertools.count(1)
+    while heaps[0] and heaps[1] and heaps[0][0][0] + heaps[1][0][0] <= limit:
+        side = 0 if len(heaps[0]) <= len(heaps[1]) else 1
+        near, far, heap = dist[side], dist[1 - side], heaps[side]
+        d, _, node = heapq.heappop(heap)
+        if d > near[node]:
+            continue  # reached by a shorter path since it was pushed
+        for nbr, length in (pred if side else succ)[node].items():
+            total = d + length
+            if total <= limit and total < near.get(nbr, math.inf):
+                if nbr in far and total + far[nbr] <= limit:
+                    return True
+                near[nbr] = total
+                heapq.heappush(heap, (total, next(counter), nbr))
+    return False
+
+
+# =====================================================================
 # 6. Doubly stochastic filter -- Slater (2009)
 # =====================================================================
 
@@ -1993,6 +2197,334 @@ def _effective_resistances(G, weight, func_name):
         ):
             scores[_edge_key(G, u, v)] = (r, x)
     return scores
+
+
+# =====================================================================
+# Adaptive flow backbone -- Katifori, Szollosi & Magnasco (2010)
+# =====================================================================
+
+
+# An edge withers if its sum of squared currents falls below this share of that
+# of an edge that leads to a single node.
+_FLOW_FLOOR = 1e-6
+
+
+@not_implemented_for("directed")
+@not_implemented_for("multigraph")
+@_dispatchable(edge_attrs="weight")
+def adaptive_flow_backbone(
+    G: nx.Graph,
+    gamma: float = 1.0,
+    weight: str = "weight",
+    tol: float = 1e-4,
+    max_iter: int = 20_000,
+) -> nx.Graph:
+    r"""Keep the edges of the network that carries flow between all nodes best.
+
+    Read each edge as a pipe of length :math:`1/w_e`.  Send a unit of flow
+    from every node to every other node of its component, one pair at a time,
+    along the paths that lose the least energy, as an electrical current does.
+    Now choose how thick to make each pipe: its *conductivity*
+    :math:`D_e \ge 0` gives it the conductance :math:`D_e w_e`, at the cost of
+    :math:`D_e^\gamma / w_e` in material.  The backbone is the set of pipes
+    with :math:`D_e > 0` in the network that minimizes the energy lost over
+    all pairs,
+
+    .. math::
+
+        \sum_{s < t} \sum_e \frac{I_e(s, t)^2}{D_e w_e}
+        \quad \text{subject to} \quad
+        \sum_e \frac{D_e^\gamma}{w_e} = \text{const},
+
+    where :math:`I_e(s, t)` is the current in edge *e*.  For
+    :math:`\gamma \le 1` most pipes wither.  What survives has loops, since no
+    single tree serves all pairs well.  The model is that of leaf veins by
+    Katifori, Szöllősi and Magnasco [1]_, adapted to networks (see Notes).
+
+    Parameters
+    ----------
+    G : graph
+        An undirected NetworkX graph.
+    gamma : float, optional (default=1.0)
+        Cost exponent, in (0, 1].  With 1 there is a single best network.
+        Smaller values make one thick pipe cheaper than two thin ones and give
+        smaller backbones, but the solution is only a local optimum (see
+        Notes).
+    weight : string, optional (default="weight")
+        Edge attribute key used as the weight: larger means closer.  All
+        weights must be positive.
+    tol : float, optional (default=1e-4)
+        Stop when the lost energy is within this relative distance of the
+        minimum (``gamma=1``), or when no kept conductivity is further than
+        this share of the largest one from its own update (``gamma < 1``).
+    max_iter : int, optional (default=20_000)
+        Largest number of iterations for each component.
+
+    Returns
+    -------
+    H : graph
+        A copy of *G* with two more attributes on every edge:
+
+        - ``"flow_conductivity"``: :math:`D_e`, scaled so that the largest is
+          1.  It is proportional to :math:`(\sum_{s<t} I_e^2)^{1/(1+\gamma)}`,
+          with ``gamma=1`` the root mean squared current in the edge;
+        - ``"adaptive_flow_keep"``: ``True`` for the edges that survive.
+
+    Raises
+    ------
+    ValueError
+        If *gamma* is not in (0, 1], *tol* is not positive, or *max_iter* is
+        less than 1.
+    NetworkXError
+        If an edge has no *weight* attribute or a weight that is not positive
+        and finite, or if the weights span so many orders of magnitude that
+        the currents cannot be computed in double precision.
+    ExceededMaxIterations
+        If *tol* is not reached in *max_iter* iterations.
+    NetworkXNotImplemented
+        If *G* is directed or a multigraph.  Collapse parallel edges first
+        with :func:`~nx_backbone.multigraph_to_weighted`.
+
+    See Also
+    --------
+    effective_resistance_sparsifier : Random sample that preserves diffusion.
+    high_salience_skeleton : Edges on shortest paths from most nodes.
+
+    Notes
+    -----
+    **What differs from the paper.**  In [1]_ all links are equally long, one
+    node (the stem of the leaf) is the only source, and the sink moves.  Here
+    every pair of nodes is a source and a sink, since a network has no stem,
+    and an edge's length is the inverse of its weight.  [1]_ finds its networks
+    by an annealing method; here the conductivities are replaced by
+    :math:`(\sum I_e^2)^{1/(1+\gamma)}` until they settle, which never
+    increases the lost energy.
+
+    **One solution for** ``gamma=1``.  The energy lost over all pairs is the
+    total effective resistance of the network, a strictly convex function of
+    the conductances (Ghosh, Boyd and Saberi [2]_), and with ``gamma=1`` the
+    constraint is linear.  So the minimum is unique, and does not depend on a
+    starting point.  The function stops once a lower bound shows that it is
+    within *tol* of the minimum.
+
+    **Smaller** ``gamma``.  The problem is no longer convex.  The function
+    starts from the solution for ``gamma=1``, so the result is reproducible,
+    but other starts give other networks.  On eleven networks (34 to 100
+    nodes) random starts shared, on average, 95%, 88%, 72% and 58% of
+    the kept edges (Jaccard similarity) with a uniform start for ``gamma`` of
+    0.9, 0.75, 0.5 and 0.25, and the energy lost differed by up to 1%, 4%,
+    18% and 118% between starts.  If edges
+    have equal weights, rounding errors decide between equivalent solutions,
+    so the order of the nodes can matter.  Do not read much into single edges
+    for ``gamma`` below 0.9.
+
+    **What it is good for.**  Keeping diffusion and random walks close to those of
+    the whole network with few edges and no random choices.  Relative error of
+    the diffusion operator :math:`e^{-tL}` at a time *t* of three over the
+    mean strength, with the kept weights scaled up to the original total and
+    the same number of edges kept by every method, averaged over 24 networks
+    (34 to 379 nodes: three real ones, and seven kinds of simulated ones):
+
+    ===============================  =========  ===========  ===========
+    Method                           gamma = 1  gamma = 0.9  gamma = 0.5
+    ===============================  =========  ===========  ===========
+    Share of edges kept              42%        32%          24%
+    Adaptive flow                    0.49       0.67         1.03
+    Spanning tree, then current      0.68       0.88         1.18
+    flow betweenness
+    Spanning tree, then weight       0.73       0.96         1.24
+    Highest effective resistance     0.61       0.92         1.43
+    times weight
+    Salience                         0.66       0.88         1.34
+    Disparity                        0.61       0.90         1.38
+    Weight                           0.76       1.08         1.58
+    Effective resistance sparsifier  0.80       1.08         1.55
+    ===============================  =========  ===========  ===========
+
+    It beat every other method on at least 23 of the 24 networks for each
+    ``gamma``.  The last row draws edges at random and is made for much larger
+    samples.  An error near 1 or more means that too few edges are left to
+    preserve diffusion at that time, by any of the methods.  At ten times that
+    time, salience was as good for ``gamma=1`` and 0.9.  The backbone minimizes
+    a transport cost and tests nothing: it says nothing about the significance
+    of an edge.
+
+    **Which edges.**  An edge survives if its root mean squared current is more
+    than a thousandth of what a node with a single edge receives.  At the
+    default *tol*, an edge close to this border can fall on either side.  Each
+    connected component keeps its nodes connected.  Bridges are always kept, so
+    trees are returned whole.  Self-loops carry no flow and are never kept.
+    Components do not exchange flow; one with more nodes carries more, since
+    more pairs use it.
+
+    **Weights.**  The kept edges have their original weights.  With those,
+    scaled up to the original total, the backbone preserved diffusion better
+    than with the fitted conductances :math:`D_e w_e`.  Multiplying all weights
+    by a constant changes nothing.
+
+    **Cost.**  Each iteration inverts a dense matrix, which takes time cubic in
+    the number of nodes of a component.  The default took hundreds of
+    iterations on most networks tried, and up to 1,400: 13 seconds for 500
+    nodes and 50 seconds for 1,000 nodes with an average degree of 10, on one
+    core.
+
+    References
+    ----------
+    .. [1] Katifori, E., Szöllősi, G. J., & Magnasco, M. O. (2010). Damage and
+       fluctuations induce loops in optimal transport networks. *Physical
+       Review Letters*, 104, 048704.
+    .. [2] Ghosh, A., Boyd, S., & Saberi, A. (2008). Minimizing effective
+       resistance of a graph. *SIAM Review*, 50(1), 37-66.
+
+    Examples
+    --------
+    A square with one weak diagonal.  The diagonal is too long to be worth its
+    material:
+
+    >>> import networkx as nx
+    >>> from nx_backbone import adaptive_flow_backbone, boolean_filter
+    >>> G = nx.cycle_graph(4)
+    >>> nx.set_edge_attributes(G, 2.0, "weight")
+    >>> G.add_edge(0, 2, weight=0.5)
+    >>> H = adaptive_flow_backbone(G)
+    >>> for u, v, d in H.edges(data=True):
+    ...     print(u, v, round(d["flow_conductivity"], 2), d["adaptive_flow_keep"])
+    0 1 1.0 True
+    0 3 1.0 True
+    0 2 0.0 False
+    1 2 1.0 True
+    2 3 1.0 True
+
+    Les Misérables:
+
+    >>> G = nx.les_miserables_graph()
+    >>> for gamma in (1, 0.5):
+    ...     H = adaptive_flow_backbone(G, gamma=gamma)
+    ...     backbone = boolean_filter(H, "adaptive_flow_keep")
+    ...     print(backbone.number_of_edges(), nx.is_connected(backbone))
+    138 True
+    80 True
+    """
+    if not 0 < gamma <= 1:
+        raise ValueError(f"gamma must be in (0, 1], got {gamma!r}")
+    if not tol > 0:
+        raise ValueError(f"tol must be positive, got {tol!r}")
+    max_iter = operator.index(max_iter)
+    if max_iter < 1:
+        raise ValueError(f"max_iter must be at least 1, got {max_iter}")
+    _check_weights(G, weight, "adaptive_flow_backbone", sign="positive")
+    H = G.copy()
+    flows = {}
+    for nodes in nx.connected_components(G):
+        flows.update(_adapted_flow(G, nodes, gamma, weight, tol, max_iter))
+    largest = max((power for power, _ in flows.values()), default=1.0)
+    for u, v, data in H.edges(data=True):
+        power, keep = flows.get(_edge_key(G, u, v), (0.0, False))
+        data["flow_conductivity"] = (power / largest) ** (1 / (1 + gamma))
+        data["adaptive_flow_keep"] = keep
+    return H
+
+
+def _adapted_flow(G, nodes, gamma, weight, tol, max_iter):
+    """``{edge key: (sum of squared currents over all pairs, kept)}``.
+
+    For the edges of one connected component, without self-loops.
+    """
+    index = {v: i for i, v in enumerate(nodes)}
+    n = len(index)
+    edges = [(u, v) for u, v in G.edges(index) if u != v]
+    if not edges:
+        return {}
+
+    import numpy as np
+
+    i = np.array([index[u] for u, _ in edges])
+    j = np.array([index[v] for _, v in edges])
+    w = np.array([float(G[u][v][weight]) for u, v in edges])
+    w /= w.max()
+
+    step = 1 + 2**22 // n
+
+    def flow(D):
+        """Squared currents over all pairs, the same over D^2, and the lost energy.
+
+        With *L* the Laplacian of the conductances, the potentials for a unit
+        flow from s to t are ``L^+ (e_s - e_t)``.  Summed over all pairs,
+        ``(e_s - e_t)(e_s - e_t)^T`` is ``n I - J``, so the squared potential
+        differences between the ends of an edge add up to ``n |L^+ b|^2``, with
+        *b* its incidence vector, and the lost energy to ``n tr(L^+)``.
+        """
+        L = np.zeros((n, n))
+        L[i, j] = -D * w
+        L += L.T
+        strength = -L.sum(axis=1)
+        L[np.arange(n), np.arange(n)] = strength
+        mean = strength.mean()
+        # L + c J is invertible, and its inverse is L^+ + J / (c n^2).
+        try:
+            P = np.linalg.inv(L + mean / n)
+        except np.linalg.LinAlgError:
+            P = np.full((n, n), np.nan)
+        resistance = P[i, i] + P[j, j] - 2 * P[i, j]
+        # Foster's theorem: conductance times resistance adds up to n - 1.
+        if not abs((D * w) @ resistance - (n - 1)) <= 1e-6 * (n - 1):
+            raise nx.NetworkXError(
+                "adaptive_flow_backbone: the weights of a component span too "
+                "wide a range to compute the flow in double precision"
+            )
+        drops = np.concatenate(  # a block of edges at a time, to save memory
+            [
+                ((P[i[a : a + step]] - P[j[a : a + step]]) ** 2).sum(axis=1)
+                for a in range(0, len(w), step)
+            ]
+        )
+        slope = n * w**2 * drops
+        return slope * D**2, slope, n * (np.trace(P) - 1 / mean)
+
+    def minimize(D, gamma):
+        """Squared currents at a (local) minimum of the lost energy."""
+
+        def scaled(D):
+            return D / (D**gamma / w).sum() ** (1 / gamma)
+
+        D = scaled(D)
+        power, slope, energy = flow(D)
+        stretch = 1.0
+        for _ in range(max_iter):
+            kept = power > _FLOW_FLOOR * (n - 1)
+            N = scaled(power ** (1 / (1 + gamma)))
+            if gamma == 1:
+                # The energy is convex in D, and thickening an edge saves
+                # `slope` per unit of cost, so the minimum is at least
+                # 2 energy - max(slope).
+                done = slope.max() <= (1 + tol) * energy
+            else:
+                done = (abs(N[kept] / D[kept] - 1) <= tol).all()
+            if done:
+                return power, kept
+            # Stretched steps are faster; the plain one never increases the
+            # energy: N is the best D for the present currents, and the
+            # currents then adapt to lose the least energy.
+            with np.errstate(divide="ignore", invalid="ignore"):
+                trial = scaled(np.where(D > 0, D * (N / D) ** stretch, 0.0))
+            result = flow(trial)
+            if stretch > 1 and not result[2] <= energy:
+                stretch = 1.0
+                continue
+            D, (power, slope, energy) = trial, result
+            stretch *= 1.2
+        raise nx.ExceededMaxIterations(
+            f"adaptive_flow_backbone did not reach tol={tol:g} in "
+            f"max_iter={max_iter} iterations; increase one of them"
+        )
+
+    power, kept = minimize(np.ones(len(w)), 1.0)
+    if gamma < 1:
+        power, kept = minimize(np.sqrt(power), gamma)
+    return {
+        _edge_key(G, u, v): (float(x), bool(k))
+        for (u, v), x, k in zip(edges, power, kept, strict=True)
+    }
 
 
 # =====================================================================
@@ -3595,6 +4127,12 @@ _COMPLEXITY = {
         "space": "O(n + m)",
         "notes": "MST plus per-edge minimax path checks.",
     },
+    "spanner_backbone": {
+        "time": "O(m^2 + mn log n)",
+        "space": "O(n + m)",
+        "notes": "Worst case; the length-limited searches usually end after "
+        "a few nodes.",
+    },
     "doubly_stochastic_filter": {
         "time": "O(I * n^2 + m log m)",
         "space": "O(n^2 + m)",
@@ -3624,6 +4162,12 @@ _COMPLEXITY = {
         "space": "O(n + m + t)",
         "notes": "t=triangles, k=LSMR iterations, which grow with the "
         "condition number.  SciPy is required.",
+    },
+    "adaptive_flow_backbone": {
+        "time": "O(I * n^3)",
+        "space": "O(n^2 + m)",
+        "notes": "I=iterations (typically hundreds); n and m per connected "
+        "component, each iteration inverts a dense matrix.",
     },
     "h_backbone": {
         "time": "O(nm + m log m)",

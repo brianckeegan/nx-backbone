@@ -353,13 +353,15 @@ def transform_weights(
 
     Count-based null models (:func:`~nx_backbone.marginal_likelihood_filter`,
     :func:`~nx_backbone.hypergeometric_filter`,
+    :func:`~nx_backbone.covariate_filter`,
     :func:`~nx_backbone.ecm_filter`,
+    :func:`~nx_backbone.direction_filter`,
     :func:`~nx_backbone.noise_corrected_filter`,
     :func:`~nx_backbone.polya_filter`) treat weights as numbers of
     events, which a continuous transform does not preserve, and binning
     (for example ``KBinsDiscretizer``) gives ordinal labels, not counts.  To
     change the size of one count use the ``unit=`` argument of the first
-    four instead (``polya_filter`` has none).
+    five instead (``polya_filter`` has none).
 
     Examples
     --------

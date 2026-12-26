@@ -927,9 +927,11 @@ def link_reliability(
     linked nodes share few neighbors: two-mode networks (Davis Southern Women
     0.90 against 0.29 for Jaccard), roles, a core and a periphery, sparse
     groups.  Scores based on common neighbors do better when links are local,
-    as in a grid (0.88 against 0.97), the map of the contiguous United States
-    (0.86 against 0.94), because a block model describes such structure
-    poorly.  Jaccard was better by more than 0.01 in 11 of the 43 cases, and
+    as in a grid that also links diagonal neighbors (0.88 against 0.97) or the
+    map of the contiguous United States (0.86 against 0.94), because a block
+    model describes such structure poorly.  They need triangles to work with: in
+    a plain grid, which has none, they fail and the reliability does not (0.76
+    against 0.43 for Jaccard).  Jaccard was better by more than 0.01 in 11 of the 43 cases, and
     worse in 27.
 
     **The edge being scored is part of the fit.**  This raises its score, by

@@ -20,6 +20,14 @@ Statistical
      - Time
      - Space
      - Notes
+   * - ``direction_filter``
+     - ``O(I * (n + m))``
+     - ``O(n + m)``
+     - n=\|V\|, m=\|E\|, I=conjugate-gradient iterations, summed over the Newton steps.
+   * - ``covariate_filter``
+     - ``O(I * (n + k)^3)``
+     - ``O(k * n^2)``
+     - k=covariates, I=Newton iterations; twice as many node effects for directed graphs.
    * - ``disparity``
      - ``O(n + m)``
      - ``O(n + m)``
@@ -84,6 +92,10 @@ Structural
      - Time
      - Space
      - Notes
+   * - ``adaptive_flow_backbone``
+     - ``O(I * n^3)``
+     - ``O(n^2 + m)``
+     - I=iterations (typically hundreds); n and m per connected component, each iteration inverts a dense matrix.
    * - ``doubly_stochastic_filter``
      - ``O(I * n^2 + m log m)``
      - ``O(n^2 + m)``
@@ -156,6 +168,10 @@ Structural
      - ``O(m log m)``
      - ``O(n + m)``
      - Peels the nodes with a heap; one pass scores every threshold.
+   * - ``spanner_backbone``
+     - ``O(m^2 + mn log n)``
+     - ``O(n + m)``
+     - Worst case; the length-limited searches usually end after a few nodes.
    * - ``strongest_n_ties``
      - ``O(m log n)``
      - ``O(n + m)``
@@ -455,6 +471,10 @@ Measures
      - Time
      - Space
      - Notes
+   * - ``bootstrap_support``
+     - ``O(r C)``
+     - ``O(n + m)``
+     - r=n_resamples, C=cost of the backbone method; plus the method's own space.
    * - ``check_null``
      - ``O(b * (S + n * m))``
      - ``O(S + n + m)``

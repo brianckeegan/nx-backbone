@@ -29,6 +29,15 @@ Decision guide
     :ref:`workflow-partial-correlations`. It needs several observations per
     variable to be better than the plain correlations.
 
+**Do you have several networks of the same nodes?**
+    Years, places or kinds of tie: if the weights are in the same unit, add the
+    networks and test once; otherwise test each and combine the p-values. See
+    :ref:`workflow-layers`.
+
+**Do you want to know how particular nodes are connected?**
+    Use NetworkX's Steiner tree or shortest paths, with the strengths turned
+    into lengths. See :ref:`workflow-chosen-nodes`.
+
 **Is your graph unweighted?**
     Use the :mod:`~nx_backbone.unweighted` module:
     :func:`~nx_backbone.sparsify` (generic framework),
@@ -51,7 +60,9 @@ Decision guide
       rather than to pick out its important edges, use
       :func:`~nx_backbone.effective_resistance_sparsifier`, which reweights
       the edges it keeps
-      (:func:`~nx_backbone.hypergraph_resistance_sparsifier` for hypergraphs).
+      (:func:`~nx_backbone.hypergraph_resistance_sparsifier` for hypergraphs),
+      or, to keep few edges and no random choices,
+      :func:`~nx_backbone.adaptive_flow_backbone`.
       To keep the network's components and the holes around its sparse
       regions, and nothing else, use :func:`~nx_backbone.edge_collapse_backbone`;
       it reduces every dense group to almost a tree, so do not use it before
@@ -69,7 +80,7 @@ Decision guide
       :func:`~nx_backbone.link_reliability` to rank the edges by how well
       models of groups in the whole network explain them, and check or drop
       the lowest. It also ranks real links that bridge groups low. If links
-      are mostly local (a map, a grid), use
+      are mostly local (a map, contacts between neighbors), use
       :func:`~nx_backbone.jaccard_backbone` instead.
 
     - **Combined approach**: Use :func:`~nx_backbone.glab_filter` from
@@ -113,9 +124,21 @@ Method comparison table
      - p-value
      - No guarantee
      - Statistical
+   * - :func:`~nx_backbone.covariate_filter`
+     - Yes
+     - Yes
+     - p-value
+     - No guarantee
+     - Statistical
    * - :func:`~nx_backbone.ecm_filter`
      - Yes
      - Yes
+     - p-value
+     - No guarantee
+     - Statistical
+   * - :func:`~nx_backbone.direction_filter`
+     - Yes
+     - Only
      - p-value
      - No guarantee
      - Statistical
@@ -209,6 +232,12 @@ Method comparison table
      - Scored graph
      - Depends on filter
      - Structural
+   * - :func:`~nx_backbone.spanner_backbone`
+     - Yes
+     - Yes
+     - Scored graph
+     - Keeps each component connected
+     - Structural
    * - :func:`~nx_backbone.doubly_stochastic_filter`
      - Yes
      - No
@@ -226,6 +255,12 @@ Method comparison table
      - No
      - Scored graph + new weights
      - No guarantee
+     - Structural
+   * - :func:`~nx_backbone.adaptive_flow_backbone`
+     - Yes
+     - No
+     - Scored graph
+     - Spans each component (``adaptive_flow_keep``)
      - Structural
    * - :func:`~nx_backbone.edge_collapse_backbone`
      - Yes
@@ -331,7 +366,7 @@ A p-value answers the question its null model asks. To see how a network
 differs from the null of one of these methods, simulate it with
 :func:`~nx_backbone.check_null` (see :ref:`check-null`).
 
-Most of the ten statistical methods test edge significance, but they differ in
+Most of the twelve statistical methods test edge significance, but they differ in
 their null models (the tutorial :ref:`tutorial-statistical-nulls` runs seven of
 them on one network and shows what each choice does); the last two choose how
 many edges to keep instead:
@@ -353,7 +388,8 @@ many edges to keep instead:
 - :func:`~nx_backbone.marginal_likelihood_filter`: Considers both
   endpoints of each edge in a binomial null model. Treats weights as integer
   counts; ``unit=`` sets the weight of one count (also on
-  ``hypergeometric_filter``, ``ecm_filter`` and ``noise_corrected_filter``).
+  ``hypergeometric_filter``, ``covariate_filter``, ``ecm_filter`` and
+  ``noise_corrected_filter``).
 
 - :func:`~nx_backbone.hypergeometric_filter`: The marginal likelihood
   filter's null drawn without replacement, which changes little by itself,
@@ -363,10 +399,21 @@ many edges to keep instead:
   merely for being within a group. The groups must not come from community
   detection on the same weights.
 
+- :func:`~nx_backbone.covariate_filter`: Adjusts for facts about node
+  pairs that you know and that are not groups, such as distance: an edge must be
+  heavier than the strengths *and* the covariates explain.  Needs the covariate
+  for every pair, with or without an edge.  Allows for counts that vary more
+  than independent events do.  Useful in dense networks; in a simulated one of
+  mean degree 6 it was no better than the marginal likelihood filter.
+
 - :func:`~nx_backbone.ecm_filter`: Uses a maximum-entropy null model that
   preserves both degree and strength sequences. Most computationally expensive
   but most principled.  On sparse graphs
   its p-values are small for most edges, whatever their weight; see its notes.
+
+- :func:`~nx_backbone.direction_filter`: For directed graphs. Asks not
+  whether an edge is heavy but whether it outweighs its reverse by more than
+  the two nodes' overall roles explain. Treats weights as integer counts.
 
 - :func:`~nx_backbone.lans_filter`: Nonparametric method using empirical
   CDFs. Makes no distributional assumptions but relies on sufficient data at

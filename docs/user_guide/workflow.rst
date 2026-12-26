@@ -57,9 +57,15 @@ attribute name when calling a filter function.
    * - :func:`~nx_backbone.hypergeometric_filter`
      - ``hypergeometric_pvalue``
      - p-value (lower = more significant)
+   * - :func:`~nx_backbone.covariate_filter`
+     - ``covariate_pvalue``, ``covariate_expected``
+     - p-value (lower = more significant); the weight the null expects
    * - :func:`~nx_backbone.ecm_filter`
      - ``ecm_pvalue``
      - p-value (lower = more significant)
+   * - :func:`~nx_backbone.direction_filter`
+     - ``direction_pvalue``, ``direction_expected``
+     - p-value (lower = more significant); expected weight
    * - :func:`~nx_backbone.lans_filter`
      - ``lans_pvalue``
      - p-value (lower = more significant)
@@ -108,6 +114,9 @@ attribute name when calling a filter function.
    * - :func:`~nx_backbone.ultrametric_backbone`
      - ``ultrametric_keep``
      - Boolean keep flag
+   * - :func:`~nx_backbone.spanner_backbone`
+     - ``spanner_keep``
+     - Boolean keep flag
    * - :func:`~nx_backbone.doubly_stochastic_filter`
      - ``ds_weight``, ``ds_keep``
      - Normalized weight (higher = more important); boolean keep flag from
@@ -122,6 +131,9 @@ attribute name when calling a filter function.
      - scores (higher leverage = harder to replace) + boolean keep flag and
        the kept edges' **new weight**, which replaces the original weight in
        any analysis of the sparsifier
+   * - :func:`~nx_backbone.adaptive_flow_backbone`
+     - ``flow_conductivity`` + ``adaptive_flow_keep``
+     - Score (higher = carries more flow) + boolean keep flag
    * - :func:`~nx_backbone.edge_collapse_backbone`
      - ``edge_collapse_keep``; ``edge_collapse_weight`` with
        ``persistent=True``
@@ -303,6 +315,82 @@ When no ``method`` is given, :func:`~nx_backbone.backbone` treats a
 any other matrix as a bipartite incidence matrix. Name a weighted or
 unweighted method to read a matrix as an adjacency matrix.
 
+.. _workflow-chosen-nodes:
+
+A backbone around chosen nodes
+------------------------------
+
+The methods of this package treat all nodes alike. If you start from particular
+nodes (genes, organizations, characters) and ask how they are connected,
+NetworkX has what you need. **Path methods read a weight as a length, so invert
+strengths first**; otherwise they route through the weakest ties::
+
+    chosen = ["Valjean", "Marius", "Fantine", "Gavroche", "Napoleon"]
+
+    H = G.copy()
+    for u, v, data in H.edges(data=True):
+        data["length"] = 1 / data["weight"]  # strong ties are short
+
+**The fewest strong ties that connect them** form a Steiner tree, which adds
+other nodes only as links. :func:`~networkx.algorithms.approximation.steinertree.steiner_tree`
+raises an error when a component holds none of the chosen nodes, so go through
+the components::
+
+    from networkx.algorithms.approximation import steiner_tree
+
+    ties = []
+    for component in nx.connected_components(H):
+        inside = [v for v in chosen if v in component]
+        if len(inside) > 1:
+            ties += steiner_tree(H.subgraph(component), inside, weight="length").edges
+    tree = G.edge_subgraph(ties)
+
+A chosen node that is alone in its component has nothing to connect to and is
+left out. The tree is an approximation, at most twice as long as the shortest
+one. NetworkX 3.4 and 3.5 return longer trees than later releases (by 15% in the
+simulations below); ``method="kou"`` avoids that, but is slow there.
+
+**All shortest routes between them** show the alternatives that a tree hides::
+
+    routes = nx.edge_betweenness_centrality_subset(H, chosen, chosen, weight="length")
+    nx.set_edge_attributes(H, {e: x > 0 for e, x in routes.items()}, "on_route")
+    paths = nb.boolean_filter(H, "on_route")
+
+**Other nodes close to them**, whether or not they lie on a route, are ranked by
+random walks that restart at the chosen nodes. Here the weights stay
+strengths::
+
+    closeness = nx.pagerank(G, personalization=dict.fromkeys(chosen, 1))
+
+The table shows simulated networks of 200 nodes in eight groups that hide a
+connected set of 20 nodes, whose ties are three times as heavy as the others.
+Eight of the 20 are chosen. It gives the percentage of the kept ties that belong
+to the hidden set, and the percentage of the set's ties that are kept (means of
+20 simulations):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 50 25 25
+
+   * - Method
+     - Kept ties in the set
+     - Set's ties kept
+   * - Steiner tree
+     - 89
+     - 29
+   * - All shortest routes
+     - 77
+     - 43
+   * - Steiner tree with strengths used as lengths
+     - 8
+     - 4
+
+The result is not a test: it always connects the chosen nodes, whether or not
+anything special links them. When the hidden ties are no heavier than the others,
+only 49% of the tree's ties belong to the set. To keep noise out of the routes,
+score and filter the network first, and check that the chosen nodes are still
+connected.
+
 .. _workflow-correlations:
 
 Correlation matrices
@@ -367,6 +455,107 @@ matrix, not a graph or a thresholded matrix: a missing correlation is unknown,
 not zero. With fewer than about three observations per variable, expect little
 or no gain over the plain correlations, and compare the two.
 
+.. _workflow-layers:
+
+Several networks of the same nodes
+----------------------------------
+
+You may have one network per year, place or kind of tie, and want one backbone
+from all of them. **If the weights are in the same unit, add the networks and
+test once.** This finds more than testing each network and combining the
+p-values, because an edge that is slightly too heavy in every layer is clearly
+too heavy in the sum::
+
+    # layers: a dict of graphs, one per layer, for example {2023: G1, 2024: G2}
+    total = nb.flatten_temporal(layers)      # adds the weights of each pair
+    scored = nb.marginal_likelihood_filter(total)
+
+For the parallel edges of a multigraph, use
+``nb.multigraph_to_weighted(MG, aggregate="sum")``. Convert the weights to one
+unit first (hours and minutes, for example): in a raw sum, the layer with the
+largest numbers decides everything.
+
+If there is no common unit (calls and euros), score each layer with the method
+and the ``unit=`` that suit it, and combine the p-values of each pair with
+SciPy's :func:`~scipy.stats.combine_pvalues`::
+
+    from scipy.stats import combine_pvalues
+
+    scored = [nb.disparity_filter(G) for G in layers.values()]
+    score = "disparity_pvalue"               # may differ from layer to layer
+
+    combined = nx.compose_all(scored)        # every pair with an edge in some layer
+    for u, v, data in combined.edges(data=True):
+        # A pair without an edge in a layer is no evidence there: p = 1.
+        ps = [H.edges[u, v][score] if H.has_edge(u, v) else 1.0 for H in scored]
+        data["combined_pvalue"] = combine_pvalues(ps, method="fisher").pvalue
+
+    n = combined.number_of_nodes()
+    pairs = n * (n - 1) // (1 if combined.is_directed() else 2)
+    backbone = nb.threshold_filter(
+        combined, "combined_pvalue", 0.05, mtc="bh", n_tests=pairs
+    )
+
+The table shows simulated networks of 100 nodes with four layers and 50 pairs
+that are five times as heavy as expected in every layer. The filter is
+:func:`~nx_backbone.marginal_likelihood_filter`, with the Benjamini-Hochberg
+correction over all pairs at 10%. Each cell gives the percentage of the planted
+pairs found, and in parentheses the percentage of the kept edges that are false
+(means of 20 simulations):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 15 15 15 15
+
+   * - Layers
+     - Add, test once
+     - Fisher
+     - Tippett
+     - First layer only
+   * - Same unit
+     - 41 (3)
+     - 29 (1)
+     - 8 (3)
+     - 3 (3)
+   * - Units of 1, 10, 100 and 1000, not converted
+     - 80 (**97**)
+     - 29 (1)
+     - 8 (3)
+     - 3 (3)
+   * - Other nodes active in each layer
+     - 37 (12)
+     - 20 (0)
+     - 15 (2)
+     - 5 (4)
+   * - Each pair heavy (15 times) in one layer only
+     - 34 (4)
+     - 34 (0)
+     - 53 (3)
+     - 12 (3)
+   * - Layers that share 70% of their events
+     - 55 (**90**)
+     - 35 (**72**)
+     - 3 (0)
+     - 4 (4)
+
+- **Fisher's method** rewards evidence spread over layers. Use
+  ``method="tippett"``, which looks only at the smallest p-value, to find pairs
+  that stand out in a single layer. Heard and Rubin-Delanchy (`2018
+  <https://doi.org/10.1093/biomet/asx076>`__) show which method is best for
+  which kind of evidence.
+- **Do not use** ``method="stouffer"`` **when pairs are absent from some
+  layers**: one p-value of 1 makes the combined p-value 1, however strong the
+  other layers are.
+- **The layers must be independent observations.** If they record the same
+  events (a call log and the billing data made from it), neither adding nor
+  Fisher's method is valid, as the last row shows: use one of the layers.
+- P-values of counts are discrete, and combining them is stricter than the level
+  you choose. That is part of what it loses against adding.
+
+To ask instead which edges are in the backbone of *every* layer, use
+:func:`~nx_backbone.consensus_backbone`; for layers in time order, see
+:doc:`temporal`.
+
 Visual comparison
 -----------------
 
@@ -396,8 +585,10 @@ the final backbone:
 - :func:`~nx_backbone.metric_backbone` -> ``metric_keep``
 - :func:`~nx_backbone.ultrametric_backbone` -> ``ultrametric_keep``
 - :func:`~nx_backbone.local_scaling_backbone` -> ``local_scale_keep``
+- :func:`~nx_backbone.spanner_backbone` -> ``spanner_keep``
 - :func:`~nx_backbone.effective_resistance_sparsifier` -> ``resistance_keep``
   (use the kept edges with ``weight="resistance_weight"``)
+- :func:`~nx_backbone.adaptive_flow_backbone` -> ``adaptive_flow_keep``
 - :func:`~nx_backbone.edge_collapse_backbone` -> ``edge_collapse_keep``
 - :func:`~nx_backbone.hodge_decomposition` -> ``hodge_keep``
 - :func:`~nx_backbone.h_backbone` -> ``h_backbone_keep``
