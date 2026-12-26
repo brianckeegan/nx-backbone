@@ -1435,9 +1435,36 @@ def ecm_filter(
     See Also
     --------
     marginal_likelihood_filter : Binomial null that fixes only strengths.
+    disparity_filter : Tests weights given the links; preferable for sparse graphs.
 
     Notes
     -----
+    **Sparse graphs.**  The p-value is a probability over all node pairs, and
+    it is never above :math:`p_{ij}`, the probability that the pair has a link
+    at all.  In a sparse graph most existing edges therefore have a small
+    p-value whatever their weight, and ``ecm_pvalue < 0.05`` keeps mostly
+    noise.  To correct for it, count every pair as a test:
+    ``threshold_filter(H, "ecm_pvalue", 0.05, mtc="bh", n_tests=n * (n - 1) //
+    2)`` for *n* nodes (``n * (n - 1)`` for a directed graph).  The noise is
+    then gone, but so is most of the power.  Simulated ECM graphs (10 per row,
+    heterogeneous nodes), first with nothing to find, then with the weights of
+    5% of the edges multiplied by 10:
+
+    =====  ===========  ===========  ====================  =================
+    nodes  mean degree  noise kept   same, ``n_tests=``    heavy edges found
+                                                           with ``n_tests=``
+    =====  ===========  ===========  ====================  =================
+    150    3            76%          0%                    0%
+    150    8            54%          0%                    0%
+    300    4            90%          0%                    0%
+    150    30           19%          0%                    18%
+    =====  ===========  ===========  ====================  =================
+
+    :func:`disparity_filter`, which tests how a node's strength is divided
+    among the links it has, kept 5% of the noise edges in every row at 0.05
+    and found 64% to 84% of the heavy ones.  Prefer it when the question is
+    which existing links are heavy.
+
     Self-loops are ignored when fitting the null model and get a p-value
     of 1; with ``signed=True`` both of their tails are 1, a tie, so their
     ``sign`` is -1 (see :func:`lans_filter` for the tie rule).
