@@ -36,7 +36,6 @@ Unreleased
   without self-loops get a null without self-pairs, which would otherwise
   make small groups look full of significant edges. Without groups, and with
   self-pairs, the p-values nearly equal ``marginal_likelihood_filter``'s.
-
 - :func:`~nx_backbone.threshold_filter` and
   :func:`~nx_backbone.adjust_pvalues` take ``n_tests=``, the number of tests to
   correct for, like ``n`` in R's ``p.adjust`` (#192). Use the number of node
