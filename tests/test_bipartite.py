@@ -686,6 +686,16 @@ class TestFDSMResolution:
         p = floor + (1 - floor) * rng.random((20, m)) ** 4
         p[:, 0] = floor
         assert all(bp._adjust_array(row, mtc).min() >= bound for row in p)
+        # The same with more tests than p-values.
+        bound = mc.min_adjusted_pvalue(floor, 3 * m, mtc, present=m)
+        adjusted = nb.adjust_pvalues([floor] * m, mtc, n_tests=3 * m)
+        assert min(adjusted) == pytest.approx(bound, rel=1e-14)
+        t = mc.trials_needed(3 * m, 0.05, mtc, present=m)
+        for trials, passes in ((t, True), (t - 1, False)):
+            if trials:
+                p = [mc.pvalue_floor(trials)] * m
+                best = min(nb.adjust_pvalues(p, mtc, n_tests=3 * m))
+                assert (best < 0.05) is passes
 
     @pytest.mark.parametrize("mtc", _MTC)
     @pytest.mark.parametrize("sides", [1, 2])
@@ -1434,6 +1444,12 @@ class TestWeightedMissingAsZero:
                 two_pairs, method="global", threshold=1, missing_as_zero=True
             )
 
+    def test_strongest_n_ties_rejects_missing_as_zero(self, two_pairs):
+        with pytest.raises(ValueError, match="missing_as_zero"):
+            backbone_from_weighted(
+                two_pairs, method="strongest_n_ties", missing_as_zero=True
+            )
+
 
 @pytest.mark.parametrize(
     "kw",
@@ -1442,6 +1458,10 @@ class TestWeightedMissingAsZero:
         {"method": "disparity", "a": "ml"},
         {"method": "mlf", "threshold": 2},
         {"method": "global", "threshold": 2, "seed": 1},
+        {"method": "global", "threshold": 2, "n": 1},
+        {"method": "disparity", "rule": "both"},
+        {"method": "strongest_n_ties", "threshold": 2},
+        {"method": "strongest_n_ties", "nn": 2},
     ],
 )
 @pytest.mark.parametrize("wrapper", [backbone_from_weighted, nb.backbone])
@@ -1452,6 +1472,22 @@ def test_backbone_from_weighted_rejects_unused_arguments(
     unused = [k for k in kw if k not in ("method", "threshold")] or ["threshold"]
     with pytest.raises(TypeError, match=f"unexpected keyword.*'{unused[0]}'"):
         wrapper(weighted_triangle, **kw)
+
+
+@pytest.mark.parametrize("wrapper", [backbone_from_weighted, nb.backbone])
+def test_backbone_from_weighted_strongest_n_ties(les_miserables_weighted, wrapper):
+    D = nx.gnp_random_graph(15, 0.4, seed=1, directed=True)
+    nx.set_edge_attributes(D, {e: i % 7 for i, e in enumerate(D.edges)}, "weight")
+    for G in (les_miserables_weighted, D):
+        for kw in ({}, {"n": 3}, {"rule": "both"}, {"n": 3, "rule": "both"}):
+            scored = nb.strongest_n_ties(G, **kw)
+            expected = nb.boolean_filter(scored, "strongest_n_ties_keep")
+            got = wrapper(G, method="strongest_n_ties", **kw)
+            assert nx.utils.graphs_equal(got, expected), kw
+    with pytest.raises(ValueError, match="rule must be"):
+        wrapper(G, method="strongest_n_ties", rule="mutual")
+    with pytest.raises(ValueError, match="n must be"):
+        wrapper(G, method="strongest_n_ties", n=0)
 
 
 def test_backbone_from_weighted_multigraph_auto_collapse():

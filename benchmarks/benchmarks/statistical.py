@@ -14,6 +14,7 @@ SCORERS = [
     "ecm_filter",
     "lans_filter",
     "multiple_linkage_analysis",
+    "mdl_backbone",
 ]
 
 

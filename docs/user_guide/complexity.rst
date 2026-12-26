@@ -48,6 +48,10 @@ Statistical
      - ``O(n + m)``
      - ``O(n + m)``
      - n=\|V\|, m=\|E\|. missing_as_zero=True adds O(n^2) time and space.
+   * - ``mdl_backbone``
+     - ``O(m log m)``
+     - ``O(n + m)``
+     - Dominated by sorting the weights.
    * - ``mlf``
      - ``O(n + m)``
      - ``O(n + m)``
@@ -84,6 +88,10 @@ Structural
      - ``O(nm + n^2 log n)``
      - ``O(n + m)``
      - Dominated by weighted Brandes edge-betweenness.
+   * - ``effective_resistance_sparsifier``
+     - ``O(b^3 + m log m + q log m)``
+     - ``O(b^2 + m)``
+     - b=nodes of the largest biconnected component (exact resistances by dense Cholesky), q=samples.
    * - ``global_sparsification``
      - ``O(m log m)``
      - ``O(n + m)``
@@ -128,6 +136,10 @@ Structural
      - ``O(m)``
      - ``O(n + m)``
      -
+   * - ``s_core_backbone``
+     - ``O(m log m)``
+     - ``O(n + m)``
+     - Peels the nodes with a heap; one pass scores every threshold.
    * - ``strongest_n_ties``
      - ``O(m log n)``
      - ``O(n + m)``
@@ -239,7 +251,7 @@ Bipartite
    * - ``backbone_from_weighted``
      - ``O(m log n)``
      - ``O(n + m)``
-     - Worst-case over {disparity, mlf, lans, global_threshold}.
+     - Worst-case over {disparity, mlf, lans, global_threshold, strongest_n_ties}.
    * - ``bicm``
      - ``O(I c_a c_f + n_a n_f + e_b)``
      - ``O(n_a n_f)``

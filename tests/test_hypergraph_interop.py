@@ -15,6 +15,7 @@ import importlib
 import json
 import os
 import warnings
+from pathlib import Path
 
 import pytest
 
@@ -221,25 +222,31 @@ def test_hif_xgi(hif_path, tmp_path):
     assert nb.read_hif(out, return_weights=True) == (HIF_EXPECTED, HIF_WEIGHTS)
 
 
-def _get_with_retries(url):
-    """``requests.get`` that retries server errors instead of returning them."""
-    import requests
-    from urllib3.util import Retry
+HIF_SCHEMA_URL = (
+    "https://raw.githubusercontent.com/pszufe/HIF_validators/main/schemas/"
+    "hif_schema_v0.1.0.json"
+)
+HIF_SCHEMA = Path(__file__).parent / "fixtures" / "hif" / "hif_schema_v0.1.0.json"
 
-    retry = Retry(total=5, backoff_factor=1, status_forcelist=[429, 500, 502, 503, 504])
-    with requests.Session() as session:
-        for scheme in ("http://", "https://"):
-            session.mount(scheme, requests.adapters.HTTPAdapter(max_retries=retry))
-        response = session.get(url, timeout=30)
-    response.raise_for_status()
+
+def _get_stored_schema(url, **kwargs):
+    """``requests.get`` for the HIF schema, from the copy in ``fixtures/hif``."""
+    import requests
+
+    # Another URL means that HyperNetX uses a new schema: update the copy.
+    assert url == HIF_SCHEMA_URL
+    response = requests.Response()
+    response.status_code = 200
+    response.url = url
+    response._content = HIF_SCHEMA.read_bytes()
     return response
 
 
 def test_hif_hypernetx(hif_path, tmp_path, monkeypatch):
     hnx = _import("hypernetx")
-    # HyperNetX downloads the HIF schema on every call and does not check the
-    # response, so one server error would fail the test.
-    monkeypatch.setattr("hypernetx.hif.requests.get", _get_with_retries)
+    # HyperNetX downloads the HIF schema on every call.  The test uses a stored
+    # copy, so that it does not fail when the server is down.
+    monkeypatch.setattr("hypernetx.hif.requests.get", _get_stored_schema)
     H = hnx.from_hif(filename=str(hif_path))
     assert nb.from_hypernetx(H, return_weights=True) == (HIF_EXPECTED, HIF_WEIGHTS)
     out = tmp_path / "hnx.hif.json"

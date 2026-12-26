@@ -19,6 +19,8 @@ lans_filter
     Foti et al. (2011) -- nonparametric, empirical CDF-based.
 multiple_linkage_analysis
     Van Nuffel (2007) -- dominant links by fitting ideal distributions.
+mdl_backbone
+    Kirkley (2025) -- the edges that give the shortest description of the weights.
 polya_filter
     Marcaccioli & Livan (2019) -- Polya urn (beta-binomial) null model.
 gloss_filter
@@ -49,6 +51,7 @@ __all__ = [
     "ecm_filter",
     "lans_filter",
     "multiple_linkage_analysis",
+    "mdl_backbone",
     "polya_filter",
     "gloss_filter",
     # Short alias names
@@ -1432,9 +1435,36 @@ def ecm_filter(
     See Also
     --------
     marginal_likelihood_filter : Binomial null that fixes only strengths.
+    disparity_filter : Tests weights given the links; preferable for sparse graphs.
 
     Notes
     -----
+    **Sparse graphs.**  The p-value is a probability over all node pairs, and
+    it is never above :math:`p_{ij}`, the probability that the pair has a link
+    at all.  In a sparse graph most existing edges therefore have a small
+    p-value whatever their weight, and ``ecm_pvalue < 0.05`` keeps mostly
+    noise.  To correct for it, count every pair as a test:
+    ``threshold_filter(H, "ecm_pvalue", 0.05, mtc="bh", n_tests=n * (n - 1) //
+    2)`` for *n* nodes (``n * (n - 1)`` for a directed graph).  The noise is
+    then gone, but so is most of the power.  Simulated ECM graphs (10 per row,
+    heterogeneous nodes), first with nothing to find, then with the weights of
+    5% of the edges multiplied by 10:
+
+    =====  ===========  ===========  ====================  =================
+    nodes  mean degree  noise kept   same, ``n_tests=``    heavy edges found
+                                                           with ``n_tests=``
+    =====  ===========  ===========  ====================  =================
+    150    3            76%          0%                    0%
+    150    8            54%          0%                    0%
+    300    4            90%          0%                    0%
+    150    30           19%          0%                    18%
+    =====  ===========  ===========  ====================  =================
+
+    :func:`disparity_filter`, which tests how a node's strength is divided
+    among the links it has, kept 5% of the noise edges in every row at 0.05
+    and found 64% to 84% of the heavy ones.  Prefer it when the question is
+    which existing links are heavy.
+
     Self-loops are ignored when fitting the null model and get a p-value
     of 1; with ``signed=True`` both of their tails are 1, a tie, so their
     ``sign`` is -1 (see :func:`lans_filter` for the tie rule).
@@ -2715,6 +2745,320 @@ def _rank_tails(w, sorted_weights):
 
 
 # =====================================================================
+# MDL backbone -- Kirkley (2025)
+# =====================================================================
+
+
+@not_implemented_for("multigraph")
+@_dispatchable(edge_attrs="weight")
+def mdl_backbone(
+    G: nx.Graph,
+    weight: str = "weight",
+    scope: Literal["local", "global"] = "local",
+    model: Literal["canonical", "microcanonical"] = "canonical",
+    at_most_half: bool = True,
+    unit: float = 1,
+) -> nx.Graph:
+    r"""Flag the edges that give the shortest description of the weights.
+
+    The minimum description length (MDL) backbone [1]_ splits the edges into
+    a backbone and the rest, describes the weights of the two parts by
+    separate distributions, and keeps the split that takes the fewest bits to
+    write down.  The size of the backbone follows from the data: there is no
+    significance level and no threshold, and the backbone is empty when the
+    weights are too similar for a split to pay for itself.
+
+    For *E* edges of total weight *W*, of which the backbone holds
+    :math:`E_b` edges of total weight :math:`W_b`, the two codes are, in bits
+    (:math:`\log = \log_2`),
+
+    .. math::
+
+        L_{C} &= \log(E + 1) + \log\binom{E}{E_b}
+            + \log(W_b + 1) + \log\binom{W_b}{E_b}
+            + \log(W - W_b + 1) + \log\binom{W - W_b}{E - E_b}, \\
+        L_{M} &= \log(E + 1) + \log(W - E + 1) + \log\binom{E}{E_b}
+            + \log\binom{W_b - 1}{E_b - 1}
+            + \log\binom{W - W_b - 1}{E - E_b - 1},
+
+    where the binomial coefficient of an empty part is 1.  :math:`L_C`
+    (``model="canonical"``, Eqs. 7 and A1 of [1]_) gives each part a geometric
+    weight distribution whose parameter has a uniform prior; :math:`L_M`
+    (``model="microcanonical"``, Eq. 13) fixes the total weight of each part
+    and makes all ways to split it equally likely.
+
+    With ``scope="global"`` all edges are split at once.  With
+    ``scope="local"`` the code is applied to the edges of each node
+    separately, *E* and *W* becoming the node's degree and strength.
+
+    Parameters
+    ----------
+    G : networkx.Graph or networkx.DiGraph
+        A NetworkX graph.  The counts ``weight / unit`` are rounded to the
+        nearest integer (at least 1), so the method is meant for count data.
+    weight : string, optional (default="weight")
+        Edge attribute key for weights.  All weights must be positive.
+    scope : {"local", "global"}, optional (default="local")
+        ``"local"`` splits each node's edges.  An undirected edge is kept if
+        *either* endpoint keeps it; a directed edge belongs to its source
+        only (score ``G.reverse()`` to split in-edges instead).
+        ``"global"`` splits all edges of the graph at once.
+    model : {"canonical", "microcanonical"}, optional (default="canonical")
+        The code for the weights; see above.  The experiments of [1]_ use
+        ``"microcanonical"``, which keeps an edge at most nodes even when
+        the weights are pure noise (see Notes).
+    at_most_half : bool, optional (default=True)
+        If ``True``, a backbone holds at most half of the edges it is chosen
+        from (of each node's edges with ``scope="local"``), as in Algorithm 1
+        of [1]_.  If ``False``, every size is considered.  See Notes.
+    unit : float, optional (default=1)
+        Weight of one count: the model is applied to the counts
+        ``max(round(weight / unit), 1)``.  The backbone depends on it; the
+        default uses the weights themselves as counts.
+
+    Returns
+    -------
+    H : graph
+        A copy of *G* (same type) with a boolean ``"mdl_keep"`` edge
+        attribute.  ``H.graph["mdl_description_length"]`` is the description
+        length in bits, and ``H.graph["mdl_compression_ratio"]`` the inverse
+        compression ratio of [1]_ (Eq. 20): the description length divided by
+        that of an empty backbone (the longer of the local and the global
+        one), at most 1, lower for better compression.
+
+    Raises
+    ------
+    NetworkXError
+        If any edge has a non-positive, non-finite, or missing weight.
+    NetworkXNotImplemented
+        If *G* is a multigraph.
+    ValueError
+        If *scope* or *model* is unknown, or *unit* is not a finite number
+        greater than 0.
+
+    Warns
+    -----
+    UserWarning
+        If a count ``weight / unit`` is not an integer, so that rounding
+        changes it.  A count below 1.5 becomes 1.
+
+    See Also
+    --------
+    multiple_linkage_analysis : Also chooses how many links each node keeps.
+    mdl_hypergraph_backbone : A different MDL objective, for hypergraphs.
+    boolean_filter : Keep the edges flagged ``mdl_keep``.
+
+    Notes
+    -----
+    **Search.**  For a fixed number of backbone edges both codes are
+    shortest when the backbone holds either the heaviest or the lightest
+    edges, and both are symmetric in the two parts.  So the shortest
+    description over *all* subsets of edges is found among the sets of the
+    :math:`E_b` heaviest edges, one pass over the sorted weights, when
+    :math:`E_b` runs from 0 to *E* (``at_most_half=False``).  The heavier part
+    is the backbone.  If no split is shorter than none, the backbone is empty
+    (never all the edges it is chosen from, which describes them equally
+    well).
+
+    ``at_most_half=True`` stops at :math:`E_b = \lfloor E/2 \rfloor`, because
+    "it is arguably not meaningful to suggest that more than half of the
+    edges in G have statistically significant weights" [1]_.  The result is
+    then the best set of heaviest edges of that size, not always the
+    shortest description: if a node has five links of weight 10 and four of
+    weight 1, the shortest description separates the five from the four, and
+    the best one with at most four edges in the backbone does not.  With
+    ``at_most_half=False`` a node with a few unusually *light* links keeps
+    all the others.
+
+    **Ties.**  Edges of equal weight are kept or dropped together, so the
+    backbone does not depend on the order of nodes or edges.  The algorithm
+    of [1]_ may keep some of a group of tied edges and not others, chosen by
+    the sort.  With the canonical code that was never shorter in the 4,000
+    random weight lists we tried; with the microcanonical code it sometimes
+    is, by up to 3 bits (it keeps one of four edges of weight 100, for
+    example).
+
+    **Which model.**  The two codes agree for large degrees and strengths up
+    to terms of order :math:`\log W + \log E` [1]_, but those terms decide
+    the backbone of a node with few links.  The microcanonical code spends
+    :math:`\log(W - E + 1)` bits on the backbone's total weight even when the
+    backbone is empty and that total is known, so a backbone of one edge
+    comes almost for free.  With weights drawn from one geometric
+    distribution of mean 100, where there is nothing to find, it gives a
+    non-empty backbone at more than 99% of nodes of degree 2 to 100, and the
+    canonical code at 0% to 7% (at 7% to 28% with ``at_most_half=False``;
+    400 nodes for each of six degrees).  For a node with two
+    links whose total weight is above 3, the microcanonical code always keeps
+    the heavier one.  That is why the default is the canonical code.
+
+    The canonical code tends to find nothing at nodes of low degree: a node
+    of degree 1 never keeps its edge, and a node of degree 3 whose other two
+    links weigh 1, 10 or 100 each keeps the third only from a weight of 5,
+    228 or 8,082.  An edge between two nodes of degree 1 is always dropped.
+
+    **Undirected graphs.**  As in [1]_, an undirected edge enters the codes
+    once from each endpoint, so with ``scope="global"`` *E* and *W* are twice
+    the number and the total weight of the edges.  A self-loop enters once.
+
+    **Comparing scopes.**  The description lengths of the two scopes of one
+    model describe the same data, so the shorter one is the better model
+    [1]_.  For the microcanonical local code the description length includes
+    the cost of the node strengths,
+    :math:`\log\binom{N + W - E - 1}{W - E}` with *N* the number of nodes that
+    have an edge (Eq. 14), which does not affect the backbone.
+
+    The weights must be counts: the backbone changes when the weights are
+    rescaled.  With ``unit=u`` the result for weights ``u * n`` equals the
+    result for integer weights *n*.
+
+    **Reference implementation.**  With ``model="microcanonical"``,
+    ``at_most_half=False`` and no tied weights, the backbones and compression
+    ratios equal those of the author's PANINIpy package (version 1.8), except
+    for undirected graphs with ``scope="global"``.  There PANINIpy may keep
+    one of the two directions of the heaviest edge and not the other, which
+    has a shorter microcanonical description; here both directions are kept or
+    dropped together, like other tied weights.
+
+    References
+    ----------
+    .. [1] Kirkley, A. (2025). Fast nonparametric inference of network
+       backbones for weighted graph sparsification. *Physical Review X*, 15,
+       031013. https://doi.org/10.1103/4pg6-mtmt
+
+    Examples
+    --------
+    A hub with two heavy links among ten:
+
+    >>> import networkx as nx
+    >>> from nx_backbone import boolean_filter, mdl_backbone
+    >>> G = nx.Graph()
+    >>> G.add_weighted_edges_from(
+    ...     ("hub", i, w) for i, w in enumerate([90, 80, 3, 2, 2, 1, 1, 1, 1, 1])
+    ... )
+    >>> H = mdl_backbone(G)
+    >>> sorted(boolean_filter(H, "mdl_keep").edges("hub"))
+    [('hub', 0), ('hub', 1)]
+    >>> round(H.graph["mdl_compression_ratio"], 2)
+    0.76
+
+    Equal weights give an empty backbone:
+
+    >>> nx.set_edge_attributes(G, 50, "weight")
+    >>> any(keep for *_, keep in mdl_backbone(G).edges(data="mdl_keep"))
+    False
+    """
+    if scope not in ("local", "global"):
+        raise ValueError(f"scope must be 'local' or 'global', got {scope!r}")
+    if model not in ("canonical", "microcanonical"):
+        raise ValueError(
+            f"model must be 'canonical' or 'microcanonical', got {model!r}"
+        )
+    _validate_unit(unit)
+    H = G.copy()
+    _validate_weights(H, weight)
+    _warn_non_integer_counts(
+        G,
+        weight,
+        unit,
+        "mdl_backbone",
+        "they are rounded to the nearest integer, and a count below 1.5 becomes 1.",
+    )
+
+    # Each node's counts: out-edges, or all edges with a self-loop once.  An
+    # undirected edge is in the lists of both endpoints.
+    count = {
+        u: {v: max(round(_as_count(d[weight], unit)), 1) for v, d in nbrs.items()}
+        for u, nbrs in G.adj.items()
+        if nbrs
+    }
+    everything = [n for nbrs in count.values() for n in nbrs.values()]
+    canonical = model == "canonical"
+
+    # (smallest count kept or inf, nats of the best split, nats of an empty one)
+    split_all = _mdl_split(everything, canonical, at_most_half)
+    split = {
+        u: _mdl_split(nbrs.values(), canonical, at_most_half)
+        for u, nbrs in count.items()
+    }
+    excess = sum(everything) - len(everything)
+    linked = sum(1 for v in G if G.degree(v))
+    strengths_nats = (
+        0.0 if canonical or not linked else _log_binomial(linked + excess - 1, excess)
+    )
+    empty = max(split_all[2], strengths_nats + math.fsum(s[2] for s in split.values()))
+
+    if scope == "global":
+        nats = split_all[1]
+        cutoff = dict.fromkeys(count, split_all[0])
+    else:
+        nats = strengths_nats + math.fsum(s[1] for s in split.values())
+        cutoff = {u: s[0] for u, s in split.items()}
+
+    directed = G.is_directed()
+    for u, v, data in H.edges(data=True):
+        n = count[u][v]
+        data["mdl_keep"] = n >= cutoff[u] or (not directed and n >= cutoff[v])
+    H.graph["mdl_description_length"] = nats / math.log(2)
+    H.graph["mdl_compression_ratio"] = nats / empty if empty > 0 else 1.0
+    return H
+
+
+def _log_binomial(n, k):
+    """Natural log of ``C(n, k)`` for integers ``0 <= k <= n``.
+
+    ``lgamma`` alone loses all digits for a huge *n* and a small *k* (its
+    value at 1e15 is about 3e16), so the ratio ``n! / (n - k)!`` is then taken
+    from Stirling's series, whose error is below 3e-12.
+    """
+    k = min(k, n - k)
+    if k == 0:
+        return 0.0
+    m = n - k
+    if m < 1000:
+        return math.lgamma(n + 1) - math.lgamma(m + 1) - math.lgamma(k + 1)
+    ratio = k * math.log(n) + (m + 0.5) * math.log1p(k / m) - k
+    ratio += 1 / (12 * n) - 1 / (12 * m)
+    return ratio - math.lgamma(k + 1)
+
+
+def _mdl_split(counts, canonical, at_most_half):
+    """Best split of positive integer *counts* into backbone and rest.
+
+    Returns ``(cutoff, nats, empty)``: the backbone is the counts of at least
+    *cutoff* (``inf`` if it is empty), *nats* its description length and
+    *empty* that of an empty backbone.  Only splits that keep equal counts
+    together are considered; the smallest of equally short ones wins.
+    """
+    ordered = sorted(counts, reverse=True)
+    E, W = len(ordered), sum(ordered)
+
+    def length(e, w):
+        nats = math.log(E + 1) + _log_binomial(E, e)
+        if canonical:
+            nats += math.log(w + 1) + _log_binomial(w, e)
+            nats += math.log(W - w + 1) + _log_binomial(W - w, E - e)
+        else:
+            nats += math.log(W - E + 1)
+            if e > 0:
+                nats += _log_binomial(w - 1, e - 1)
+            if e < E:
+                nats += _log_binomial(W - w - 1, E - e - 1)
+        return nats
+
+    empty = best = length(0, 0)
+    cutoff = math.inf
+    w = 0
+    for e, n in enumerate(ordered[: E // 2 if at_most_half else E], 1):
+        w += n
+        if e < E and ordered[e] == n:
+            continue  # would split a group of equal counts
+        nats = length(e, w)
+        if nats < best - 1e-9 - 1e-12 * best:  # an equal length is a tie
+            best, cutoff = nats, n
+    return cutoff, best, empty
+
+
+# =====================================================================
 # 7. Polya filter -- Marcaccioli & Livan (2019)
 # =====================================================================
 
@@ -3462,6 +3806,11 @@ _COMPLEXITY = {
         "time": "O(m log n)",
         "space": "O(n + m)",
         "notes": "Dominated by sorting each node's link weights (or lans_filter).",
+    },
+    "mdl_backbone": {
+        "time": "O(m log m)",
+        "space": "O(n + m)",
+        "notes": "Dominated by sorting the weights.",
     },
     "polya_filter": {
         "time": "O(n + m + S)",
