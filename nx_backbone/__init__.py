@@ -117,6 +117,8 @@ __all__ = [
     "maximal_hyperedges",
     "order_filter",
     "s_components",
+    "hypergraph_resistance_sparsifier",
+    "HypergraphSparsifier",
     "statistically_validated_hypergraph",
     "statistically_validated_cores",
     "ValidatedHypergraph",

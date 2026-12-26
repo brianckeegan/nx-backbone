@@ -56,6 +56,13 @@ Unreleased
   without the global mode (MacMahon & Garlaschelli, 2015) (#174). The graph is
   dense: sparsify it next. The Notes measure the spurious structure that
   autocorrelated observations cause.
+- :func:`~nx_backbone.hypergraph_resistance_sparsifier`: spectral
+  sparsification for hypergraphs (Lee, 2023), the hypergraph version of
+  :func:`~nx_backbone.effective_resistance_sparsifier` (#194). It draws
+  hyperedges in proportion to their weight times the largest effective
+  resistance between two of their nodes, and returns the kept ones with new
+  weights that preserve every cut in expectation. For hyperedges of size two
+  the two functions agree draw by draw.
 
 **Documentation**
 

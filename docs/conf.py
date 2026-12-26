@@ -121,7 +121,7 @@ nitpick_ignore_regex = [
     (r"py:exc", r"AmbiguousSolution"),
     # numpydoc renders result-class "Attributes" as a parameter list, which
     # creates no per-attribute link target.
-    (r"py:attr", r"(HypergraphBackbone|ValidatedHypergraph)\..*"),
+    (r"py:attr", r"(HypergraphBackbone|HypergraphSparsifier|ValidatedHypergraph)\..*"),
 ]
 
 suppress_warnings = ["ref.citation", "ref.class"]

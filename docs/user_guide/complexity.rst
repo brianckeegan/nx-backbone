@@ -323,6 +323,10 @@ node i.
      - ``O(sum_i |G_i|^2 + P log P)``
      - ``O(m + P)``
      -
+   * - ``hypergraph_resistance_sparsifier``
+     - ``O(b^3 + sum_e |e|^2 + m log m + q log m)``
+     - ``O(b^2 + m + P)``
+     - b=nodes of the largest biconnected component of the graph that joins the nodes of every hyperedge, q=samples, P=pairs of nodes that share a hyperedge.
    * - ``intersection_graph``
      - ``O(sum_i |G_i|^2)``
      - ``O(m + P)``

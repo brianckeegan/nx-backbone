@@ -46,6 +46,18 @@ These return plain hyperedge collections rather than a
 
 .. autofunction:: s_components
 
+.. rubric:: Spectral sparsification
+
+A random sample of reweighted hyperedges that preserves cuts and energies in
+expectation (Lee, 2023), the hypergraph version of
+:func:`~nx_backbone.effective_resistance_sparsifier`. It returns a
+:class:`~nx_backbone.HypergraphSparsifier`.
+
+.. autofunction:: hypergraph_resistance_sparsifier
+
+.. autoclass:: HypergraphSparsifier
+   :no-members:
+
 .. rubric:: Statistical methods
 
 Hypothesis-testing hypergraph backbones that validate hyperedges/groups

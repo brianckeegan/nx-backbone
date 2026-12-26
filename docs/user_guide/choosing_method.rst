@@ -46,7 +46,8 @@ Decision guide
       To make a dense graph cheaper for cuts, diffusion or random walks
       rather than to pick out its important edges, use
       :func:`~nx_backbone.effective_resistance_sparsifier`, which reweights
-      the edges it keeps.
+      the edges it keeps
+      (:func:`~nx_backbone.hypergraph_resistance_sparsifier` for hypergraphs).
 
     - **Neighborhood similarity**: Use methods from
       :mod:`~nx_backbone.proximity` to score edges based on how

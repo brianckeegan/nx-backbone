@@ -211,7 +211,7 @@ exclude = [
     # Result containers built by the library, not by users: their fields are
     # documented under "Attributes" (which PR01 does not read), and the
     # functions that return them carry the examples.
-    '(^|\.)(HypergraphBackbone|ValidatedHypergraph)(\.|$)',
+    '(^|\.)(HypergraphBackbone|HypergraphSparsifier|ValidatedHypergraph)(\.|$)',
     # describe.py internals: registry record classes and the registry tables
     # (data, not functions; documented in the module docstring).
     '(^|\.)describe\.(Reference|Method|METHODS|ALIASES|EXCLUDED|REFERENCES|SCORE_KEYS)(\.|$)',
