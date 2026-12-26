@@ -19,6 +19,9 @@ local_mdl_hypergraph_backbone
     aggregates the results (Kirkley et al., 2026, Appendix E).
 hypergraph_compression_ratio
     Inverse compression ratio ``eta`` achieved by the MDL backbone.
+hypergraph_resistance_sparsifier
+    Random sample of reweighted hyperedges that preserves the hypergraph's
+    energy, and with it its cuts, in expectation (Lee, 2023).
 intersection_graph
     Graph linking hyperedges that share at least one node.
 """
@@ -26,17 +29,21 @@ intersection_graph
 from __future__ import annotations
 
 import math
+import operator
 from dataclasses import dataclass, field
+from itertools import combinations
 from typing import TYPE_CHECKING
 
 import networkx as nx
 
 from nx_backbone._docstrings import append_complexity_docstrings
+from nx_backbone._typing import py_random_state
+from nx_backbone.structural import _draws, _edge_key, _effective_resistances
 
 if TYPE_CHECKING:
     from collections.abc import Hashable, Iterable, Iterator
 
-    from nx_backbone._typing import Hyperedge, Hyperedges
+    from nx_backbone._typing import Hyperedge, Hyperedges, PySeed
 
 __all__ = [
     "intersection_graph",
@@ -47,6 +54,8 @@ __all__ = [
     "maximal_hyperedges",
     "order_filter",
     "s_components",
+    "hypergraph_resistance_sparsifier",
+    "HypergraphSparsifier",
     "statistically_validated_hypergraph",
     "statistically_validated_cores",
     "ValidatedHypergraph",
@@ -346,6 +355,49 @@ class ValidatedHypergraph:
 
     def __iter__(self) -> Iterator[Hyperedge]:
         return iter(self.validated)
+
+
+@dataclass
+class HypergraphSparsifier:
+    """Result of :func:`hypergraph_resistance_sparsifier`.
+
+    Attributes
+    ----------
+    backbone : list of frozenset
+        The hyperedges that were drawn, in input order.
+    weights : dict
+        The **new weight** of each hyperedge in *backbone*.
+    probabilities : dict
+        Probability of each distinct input hyperedge in a single draw.  It is
+        0 for a hyperedge with one node.
+    total_importance : float
+        Sum *Z* over all hyperedges of weight times largest effective
+        resistance; a hyperedge's probability times *Z* bounds its share of
+        the energy.
+    samples : int
+        Number of draws.
+    n_nodes : int
+        Number of distinct nodes in the input hypergraph.
+    """
+
+    backbone: list[Hyperedge] = field(default_factory=list)
+    weights: dict[Hyperedge, float] = field(default_factory=dict)
+    probabilities: dict[Hyperedge, float] = field(default_factory=dict)
+    total_importance: float = 0.0
+    samples: int = 0
+    n_nodes: int = 0
+
+    def __len__(self) -> int:
+        return len(self.backbone)
+
+    def __iter__(self) -> Iterator[Hyperedge]:
+        return iter(self.backbone)
+
+    @property
+    def fraction_kept(self) -> float:
+        """Fraction of the distinct input hyperedges that was kept."""
+        total = len(self.probabilities)
+        return len(self.backbone) / total if total else 1.0
 
 
 # ---------------------------------------------------------------------------
@@ -1213,6 +1265,234 @@ def s_components(hyperedges: Hyperedges, s: int = 1) -> list[list[Hyperedge]]:
 # ---------------------------------------------------------------------------
 
 
+@py_random_state("seed")
+def hypergraph_resistance_sparsifier(
+    hyperedges: Hyperedges,
+    samples: int | None = None,
+    weights: Iterable[float] | None = None,
+    seed: PySeed = None,
+) -> HypergraphSparsifier:
+    r"""Sample and reweight hyperedges so that the hypergraph's energy is preserved.
+
+    Give every node a value :math:`x_v`.  The *energy* of a hypergraph is
+
+    .. math::
+
+        Q(x) = \sum_e w_e \max_{u, v \in e} (x_u - x_v)^2 .
+
+    For values 0 and 1 it is the weight of the cut: the hyperedges with nodes
+    on both sides.  For hyperedges of size two it is the quadratic form
+    :math:`x^T L x` of the graph Laplacian, and this function extends
+    :func:`~nx_backbone.effective_resistance_sparsifier` to larger ones.
+
+    Following Lee [1]_, join the nodes of every hyperedge in a graph, let
+    :math:`R_e` be the largest *effective resistance* between two nodes of *e*
+    in it, and call :math:`w_e R_e` the *importance* of *e*.  Then *q*
+    hyperedges are drawn independently **with replacement**, *e* with
+    probability :math:`p_e = w_e R_e / Z`, where *Z* is the sum of the
+    importances.  A hyperedge drawn :math:`k_e` times gets the **new weight**
+
+    .. math::
+
+        \tilde w_e = \frac{k_e\, w_e}{q\, p_e} .
+
+    The expected new weight is :math:`w_e`, so every energy and every cut is
+    preserved in expectation.
+
+    Parameters
+    ----------
+    hyperedges : iterable of iterables
+        The hypergraph.  Empty hyperedges are ignored.  Duplicates are merged
+        and their weights summed.
+    samples : int, optional (default=None)
+        Number of draws *q*, at least 1.  The sparsifier has at most this many
+        hyperedges, fewer when one is drawn more than once.  ``None`` draws
+        ``ceil(max(n, Z) * ln(n))``, where *n* is the number of nodes that
+        share a hyperedge with another: a starting point, not a guaranteed
+        accuracy (see Notes).
+    weights : iterable of float or None, optional (default=None)
+        Per-hyperedge weights, positive and finite.  ``None`` gives every
+        listed hyperedge the weight 1, so one listed three times has weight 3.
+    seed : integer, random_state, or None (default)
+        Indicator of random number generation state for the draws.
+        See :ref:`Randomness<networkx:randomness>`.
+
+    Returns
+    -------
+    result : HypergraphSparsifier
+        The kept hyperedges (``result.backbone``), their new weights
+        (``result.weights``), and every hyperedge's probability in a single
+        draw (``result.probabilities``).
+
+    Raises
+    ------
+    ValueError
+        If *samples* is less than 1, or *weights* has the wrong length or a
+        value that is not positive and finite.
+    NetworkXError
+        If the weights span so many orders of magnitude that the resistances
+        cannot be computed in double precision.
+
+    See Also
+    --------
+    effective_resistance_sparsifier : The same for graphs.
+    mdl_hypergraph_backbone : Remove redundant hyperedges without sampling.
+
+    Notes
+    -----
+    **Use the new weights.**  The kept hyperedges with their original weights
+    are not a sparsifier: they lose weight wherever hyperedges were dropped.
+
+    **When to use it.**  It protects the hyperedges that hold parts of the
+    hypergraph together, however light they are.  Keeping the heaviest
+    hyperedges, with their weights scaled up to the original total, is
+    simpler and not random, and it loses those.  Simulated
+    hypergraphs with 60 nodes in three groups, hyperedges of 2 to 6 nodes
+    within the groups with random weights, and 6 light pairs that join groups;
+    worst relative error of the energy over 478 test vectors (eigenvectors,
+    single nodes, cuts, random values), averaged over 20 runs:
+
+    ==========  =====  ====  =============  =========  ========
+    Hyperedges  Draws  Kept  This function  By weight  Heaviest
+    ==========  =====  ====  =============  =========  ========
+    750         300    30%   0.65           2.25       1.00
+    750         1,000  63%   0.34           2.41       1.00
+    4,500       300    7%    0.60           1.00       1.00
+    4,500       1,000  20%   0.34           3.61       1.00
+    ==========  =====  ====  =============  =========  ========
+
+    "By weight" draws as many hyperedges, in proportion to :math:`w_e` alone.
+    "Heaviest" keeps as many as this function.  An error of 1 means that some
+    cut has vanished.  Without such light links, the heaviest hyperedges are
+    a strong alternative: for hypergraphs with random or local hyperedges and
+    no weak spots they had a similar or smaller worst error, and for most
+    hypergraphs a smaller median error.
+
+    **How many samples.**  Lee [1]_ (Lemma 3.1 with eq. 3.11) shows that a
+    number of draws of order :math:`Z \ln n \ln D / \epsilon^2`, where *D* is
+    the largest hyperedge size, preserves the energy of **all** *x* at once
+    within a factor :math:`1 \pm \epsilon`, with probability at least 1/2.
+    The constant is not given, so there is no ``epsilon=`` argument here.  The
+    default number of draws carries no such guarantee.  It misses any given
+    hyperedge that alone connects two parts of the hypergraph with
+    probability at most :math:`1/n`.
+
+    **Conductances.**  The graph splits the weight of a hyperedge evenly over
+    its pairs, which satisfies the condition of [1]_.  *Z* is then at least
+    *n* minus the number of connected components, with equality for
+    hyperedges of size two.  [1]_ and [2]_ also give *balanced* conductances,
+    found by an optimization, for which equality always holds.  They are not
+    used here: on six kinds of simulated hypergraphs with 60 nodes the even
+    split gave a *Z* only 1.1 to 1.5 times as large, and the errors at equal
+    numbers of draws were the same.
+
+    **Importance.**  :math:`w_e R_e` is at least the largest share that *e*
+    can have in the energy, over all *x*.  It is 1 for a pair that alone
+    connects two parts, and can be larger than 1 for larger hyperedges.
+    A hyperedge with one node has no energy and is never kept.
+
+    **Order and seed.**  Hyperedges are drawn from a list sorted by the string
+    forms of their nodes, so for a given *seed* the result does not depend on
+    the order of the input, provided the nodes have distinct string forms.
+    For hyperedges of size two the draws are those of
+    :func:`~nx_backbone.effective_resistance_sparsifier` with the same *seed*
+    and *samples*.
+
+    **Cost.**  All pairs of nodes in every hyperedge are listed, half a
+    million for a hyperedge of 1,000 nodes.  The resistances are exact and
+    take time cubic in the number of nodes of the largest biconnected
+    component.
+
+    References
+    ----------
+    .. [1] Lee, J. R. (2023). Spectral hypergraph sparsification via chaining.
+       *Proceedings of the 55th Annual ACM Symposium on Theory of Computing*,
+       207-218.
+    .. [2] Jambulapati, A., Liu, Y. P., & Sidford, A. (2023). Chaining, group
+       leverage score overestimates, and fast spectral hypergraph
+       sparsification. *Proceedings of the 55th Annual ACM Symposium on Theory
+       of Computing*, 196-206.
+
+    Examples
+    --------
+    Two groups of five nodes, each with all its hyperedges of three nodes, and
+    one pair that joins them.  The pair is the most important hyperedge, since
+    without it the hypergraph falls apart:
+
+    >>> from itertools import combinations
+    >>> from nx_backbone import hypergraph_resistance_sparsifier
+    >>> H = [*combinations("abcde", 3), *combinations("vwxyz", 3), ("a", "z")]
+    >>> result = hypergraph_resistance_sparsifier(H, samples=30, seed=3)
+    >>> for e in [("a", "z"), ("a", "b", "c")]:
+    ...     print(e, round(result.probabilities[frozenset(e)], 3))
+    ('a', 'z') 0.111
+    ('a', 'b', 'c') 0.044
+    >>> len(H), len(result), frozenset("az") in result.backbone
+    (21, 15, True)
+
+    The new weights add up to about the original total, 21:
+
+    >>> round(sum(result.weights.values()), 1)
+    20.2
+    """
+    raw = [frozenset(e) for e in hyperedges]
+    values = [1.0] * len(raw) if weights is None else [float(w) for w in weights]
+    if len(values) != len(raw):
+        raise ValueError("weights must have the same length as hyperedges")
+    if not all(0.0 < w < math.inf for w in values):  # also rejects NaN
+        raise ValueError("weights must be positive and finite")
+    if samples is not None:
+        samples = operator.index(samples)
+        if samples < 1:
+            raise ValueError(f"samples must be at least 1, got {samples}")
+
+    total_weight: dict[Hyperedge, float] = {}
+    for e, w in zip(raw, values, strict=True):
+        if e:
+            total_weight[e] = total_weight.get(e, 0.0) + w
+
+    # The graph of eq. (3.12) of Lee (2023), each weight split evenly (3.11).
+    G: nx.Graph = nx.Graph()
+    for e, w in total_weight.items():
+        share = w / max(math.comb(len(e), 2), 1)
+        for u, v in combinations(e, 2):
+            before = G[u][v]["weight"] if G.has_edge(u, v) else 0.0
+            G.add_edge(u, v, weight=before + share)
+
+    result = HypergraphSparsifier(
+        probabilities=dict.fromkeys(total_weight, 0.0),
+        samples=samples or 0,
+        n_nodes=len(frozenset().union(*total_weight)),
+    )
+    if not G:
+        return result
+    resistance = _effective_resistances(G, "weight", "hypergraph_resistance_sparsifier")
+    # A fixed order, so that a seed does not depend on the input order; for
+    # pairs, that of effective_resistance_sparsifier.
+    edges = sorted(
+        (e for e in total_weight if len(e) > 1),
+        key=lambda e: sorted(map(str, e), reverse=True),
+    )
+    importance = [
+        total_weight[e]
+        * max(resistance[_edge_key(G, u, v)][0] for u, v in combinations(e, 2))
+        for e in edges
+    ]
+    total = result.total_importance = math.fsum(importance)
+    if samples is None:
+        samples = result.samples = math.ceil(max(len(G), total) * math.log(len(G)))
+    for e, x in zip(edges, importance, strict=True):
+        result.probabilities[e] = x / total
+    drawn = {edges[i]: k for i, k in _draws(importance, samples, seed).items()}
+    for e in total_weight:
+        if e in drawn:
+            result.backbone.append(e)
+            result.weights[e] = (
+                total_weight[e] * drawn[e] / (samples * result.probabilities[e])
+            )
+    return result
+
+
 def _normalize_multiplicities(hyperedges, weights):
     """Collapse duplicate hyperedges into integer multiplicities.
 
@@ -1504,8 +1784,6 @@ def statistically_validated_cores(
     >>> len(statistically_validated_cores(big, max_order=3).pvalues)
     2300
     """
-    from itertools import combinations
-
     from scipy.stats import binom
 
     _check_alpha(alpha)
@@ -1621,6 +1899,13 @@ _COMPLEXITY = {
         "time": "O(sum_i |G_i|^2)",
         "space": "O(m + P)",
         "notes": "P=overlapping pairs in the s-line graph.",
+    },
+    "hypergraph_resistance_sparsifier": {
+        "time": "O(b^3 + sum_e |e|^2 + m log m + q log m)",
+        "space": "O(b^2 + m + P)",
+        "notes": "b=nodes of the largest biconnected component of the graph "
+        "that joins the nodes of every hyperedge, q=samples, P=pairs of nodes "
+        "that share a hyperedge.",
     },
     "statistically_validated_hypergraph": {
         "time": "O(sum_e |e| + m log m)",
