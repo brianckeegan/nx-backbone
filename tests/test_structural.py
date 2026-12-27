@@ -8,7 +8,6 @@ rejection, empty graphs, mixed labels, no input mutation) is covered by
 import itertools
 import math
 import random
-import sys
 import warnings
 from fractions import Fraction
 
@@ -1342,12 +1341,7 @@ class TestOrthogonalMST:
             if G.number_of_edges():
                 yield G
 
-    @pytest.mark.parametrize("scipy", [True, False])
-    def test_matches_brute_force(self, scipy, monkeypatch, dispatch_once):
-        if scipy:
-            pytest.importorskip("scipy")
-        else:
-            monkeypatch.setitem(sys.modules, "scipy.sparse", None)
+    def test_matches_brute_force(self, dispatch_once):
         chosen, disconnected = [], 0
         for G in self._graphs(150):
             trees, scores = self._brute_force(G)

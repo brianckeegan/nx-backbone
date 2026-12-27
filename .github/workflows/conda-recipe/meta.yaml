@@ -28,6 +28,8 @@ requirements:
   run:
     - python >=3.12
     - networkx >=3.4
+    - numpy >=2.2
+    - scipy >=1.15
 
 test:
   imports:
@@ -43,8 +45,6 @@ test:
     - pyproject.toml
   requires:
     - pytest >=7.0
-    - numpy >=2.2
-    - scipy >=1.15
     - pandas >=2.3
   commands:
     - python -c "import importlib.metadata as m; v = m.version('nx-backbone'); assert v == '{{ version }}', v"

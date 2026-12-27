@@ -960,8 +960,6 @@ def bootstrap_support(
 
     Raises
     ------
-    ImportError
-        If numpy is not installed.
     ValueError
         If *method* is not a static weighted or unweighted method, *key* is
         needed but not given, *threshold*, *mode* or *mtc* do not fit *key*,

@@ -40,9 +40,8 @@ default): its ``weight`` combines their weights (a missing weight counts as
 1) and ``edge_count`` counts them.  Attributes on which all of them agree are
 kept.  A node is present in a bin only if it has an event or span there.
 
-**Times.** Plain numbers work with NetworkX alone, as do
-:class:`datetime.datetime` times with a :class:`datetime.timedelta` step.
-pandas is needed only for frequency strings such as ``freq="1D"`` (or pandas
+**Times.** Times are plain numbers, or :class:`datetime.datetime` with a
+:class:`datetime.timedelta` step.  pandas is needed only for frequency strings such as ``freq="1D"`` (or pandas
 offsets such as ``"MS"``, which step by calendar months) and for the
 ``DataFrame`` functions :func:`~nx_backbone.from_event_table` and :func:`~nx_backbone.to_event_table`;
 it is imported lazily, only on those paths.  pandas ``Timestamp`` and
@@ -96,17 +95,15 @@ descriptive, but the first two can also be tested against a null model, with
 ``obs_pvalue`` (is the edge observed in more steps than its endpoints'
 activity explains?) and ``persistence(T, null="permutation")`` adds
 ``persistence_pvalue`` (do its observations cluster in time more than chance
-allows?).  All but :func:`~nx_backbone.weight_trend` and
-``null="configuration"`` work with NetworkX alone (numpy, when installed,
-vectorizes them).
+allows?).
 
 **Model-based scores.** :func:`~nx_backbone.edge_persistence_hmm`
-(numpy) follows the same input and output conventions.  It treats each edge
+follows the same input and output conventions.  It treats each edge
 as a two-state hidden Markov chain (inactive or active) observed with error
 in its eligible steps (the other steps carry no evidence), and adds
 posterior activity scores plus a per-step ``hmm_posterior`` dict; the fitted
 model is in ``H.graph["temporal"]["hmm"]``.
-:func:`~nx_backbone.kalman_backbone` (numpy and SciPy) tests every edge
+:func:`~nx_backbone.kalman_backbone` tests every edge
 in every step with a static significance test and smooths each edge's
 evidence over time with a Kalman filter and smoother.  It adds an edge-level
 ``kalman_pvalue`` and per-step series as dict attributes keyed by time;
@@ -1902,29 +1899,10 @@ def to_event_table(
 # 2. ``_Table`` indexes the edges ever present and builds, over the T steps,
 #    a per-edge *present* mask, an *eligible* mask (both endpoints present)
 #    and, when asked, a weight series (0 where eligible but absent).  The masks
-#    are numpy boolean arrays when numpy is installed and lists of lists of
-#    bools otherwise; each scorer that has a pure-Python path implements both.
+#    are numpy boolean arrays.
 # 3. ``_scored_graph`` builds the output from ``flatten_temporal`` of the
 #    steps: the union of observed edges with the score attributes, and
 #    ``H.graph["temporal"]``.
-
-
-def _numpy():
-    """numpy, or None when it is not installed."""
-    try:
-        import numpy as np
-    except ImportError:
-        return None
-    return np
-
-
-def _require_numpy(what):
-    np = _numpy()
-    if np is None:
-        raise ImportError(
-            f"{what} requires numpy; install it with `pip install numpy`."
-        )
-    return np
 
 
 class _Steps:
@@ -1989,17 +1967,16 @@ class _Table:
     """Per-edge masks and weight series over the T steps.
 
     ``ends[j]`` is edge *j* as first seen; ``at[k]`` lists the edges present
-    in step *k*.  ``present`` and ``eligible`` are ``m x T`` boolean masks
-    (numpy arrays, or lists of lists without numpy); ``weights`` (only when
+    in step *k*.  ``present`` and ``eligible`` are ``m x T`` boolean arrays;
+    ``weights`` (only when
     *weight* is given) holds each edge's weight in the steps it is present
     and 0 elsewhere.
     """
 
-    def __init__(
-        self, steps: _Steps, weight: str | None = None, use_numpy: bool = True
-    ) -> None:
+    def __init__(self, steps: _Steps, weight: str | None = None) -> None:
+        import numpy as np
+
         self.steps = steps
-        self.np = _numpy() if use_numpy else None
         graphs = steps.graphs
         n_steps = len(graphs)
         nodes: dict[Any, int] = {}
@@ -2024,70 +2001,41 @@ class _Table:
             wts.append(ws)
         m = len(self.ends)
         ends = [(nodes[u], nodes[v]) for u, v in self.ends]
-        np = self.np
-        if np is not None:
-            P = np.zeros((len(nodes), n_steps), dtype=bool)
-            for k, idx in enumerate(presence):
-                P[idx, k] = True
-            uv = np.array(ends, dtype=np.intp).reshape(m, 2)
-            self.eligible = P[uv[:, 0]] & P[uv[:, 1]]
-            self.present = self.mask(self.at)
-            if weight is not None:
-                self.weights = np.zeros((m, n_steps))
-                for k, (js, ws) in enumerate(zip(self.at, wts)):
-                    self.weights[js, k] = ws
-        else:
-            sets = [set(idx) for idx in presence]
-            self.eligible = [[u in s and v in s for s in sets] for u, v in ends]
-            self.present = self.mask(self.at)
-            if weight is not None:
-                self.weights = [[0.0] * n_steps for _ in range(m)]
-                for k, (js, ws) in enumerate(zip(self.at, wts)):
-                    for j, w in zip(js, ws):
-                        self.weights[j][k] = w
+        P = np.zeros((len(nodes), n_steps), dtype=bool)
+        for k, idx in enumerate(presence):
+            P[idx, k] = True
+        uv = np.array(ends, dtype=np.intp).reshape(m, 2)
+        self.eligible = P[uv[:, 0]] & P[uv[:, 1]]
+        self.present = self.mask(self.at)
+        if weight is not None:
+            self.weights = np.zeros((m, n_steps))
+            for k, (js, ws) in enumerate(zip(self.at, wts)):
+                self.weights[js, k] = ws
 
     def mask(self, at):
         """An ``m x T`` mask that is True for the edges ``at[k]`` of step k."""
-        m, n_steps = len(self.ends), len(self.at)
-        if self.np is not None:
-            M = self.np.zeros((m, n_steps), dtype=bool)
-            for k, js in enumerate(at):
-                M[list(js), k] = True
-            return M
-        rows = [[False] * n_steps for _ in range(m)]
+        import numpy as np
+
+        M = np.zeros((len(self.ends), len(self.at)), dtype=bool)
         for k, js in enumerate(at):
-            for j in js:
-                rows[j][k] = True
-        return rows
+            M[list(js), k] = True
+        return M
 
     def above(self, min_weight):
         """The present mask restricted to weights above *min_weight*."""
-        if self.np is not None:
-            return self.present & (self.weights > min_weight)
-        return [
-            [p and w > min_weight for p, w in zip(prow, wrow)]
-            for prow, wrow in zip(self.present, self.weights)
-        ]
+        return self.present & (self.weights > min_weight)
 
 
 def _counts(table, mask):
     """Per edge: steps in *mask*, eligible steps, first and last mask step."""
-    np = table.np
-    if np is not None:
-        n = mask.sum(axis=1)
-        n_steps = mask.shape[1]
-        first = np.where(n > 0, mask.argmax(axis=1), -1)
-        last = np.where(n > 0, n_steps - 1 - mask[:, ::-1].argmax(axis=1), -1)
-        n_elig = table.eligible.sum(axis=1)
-        return n.tolist(), n_elig.tolist(), first.tolist(), last.tolist()
-    n, n_elig, first, last = [], [], [], []
-    for row, erow in zip(mask, table.eligible):
-        ks = [k for k, x in enumerate(row) if x]
-        n.append(len(ks))
-        n_elig.append(sum(erow))
-        first.append(ks[0] if ks else -1)
-        last.append(ks[-1] if ks else -1)
-    return n, n_elig, first, last
+    import numpy as np
+
+    n = mask.sum(axis=1)
+    n_steps = mask.shape[1]
+    first = np.where(n > 0, mask.argmax(axis=1), -1)
+    last = np.where(n > 0, n_steps - 1 - mask[:, ::-1].argmax(axis=1), -1)
+    n_elig = table.eligible.sum(axis=1)
+    return n.tolist(), n_elig.tolist(), first.tolist(), last.tolist()
 
 
 def _runs(table, mask, skip):
@@ -2097,49 +2045,31 @@ def _runs(table, mask, skip):
     consecutive means consecutive among the edge's eligible steps (ineligible
     steps are passed over); otherwise among all steps.
     """
-    np = table.np
-    if np is not None:
-        m, n_steps = mask.shape
-        ks = np.arange(n_steps)
-        elig = table.eligible if skip else np.ones_like(mask)
-        # Index of each step's previous and next eligible step (-1 / T: none).
-        last = np.maximum.accumulate(np.where(elig, ks, -1), axis=1)
-        prev = np.concatenate([np.full((m, 1), -1), last[:, :-1]], axis=1)
-        later = np.where(elig, ks, n_steps)[:, ::-1]
-        first_after = np.minimum.accumulate(later, axis=1)[:, ::-1]
-        nxt = np.concatenate([first_after[:, 1:], np.full((m, 1), n_steps)], axis=1)
-        # Column T is always False, so index -1 and T both read "not in mask".
-        padded = np.concatenate([mask, np.zeros((m, 1), dtype=bool)], axis=1)
-        rows = np.arange(m)[:, None]
-        starts = mask & ~padded[rows, prev]
-        n_runs = starts.sum(axis=1)
-        stays = (mask & padded[rows, nxt]).sum(axis=1)
-        moves = (mask & (nxt < n_steps)).sum(axis=1)
-        run_of_cell = np.cumsum(starts.ravel()) - 1
-        lengths = np.bincount(run_of_cell[mask.ravel()], minlength=int(n_runs.sum()))
-        max_run = np.zeros(m, dtype=np.intp)
-        np.maximum.at(max_run, np.nonzero(starts)[0], lengths)
-        with np.errstate(invalid="ignore", divide="ignore"):
-            share = np.where(moves > 0, stays / np.maximum(moves, 1), np.nan)
-        return n_runs.tolist(), max_run.tolist(), share.tolist()
-    n_runs, max_run, share = [], [], []
-    for row, erow in zip(mask, table.eligible):
-        seq = [x for x, e in zip(row, erow) if e or not skip]
-        runs, cur = [], 0
-        for x in seq:
-            if x:
-                cur += 1
-            elif cur:
-                runs.append(cur)
-                cur = 0
-        if cur:
-            runs.append(cur)
-        moves = sum(1 for x in seq[:-1] if x)
-        stays = sum(1 for a, b in pairwise(seq) if a and b)
-        n_runs.append(len(runs))
-        max_run.append(max(runs, default=0))
-        share.append(stays / moves if moves else float("nan"))
-    return n_runs, max_run, share
+    import numpy as np
+
+    m, n_steps = mask.shape
+    ks = np.arange(n_steps)
+    elig = table.eligible if skip else np.ones_like(mask)
+    # Index of each step's previous and next eligible step (-1 / T: none).
+    last = np.maximum.accumulate(np.where(elig, ks, -1), axis=1)
+    prev = np.concatenate([np.full((m, 1), -1), last[:, :-1]], axis=1)
+    later = np.where(elig, ks, n_steps)[:, ::-1]
+    first_after = np.minimum.accumulate(later, axis=1)[:, ::-1]
+    nxt = np.concatenate([first_after[:, 1:], np.full((m, 1), n_steps)], axis=1)
+    # Column T is always False, so index -1 and T both read "not in mask".
+    padded = np.concatenate([mask, np.zeros((m, 1), dtype=bool)], axis=1)
+    rows = np.arange(m)[:, None]
+    starts = mask & ~padded[rows, prev]
+    n_runs = starts.sum(axis=1)
+    stays = (mask & padded[rows, nxt]).sum(axis=1)
+    moves = (mask & (nxt < n_steps)).sum(axis=1)
+    run_of_cell = np.cumsum(starts.ravel()) - 1
+    lengths = np.bincount(run_of_cell[mask.ravel()], minlength=int(n_runs.sum()))
+    max_run = np.zeros(m, dtype=np.intp)
+    np.maximum.at(max_run, np.nonzero(starts)[0], lengths)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        share = np.where(moves > 0, stays / np.maximum(moves, 1), np.nan)
+    return n_runs.tolist(), max_run.tolist(), share.tolist()
 
 
 def _scored_graph(table, keep, attrs, method, parameters, weight):
@@ -2211,7 +2141,7 @@ def observation_fraction(
         The weight an observed edge must exceed when *weight* is given.
     null : {"configuration"} or None, optional (default=None)
         Null model to test the number of observed steps against (see Notes).
-        ``"configuration"`` adds ``obs_pvalue`` and needs numpy; ``None``
+        ``"configuration"`` adds ``obs_pvalue``; ``None``
         gives the descriptive scores only.
     freq : number, timedelta, str or None, optional (default=None)
         Step width for binning events or spans into snapshots, as in
@@ -2269,8 +2199,6 @@ def observation_fraction(
     ValueError
         If *null* is unknown, *freq* or *origin* is given with snapshots, or
         the input has no steps.
-    ImportError
-        If *null* is given and numpy is not installed.
 
     See Also
     --------
@@ -2401,7 +2329,8 @@ def observation_fraction(
         aggregate=aggregate,
     )
     if null is not None:
-        np = _require_numpy('null="configuration"')
+        import numpy as np
+
     table = _Table(steps, weight)
     observed = table.present if weight is None else table.above(min_weight)
     n, n_elig, first, last = _counts(table, observed)
@@ -3030,7 +2959,7 @@ def weight_trend(
         Edge attribute holding the weight; a missing weight counts as 1.
     pvalue : bool, optional (default=False)
         Also report ``weight_slope_pvalue``, the two-sided p-value of the
-        ordinary least-squares t-test of the slope (needs SciPy).  It is
+        ordinary least-squares t-test of the slope.  It is
         descriptive only: weights over time are autocorrelated, which the
         test ignores, so the p-value is usually too small.
     freq : number, timedelta, str or None, optional (default=None)
@@ -3077,8 +3006,6 @@ def weight_trend(
 
     Raises
     ------
-    ImportError
-        If numpy (or, with *pvalue*, SciPy) is not installed.
     NetworkXError
         If a weight is not numeric or NaN, or *T* is not a temporal network.
     NetworkXNotImplemented
@@ -3109,7 +3036,8 @@ def weight_trend(
     >>> H["b"]["c"]["weight_std"], H["b"]["c"]["weight_slope"]
     (0.0, nan)
     """
-    np = _require_numpy("weight_trend")
+    import numpy as np
+
     steps = _steps(
         T,
         freq=freq,
@@ -3148,13 +3076,8 @@ def weight_trend(
     if all(isinstance(t, Real) and not isinstance(t, bool) for t in steps.times):
         columns["weight_slope_time"] = slope(np.asarray(steps.times, dtype=float))[0]
     if pvalue:
-        try:
-            from scipy import stats
-        except ImportError as err:
-            raise ImportError(
-                "weight_trend(pvalue=True) requires SciPy; install it with "
-                "`pip install scipy`."
-            ) from err
+        from scipy import stats
+
         df = n - 2
         rss = np.maximum((dev**2).sum(axis=1) - np.nan_to_num(b) * sxy, 0.0)
         with np.errstate(invalid="ignore", divide="ignore"):
@@ -3362,8 +3285,6 @@ def edge_persistence_hmm(
 
     Raises
     ------
-    ImportError
-        If numpy is not installed.
     ValueError
         If *observe* is unknown, *method* is missing or given with
         ``observe="presence"``, an option does not fit *observe* or *key*,
@@ -3568,7 +3489,8 @@ def edge_persistence_hmm(
     0 12 12
     1 12 4
     """
-    np = _require_numpy("edge_persistence_hmm")
+    import numpy as np
+
     from nx_backbone import _hmm
 
     if observe not in _OBSERVE:
@@ -4025,8 +3947,6 @@ def kalman_backbone(
 
     Raises
     ------
-    ImportError
-        If numpy or SciPy is not installed.
     ValueError
         If *method* is not a static weighted or unweighted method, *key* is
         not a p-value, *method* gives LANS p-values, *method* has discrete
@@ -4204,13 +4124,8 @@ def kalman_backbone(
     >>> B.has_edge("Valjean", "Gavroche")
     True
     """
-    np = _require_numpy("kalman_backbone")
-    try:
-        import scipy  # noqa: F401
-    except ImportError as err:
-        raise ImportError(
-            "kalman_backbone requires SciPy; install it with `pip install scipy`."
-        ) from err
+    import numpy as np
+
     from nx_backbone import _kalman
 
     name, func, key = _resolve_scorer(method, key, "kalman_backbone")
@@ -4281,7 +4196,7 @@ def kalman_backbone(
         # Every eligible pair the method scored: present, or absent and
         # tested as weight 0 (missing_as_zero).
         adj = scored.adj
-        for j in np.flatnonzero(table.eligible[:, k]):
+        for j in np.flatnonzero(table.eligible[:, k]).tolist():
             u, v = table.ends[j]
             d = adj[u].get(v)
             if d is None or d.get(key) is None:

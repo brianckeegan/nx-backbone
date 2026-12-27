@@ -25,13 +25,14 @@ classifiers = [
 ]
 dependencies = [
     "networkx>=3.4",
-]
-
-[project.optional-dependencies]
-full = [
     "numpy>=2.2",
     "scipy>=1.15",
 ]
+
+[project.optional-dependencies]
+# Empty since 0.5.0, when NumPy and SciPy became requirements; kept so that
+# `pip install "nx-backbone[full]"` still works without a warning.
+full = []
 viz = [
     "matplotlib>=3.10",
 ]
@@ -47,7 +48,6 @@ hypergraphx = [
     "hypergraphx>=1.7.7",
 ]
 hat = [
-    "numpy>=2.2",
     "HypergraphAnalysisToolbox>=1.1.18",
 ]
 interop = [
@@ -76,8 +76,6 @@ temporal-interop = [
 ]
 test = [
     "pytest>=7.0",
-    "numpy>=2.2",
-    "scipy>=1.15",
     "pandas>=2.3",
 ]
 # Static type checking (`mypy nx_backbone`, configured in [tool.mypy]).
@@ -89,7 +87,7 @@ typing = [
     "types-networkx==3.6.1.20261018",
 ]
 dev = [
-    "nx-backbone[full,test,viz,typing]",
+    "nx-backbone[test,viz,typing]",
     "pytest-cov>=4.0",
     "ruff>=0.6",
 ]
@@ -104,8 +102,6 @@ docs = [
     "numpydoc>=1.6",
     "sphinx-copybutton>=0.5",
     "matplotlib>=3.10",
-    "numpy>=2.2",
-    "scipy>=1.15",
 ]
 
 [project.urls]
@@ -158,8 +154,8 @@ warn_redundant_casts = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-# Optional dependencies without inline types (scipy-stubs and pandas-stubs
-# exist but are not required yet).
+# Dependencies without inline types (scipy-stubs and pandas-stubs exist but are
+# not required yet).
 module = ["scipy", "scipy.*", "pandas"]
 ignore_missing_imports = true
 

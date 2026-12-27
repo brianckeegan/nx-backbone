@@ -13,9 +13,7 @@ import networkx as nx
 import pytest
 
 import nx_backbone as nb
-from nx_backbone import temporal
 from nx_backbone._temporal_null import runs_pvalue
-from tests.test_minimal_deps import _run
 
 
 def _snapshots(X, pairs, n, cls=nx.Graph):
@@ -66,15 +64,11 @@ def test_persistence_pvalue_uses_the_eligible_steps_of_each_edge():
         S.append(G)
     S[7].add_edge("a", "z")  # one eligible step
     S[7].add_edge("z", "z")
-    for use_numpy in (True, False):
-        with pytest.MonkeyPatch.context() as mp:
-            if not use_numpy:
-                mp.setattr(temporal, "_numpy", lambda: None)
-            H = nb.persistence(S, null="permutation")
-        assert H["a"]["b"]["persistence_pvalue"] == 5 / math.comb(8, 4)
-        assert H["b"]["c"]["persistence_pvalue"] == 4 / math.comb(6, 3)
-        assert H["a"]["z"]["persistence_pvalue"] == 1.0
-        assert H["z"]["z"]["persistence_pvalue"] == 1.0
+    H = nb.persistence(S, null="permutation")
+    assert H["a"]["b"]["persistence_pvalue"] == 5 / math.comb(8, 4)
+    assert H["b"]["c"]["persistence_pvalue"] == 4 / math.comb(6, 3)
+    assert H["a"]["z"]["persistence_pvalue"] == 1.0
+    assert H["z"]["z"]["persistence_pvalue"] == 1.0
 
 
 def test_edges_observed_in_every_step_carry_no_order():
@@ -310,22 +304,3 @@ def test_describe_backbone_reports_the_null():
         nb.describe_backbone("persistence", alpha=0.05)
     with pytest.raises(ValueError, match="null must be one of"):
         nb.describe_backbone("persistence", null="configuration")
-
-
-def test_persistence_null_needs_only_networkx():
-    _run(
-        """
-        import networkx as nx
-        import nx_backbone as nb
-        S = [nx.Graph([(0, 1)]) for _ in range(6)]
-        for G in S[3:]:
-            G.remove_edge(0, 1)
-        assert nb.persistence(S, null="permutation")[0][1]["persistence_pvalue"] == 0.2
-        try:
-            nb.observation_fraction(S, null="configuration")
-        except ImportError as err:
-            assert "numpy" in str(err)
-        else:
-            raise AssertionError("expected ImportError")
-        """
-    )

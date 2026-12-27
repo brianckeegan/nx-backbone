@@ -174,7 +174,7 @@ Structural
    * - ``hodge_decomposition``
      - ``O(sum_v deg(v)^2 + k (m + t))``
      - ``O(n + m + t)``
-     - t=triangles, k=LSMR iterations, which grow with the condition number.  SciPy is required.
+     - t=triangles, k=LSMR iterations, which grow with the condition number.
    * - ``local_scaling_backbone``
      - ``O(m log k)``
      - ``O(n + m)``

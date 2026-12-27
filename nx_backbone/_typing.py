@@ -2,8 +2,8 @@
 
 Everything here is cheap to import: numpy, scipy and pandas are imported only
 under :data:`typing.TYPE_CHECKING`, and the aliases are :pep:`695` ``type``
-statements, whose values are evaluated lazily, so the core package still
-imports with only NetworkX installed (``tests/test_minimal_deps.py``).
+statements, whose values are evaluated lazily, so ``import nx_backbone`` loads
+none of them (``tests/test_minimal_deps.py``).
 
 NetworkX's decorators (``not_implemented_for``, ``py_random_state`` and
 ``argmap`` from :mod:`networkx.utils`) are typed by ``types-networkx`` as

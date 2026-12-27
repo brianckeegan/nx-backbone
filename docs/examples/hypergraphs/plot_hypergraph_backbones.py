@@ -1139,7 +1139,7 @@ assert frozenset(hidden_core) in svc.validated
 # The hidden trio is now found. SVC enumerates sub-groups, up to
 # :math:`2^k` for a hyperedge of size :math:`k`, so on data with large
 # hyperedges set ``max_order`` (a guard, ``max_groups``, stops runaway
-# enumerations). Both functions need SciPy.
+# enumerations).
 #
 # 5. Structural helpers
 # ---------------------

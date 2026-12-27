@@ -36,9 +36,8 @@ and figure below is computed when the documentation is built.
 # Setup
 # -----
 #
-# Besides ``networkx`` and ``nx_backbone``, the analysis uses NumPy and
-# SciPy, and the figures Matplotlib (``pip install "nx-backbone[full,viz]"``
-# installs them all). The plotting code is left out of the page; it is in
+# The figures need Matplotlib (``pip install "nx-backbone[viz]"`` installs it
+# with the package). The plotting code is left out of the page; it is in
 # the script and notebook you can download at the end.
 
 import itertools

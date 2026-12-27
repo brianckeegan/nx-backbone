@@ -202,7 +202,7 @@ Persistent activity: a hidden Markov model
 
 ``persistence`` takes every observation at face value: one missed step splits
 a run in two, and one stray observation starts a run.
-:func:`~nx_backbone.edge_persistence_hmm` (which needs numpy) instead
+:func:`~nx_backbone.edge_persistence_hmm` instead
 models each edge as switching between an inactive and an active state, seen
 with error: an active edge can be missed (rate ``beta``) and an inactive one
 seen (rate ``alpha``). One set of parameters, shared by all edges, is fitted
@@ -349,7 +349,7 @@ state, not measurement errors.
 Weight trends
 -------------
 
-:func:`~nx_backbone.weight_trend` (which needs numpy) summarizes each
+:func:`~nx_backbone.weight_trend` summarizes each
 edge's weight series over its eligible steps, with weight 0 where the edge is
 absent. The block edges switch on and off once, the flicker edges many times,
 but both have the same mean and spread:
@@ -371,7 +371,7 @@ The scores above count steps. :func:`~nx_backbone.kalman_backbone`
 instead tests every edge in every step with a static significance test and
 pools each edge's evidence over neighboring steps with a Kalman smoother, so
 an edge that is moderately significant in several consecutive steps can be
-detected where each step alone is too noisy. It needs numpy and SciPy.
+detected where each step alone is too noisy.
 
 A new example: a fixed stochastic block model with three blocks of 10 nodes
 (each pair linked with probability 0.3 within a block and 0.05 across), whose

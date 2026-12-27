@@ -24,10 +24,10 @@ Measure coverage::
 
     pytest --cov=nx_backbone --cov-report=term-missing
 
-``tests/test_minimal_deps.py`` runs the pure-Python methods in a subprocess in
-which numpy, scipy, and matplotlib cannot be imported. If you add a method that
-needs an optional dependency, import it inside the function (not at module
-level) so ``import nx_backbone`` keeps working with NetworkX alone.
+``tests/test_minimal_deps.py`` runs every function in a subprocess in which
+Matplotlib and pandas, which are optional, cannot be imported. Import them, and
+also NumPy and SciPy, inside the function that uses them and not at module level,
+so that ``import nx_backbone`` stays fast.
 
 Run the suite under NetworkX's backend-dispatch test harness, which sends
 every dispatchable call through the ``nx_loopback`` test backend and checks
@@ -365,8 +365,8 @@ stack:
   ``not_implemented_for`` assumes a graph argument.
 - Annotate public functions (the package ships ``py.typed``). Start each
   module with ``from __future__ import annotations`` and import NumPy, SciPy,
-  pandas, and Matplotlib types only under ``if TYPE_CHECKING:``, so the core
-  package still imports with only NetworkX installed. Shared aliases (``Seed``,
+  pandas, and Matplotlib types only under ``if TYPE_CHECKING:``, so that
+  ``import nx_backbone`` loads none of them. Shared aliases (``Seed``,
   ``GraphInput``, ``Hyperedges``, ...) live in ``nx_backbone._typing``;
   import ``not_implemented_for`` and ``py_random_state`` from there too. They
   are NetworkX's decorators, typed so that they keep the decorated
