@@ -89,6 +89,8 @@ For an ordinary weighted network, the goal decides.
      - No backbone method: use NetworkX's Steiner tree or shortest paths, as in
        :ref:`workflow-chosen-nodes`.
 
+.. _choosing-statistical:
+
 Choosing a statistical method
 -----------------------------
 

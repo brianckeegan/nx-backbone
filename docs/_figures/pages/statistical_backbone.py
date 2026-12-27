@@ -108,12 +108,12 @@ def draw_pvalues(mode):
     return fig
 
 
-# -- the nine methods, compared -------------------------------------------------
+# -- the methods, compared ------------------------------------------------------
 
 
 @functools.cache
 def _compared():
-    """The page's "Comparing all statistical methods" block, verbatim."""
+    """The page's "Comparing the methods" block, verbatim."""
     G = nx.les_miserables_graph()
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")  # fit and convergence warnings
@@ -149,8 +149,8 @@ def _compared_alt() -> str:
     G, rows = _compared()
     listed = "; ".join(f"{name} {n} ({share:.0%})" for name, n, share in rows)
     return (
-        "Horizontal bar chart of the number of edges each of nine statistical "
-        f"backbones keeps of the {G.number_of_edges()} edges of Les Misérables, "
+        "Horizontal bar chart of the number of edges each statistical backbone "
+        f"keeps of the {G.number_of_edges()} edges of Les Misérables, "
         f"largest first: {listed}."
     )
 
