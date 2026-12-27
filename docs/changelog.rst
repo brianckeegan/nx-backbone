@@ -1,6 +1,13 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+- Expose ``nx_backbone.__version__`` lazily via module ``__getattr__`` from
+  installed package metadata, falling back to ``"0.0.0"`` when running from an
+  uninstalled source checkout (#248).
+
 Version 0.5.0 (2026-12-27)
 --------------------------
 
