@@ -13,9 +13,11 @@ implementations) lives in the per-module test files.
 
 import importlib.util
 import inspect
+import itertools
 import math
 import random
 import re
+import warnings
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -53,8 +55,6 @@ _NON_NUMERIC = {
 }
 POSITIVE_BAD = {**_NON_NUMERIC, 0.0: "strictly positive", -1.0: "strictly positive"}
 NONNEGATIVE_BAD = {**_NON_NUMERIC, -1.0: "negative"}
-# Functions with a documented default for a missing weight.
-OPTIONAL_BAD = {k: v for k, v in _NON_NUMERIC.items() if k is not MISSING}
 
 
 @dataclass(frozen=True)
@@ -158,18 +158,18 @@ REGISTRY = [
          bad_weights=STATISTICAL_BAD),
     # --- structural --------------------------------------------------------
     Spec(nb.global_threshold_filter, W, keep=("global_threshold_keep",),
-         kwargs={"threshold": 2.0}, directed=True, bad_weights=OPTIONAL_BAD),
+         kwargs={"threshold": 2.0}, directed=True, bad_weights=_NON_NUMERIC),
     Spec(nb.strongest_n_ties, W, keep=("strongest_n_ties_keep",), directed=True,
-         bad_weights=OPTIONAL_BAD),
+         bad_weights=_NON_NUMERIC),
     Spec(nb.strongest_n_ties, W, keep=("strongest_n_ties_keep",),
-         kwargs={"n": 2, "rule": "both"}, directed=True, bad_weights=OPTIONAL_BAD),
+         kwargs={"n": 2, "rule": "both"}, directed=True, bad_weights=_NON_NUMERIC),
     Spec(nb.global_sparsification, W, keep=("global_sparsification_keep",),
-         directed=True, label_ties=True, bad_weights=OPTIONAL_BAD),
+         directed=True, label_ties=True, bad_weights=_NON_NUMERIC),
     Spec(nb.primary_linkage_analysis, W, keep=("primary_linkage_keep",),
-         directed=True, label_ties=True, bad_weights=OPTIONAL_BAD),
+         directed=True, label_ties=True, bad_weights=_NON_NUMERIC),
     Spec(nb.edge_betweenness_filter, W, {"edge_betweenness": P},
          keep=("edge_betweenness_keep",), directed=True, label_ties=True,
-         bad_weights=OPTIONAL_BAD),
+         bad_weights=_NON_NUMERIC),
     Spec(nb.node_degree_filter, W, keep=("node_degree_keep",),
          node_attrs=("node_degree_keep",), directed=True),
     Spec(nb.s_core_backbone, W, {"s_core": NONNEG}, keep=("s_core_keep",),
@@ -208,13 +208,13 @@ REGISTRY = [
          bad_weights=_NON_NUMERIC),
     Spec(nb.modularity_backbone, W, keep=("modularity_keep",),
          node_attrs=("vitality",), kwargs={"seed": 1}, order_invariant=False,
-         bad_weights={**OPTIONAL_BAD, -1.0: "negative"}),
+         bad_weights=NONNEGATIVE_BAD),
     Spec(nb.planar_maximally_filtered_graph, W, keep=("pmfg_keep",),
          order_invariant=False, bad_weights=_NON_NUMERIC),
     Spec(nb.triangulated_maximally_filtered_graph, W, keep=("tmfg_keep",),
          label_ties=True, bad_weights=_NON_NUMERIC),
     Spec(nb.maximum_spanning_tree_backbone, W, keep=("mst_keep",),
-         order_invariant=False, bad_weights=OPTIONAL_BAD),
+         order_invariant=False, bad_weights=_NON_NUMERIC),
     Spec(nb.orthogonal_mst_backbone, W, {"omst_round": NONNEG},
          keep=("omst_keep",), order_invariant=False, bad_weights=POSITIVE_BAD),
     # --- hybrid ------------------------------------------------------------
@@ -628,6 +628,14 @@ def _edge_data(H):
     return sorted((str({u, v}), str(d)) for u, v, d in H.edges(data=True))
 
 
+def _scored_edges(H):
+    """``{(u, v): attributes}`` without the weight."""
+    return {
+        (u, v): {k: x for k, x in d.items() if k != "weight"}
+        for u, v, d in H.edges(data=True)
+    }
+
+
 def _snapshots():
     G = nx.les_miserables_graph()
     edges = list(G.edges(data=True))
@@ -803,3 +811,233 @@ def test_solver_limits_come_in_one_order():
             continue
         order = list(params)
         assert order.index("tol") == order.index("max_iter") + 1, name
+
+
+# ---------------------------------------------------------------------------
+# What is refused or warned about
+# ---------------------------------------------------------------------------
+
+
+def _warned(func, *args, **kwargs):
+    """Result of the call and its deprecation messages, all from this file."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = func(*args, **kwargs)
+    caught = [w for w in caught if w.category is DeprecationWarning]
+    assert all(w.filename == __file__ for w in caught)
+    return result, [str(w.message) for w in caught]
+
+
+# Refuse a missing weight, but take ``weight=None`` for "every edge counts as 1"
+# (or as 0 against a threshold, where that makes a difference).
+NONE_IS_UNWEIGHTED = {
+    "global_threshold_filter": 0,
+    "strongest_n_ties": 1,
+    "global_sparsification": 1,
+    "primary_linkage_analysis": 1,
+    "edge_betweenness_filter": 1,
+    "maximum_spanning_tree_backbone": 1,
+    "modularity_backbone": 1,
+}
+
+
+def test_weight_none_means_unweighted():
+    """The missing weights themselves are in :func:`test_rejects_invalid_weights`."""
+
+    def check(spec):
+        for G in (_inputs(W)[0], nx.karate_club_graph(), nx.empty_graph(3)):
+            bare = nx.Graph(G.edges())
+            if bare:
+                with pytest.raises(nx.NetworkXError) as err:
+                    spec(bare)
+                fix = "nx.set_edge_attributes(G, 1, 'weight')"
+                assert fix in str(err.value)
+            ones = bare.copy()
+            nx.set_edge_attributes(ones, NONE_IS_UNWEIGHTED[spec.name], "weight")
+            weighted = nx.Graph()
+            weighted.add_edges_from(G.edges(data=True))
+            expected = spec(ones)
+            for H in (bare, weighted):
+                got = spec.func(H, weight=None, **spec.kwargs)
+                assert _scored_edges(got) == _scored_edges(expected)
+                assert got.nodes == expected.nodes
+        assert spec(nx.empty_graph(3)).number_of_edges() == 0
+
+    specs = [spec for spec in REGISTRY if spec.name in NONE_IS_UNWEIGHTED]
+    assert {spec.name for spec in specs} == NONE_IS_UNWEIGHTED.keys()
+    failures = _failures(specs, check)
+    assert not failures, "\n".join(failures)
+
+
+def test_misspelled_score_raises():
+    G = nb.disparity_filter(nx.les_miserables_graph())
+    nx.set_node_attributes(G, 1, "group")
+    filters = {
+        "threshold_filter": lambda G, s, **kw: nb.threshold_filter(G, s, 0.5, **kw),
+        "fraction_filter": lambda G, s, **kw: nb.fraction_filter(G, s, 0.5, **kw),
+        "boolean_filter": nb.boolean_filter,
+    }
+    for name, keep in filters.items():
+        for H in (G, nx.DiGraph(G), nx.MultiGraph(G)):
+            with pytest.raises(nx.NetworkXError, match=r"'pval'.*'disparity_pvalue'"):
+                keep(H, "pval")
+        assert len(keep(nx.empty_graph(3), "pval")) == 3
+        some = nx.path_graph(4)
+        some[0][1]["pval"] = 0.1
+        assert list(keep(some, "pval").edges()) == [(0, 1)]
+        # An attribute that is there but empty is not a misspelled one.
+        some[0][1]["pval"] = None
+        assert keep(some, "pval").number_of_edges() == 0
+        if name != "boolean_filter":
+            with pytest.raises(nx.NetworkXError, match=r"nodes.*'pval'.*'group'"):
+                keep(G, "pval", filter_on="nodes")
+            assert len(keep(nx.Graph(), "pval", filter_on="nodes")) == 0
+
+
+def test_no_scorer_leaves_every_edge_unscored():
+    """Also on graphs too small to test; the filters would refuse the result."""
+    graphs = [nx.Graph([(0, 0)]), nx.path_graph(2), nx.star_graph(3)]
+    graphs += [nx.DiGraph([(0, 0)]), nx.path_graph(3, nx.DiGraph)]
+    tried, failures = set(), []
+    for spec, G in itertools.product(REGISTRY, graphs):
+        if spec.kind not in (W, U, DI):
+            continue
+        G = G.copy()
+        nx.set_edge_attributes(G, 2, "weight")
+        try:
+            H = spec(G)
+        except (nx.NetworkXException, ValueError):
+            continue
+        tried.add(spec.name)
+        for key in (*spec.scores, *spec.keep):
+            if not any(key in d for *_, d in H.edges(data=True)):
+                failures.append(f"{_label(spec)}: {key} on {G}")
+    assert len(tried) > 50
+    assert not failures, "\n".join(failures)
+
+
+# {function: call with an alpha}.  A new function with an ``alpha`` needs a row.
+ALPHAS = {
+    "fixedfill": lambda a: nb.fixedfill(*_inputs(B), alpha=a),
+    "fixedrow": lambda a: nb.fixedrow(*_inputs(B), alpha=a),
+    "fixedcol": lambda a: nb.fixedcol(*_inputs(B), alpha=a),
+    "backbone_from_projection": lambda a: nb.backbone_from_projection(
+        *_inputs(B), alpha=a
+    ),
+    "backbone_from_weighted": lambda a: nb.backbone_from_weighted(*_inputs(W), alpha=a),
+    "multiple_linkage_analysis": lambda a: nb.multiple_linkage_analysis(
+        *_inputs(W), alpha=a
+    ),
+    "describe_backbone": lambda a: nb.describe_backbone("disparity_filter", alpha=a),
+    "statistically_validated_hypergraph": lambda a: (
+        nb.statistically_validated_hypergraph([(1, 2)] * 3, alpha=a)
+    ),
+    "statistically_validated_cores": lambda a: nb.statistically_validated_cores(
+        [(1, 2)] * 3, alpha=a
+    ),
+}
+# {function: call with max_iter and tol}.
+SOLVERS = {
+    "bicm": lambda **kw: nb.bicm(*_inputs(B), **kw),
+    "ecm_filter": lambda **kw: nb.ecm_filter(*_inputs(W), nonconvergence="warn", **kw),
+    "doubly_stochastic_filter": lambda **kw: nb.doubly_stochastic_filter(
+        *_inputs(W), **kw
+    ),
+    "adaptive_flow_backbone": lambda **kw: nb.adaptive_flow_backbone(*_inputs(W), **kw),
+    "edge_persistence_hmm": lambda **kw: nb.edge_persistence_hmm(_snapshots(), **kw),
+}
+# {function: call with an exponent}.
+EXPONENTS = {
+    "lspar": lambda s: nb.lspar(*_inputs(U), s=s),
+    "local_degree": lambda s: nb.local_degree(*_inputs(U), s=s),
+    "sparsify": lambda s: nb.sparsify(*_inputs(U), s=s, filter="degree"),
+}
+# {function: its parameters without effect, with their defaults}.
+_PROJECTION = {"projection_max_iter": 1000, "projection_tol": 1e-12}
+NO_EFFECT = {
+    "sdsm": {"alpha": 0.05, **_PROJECTION},
+    "fdsm": {"alpha": 0.05, **_PROJECTION},
+    "fixedfill": _PROJECTION,
+    "fixedrow": _PROJECTION,
+    "fixedcol": _PROJECTION,
+    "backbone_from_projection": _PROJECTION,
+    "ycn_projection": {"max_iter": 1000, "tol": 1e-12},
+    "bipartite_projection": {"max_iter": 1000, "tol": 1e-12},
+}
+
+
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")  # one iteration is too few
+def test_impossible_values_raise():
+    def without_effect(name):
+        return {n for n, params in NO_EFFECT.items() if name in params}
+
+    aliases = {"svh", "svc"}
+    assert ALPHAS.keys() == _with_parameter("alpha") - without_effect("alpha") - aliases
+    for name in ("max_iter", "tol"):
+        assert SOLVERS.keys() == _with_parameter(name) - without_effect(name)
+
+    good, bad = [], []
+    for name, call in ALPHAS.items():
+        # The hypergraph methods never took 0.
+        fine = (1,) if name.startswith("statistically") else (0, 1)
+        good += [(name, call, (a,), {}) for a in fine]
+        bad += [(name, call, (a,), {}) for a in (-0.1, 1.01, math.inf, math.nan)]
+    for name, call in EXPONENTS.items():
+        good += [(name, call, (s,), {}) for s in (0, 2)]
+        bad.append((name, call, (-0.1,), {}))
+    for name, call in SOLVERS.items():
+        good.append((name, call, (), {"max_iter": 1}))
+        if name != "adaptive_flow_backbone":  # needs a positive tolerance
+            good.append((name, call, (), {"tol": 0, "max_iter": 20}))
+        for kw in ({"max_iter": 0}, {"tol": -1e-9}, {"tol": math.nan}):
+            bad.append((name, call, (), kw))
+    failures = []
+    for name, call, args, kwargs in good:
+        try:
+            call(*args, **kwargs)
+        except nx.ExceededMaxIterations:
+            pass  # one iteration was too few, but it is a valid limit
+        except ValueError as err:
+            failures.append(f"{name}{args or kwargs} raised {err!r}")
+    for name, call, args, kwargs in bad:
+        try:
+            call(*args, **kwargs)
+        except ValueError:
+            continue
+        failures.append(f"{name}{args or kwargs} did not raise")
+    assert not failures, "\n".join(failures)
+    # Another use of *s* accepts what it did.
+    nb.sparsify(*_inputs(U), s=-1, filter="threshold")
+    # The projection models have a way to ask for every pair.
+    for name in ("fixedfill", "fixedrow", "fixedcol", "backbone_from_projection"):
+        assert ALPHAS[name](None).number_of_edges() == 18 * 17 // 2
+
+
+def test_parameters_without_effect_warn_when_set(dispatch_once):
+    bg, women = _inputs(B)
+    for name, params in NO_EFFECT.items():
+        func = getattr(nb, name)
+        kwargs = {"seed": 1, "trials": 50} if name == "fdsm" else {}
+        H, messages = _warned(func, bg, women, **kwargs)
+        assert not messages, name
+        expected = _edge_data(H)
+        signature = inspect.signature(func).parameters
+        for param, default in params.items():
+            assert signature[param].default == default
+            for value in (default, 7):
+                call = {**kwargs, param: value}
+                H, messages = _warned(func, bg, women, **call)
+                assert _edge_data(H) == expected
+                assert len(messages) == 1, (name, param)
+                start = f"{name}: {param} has no effect"
+                assert messages[0].startswith(start)
+        # By position as well.
+        last = max(list(signature).index(p) for p in params)
+        args = [kwargs.get(n, p.default) for n, p in signature.items()][2 : last + 1]
+        rest = {k: v for k, v in kwargs.items() if list(signature).index(k) > last}
+        H, messages = _warned(func, bg, women, *args, **rest)
+        assert _edge_data(H) == expected
+        assert len(messages) == 1 and all(p in messages[0] for p in params)
+    # Through a wrapper the warning still points at the caller.
+    _, messages = _warned(nb.backbone, bg, method="sdsm", projection_tol=1)
+    assert len(messages) == 1

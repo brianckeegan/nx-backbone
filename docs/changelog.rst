@@ -150,6 +150,41 @@ Unreleased
 - :func:`~nx_backbone.check_null` takes the method as a function too, or as a
   ``functools.partial`` of one (#202).
 
+**Changes that can affect existing code**
+
+- :func:`~nx_backbone.threshold_filter`, :func:`~nx_backbone.fraction_filter`
+  and :func:`~nx_backbone.boolean_filter` raise
+  :class:`~networkx.NetworkXError` if the graph has edges (or nodes, with
+  ``filter_on="nodes"``) and none of them has the score. A misspelled name
+  returned an empty backbone before (#202). *What to do:* use one of the names
+  that the message lists.
+- Seven functions raise :class:`~networkx.NetworkXError` if an edge has no
+  weight, as the other weighted methods do (#202): ``global_threshold_filter``,
+  ``strongest_n_ties``, ``global_sparsification`` and
+  ``primary_linkage_analysis``, which counted it as 0, and
+  ``maximum_spanning_tree_backbone``, ``modularity_backbone`` and
+  ``edge_betweenness_filter``, which counted it as 1. *What to do:* pass the
+  name of your weight attribute as ``weight``. For an unweighted graph, pass
+  ``weight=None``, or set the weights with
+  ``nx.set_edge_attributes(G, 1, "weight")``. If only some weights are missing,
+  that call would overwrite the others; to get the results of version 0.4, use
+  ``for *_, d in G.edges(data=True): d.setdefault("weight", 0)`` (or 1).
+- Impossible values raise a :class:`ValueError` instead of giving an empty,
+  complete or unconverged result (#202): ``alpha`` outside [0, 1] or NaN,
+  ``max_iter`` below 1, a negative or NaN ``tol``, and a negative exponent ``s``
+  in ``lspar``, ``local_degree`` and ``sparsify(filter="degree")``. *What to
+  do:* correct the value. If you passed an ``alpha`` above 1 to ``fixedfill``,
+  ``fixedrow``, ``fixedcol`` or ``backbone_from_projection`` to get every pair
+  with its p-value, pass ``alpha=None``, which gives the same result and also
+  works in version 0.4.
+- Parameters without effect give a :class:`DeprecationWarning` when they are
+  set (#202): ``alpha`` in ``sdsm`` and ``fdsm``, ``max_iter`` and ``tol`` in
+  ``ycn_projection`` and ``bipartite_projection``, and ``projection_max_iter``
+  and ``projection_tol`` in the projection models and
+  ``backbone_from_projection``. *What to do:* leave them out. To cut the scores
+  of ``sdsm`` or ``fdsm``, use ``threshold_filter`` or
+  ``backbone_from_projection``, whose ``alpha`` does have an effect.
+
 **Changes in behavior**
 
 - ``None`` and ``"none"`` both mean no correction wherever there is an ``mtc``,
@@ -178,8 +213,7 @@ Unreleased
   add them and test once when their weights share a unit, otherwise combine the
   p-values with SciPy, with the measured cost of each choice (#209).
 - Every function has a "See Also" section with real alternatives, shared
-  parameters are described in the same words, and functions that accept edges
-  without a weight say what these count as (#202).
+  parameters are described in the same words (#202).
 
 **Infrastructure**
 

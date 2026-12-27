@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Literal
 
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
+from nx_backbone._params import check_exponent
 from nx_backbone._typing import not_implemented_for, py_random_state
 
 if TYPE_CHECKING:
@@ -114,7 +115,7 @@ def sparsify(
     ------
     ValueError
         If *escore*, *normalize* or *filter* is not one of the documented
-        values.
+        values, or *s* is negative with ``filter="degree"``.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse a multigraph first
         with :func:`~nx_backbone.multigraph_to_weighted`.
@@ -221,7 +222,7 @@ def lspar(
     Raises
     ------
     ValueError
-        If *convention* is not ``"satuluri"`` or ``"r"``.
+        If *convention* is not ``"satuluri"`` or ``"r"``, or *s* is negative.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.
 
@@ -323,6 +324,8 @@ def local_degree(G: nx.Graph, s: float = 0.3) -> nx.Graph:
 
     Raises
     ------
+    ValueError
+        If *s* is negative.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.
 
@@ -387,6 +390,8 @@ def _sparsify(G, escore, normalize, filter, s, umst, seed, rounding):
         raise ValueError(f"Unknown normalize: {normalize!r}; expected 'rank' or None")
     if filter not in _FILTERS:
         raise ValueError(f"Unknown filter: {filter!r}; expected one of {_FILTERS}")
+    if filter == "degree":
+        check_exponent(s)
 
     nbrs = {u: set(G[u]) - {u} for u in G}
     views = _score_views(G, nbrs, escore, seed)

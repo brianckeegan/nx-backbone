@@ -420,10 +420,6 @@ def test_lspar_r_convention_edge_cases():
     assert H.edges[2, 3]["sparsify_score"] == math.inf
     assert H.edges[5, 6]["sparsify_score"] == math.inf
     assert H.edges[0, 0]["sparsify_keep"] is False
-    # floor(d**s) has no minimum of one: below s = 0 nothing is kept, while
-    # the default convention keeps every node's top-ranked edges.
-    assert _kept(lspar(G, s=-0.5, convention="r")) == set()
-    assert _kept(lspar(G, s=-0.5))
     for s in EXPONENTS:
         H = lspar(G, s=s, convention="r")
         assert _kept(H) == triangle

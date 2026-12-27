@@ -48,6 +48,8 @@ from typing import TYPE_CHECKING
 
 import networkx as nx
 
+from nx_backbone._params import check_alpha
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
     from typing import Any
@@ -1949,7 +1951,7 @@ def describe_backbone(
     ValueError
         If *method* is not described in the registry, *style* or *mtc* is
         unknown, or *alpha*, *mtc* or *signed* is given for a method that
-        does not support it.
+        does not support it, or *alpha* is outside [0, 1].
     TypeError
         If *original* or *backbone* has the wrong type for the method.
 
@@ -2028,6 +2030,8 @@ def describe_backbone(
     mtc_l = str(mtc).lower()
     if mtc_l not in _MTC_METHODS:
         raise ValueError(f"mtc must be one of {_MTC_METHODS}, got {mtc!r}")
+    if alpha is not None:
+        check_alpha(alpha)
     if not entry.test and (alpha is not None or mtc_l != "none"):
         hint = " (it does with null=)" if entry.nulls else ""
         raise ValueError(

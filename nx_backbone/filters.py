@@ -576,6 +576,22 @@ def _is_score(val):
     return val is not None and not (isinstance(val, float) and math.isnan(val))
 
 
+def _require_score(G, score, filter_on="edges"):
+    """Raise if *G* has edges (or nodes) and none has the attribute *score*."""
+    found = set()
+    data = None
+    for *_, data in getattr(G, filter_on)(data=True):
+        if score in data:
+            return
+        found.update(data)
+    if data is not None:
+        names = ", ".join(sorted(map(repr, found))) or "none"
+        raise nx.NetworkXError(
+            f"none of the {filter_on} of G has the score {score!r}; "
+            f"attributes on its {filter_on}: {names}"
+        )
+
+
 def _warn_monte_carlo_floor(G, score, alpha, mtc, values, n_tests):
     """Warn if *G* records a Monte Carlo floor that no *score* can pass.
 
@@ -666,6 +682,9 @@ def threshold_filter(
         not ``"edges"`` or ``"nodes"``, if *mtc* is used with
         ``mode="above"``, or if *n_tests* is used without *mtc* or is smaller
         than the number of scored elements.
+    NetworkXError
+        If *G* has edges (or nodes, with ``filter_on="nodes"``) and none of
+        them has the attribute *score*, as when the name is misspelled.
 
     Warns
     -----
@@ -709,6 +728,7 @@ def threshold_filter(
         )
 
     if filter_on == "edges":
+        _require_score(G, score)
         H = _empty_like(G, nodes=include_all_nodes)
         scored = [e for e in _edge_iter(G) if e[3].get(score) is not None]
         if mode == "below":
@@ -725,6 +745,7 @@ def threshold_filter(
         return H
 
     elif filter_on == "nodes":
+        _require_score(G, score, "nodes")
         scored = [
             (node, data)
             for node, data in G.nodes(data=True)
@@ -978,6 +999,9 @@ def fraction_filter(
     ------
     ValueError
         If *fraction* is not in (0, 1] or *filter_on* is invalid.
+    NetworkXError
+        If *G* has edges (or nodes, with ``filter_on="nodes"``) and none of
+        them has the attribute *score*, as when the name is misspelled.
 
     See Also
     --------
@@ -1000,6 +1024,7 @@ def fraction_filter(
 
     sign = 1 if ascending else -1
     if filter_on == "edges":
+        _require_score(G, score)
         scored = [e for e in _edge_iter(G) if _is_score(e[3].get(score))]
         # A stable sort on the signed score keeps input order among ties.
         scored.sort(key=lambda e: sign * e[3][score])
@@ -1010,6 +1035,7 @@ def fraction_filter(
         return H
 
     elif filter_on == "nodes":
+        _require_score(G, score, "nodes")
         scored = [
             node for node, data in G.nodes(data=True) if _is_score(data.get(score))
         ]
@@ -1051,6 +1077,12 @@ def boolean_filter(G: nx.Graph, score: str) -> nx.Graph:
         which ``data[score]`` is truthy.  All original nodes are preserved,
         along with graph, node, and edge attributes.
 
+    Raises
+    ------
+    NetworkXError
+        If *G* has edges and none of them has the attribute *score*, as
+        when the name is misspelled.
+
     See Also
     --------
     threshold_filter : Filter on a numeric score.
@@ -1066,6 +1098,7 @@ def boolean_filter(G: nx.Graph, score: str) -> nx.Graph:
     >>> H.number_of_edges() <= scored.number_of_edges()
     True
     """
+    _require_score(G, score)
     H = _empty_like(G)
     for u, v, key, data in _edge_iter(G):
         if data.get(score):

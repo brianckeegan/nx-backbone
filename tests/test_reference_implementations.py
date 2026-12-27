@@ -37,7 +37,7 @@ INPUTS = FIXTURES / "reference_inputs"
 ALPHA = 0.05
 # Any alpha above 1 keeps every pair (including p = 1) in the fixed-model
 # scorers, which threshold at alpha themselves.
-KEEP_ALL = 1.01
+KEEP_ALL = None
 
 
 @functools.cache

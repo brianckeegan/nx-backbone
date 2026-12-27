@@ -87,6 +87,7 @@ import warnings
 
 import networkx as nx
 
+from nx_backbone._params import check_solver
 from nx_backbone._typing import as_generator
 
 __all__: list[str] = []
@@ -690,10 +691,7 @@ def _check_fit_options(fixed, observation, initial, max_iter, tol, n_init):
     """Validate the options of a fit and return *fixed* as a dict of floats."""
     if initial not in _INITIALS:
         raise nx.NetworkXError(f"initial must be one of {_INITIALS}, not {initial!r}.")
-    if max_iter < 1:
-        raise nx.NetworkXError(f"max_iter must be at least 1, not {max_iter}.")
-    if not tol >= 0.0:
-        raise nx.NetworkXError(f"tol must be non-negative, not {tol}.")
+    check_solver(max_iter, tol)
     if n_init < 1:
         raise nx.NetworkXError(f"n_init must be at least 1, not {n_init}.")
     fixed = {} if fixed is None else dict(fixed)
