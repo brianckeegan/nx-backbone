@@ -127,13 +127,25 @@ def edge_fraction(original: nx.Graph, backbone: nx.Graph) -> float:
     return backbone.number_of_edges() / original.number_of_edges()
 
 
-def _total_weight(G, weight):
-    """Sum of the edge weights (0 where missing), without NumPy overflow."""
-    return sum(python_number(d.get(weight, 0)) for _, _, d in G.edges(data=True))
+def _edge_weights(G, weight, func_name):
+    """The weight of every edge, or 1 for each if *weight* is ``None``."""
+    if weight is None:
+        return [1] * G.number_of_edges()
+    values = []
+    for u, v, data in G.edges(data=True):
+        if weight not in data:
+            raise nx.NetworkXError(
+                f"{func_name}: edge ({u!r}, {v!r}) has no {weight!r} attribute; "
+                f"pass the name of the weight attribute via `weight=`, or "
+                f"weight=None for an unweighted graph"
+            )
+        # Python numbers, so that sums do not overflow as NumPy's do.
+        values.append(python_number(data[weight]))
+    return values
 
 
 def weight_fraction(
-    original: nx.Graph, backbone: nx.Graph, weight: str = "weight"
+    original: nx.Graph, backbone: nx.Graph, weight: str | None = "weight"
 ) -> float:
     """Compute the fraction of total edge weight preserved in the backbone.
 
@@ -143,15 +155,20 @@ def weight_fraction(
         The original NetworkX graph.
     backbone : graph
         The backbone NetworkX graph.
-    weight : string, optional (default="weight")
-        Edge attribute key used as the weight.  Edges without it count as
-        weight 0.
+    weight : string or None, optional (default="weight")
+        Edge attribute key used as the weight.  Every edge of both graphs must
+        have it.  ``None`` counts every edge as 1.
 
     Returns
     -------
     fraction : float
         Fraction in [0, 1].  Returns 0.0 if *original* has zero total
         weight.
+
+    Raises
+    ------
+    NetworkXError
+        If an edge has no *weight* attribute.
 
     See Also
     --------
@@ -173,11 +190,9 @@ def weight_fraction(
     >>> 0.0 < weight_fraction(G, H) <= 1.0
     True
     """
-    total_orig = _total_weight(original, weight)
-    if total_orig == 0:
-        return 0.0
-    total_bb = _total_weight(backbone, weight)
-    return total_bb / total_orig
+    total_orig = sum(_edge_weights(original, weight, "weight_fraction"))
+    total_bb = sum(_edge_weights(backbone, weight, "weight_fraction"))
+    return total_bb / total_orig if total_orig != 0 else 0.0
 
 
 def reachability(G: nx.Graph) -> float:
@@ -277,7 +292,9 @@ def ks_degree(original: nx.Graph, backbone: nx.Graph) -> float:
     return float(stat)
 
 
-def ks_weight(original: nx.Graph, backbone: nx.Graph, weight: str = "weight") -> float:
+def ks_weight(
+    original: nx.Graph, backbone: nx.Graph, weight: str | None = "weight"
+) -> float:
     """Compute the Kolmogorov-Smirnov statistic between weight distributions.
 
     Parameters
@@ -286,14 +303,19 @@ def ks_weight(original: nx.Graph, backbone: nx.Graph, weight: str = "weight") ->
         The original NetworkX graph.
     backbone : graph
         The backbone NetworkX graph.
-    weight : string, optional (default="weight")
-        Edge attribute key used as the weight.  Edges without it count as
-        weight 0.
+    weight : string or None, optional (default="weight")
+        Edge attribute key used as the weight.  Every edge of both graphs must
+        have it.  ``None`` counts every edge as 1.
 
     Returns
     -------
     statistic : float
         KS statistic in [0, 1].
+
+    Raises
+    ------
+    NetworkXError
+        If an edge has no *weight* attribute.
 
     See Also
     --------
@@ -313,8 +335,8 @@ def ks_weight(original: nx.Graph, backbone: nx.Graph, weight: str = "weight") ->
     import numpy as np
     from scipy import stats as sp_stats
 
-    orig_w = np.array([d.get(weight, 0) for _, _, d in original.edges(data=True)])
-    bb_w = np.array([d.get(weight, 0) for _, _, d in backbone.edges(data=True)])
+    orig_w = np.array(_edge_weights(original, weight, "ks_weight"))
+    bb_w = np.array(_edge_weights(backbone, weight, "ks_weight"))
     if len(orig_w) == 0 or len(bb_w) == 0:
         return 1.0
     stat, _ = sp_stats.ks_2samp(orig_w, bb_w)
@@ -325,7 +347,7 @@ def compare_backbones(
     original: nx.Graph,
     backbones: Mapping[Hashable, nx.Graph],
     measures: Iterable[Callable[..., float]] | None = None,
-    weight: str = "weight",
+    weight: str | None = "weight",
 ) -> dict[Hashable, dict[str, float]]:
     """Compare multiple backbones on a set of evaluation measures.
 
@@ -340,15 +362,21 @@ def compare_backbones(
         float; wrap a measure of one graph such as :func:`reachability` in a
         function of both.  Defaults to ``[node_fraction, edge_fraction,
         weight_fraction]``.
-    weight : string, optional (default="weight")
+    weight : string or None, optional (default="weight")
         Weight attribute, forwarded to every measure that accepts a
         ``weight`` keyword (such as :func:`weight_fraction` and
-        :func:`ks_weight`).
+        :func:`ks_weight`).  Use ``None`` for an unweighted graph.
 
     Returns
     -------
     results : dict
         ``{backbone_name: {measure_name: value}}``.
+
+    Raises
+    ------
+    NetworkXError
+        If a measure needs weights, as :func:`weight_fraction` among the
+        defaults does, and an edge has no *weight* attribute.
 
     See Also
     --------

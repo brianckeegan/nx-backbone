@@ -955,7 +955,7 @@ EXPONENTS = {
 # {function: its parameters without effect, with their defaults}.
 _PROJECTION = {"projection_max_iter": 1000, "projection_tol": 1e-12}
 NO_EFFECT = {
-    "sdsm": {"alpha": 0.05, **_PROJECTION},
+    "sdsm": {"alpha": 0.05, "weight": None, **_PROJECTION},
     "fdsm": {"alpha": 0.05, **_PROJECTION},
     "fixedfill": _PROJECTION,
     "fixedrow": _PROJECTION,
