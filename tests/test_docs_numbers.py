@@ -24,6 +24,7 @@ import csv
 import doctest
 import functools
 import importlib
+import inspect
 import pkgutil
 import re
 from fractions import Fraction
@@ -116,6 +117,12 @@ def _lm():
 @functools.cache
 def _scored(method, **kw):
     return getattr(nb, method)(_lm(), **kw)
+
+
+def _bh(method, attr):
+    """Edges kept at 0.05 with the Benjamini-Hochberg correction."""
+    scored = _scored(method)
+    return nb.threshold_filter(scored, attr, ALPHA, mtc="bh").number_of_edges()
 
 
 @functools.cache
@@ -426,6 +433,19 @@ NUMBERS = [
         _WT,
         "about {}% of the edges fall below 0.05",
         lambda: (_or_rule_rate(),),
+    ),
+    (
+        "quickstart",
+        "the backbone had {} edges, and the correction leaves {}. ",
+        lambda: (
+            _kept("disparity_filter", "disparity_pvalue"),
+            _bh("disparity_filter", "disparity_pvalue"),
+        ),
+    ),
+    (
+        "quickstart",
+        "a test with more power, which keeps {}::",
+        lambda: (_bh("marginal_likelihood_filter", "ml_pvalue"),),
     ),
     # Hypergraphs (code comments that give the output).
     (
@@ -744,6 +764,28 @@ def test_comparison_table_says_which_methods_keep_a_network_connected():
         H = getattr(nb, name)(G)
         (flag,) = {k for *_, d in H.edges(data=True) for k in d if k.endswith("_keep")}
         assert nx.is_connected(nb.boolean_filter(H, flag)), name
+
+
+def test_every_public_function_is_on_a_page_beyond_the_api():
+    if not DOCS.exists():
+        pytest.skip("docs not available")
+    pages = [DOCS / "concepts.rst", DOCS / "quickstart.rst"]
+    pages += sorted((DOCS / "tutorials").glob("*.rst"))
+    pages += sorted((DOCS / "user_guide").glob("*.rst"))
+    text = "\n".join(p.read_text(encoding="utf-8") for p in pages)
+    functions = {}  # an alias is documented by the function that it stands for
+    for name in nb.__all__:
+        value = getattr(nb, name)
+        if inspect.isfunction(value) or hasattr(value, "orig_func"):
+            functions.setdefault(value, []).append(name)
+    converters = re.compile(r"(from|to)_(xgi|hypernetx|hypergraphx|hat)$")
+    missing = [
+        names
+        for names in functions.values()
+        if not any(re.search(rf"\b{n}\b", text) for n in names)
+        and not converters.match(names[0])  # named by library on one page
+    ]
+    assert not missing
 
 
 def test_directed_page_lists_the_methods_that_take_directed_graphs():

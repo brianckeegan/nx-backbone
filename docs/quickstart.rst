@@ -1,119 +1,99 @@
 Quick Start
 ===========
 
-This guide walks through the basic workflow of extracting a backbone from
-a network using ``nx-backbone``.
+A backbone is a network with fewer edges that keeps the ones that matter for your
+question. This page extracts one in a few lines.
 
 .. tip::
 
    **Next, read** :doc:`auto_examples/start_here/plot_hairball_to_backbone`.
    This page shows the calls; that worked case study, with figures, explains
-   why each step is needed and how to choose alpha and a multiple-testing
-   correction, compare methods, validate the result, and report it.
+   why each step is needed.
 
-Import
-------
+Your first backbone
+-------------------
 
-The recommended import convention is::
+Most methods start from a weighted network. Here it is the characters of *Les
+Misérables*, linked by the number of chapters in which they appear together::
 
     import networkx as nx
     import nx_backbone as nb
 
-Step 1: Create or load a weighted graph
----------------------------------------
-
-Most backbone methods operate on weighted graphs. Here we use the built-in
-Les Miserables co-appearance network::
-
     G = nx.les_miserables_graph()
 
-Step 2: Apply a backbone method
--------------------------------
-
-Apply the disparity filter to compute a p-value for each edge. This returns
-a copy of the graph with an added ``"disparity_pvalue"`` edge attribute::
+**1. Score every edge.** The disparity filter asks which edges take an unusually large
+share of a character's appearances. It returns a copy of the graph with a p-value on
+each edge::
 
     scored = nb.disparity_filter(G)
 
-Step 3: Filter to extract the backbone
----------------------------------------
-
-Use :func:`~nx_backbone.threshold_filter` to keep only edges whose
-p-value is below a significance threshold::
+**2. Keep the edges that pass.** For a p-value, small is good::
 
     backbone = nb.threshold_filter(scored, "disparity_pvalue", 0.05)
 
-Every edge gets its own test, so with hundreds of edges some will pass by
-chance. Pass ``mtc`` to correct for multiple testing (``"bonferroni"``,
-``"holm"``, ``"hochberg"``, ``"bh"``/``"fdr"``, or ``"by"``)::
-
-    strict = nb.threshold_filter(scored, "disparity_pvalue", 0.05, mtc="holm")
-
-Step 4: Evaluate the backbone
-------------------------------
-
-Use the :mod:`~nx_backbone.measures` module to compare the backbone
-to the original graph::
+**3. Look at what is left**::
 
     print(f"Edges kept: {nb.edge_fraction(G, backbone):.1%}")
     print(f"Nodes kept: {nb.node_fraction(G, backbone):.1%}")
 
-Disparity filter visualization
-------------------------------
-
-The Sphinx Gallery example below visualizes retained and removed structure
-after applying ``disparity_filter`` followed by ``threshold_filter``.
-
 .. minigallery:: nx_backbone.disparity_filter
 
-Other approaches
-----------------
+Is it significant?
+------------------
 
-**Proximity-based scoring**: Score edges by how structurally embedded they are
-using neighborhood similarity, then keep the top fraction::
+Not yet. Every edge got its own test, and among hundreds of tests some pass by chance.
+``mtc="bh"`` corrects for this, so that on average at most 5% of the edges kept are
+there by chance, if the null model fits::
 
-    scored = nb.jaccard_backbone(G)
-    backbone = nb.fraction_filter(scored, "jaccard", 0.2, ascending=False)
+    corrected = nb.threshold_filter(scored, "disparity_pvalue", 0.05, mtc="bh")
 
-**Structural backbone**: Score edges by metric-backbone membership and then
-filter using the boolean keep attribute::
+Here the backbone had 9 edges, and the correction leaves 0. This is common for the
+disparity filter on a small network. Do not call such a backbone significant. Weights
+that count events, like these, allow a test with more power, which keeps 100::
+
+    scored = nb.marginal_likelihood_filter(G)
+    corrected = nb.threshold_filter(scored, "ml_pvalue", 0.05, mtc="bh")
+
+It assumes more about the network, so read :doc:`user_guide/choosing_method` before you
+use it on your own data.
+
+Other questions, other methods
+------------------------------
+
+The pattern is always the same: score, then filter. The filter depends on the score.
+
+**What keeps all distances the same?** This has a yes-or-no answer, so filter by the
+flag::
 
     scored = nb.metric_backbone(G)
     backbone = nb.boolean_filter(scored, "metric_keep")
 
-**Bipartite backbone**: Score a bipartite projection, then filter by p-value::
+**Which links are inside groups?** Here high scores are good, and you choose the share
+to keep::
+
+    scored = nb.jaccard_backbone(G)
+    backbone = nb.fraction_filter(scored, "jaccard", 0.2, ascending=False)
+
+**Who shares more events than expected?** Start from a network of people and events::
 
     B = nx.davis_southern_women_graph()
     women_nodes = [n for n, d in B.nodes(data=True) if d["bipartite"] == 0]
     scored = nb.sdsm(B, agent_nodes=women_nodes, projection="hyper")
-    backbone = nb.threshold_filter(scored, "sdsm_pvalue", 0.05, mode="below")
+    backbone = nb.threshold_filter(scored, "sdsm_pvalue", 0.05)
 
-The narrative tutorial
-:doc:`/auto_examples/bipartite/plot_bipartite_projections` explains these
-choices with figures.
-
-**Hypergraph backbone**: Prune nested and redundant hyperedges with the
-parameter-free minimum-description-length backbone::
+**Which groups are redundant?** Hypergraph methods take a list of groups and return
+the backbone directly::
 
     H = [(1, 2, 3, 4), (1, 2, 3), (2, 3, 4), (8, 9)]
     result = nb.mdl_hypergraph_backbone(H)
     result.backbone   # [frozenset({1, 2, 3, 4}), frozenset({8, 9})]
 
-**Comparing methods**: Systematically compare multiple backbones::
-
-    backbones = {
-        "disparity": nb.threshold_filter(nb.disparity_filter(G), "disparity_pvalue", 0.05),
-        "mst": nb.boolean_filter(nb.maximum_spanning_tree_backbone(G), "mst_keep"),
-    }
-    results = nb.compare_backbones(G, backbones)
-
 Next steps
 ----------
 
-- :doc:`auto_examples/start_here/plot_hairball_to_backbone` -- **Start
-  here**: the whole workflow as a worked case study, with figures
-- :doc:`concepts` -- Learn about the different categories of backbone methods
-- :doc:`user_guide/index` -- Detailed guides on workflows, method selection, and evaluation
-- :doc:`tutorials/index` -- Step-by-step tutorials for each method category
-- :doc:`auto_examples/r_and_scale/plot_coming_from_r` -- Coming from R ``backbone`` or ``netbone``
-- :doc:`api/index` -- Complete API reference
+- :doc:`user_guide/choosing_method`: from your data and your question to one method
+- :doc:`concepts`: what the kinds of methods have in common, and how to read a p-value
+- :doc:`user_guide/evaluation`: how to check a backbone
+- :doc:`tutorials/index`: each kind of method in depth
+- :doc:`auto_examples/r_and_scale/plot_coming_from_r`: if you know R ``backbone`` or
+  ``netbone``
