@@ -112,8 +112,8 @@ def _survival_alt(size):
     "usual",
     alt=lambda: _survival_alt("usual"),
     caption=(
-        "What is left with the usual settings. Darker cells keep more. An empty cell "
-        "means that the method does not take that kind of network."
+        "What is left with the usual settings. The stronger the color, the more is left. "
+        "An empty cell means that the method does not take that kind of network."
     ),
 )
 def draw_usual(mode):

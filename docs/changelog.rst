@@ -151,7 +151,8 @@ give the same results as before.
   :doc:`user_guide/datasets`.
 - :doc:`user_guide/network_benchmark` compares 16 methods on these networks: what survives,
   which methods agree, and how long they take. :doc:`user_guide/network_drawings` shows the
-  edges that five methods keep (#243).
+  edges that five methods keep (#243). :doc:`user_guide/network_breakup` shows how much of
+  each network stays in one piece as a method gets stricter (#244).
 - The test suite runs every scoring function on these networks too (#243).
 
 **One way to do things**

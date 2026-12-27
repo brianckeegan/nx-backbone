@@ -14,6 +14,7 @@ These guides explain how to use ``nx-backbone`` effectively.
    evaluation
    datasets
    network_benchmark
+   network_breakup
    network_drawings
    complexity
    backends
