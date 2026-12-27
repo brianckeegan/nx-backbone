@@ -20,6 +20,7 @@ parameters of synthetic data), values marked "e.g.", and results quoted from
 the literature.  Printed output in doctests is checked by the doctests.
 """
 
+import csv
 import doctest
 import functools
 import importlib
@@ -547,12 +548,6 @@ NUMBERS = [
     ),
     (_TB, "a correction across the {} edges", lambda: (len(_tb()["pairs"]),)),
     # API counts.
-    (
-        "user_guide/choosing_method",
-        "Neighborhood similarity methods ({})",
-        # link_reliability and ricci_curvature_backbone have rows of their own.
-        lambda: (len(_methods("proximity")) - 2,),
-    ),
     (_DG, "**Statistical methods** (all {}):", lambda: _all_directed("statistical")),
     (_DG, "**Structural ({} of {})**", lambda: _directed_count("structural")),
     (_DG, "**Proximity methods** ({} of {}):", lambda: _directed_count("proximity")),
@@ -677,6 +672,63 @@ def test_page_states_a_true_comparison(claim):
         f"docs/{page}.rst says {passage!r}, which the library no longer bears "
         "out.  Update the page."
     )
+
+
+_SCORERS = ("statistical", "structural", "proximity", "hybrid", "unweighted")
+
+
+def _method_rows():
+    """``{method: [other cells]}`` of the tables of ``choosing_method``."""
+    path = DOCS / "user_guide" / "choosing_method.rst"
+    if not path.exists():
+        pytest.skip("docs not available")
+    section = path.read_text(encoding="utf-8").split("Method comparison table\n---", 1)
+    rows = {}
+    for line in section[1].splitlines():
+        if line.startswith("   :func:`"):
+            first, *cells = next(csv.reader([line], skipinitialspace=True))
+            rows[re.search(r"~nx_backbone\.(\w+)", first)[1]] = cells
+    return rows
+
+
+def test_comparison_table_has_every_method():
+    # The neighborhood scores share a row, and the page links to their tutorial.
+    shared = set(_methods("proximity")) - {
+        "link_reliability",
+        "ricci_curvature_backbone",
+    }
+    listed = _method_rows().keys() | shared
+    assert not {n for m in _SCORERS for n in _methods(m)} - listed
+
+
+def test_comparison_table_says_which_methods_take_directed_graphs():
+    undirected = nx.Graph([(0, 1, {"weight": 2}), (1, 2, {"weight": 1})])
+    wrong = {}
+    for module in _SCORERS:
+        for name in _methods(module):
+            row = _method_rows().get(name)
+            if row is None:
+                continue
+            directed = "yes" if _accepts_directed(module, name) else "no"
+            try:
+                getattr(nb, name)(undirected, **_REQUIRED.get(name, {}))
+            except nx.NetworkXNotImplemented:
+                directed = "only"
+            except nx.NetworkXError:
+                pass  # a required argument that does not fit this graph
+            if row[2] != directed:
+                wrong[name] = (row[2], directed)
+    assert not wrong, f"(table, library): {wrong}"
+
+
+def test_comparison_table_says_which_methods_keep_a_network_connected():
+    G = nx.barabasi_albert_graph(30, 3, seed=1)
+    for i, (u, v) in enumerate(sorted(G.edges())):
+        G[u][v]["weight"] = 1 + i % 7
+    for name in [n for n, row in _method_rows().items() if row[-1] == "yes"]:
+        H = getattr(nb, name)(G)
+        (flag,) = {k for *_, d in H.edges(data=True) for k in d if k.endswith("_keep")}
+        assert nx.is_connected(nb.boolean_filter(H, flag)), name
 
 
 def test_words():
