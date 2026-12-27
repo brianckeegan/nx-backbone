@@ -29,7 +29,7 @@ from nx_backbone._typing import not_implemented_for, py_random_state
 if TYPE_CHECKING:
     import networkx as nx
 
-    from nx_backbone._typing import PySeed
+    from nx_backbone._typing import Seed
 
 __all__ = ["sparsify", "lspar", "local_degree"]
 
@@ -49,7 +49,7 @@ def sparsify(
     filter: str = "degree",
     s: float = 0.5,
     umst: bool = False,
-    seed: PySeed = None,
+    seed: Seed = None,
 ) -> nx.Graph:
     r"""Sparsify an unweighted graph using a score-normalize-filter pipeline.
 

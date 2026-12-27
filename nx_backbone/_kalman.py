@@ -56,6 +56,8 @@ from __future__ import annotations
 
 from typing import Any, NamedTuple
 
+from nx_backbone._typing import as_generator
+
 __all__: list[str] = []
 
 #: Probit scores are clipped to ``±Φ⁻¹(1 − _P_FLOOR)`` (about ±8.22), so a
@@ -69,12 +71,6 @@ _PITS = ("mid", "random")
 # --------------------------------------------------------------------------
 # Input transforms
 # --------------------------------------------------------------------------
-
-
-def _as_generator(seed):
-    from nx_backbone.bipartite import _as_generator as as_generator
-
-    return as_generator(seed)
 
 
 def discrete_pit(p, p_strict, pit="mid", seed=None):
@@ -123,7 +119,7 @@ def discrete_pit(p, p_strict, pit="mid", seed=None):
         raise ValueError("need 0 <= p_strict <= p <= 1 for every known step")
     if pit == "mid":
         return np.where(known, 0.5 * (p + p_strict), np.nan)
-    u = _as_generator(seed).random(p.shape)
+    u = as_generator(seed).random(p.shape)
     return np.where(known, p_strict + u * (p - p_strict), np.nan)
 
 
@@ -692,7 +688,7 @@ def max_score_test(Y, q, *, times=None, mode="smoother", n_sim=9999, seed=None):
     pvalue = np.full(Y.shape[0], np.nan)
     patterns, inverse = np.unique(observed, axis=0, return_inverse=True)
     inverse = inverse.reshape(-1)
-    base = _as_generator(seed).standard_normal((n_sim, Y.shape[1]))
+    base = as_generator(seed).standard_normal((n_sim, Y.shape[1]))
     for k, pattern in enumerate(patterns):
         if not pattern.any():
             continue

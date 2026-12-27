@@ -87,6 +87,8 @@ import warnings
 
 import networkx as nx
 
+from nx_backbone._typing import as_generator
+
 __all__: list[str] = []
 
 OBSERVATIONS = ("binary", "pvalue")
@@ -812,9 +814,7 @@ def fit_hmm(
 
     starts = [start_from(init)]
     if n_init > 1:
-        from nx_backbone.bipartite import _as_generator
-
-        rng = _as_generator(seed)
+        rng = as_generator(seed)
         for _ in range(n_init - 1):
             starts.append(
                 start_from({n: rng.uniform(*_START_RANGES[n]) for n in names})
@@ -1044,9 +1044,7 @@ def fit_hmm_classes(
     names = list(_param_names(observation)) + (["pi1"] if fit_pi1 else [])
     rng = None
     if n_init > 1:
-        from nx_backbone.bipartite import _as_generator
-
-        rng = _as_generator(seed)
+        rng = as_generator(seed)
 
     best = None
     start_logliks = []

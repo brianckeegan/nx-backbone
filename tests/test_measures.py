@@ -112,6 +112,10 @@ def test_weight_fraction_small_numpy_weights(request):
     assert nb.compare_backbones(G, {"b": B})["b"]["edge_fraction"] == 0.5
 
 
+def my_filter(G):
+    return G
+
+
 class TestCheckNull:
     def test_statistics_match_networkx(self):
         rng = np.random.default_rng(0)
@@ -267,6 +271,23 @@ class TestCheckNull:
                 check_null(bad, method)
         with pytest.raises(nx.NetworkXError, match="needs a graph"):
             check_null(np.eye(3), "mlf")
+
+    def test_method_as_a_function(self):
+        """The function, or a partial of it, means the same as its name (#202)."""
+        G, B = nx.les_miserables_graph(), nx.davis_southern_women_graph()
+        for method in nb.measures._null_models():
+            func = getattr(nb, method)
+            bipartite = method in ("sdsm", "fdsm", "fixedfill", "fixedrow", "fixedcol")
+            kw = {"covariates": {}} if method == "covariate_filter" else {}
+            net, args = B if bipartite else G, (3, ["edges"], "weight", 1)
+            expected = check_null(net, method, *args, **kw)
+            assert check_null(net, func, *args, **kw) == expected, method
+            assert check_null(net, partial(func, **kw), *args) == expected, method
+        for method in nb.measures._NO_NULL:
+            with pytest.raises(ValueError, match="no null to simulate"):
+                check_null(G, getattr(nb, method))
+        with pytest.raises(ValueError, match="method 'my_filter'"):
+            check_null(G, my_filter)
 
     def test_unit_edges_without_self_pairs(self):
         # Exact pair probabilities x_i y_j / sum, for few and for many draws,

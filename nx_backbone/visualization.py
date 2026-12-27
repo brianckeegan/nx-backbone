@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Literal, overload
 import networkx as nx
 
 from nx_backbone._docstrings import append_complexity_docstrings
+from nx_backbone._typing import as_random_state
 
 if TYPE_CHECKING:
     import os
@@ -259,7 +260,7 @@ def compare_graphs(
     import matplotlib.pyplot as plt
 
     if pos is None:
-        pos = nx.spring_layout(original, seed=seed)
+        pos = nx.spring_layout(original, seed=as_random_state(seed))
 
     fig: _Fig
     if ax is None:

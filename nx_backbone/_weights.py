@@ -9,7 +9,17 @@ neither.
 
 from __future__ import annotations
 
+import networkx as nx
+
 __all__: list[str] = []
+
+
+class NonNumericWeightError(nx.NetworkXError, TypeError):
+    """A weight that is not a number.
+
+    Also a ``TypeError``, which is what the statistical methods and
+    ``glab_filter`` raised up to version 0.4.
+    """
 
 
 def python_number(w):

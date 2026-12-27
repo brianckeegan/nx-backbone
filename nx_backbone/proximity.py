@@ -74,7 +74,7 @@ import networkx as nx
 
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
-from nx_backbone._typing import PySeed, not_implemented_for, py_random_state
+from nx_backbone._typing import Seed, not_implemented_for, py_random_state
 from nx_backbone._weights import python_number
 from nx_backbone.structural import _check_weights
 
@@ -1168,7 +1168,7 @@ def link_reliability(
     samples: int = 50,
     burn_in: int = 50,
     chains: int = 4,
-    seed: PySeed = None,
+    seed: Seed = None,
 ) -> nx.Graph:
     r"""Score each edge by its reliability under stochastic block models.
 

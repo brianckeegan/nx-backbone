@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 import networkx as nx
 
 from nx_backbone._docstrings import append_complexity_docstrings
-from nx_backbone._typing import not_implemented_for
+from nx_backbone._typing import as_generator, not_implemented_for
 from nx_backbone._weights import python_number
 
 if TYPE_CHECKING:
@@ -468,7 +468,7 @@ def _network_statistics(H, weight, names):
 
 def check_null(
     G: GraphInput,
-    method: str = "marginal_likelihood_filter",
+    method: str | Callable[..., nx.Graph] = "marginal_likelihood_filter",
     n_simulations: int = 100,
     statistics: Iterable[str | Callable[[nx.Graph], float]] | None = None,
     weight: str = "weight",
@@ -492,8 +492,9 @@ def check_null(
         method, a bipartite graph or an agents x artifacts incidence matrix.
         For bipartite methods the statistics are those of the projection on
         the agents, weighted by co-occurrence (:func:`simple_projection`).
-    method : string, optional (default="marginal_likelihood_filter")
-        The method whose null is simulated: ``"marginal_likelihood_filter"``
+    method : string or callable, optional (default="marginal_likelihood_filter")
+        The method whose null is simulated, by name or as the function itself
+        (or a :func:`functools.partial` of it with *null_kwargs*): ``"marginal_likelihood_filter"``
         (or ``"mlf"``), ``"noise_corrected_filter"``,
         ``"hypergeometric_filter"``, ``"covariate_filter"``, ``"ecm_filter"``,
         ``"gloss_filter"``,
@@ -693,8 +694,13 @@ def check_null(
     import numpy as np
 
     from nx_backbone import bipartite, statistical
+    from nx_backbone.temporal import _bound_kwargs
 
     models = _null_models()
+    if callable(method):
+        null_kwargs = _bound_kwargs(method, null_kwargs)
+        base = getattr(method, "func", method)  # look through functools.partial
+        method = getattr(base, "__name__", repr(base))
     if method in _NO_NULL:
         raise ValueError(f"{method} has no null to simulate: {_NO_NULL[method]}.")
     if method not in models:
@@ -730,7 +736,7 @@ def check_null(
             values[name] = values[name] if func is None else float(func(H))
         return values
 
-    rng = bipartite._as_generator(seed)
+    rng = as_generator(seed)
     if isinstance(sampler, partial):  # a bipartite model: compare projections
         bipartite._reject_directed_or_multigraph(G)
         inc = bipartite._incidence(G, null_kwargs.get("agent_nodes"))
@@ -996,7 +1002,6 @@ def bootstrap_support(
     """
     import numpy as np
 
-    from nx_backbone.bipartite import _as_generator
     from nx_backbone.filters import _copy_keep_order
     from nx_backbone.statistical import (
         _as_count,
@@ -1035,7 +1040,7 @@ def bootstrap_support(
     edges = list(G.edges(data=True))
     order = sorted(range(len(edges)), key=lambda i: _str_tie_key(G, *edges[i][:2]))
     mean = np.array([_as_count(edges[i][2][weight], unit) for i in order], dtype=float)
-    rng = _as_generator(seed)
+    rng = as_generator(seed)
     n_kept = dict.fromkeys((_edge_key(G, u, v) for u, v, _ in edges), 0)
     counts = [0] * len(edges)
     for k in range(n_resamples):
@@ -1233,8 +1238,6 @@ def qap_test(
     """
     import numpy as np
 
-    from nx_backbone.bipartite import _as_generator
-
     if statistic not in _QAP_STATISTICS:
         raise ValueError(
             f"statistic must be one of {_QAP_STATISTICS}, got {statistic!r}"
@@ -1276,7 +1279,7 @@ def qap_test(
         product = a.value @ np.where(codes[at] == code, b_value[at], 0.0)
         return (product - n_pairs * a.mean * b.mean) / scale
 
-    rng = _as_generator(seed)
+    rng = as_generator(seed)
     observed = correlation(np.arange(n))
     null = np.array([correlation(rng.permutation(n)) for _ in range(n_permutations)])
 

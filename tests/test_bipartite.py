@@ -6,6 +6,7 @@ graphs, mixed labels, no input mutation) is covered by ``test_api_contract.py``.
 """
 
 import importlib.util
+import inspect
 import itertools
 import os
 import subprocess
@@ -1455,7 +1456,8 @@ class TestWeightedMissingAsZero:
     "kw",
     [
         {"method": "disparity", "alhpa": 1e-9},
-        {"method": "disparity", "a": "ml"},
+        {"method": "disparity", "unit": 2},
+        {"method": "polya_filter", "unit": 2},
         {"method": "mlf", "threshold": 2},
         {"method": "global", "threshold": 2, "seed": 1},
         {"method": "global", "threshold": 2, "n": 1},
@@ -1488,6 +1490,56 @@ def test_backbone_from_weighted_strongest_n_ties(les_miserables_weighted, wrappe
         wrapper(G, method="strongest_n_ties", rule="mutual")
     with pytest.raises(ValueError, match="n must be"):
         wrapper(G, method="strongest_n_ties", n=0)
+
+
+def _weighted_scorers_with_pvalues():
+    """Function names of the weighted scorers with p-values and no other input."""
+    for name, entry in nb.describe.METHODS.items():
+        key = nb.describe.SCORE_KEYS.get(name, "")
+        if entry.kind == "weighted" and key.endswith("_pvalue"):
+            params = inspect.signature(getattr(nb, name)).parameters.values()
+            required = [p for p in params if p.default is p.empty]
+            if [p.name for p in required if p.kind is not p.VAR_KEYWORD] == ["G"]:
+                yield name, key
+
+
+@pytest.mark.parametrize("wrapper", [backbone_from_weighted, nb.backbone])
+def test_backbone_from_weighted_covers_every_pvalue_method(
+    les_miserables_weighted, wrapper
+):
+    """By function name, with the method's own options (#202)."""
+    names = dict(_weighted_scorers_with_pvalues())
+    assert len(names) >= 10
+    options = {
+        "disparity_filter": {"a": "ml"},
+        "polya_filter": {"a": 1.0},
+        "glab_filter": {"c": 0.2},
+        "gloss_filter": {"resolution": 2},
+    }
+    D = nx.gnp_random_graph(12, 0.6, seed=1, directed=True)
+    nx.set_edge_attributes(D, {e: 1 + i % 9 for i, e in enumerate(D.edges)}, "weight")
+    for name, key in names.items():
+        G = D if name == "direction_filter" else les_miserables_weighted
+        func = getattr(nb, name)
+        own = options.get(name, {"unit": 0.5})
+        if name == "lans_filter":
+            own = {}
+        for kw in ({}, own):
+            scored = func(G, **kw)
+            for mtc in ("none", "bh"):
+                expected = nb.threshold_filter(scored, key, 0.3, mtc=mtc)
+                got = wrapper(G, method=name, alpha=0.3, mtc=mtc, **kw)
+                assert nx.utils.graphs_equal(got, expected), (name, kw, mtc)
+            assert expected.number_of_edges() < G.number_of_edges(), name
+        for option in ("signed", "missing_as_zero"):
+            if option in inspect.signature(func).parameters:
+                scored = func(G, **{option: True})
+                expected = nb.threshold_filter(scored, key, 0.05)
+                got = wrapper(G, method=name, **{option: True})
+                assert nx.utils.graphs_equal(got, expected), (name, option)
+            else:
+                with pytest.raises(ValueError, match=f"{name}.*{option}=True"):
+                    wrapper(G, method=name, **{option: True})
 
 
 def test_backbone_from_weighted_multigraph_auto_collapse():
