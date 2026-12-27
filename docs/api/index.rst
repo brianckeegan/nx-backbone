@@ -1,63 +1,46 @@
 API Reference
 =============
 
-Complete API documentation for backbone functions across 15 modules
-(the hypergraph page covers both ``hypergraph`` and ``hypergraph_io``, and the
-temporal page both ``temporal`` and ``temporal_io``).
-API examples are standardized on ``nx.les_miserables_graph()`` for
-non-bipartite methods and ``nx.davis_southern_women_graph()`` for
-bipartite methods.
-Each module page includes Sphinx Gallery links showing score-then-filter
-visualizations for the listed functions.
-Each function entry includes complexity information (time/space), with
-an aggregate summary in :doc:`../user_guide/complexity`.
+Every public function, by module. To find the function you need, start with
+:doc:`../user_guide/choosing_method`.
+
+Each entry has a runnable example, on ``nx.les_miserables_graph()`` or, for
+two-mode networks, ``nx.davis_southern_women_graph()``, and its time and space
+complexity, which :doc:`../user_guide/complexity` puts side by side. Most module
+pages end with a gallery of what each method keeps.
 
 .. list-table::
    :header-rows: 1
-   :widths: 25 10 65
+   :widths: 25 75
 
    * - Module
-     - Functions
      - Description
    * - :doc:`statistical`
-     - 9
-     - Hypothesis-testing methods plus short alias names
+     - Tests of edge weights against a null model, and rules that choose the size of the backbone from the weights
    * - :doc:`structural`
-     - 23
-     - Topology-based methods (threshold, sparsification, linkage, centrality, spanning tree, salience, metric, planarity)
+     - Backbones that preserve something: strong ties, distances, connectivity, planarity, cores, cuts, holes, or the hierarchy in a flow
    * - :doc:`proximity`
-     - 14
-     - Neighborhood-similarity edge scoring (Jaccard, Dice, cosine, Adamic-Adar)
+     - Scores of how well the network around an edge supports it, from shared neighbors to models of the whole network
    * - :doc:`hybrid`
-     - 1
-     - Combined statistical/structural methods (GLAB)
+     - A test of an edge's share of the shortest paths, adjusted for degree (GLAB)
    * - :doc:`bipartite`
-     - 16
-     - Projection backbones, fixed null models, and high-level wrappers
+     - Projections of two-mode networks, their null models, and the ``backbone`` wrappers
    * - :doc:`hypergraph`
-     - 25
-     - MDL backbone, compression ratio, intersection / s-line graph, inclusion (toplex) reduction, order filter, s-components, spectral sparsifier, and statistically validated hypergraphs / cores
+     - Backbones, sparsifiers and tests for hypergraphs, and conversion to and from other libraries (``hypergraph`` and ``hypergraph_io``)
    * - :doc:`unweighted`
-     - 3
-     - Sparsification for unweighted graphs (LSpar, local degree)
+     - Sparsification of graphs without weights
    * - :doc:`filters`
-     - 6
-     - Post-hoc filtering utilities, multiple-testing correction, and graph-conversion support
+     - Cutting a scored graph: thresholds, fractions, flags, consensus, multiple-testing correction; preparing weights
    * - :doc:`measures`
-     - 7
-     - Evaluation measures for comparing backbones and checking null models
+     - How much a backbone keeps, how stable it is, whether a null model fits, and association with another network
    * - :doc:`visualization`
-     - 3
-     - Graph comparison and plotting helpers for backbone differences
+     - Drawing a backbone over its graph
    * - :doc:`describe`
-     - 1
-     - Methods-section text and citations for a backbone (``describe_backbone``)
+     - Methods-section text and citations for a backbone
    * - :doc:`convert`
-     - 3
-     - NumPy/SciPy adjacency matrices and pandas edge lists to NetworkX graphs (``to_graph``), and correlation matrices to noise-filtered graphs (``correlation_filter``) or partial correlations (``partial_correlation_filter``)
+     - Graphs from matrices and data frames, and from correlation matrices
    * - :doc:`temporal`
-     - 15
-     - Temporal networks as snapshots, events, or spans: form detection, conversions, binning, pandas event tables, and temporal backbone scores (observation fraction, persistence, backbone stability, weight trend, hidden Markov model of edge activity); DyNetX, teneto, and pathpy adapters
+     - Networks over time: conversion between snapshots, events and spans, and scores across time steps (``temporal`` and ``temporal_io``)
 
 .. toctree::
    :maxdepth: 1
