@@ -68,7 +68,4 @@ class HypergraphDatasets:
         nb.mdl_hypergraph_backbone(self.hyperedges, weights=self.weights)
 
     def time_validated(self, dataset):
-        repeated = zip(self.hyperedges, self.weights)
-        nb.statistically_validated_hypergraph(
-            [e for e, n in repeated for _ in range(n)]
-        )
+        nb.statistically_validated_hypergraph(self.hyperedges, weights=self.weights)

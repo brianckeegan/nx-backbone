@@ -66,6 +66,11 @@ def test_known_values():
     assert [n for n, d in B.nodes(data=True) if d["code"] == "nan"] == [
         "Min Nan Chinese"
     ]
+    # Opioids are listed by their effect and by their established class.
+    drugs, products = nb.load_hypergraph("drug_classes")
+    opioids = frozenset({"full opioid agonists [moa]", "opioid agonist [epc]"})
+    assert products[drugs.index(opioids)] == 1556
+    assert sum(nb.load_hypergraph("high_school_contacts")[1]) == 172_035
     assert nb.load_dataset("us_senators").nodes["Arlen Specter"]["party"] == (
         "Republican"
     )
@@ -116,6 +121,16 @@ def test_page_gives_the_facts_and_the_citation_of_each_network():
 
 def test_page_quotes_the_sizes_of_the_backbones():
     table = _page().split("What the methods keep\n---", 1)[1]
+    pairs = re.findall(
+        r"   \* - ``(\w+)``\n     - (.*)\n     - (.*)\n\n?(?!     -)", table
+    )
+    assert [name for name, *_ in pairs] == HYPERGRAPHS
+    for name, short, validated in pairs:
+        groups, weights = nb.load_hypergraph(name)
+        mdl = nb.mdl_hypergraph_backbone(groups, weights=weights)
+        svh = nb.statistically_validated_hypergraph(groups, weights=weights)
+        assert short == f"{len(mdl.backbone):,}", name
+        assert validated == f"{len(svh.validated):,}", name
     row = r"   \* - ``(\w+)``\n     -(.*)\n     -(.*)\n     -(.*)\n"
     quoted = {name: cells for name, *cells in re.findall(row, table)}
     assert set(quoted) == set(GRAPHS)

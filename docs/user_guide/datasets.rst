@@ -1,7 +1,7 @@
 Networks to Practice On
 =======================
 
-Ten networks ship with the package, so that you can try a method, or compare several,
+Twelve networks ship with the package, so that you can try a method, or compare several,
 on more than *Les Misérables*. They load without an internet connection:
 
 >>> import nx_backbone as nb
@@ -10,7 +10,7 @@ on more than *Les Misérables*. They load without an internet connection:
 (500, 2980)
 
 :func:`~nx_backbone.load_dataset` returns a graph with ``"weight"`` on every edge. The
-one hypergraph has a loader of its own, :func:`~nx_backbone.load_hypergraph`, which
+three hypergraphs have a loader of their own, :func:`~nx_backbone.load_hypergraph`, which
 returns the groups and how often each occurs:
 
 >>> emails, counts = nb.load_hypergraph("enron_emails")
@@ -53,6 +53,16 @@ The networks
      - hypergraph
      - 143
      - 1,459
+   * - ``drug_classes``
+     - biological
+     - hypergraph
+     - 1,149
+     - 1,049
+   * - ``high_school_contacts``
+     - social
+     - hypergraph
+     - 327
+     - 7,818
    * - ``network_science``
      - social
      - undirected
@@ -153,6 +163,27 @@ treat a weight as a count of independent events. Seats, capacities and flows of 
 not counts, so those p-values mean little: on ``power_grid`` every edge passes.
 :doc:`/auto_examples/weight_meaning/plot_what_your_weights_mean` explains what to do.
 
+For the hypergraphs, this is how many groups are left with
+:func:`~nx_backbone.mdl_hypergraph_backbone`, and how many
+:func:`~nx_backbone.statistically_validated_hypergraph` finds at its default level of 0.01:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 30 30
+
+   * - Name
+     - Shortest description
+     - Validated
+   * - ``enron_emails``
+     - 154
+     - 335
+   * - ``drug_classes``
+     - 319
+     - 816
+   * - ``high_school_contacts``
+     - 858
+     - 1,797
+
 Sources
 -------
 
@@ -226,6 +257,41 @@ once.
 - Source: https://zenodo.org/records/21909507
 - Changes: Groups of one person, the times of the emails and the email addresses are
   left out. Equal groups are counted.
+
+``drug_classes``: Classes of drugs in the United States
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The largest group has 39 classes, and three quarters of the groups occur more than
+once, up to 2,083 times. The nodes are the names of the classes.
+
+- Weight: number of products in the National Drug Code Directory with exactly these
+  classes.
+- License: `CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>`__
+- Citation: Benson, A. R., Abebe, R., Schaub, M. T., Jadbabaie, A., & Kleinberg, J.
+  (2018). Simplicial closure and higher-order link prediction. Proceedings of the
+  National Academy of Sciences, 115(48), E11221-E11230. Compiled from the National
+  Drug Code Directory of the US Food and Drug Administration.
+- DOI: `10.1073/pnas.1800683115 <https://doi.org/10.1073/pnas.1800683115>`__
+- Source: https://zenodo.org/records/21937180
+- Changes: Drugs with fewer than two classes, the names of the drugs and their dates
+  are left out. Equal groups are counted.
+
+``high_school_contacts``: Contacts between students at a high school in Marseilles, 2013
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+327 students over five days. Most groups are pairs and the largest have five members.
+A tenth of the groups account for 83% of the contacts.
+
+- Weight: number of 20-second intervals in which exactly this group was in contact.
+- License: `CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>`__
+- Citation: Mastrandrea, R., Fournet, J., & Barrat, A. (2015). Contact patterns in a
+  high school: A comparison between data collected using wearable sensors, contact
+  diaries and friendship surveys. PLOS ONE, 10(9), e0136497.
+- DOI: `10.1371/journal.pone.0136497 <https://doi.org/10.1371/journal.pone.0136497>`__
+- Source: https://doi.org/10.1371/journal.pone.0136497.s002
+- Changes: Built from pairs of students: a group is a largest set of students who were
+  all in contact with each other in an interval. Times and school classes are left
+  out. Equal groups are counted.
 
 ``network_science``: Coauthors in network science
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

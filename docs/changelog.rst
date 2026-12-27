@@ -144,10 +144,10 @@ give the same results as before.
 
 **Networks to try the methods on**
 
-- :func:`~nx_backbone.load_dataset` and :func:`~nx_backbone.load_hypergraph` load ten
+- :func:`~nx_backbone.load_dataset` and :func:`~nx_backbone.load_hypergraph` load twelve
   networks that ship with the package, and :func:`~nx_backbone.dataset_info` gives their
-  citations and licenses (#241). They cover biology, society, infrastructure and
-  language, and include directed and bipartite graphs and a hypergraph. See
+  citations and licenses (#241, #242). They cover biology, society, infrastructure and
+  language, and include directed and bipartite graphs and three hypergraphs. See
   :doc:`user_guide/datasets`.
 
 **One way to do things**

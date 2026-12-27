@@ -1,9 +1,9 @@
 """
 Networks to try the methods on, and to compare them with.
 
-Ten networks from biology, society, infrastructure and language ship with the
+Twelve networks from biology, society, infrastructure and language ship with the
 package as CSV files, so that they load without an internet connection: six
-weighted graphs, three bipartite graphs and a hypergraph.  Their weights are
+weighted graphs, three bipartite graphs and three hypergraphs.  Their weights are
 counts, flows, capacities and shares.  None has more than 10,000 edges.
 
 - :func:`~nx_backbone.load_dataset` returns a graph;
@@ -121,6 +121,8 @@ def dataset_info(name: str | None = None) -> dict[str, Any]:
     florida_bay: directed graph, 2137 edges
     cs_faculty_hiring: directed graph, 5113 edges
     enron_emails: hypergraph, 1459 edges
+    drug_classes: hypergraph, 1049 edges
+    high_school_contacts: hypergraph, 7818 edges
     network_science: graph, 2742 edges
     us_airports: graph, 2980 edges
     power_grid: graph, 8848 edges
@@ -207,7 +209,11 @@ def load_hypergraph(name: str) -> tuple[list[Hyperedge], list[int]]:
     Parameters
     ----------
     name : str
-        ``"enron_emails"``: the people on each email, sender included.
+        One of
+
+        - ``"enron_emails"``: the people on each email, sender included;
+        - ``"drug_classes"``: the classes of each drug product, by name;
+        - ``"high_school_contacts"``: students who were in contact at once.
 
     Returns
     -------
@@ -242,9 +248,11 @@ def load_hypergraph(name: str) -> tuple[list[Hyperedge], list[int]]:
     record = _record(name)
     if record["kind"] != "hypergraph":
         raise ValueError(f"{name!r} is a graph; use load_dataset({name!r})")
+    labels = {int(row["id"]): row["name"] for row in _rows(f"{name}_nodes.csv") or ()}
     rows = _rows(f"{name}_edges.csv")
     hyperedges: list[Hyperedge] = [
-        frozenset(map(int, row["members"].split())) for row in rows
+        frozenset(labels.get(i, i) for i in map(int, row["members"].split()))
+        for row in rows
     ]
     return hyperedges, [int(row["weight"]) for row in rows]
 
