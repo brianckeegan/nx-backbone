@@ -691,12 +691,13 @@ def partial_correlation_filter(
 
     The gain is for a cutoff on the weights, which would otherwise keep the
     indirect pairs around strong links.  A maximum spanning tree drops the
-    weakest link of every cycle, and with it most indirect pairs: over the
-    same six kinds of networks, the spanning tree of the partial correlations
+    weakest link of every cycle, and with it most indirect pairs.  If the
+    variables share no common factor, that is enough: over the same six
+    kinds of networks, the spanning tree of the partial correlations
     had at most 0.03 more true links than that of the plain ones, and up to
     0.19 fewer with few observations.
 
-    A factor common to all variables changes this.  It adds to every plain
+    A factor common to all variables changes this: it adds to every plain
     correlation, more for some variables than for others, and misleads the
     spanning tree too.  Share of the links of a spanning tree that could be
     true and were (*N* = 45, five kinds of networks, *T* = 300, 12
