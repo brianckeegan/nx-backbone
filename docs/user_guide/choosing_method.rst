@@ -215,7 +215,8 @@ What must survive?
 
 Every sparser network keeps some properties and loses others. These methods
 promise something. None of them tests significance, and none separates signal from
-noise.
+noise. :doc:`/auto_examples/what_survives/plot_what_survives` measures how well
+they keep their promises, against simply keeping the heaviest links.
 
 .. list-table::
    :header-rows: 1
@@ -265,6 +266,8 @@ How many links to keep
 ----------------------
 
 Four different things can set the size of a backbone. Say which one you used.
+:doc:`/auto_examples/backbone_size/plot_backbone_size` tries them all on one
+network, and on networks with nothing to find.
 
 .. list-table::
    :header-rows: 1

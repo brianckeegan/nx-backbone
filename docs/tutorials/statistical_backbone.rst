@@ -247,7 +247,8 @@ How many links does each node need?
 -----------------------------------
 
 The next two methods have no significance level. They choose the number of links
-from the weights.
+from the weights. :doc:`/auto_examples/backbone_size/plot_backbone_size` compares
+this with a significance level, a fixed share and a connectivity cutoff.
 
 Multiple linkage analysis
 ~~~~~~~~~~~~~~~~~~~~~~~~~

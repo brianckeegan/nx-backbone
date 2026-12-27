@@ -11,7 +11,9 @@ per case, see :ref:`choosing-survive`.
 
    :ref:`sphx_glr_auto_examples_structural_proximity_plot_structural_proximity_tutorial.py`,
    a narrative tutorial with figures on what structural methods guarantee and when to
-   prefer one to a significance test.
+   prefer one to a significance test. :doc:`/auto_examples/what_survives/plot_what_survives`
+   measures which methods preserve distances, diffusion, components and holes, or dense
+   cores.
 
 ::
 

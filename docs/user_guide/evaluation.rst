@@ -39,7 +39,10 @@ How much did it keep?
   to 1.
 
 These numbers depend mostly on the size of the backbone, so compare methods at a similar
-number of edges, for example with :func:`~nx_backbone.fraction_filter`.
+number of edges, for example with :func:`~nx_backbone.fraction_filter`. Two tutorials go
+further: :doc:`/auto_examples/backbone_size/plot_backbone_size` on the size, and
+:doc:`/auto_examples/what_survives/plot_what_survives` on what is preserved at equal
+size.
 
 :func:`~nx_backbone.compare_backbones` puts several backbones of one graph side by
 side::

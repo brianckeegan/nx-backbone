@@ -149,6 +149,10 @@ function's documentation gives the reference, what we measured, and when not to 
 - :doc:`user_guide/choosing_method` leads from your data and your goal to one method.
   The guides, the tutorials, the README and the quick start are ordered by question and
   cover the new methods; lists of functions and numbers on them are tested (#201).
+- Two new tutorials: *How large should the backbone be?* compares a significance level, a
+  fixed share, a connectivity cutoff and methods that choose their own size, and *What
+  should survive?* measures which methods preserve distances, diffusion, components and
+  holes, or dense cores (#201).
 - New tutorials *Networks from correlations* and *Telling a null model what you know*
   (known groups, covariates, count units); the statistical nulls tutorial now covers
   sparse networks and ``n_tests=``, and the validation tutorial shows with ``check_null``
