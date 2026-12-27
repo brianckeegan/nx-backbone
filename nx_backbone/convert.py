@@ -90,6 +90,21 @@ def _check_nodelist(nodelist, n):
     return nodelist
 
 
+def _symmetric_but_for_rounding(A):
+    """True if a float matrix (dense or sparse) equals its transpose up to rounding.
+
+    ``numpy.corrcoef``, for one, returns halves that differ in the last digit.
+    """
+    import numpy as np
+
+    if A.dtype.kind != "f":
+        return False
+    scale = abs(A).max()
+    return bool(
+        np.isfinite(scale) and abs(A - A.T).max() <= 16 * np.finfo(A.dtype).eps * scale
+    )
+
+
 def _from_adjacency(data, nodelist, directed, weight):
     """Graph from a square NumPy array (or array-like) or SciPy sparse matrix."""
     import numpy as np
@@ -120,10 +135,16 @@ def _from_adjacency(data, nodelist, directed, weight):
     if not directed:
         asymmetric = (A != A.T).nnz if sparse else not np.array_equal(A, A.T)
         if asymmetric:
-            raise ValueError(
-                "The adjacency matrix is not symmetric. Pass directed=True to "
-                "read row i, column j as an edge from node i to node j."
-            )
+            if not _symmetric_but_for_rounding(A):
+                raise ValueError(
+                    "The adjacency matrix is not symmetric. Pass directed=True to "
+                    "read row i, column j as an edge from node i to node j, or "
+                    "(A + A.T) / 2 to average the two directions."
+                )
+            A = (A + A.T) / 2
+            if sparse:
+                A = sp.csr_array(A)
+                A.eliminate_zeros()
 
     create_using = nx.DiGraph if directed else nx.Graph
     attr = "weight" if weight is None else weight
@@ -208,7 +229,10 @@ def to_graph(
         Build a :class:`~networkx.DiGraph`, with ``A[i, j]`` (or a row) the
         edge from ``i`` (``source``) to ``j`` (``target``).  If ``False`` a
         :class:`~networkx.Graph` is built and an adjacency matrix must be
-        symmetric.
+        symmetric.  Differences the size of floating-point rounding, as in
+        ``numpy.corrcoef(X)``, are averaged out.  Remove the diagonal of a
+        correlation matrix with ``numpy.fill_diagonal(C, 0)``: subtracting 1
+        can leave self-loops with weights of about 1e-16.
     source, target : str, optional (default="source", "target")
         Edge-list columns holding the two endpoints of each edge.
     weight : str or None, optional (default="weight")
