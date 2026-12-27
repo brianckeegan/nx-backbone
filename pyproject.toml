@@ -89,6 +89,7 @@ typing = [
 dev = [
     "nx-backbone[test,viz,typing]",
     "pytest-cov>=4.0",
+    "pytest-xdist>=3.6",
     "ruff>=0.6",
 ]
 benchmark = [
