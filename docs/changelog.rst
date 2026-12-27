@@ -142,6 +142,14 @@ give the same results as before.
 - :func:`~nx_backbone.qap_test`: is the backbone related to another network of the same
   nodes? Not for two backbones of one graph (#190).
 
+**Networks to try the methods on**
+
+- :func:`~nx_backbone.load_dataset` and :func:`~nx_backbone.load_hypergraph` load ten
+  networks that ship with the package, and :func:`~nx_backbone.dataset_info` gives their
+  citations and licenses (#241). They cover biology, society, infrastructure and
+  language, and include directed and bipartite graphs and a hypergraph. See
+  :doc:`user_guide/datasets`.
+
 **One way to do things**
 
 - :func:`~nx_backbone.backbone_from_weighted` and :func:`~nx_backbone.backbone` take

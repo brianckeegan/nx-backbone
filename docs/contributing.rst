@@ -54,7 +54,8 @@ Benchmarks
 <https://asv.readthedocs.io/>`_ suite, as NumPy, SciPy and NetworkX use. It
 times the statistical scorers on Les Misérables and on a 2000-node synthetic
 weighted graph, ``sdsm``/``fdsm``/``fixedfill``/``fixedrow``/``fixedcol`` on a
-400 x 300 bipartite graph, ``mdl_hypergraph_backbone`` (``edge``, ``node``,
+400 x 300 bipartite graph, common scorers on the :doc:`networks in the package
+<user_guide/datasets>`, ``mdl_hypergraph_backbone`` (``edge``, ``node``,
 ``auto``) at m = 500 and 2000, the statistically validated hypergraph and cores,
 and the shortest-path methods (salience, metric backbone, GLAB).
 
@@ -76,6 +77,11 @@ The *Benchmarks* workflow (``.github/workflows/benchmarks.yml``) runs the same
 comparison on GitHub Actions when started by hand from the *Actions* tab
 (``workflow_dispatch``); its log lists the benchmarks that got faster or
 slower.
+
+The networks in ``nx_backbone/data`` come from ``python scripts/build_datasets.py``, which
+downloads the sources and writes the CSV files. ``datasets.csv`` there holds the citation,
+the license and the changes of each. To add a network, extend both, and describe it on
+:doc:`user_guide/datasets`; keep it under about 10,000 nodes and edges.
 
 ``benchmarks/benchmarks/les_miserables.py`` is also the single definition of
 the :doc:`Les Misérables benchmark <tutorials/les_miserables_benchmark>`: the

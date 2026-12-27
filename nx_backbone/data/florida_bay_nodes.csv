@@ -1,0 +1,129 @@
+id,name,kind,biomass
+0,2um Spherical Phytoplankt,living,0.01802003
+1,Synedococcus,living,0.3133618
+2,Oscillatoria,living,0.002764012
+3,Small Diatoms (<20um),living,0.1763444
+4,Big Diatoms (>20um),living,0.1756672
+5,Dinoflagellates,living,0.00556402
+6,Other Phytoplankton,living,0.0001499894
+7,Benthic Phytoplankton,living,0.1556626
+8,Thalassia,living,16.5
+9,Halodule,living,1.8
+10,Syringodium,living,0.9999999
+11,Roots,living,74.0
+12,Drift Algae,living,2.76
+13,Epiphytes,living,22.99863
+14,Free Bacteria,living,0.1206985
+15,Water Flagellates,living,0.07412287
+16,Water Cilitaes,living,0.007951836
+17,Acartia Tonsa,living,0.004806444
+18,Oithona nana,living,0.02306698
+19,Paracalanus,living,0.0106929
+20,Other Copepoda,living,0.02143428
+21,Meroplankton,living,0.0003866404
+22,Other Zooplankton,living,0.02065326
+23,Benthic Flagellates,living,0.1150883
+24,Benthic Ciliates,living,0.0136171
+25,Meiofauna,living,0.4130688
+26,Sponges,living,0.1422168
+27,Coral,living,0.003674632
+28,Other Cnidaridae,living,0.004589745
+29,Echinoderma,living,0.2672399
+30,Bivalves,living,0.2678349
+31,Detritivorous Gastropods,living,0.0190204
+32,Epiphytic Gastropods,living,0.002681845
+33,Predatory Gastropods,living,0.002436125
+34,Detritivorous Polychaetes,living,0.1029489
+35,Predatory Polychaetes,living,0.09400757
+36,Suspension Feeding Polych,living,0.0483995
+37,Macrobenthos,living,0.02432888
+38,Benthic Crustaceans,living,0.003158498
+39,Detritivorous Amphipods,living,0.02411393
+40,Herbivorous Amphipods,living,0.03911885
+41,Isopods,living,0.06246698
+42,Herbivorous Shrimp,living,0.09008238
+43,Predatory Shrimp,living,0.04592236
+44,Pink Shrimp,living,0.06470793
+45,Thor Floridanus,living,0.002420578
+46,Lobster,living,0.006934919
+47,Detritivorous Crabs,living,0.002973886
+48,Omnivorous Crabs,living,0.03193685
+49,Predatory Crabs,living,0.0008769648
+50,Callinectus sapidus,living,0.0053859
+51,Stone Crab,living,0.0002155191
+52,Sharks,living,9.19809e-05
+53,Rays,living,0.007831239
+54,Tarpon,living,0.0002613899
+55,Bonefish,living,0.000189551
+56,Sardines,living,0.002619605
+57,Anchovy,living,3.639291e-05
+58,Bay Anchovy,living,0.0113279
+59,Lizardfish,living,0.001257074
+60,Catfish,living,0.002079839
+61,Eels,living,0.001651523
+62,Toadfish,living,0.0009229606
+63,Brotalus,living,0.0005615189
+64,Halfbeaks,living,0.001259124
+65,Needlefish,living,0.004822961
+66,Other Killifish,living,0.0003733299
+67,Goldspotted killifish,living,0.01429761
+68,Rainwater killifish,living,0.00326106
+69,Snook,living,0.0001075326
+70,Sailfin Molly,living,0.0002442069
+71,Silverside,living,0.0014678
+72,Other Horsefish,living,0.001361575
+73,Gulf Pipefish,living,0.001943366
+74,Dwarf Seahorse,living,0.0005096441
+75,Grouper,living,6.208884e-06
+76,Jacks,living,0.000169284
+77,Pompano,living,0.0002560978
+78,Other Snapper,living,0.001482897
+79,Gray Snapper,living,0.0009490504
+80,Mojarra,living,0.002206859
+81,Grunt,living,0.005425988
+82,Porgy,living,0.0003701672
+83,Pinfish,living,0.01106081
+84,Scianids,living,0.005267581
+85,Spotted Seatrout,living,0.002458774
+86,Red Drum,living,0.0001698695
+87,Spadefish,living,0.004587609
+88,Parrotfish,living,0.0003750538
+89,Mackerel,living,1.189805e-05
+90,Mullet,living,0.00479155
+91,Barracuda,living,0.003158252
+92,Blennies,living,0.001242826
+93,Code Goby,living,0.007927809
+94,Clown Goby,living,0.001035947
+95,Flatfish,living,0.001994787
+96,Filefishes,living,0.004329008
+97,Puffer,living,0.004706684
+98,Other Pelagic Fishes,living,6.488979e-05
+99,Other Demersal Fishes,living,0.002486486
+100,Loon,living,3.573561e-07
+101,Greeb,living,6.636811e-06
+102,Pelican,living,0.0008849213
+103,Comorant,living,0.0001557448
+104,Big Herons & Egrets,living,0.000336176
+105,Small Herons & Egrets,living,0.0002166618
+106,Ibis,living,0.0001024254
+107,Roseate Spoonbill,living,0.0001228198
+108,Herbivorous Ducks,living,7.748776e-05
+109,Omnivorous Ducks,living,0.0001579732
+110,Predatory Ducks,living,1.555444e-05
+111,Raptors,living,1.831346e-05
+112,Gruiformes,living,0.0001103918
+113,Small Shorebirds,living,3.375154e-05
+114,Gulls & Terns,living,0.0001025684
+115,Kingfisher,living,1.231293e-06
+116,Crocodiles,living,0.0008097788
+117,Loggerhead Turtle,living,3.65416e-07
+118,Green Turtle,living,1.796408e-07
+119,Hawksbill Turtle,living,1.28699e-09
+120,Dolphin,living,0.0003096134
+121,Manatee,living,0.0002885749
+122,Water POC,detritus,2.57985
+123,Benthic POC,detritus,608.6895
+124,DOC,detritus,17.80588
+125,Input,input,0.0
+126,Output,output,0.0
+127,Respiration,respiration,0.0

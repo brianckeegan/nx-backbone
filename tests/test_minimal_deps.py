@@ -83,7 +83,7 @@ MODULES = {
     "statistical": (G,), "structural": (G,), "proximity": (G,), "hybrid": (G,),
     "unweighted": (G,), "bipartite": (B, range(4)), "hypergraph": (H,),
     "measures": (G, kept), "temporal": (S,), "convert": (G,),
-    "describe": ("disparity_filter",),
+    "describe": ("disparity_filter",), "datasets": (),
 }
 CALLS = {
     "covariate_filter": lambda f: f(G, {"one": lambda u, v: abs(u - v)}),
@@ -92,6 +92,8 @@ CALLS = {
     "global_threshold_filter": lambda f: f(G, 1),
     "correlation_filter": lambda f: f(C, 10),
     "partial_correlation_filter": lambda f: f(C, 10),
+    "load_dataset": lambda f: f("c_elegans"),
+    "load_hypergraph": lambda f: f("enron_emails"),
     "bicm": lambda f: f(M),
     "fastball": lambda f: f(M),
     "backbone": lambda f: f(G),

@@ -15,7 +15,7 @@ steps to reproduce the problem.
 
 nx-backbone is a pure-Python analysis library. It opens no network
 connections, runs no subprocesses, and does not unpickle or evaluate its
-input. It reads or writes files only where you pass a path (`read_hif`,
-`write_hif`, `save_graph_comparison`). Many methods take time or memory that
-grows quickly with the size of the graph, so limit the input size before
+input. Apart from the example networks that ship with it, it reads or writes
+files only where you pass a path (`read_hif`, `write_hif`,
+`save_graph_comparison`). Many methods take time or memory that grows quickly with the size of the graph, so limit the input size before
 running them on graphs from untrusted sources.

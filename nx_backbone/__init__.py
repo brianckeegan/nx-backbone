@@ -20,6 +20,7 @@ networks, organized into the following submodules:
 - **visualization**: Graph-comparison plotting helpers
 - **describe**: Methods-section text and citations for a backbone
 - **convert**: NumPy/SciPy adjacency matrices and pandas edge lists to graphs
+- **datasets**: Networks to try the methods on, with citations and licenses
 - **temporal**: Temporal networks as snapshots, events or spans, conversions
   between the three forms, pandas event tables, and temporal backbone scores
   (observation fraction, persistence, backbone stability, weight trend,
@@ -29,6 +30,7 @@ networks, organized into the following submodules:
 
 from nx_backbone.bipartite import *
 from nx_backbone.convert import *
+from nx_backbone.datasets import *
 from nx_backbone.describe import *
 from nx_backbone.filters import *
 from nx_backbone.hybrid import *
@@ -182,6 +184,10 @@ __all__ = [
     "to_graph",
     "correlation_filter",
     "partial_correlation_filter",
+    # Datasets
+    "dataset_info",
+    "load_dataset",
+    "load_hypergraph",
     # Temporal networks
     "temporal_form",
     "convert_temporal",

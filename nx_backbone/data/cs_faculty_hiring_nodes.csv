@@ -1,0 +1,624 @@
+id,name,ranked
+0,Georgia Tech,1
+1,American,1
+2,University at Buffalo (SUNY),1
+3,UC Santa Cruz,1
+4,University of Maryland College Park,1
+5,University of New Orleans,1
+6,University of Oklahoma,1
+7,UPenn,1
+8,Rutgers University - Camden,1
+9,University of Bari,0
+10,Arizona State,1
+11,Carnegie Mellon,1
+12,George Mason,1
+13,Harvard,1
+14,Indiana University Bloomington,1
+15,MIT,1
+16,Northwestern,1
+17,Ohio State University,1
+18,Penn State,1
+19,Princeton,1
+20,Purdue,1
+21,SUNY Stony Brook,1
+22,Texas A&M,1
+23,University of Tennessee,1
+24,UT Austin,1
+25,University of Arizona,1
+26,UC Berkeley,1
+27,UC Davis,1
+28,UC Irvine,1
+29,UCLA,1
+30,UC Santa Barbara,1
+31,University of Cincinnati,1
+32,University of Florida,1
+33,University of Illinois Urbana-Champaign,1
+34,University of Iowa,1
+35,University of Michigan,1
+36,University of Minnesota Twin Cities,1
+37,University of Missouri - Kansas City,1
+38,University of Pittsburgh,1
+39,University of South Carolina,1
+40,University of Southern California,1
+41,UW,1
+42,University of Wisconsin-Madison,1
+43,Virginia Tech,1
+44,University of Ottawa,0
+45,University of Toronto,0
+46,University of Waterloo,0
+47,Tsinghua University,0
+48,University of Vienna,0
+49,TU Bergakademie Freiberg,0
+50,Roma Tre University (Rome III),0
+51,University of Braunschweig,0
+52,Auburn,1
+53,Cornell,1
+54,Emory,1
+55,Iowa State,1
+56,North Carolina State,1
+57,University of Illinois Chicago,1
+58,UMass Amherst,1
+59,University of Missouri,1
+60,University of Nebraska-Lincoln,1
+61,University of Wyoming,1
+62,Leiden University,0
+63,Ludwig-Maximilians-Universität München,0
+64,Ball State,1
+65,Kansas State,1
+66,Michigan State,1
+67,Stanford,1
+68,UT Dallas,1
+69,University of Alabama,1
+70,Florida State,1
+71,Barry,1
+72,LSU,1
+73,Nova Southeastern,1
+74,University of Miami,1
+75,UNC,1
+76,University of Notre Dame,1
+77,University of South Florida,1
+78,University of Bordeaux,0
+79,Bihar University,0
+80,Baylor,1
+81,Colorado State,1
+82,UT El Paso,1
+83,Tufts,1
+84,UC San Diego,1
+85,Czech Technical University Of Prague,0
+86,Boston University,1
+87,Boston College,1
+88,NYU,1
+89,Oregon Health & Science,0
+90,Simon Fraser University,0
+91,University of Paris - Campus Unknown,0
+92,Rutgers - New Brunswick,1
+93,University of Rochester,1
+94,University of Helsinki,0
+95,"Goethe University, Frankfurt",0
+96,University of Torino,0
+97,The Weizmann Institute of Science,0
+98,Ecole Polytechnique Federale de Lausanne,0
+99,KTH Royal Institute of Technology,0
+100,Moscow State University,0
+101,Brandeis,1
+102,Brown,1
+103,Northeastern,1
+104,Stevens Institute of Technology,1
+105,University of Chicago,1
+106,University of Delaware,1
+107,Technion Israel Institute of Technology,0
+108,Brigham Young,1
+109,Oregon State,1
+110,CU Boulder,1
+111,University of Utah,1
+112,University of British Columbia,0
+113,Caltech,1
+114,Columbia,1
+115,Johns Hopkins,1
+116,Rice,1
+117,University of Virginia,1
+118,Yale,1
+119,Hebrew University of Jerusalem,0
+120,University of Bucharest,0
+121,University of Paris XI (Sud/South),0
+122,University of Cambridge,0
+123,Saarland University,0
+124,Sapienza Università di Roma,0
+125,University College London,0
+126,Rensselaer Polytechnic Institute,1
+127,National University of Ireland,0
+128,University of Oxford,0
+129,Grenoble Institute of Technology,0
+130,National Polytechnic Institute of Mexico,0
+131,Syracuse,1
+132,Eotvos Lorand University,0
+133,Kyoto University,0
+134,Technical University Berlin,0
+135,Delft University of Technology,0
+136,University of Oldenburg,0
+137,Case Western Reserve,1
+138,Florida International,1
+139,UC Riverside,1
+140,Washington University St. Louis,1
+141,University of Alberta,0
+142,Middle East Technical University,0
+143,Xiamen University,0
+144,University of Navarra,0
+145,Humboldt University of Berlin,0
+146,University of Edinburgh,0
+147,Catholic University of America,1
+148,Duke,1
+149,George Washington,1
+150,University of Alabama in Huntsville,1
+151,University of Dayton,1
+152,Missouri S&T,1
+153,Seoul National University,0
+154,Clemson,1
+155,Colorado School of Mines,1
+156,University of Arkansas,1
+157,University of Central Florida,1
+158,University of Maryland Baltimore County,1
+159,University of New Mexico,1
+160,UNC Charlotte,1
+161,Vanderbilt,1
+162,Washington State,1
+163,Utrecht University,0
+164,University of Calcutta,0
+165,University of Bern,0
+166,Beijing University of Posts and Telecommunications,0
+167,Technical University of Munich,0
+168,Trinity College Dublin,0
+169,Universita' Degli Studi Di Genova,0
+170,William & Mary,1
+171,SUNY Binghamton,1
+172,Wayne State,1
+173,Catholic University of Leuven,0
+174,TU Dortmund University,0
+175,UT Arlington,1
+176,University of Mississippi,1
+177,University of Manitoba,0
+178,Technical University of Nova Scotia,0
+179,Southern Illinois University Carbondale,1
+180,University of Louisiana at Lafayette,1
+181,Utah State,1
+182,Massey University,0
+183,Dartmouth,1
+184,Cold Spring Harbor,0
+185,University of Warsaw,0
+186,Ecole Normale Superieure,0
+187,"Institute for Control Sciences, Moscow",0
+188,Tel Aviv University,0
+189,Toyota Technological Institute at Chicago,0
+190,Vrije Universiteit Amsterdam,0
+191,Lancaster University,0
+192,Polytechnic University Of Milan,0
+193,Drew,1
+194,Drexel,1
+195,Lehigh,1
+196,Old Dominion,1
+197,Texas Tech,1
+198,University of Hawaii,1
+199,University of Vermont,1
+200,University of Liverpool,0
+201,University of Tokyo,0
+202,Autonomous University of Barcelona,0
+203,Federal University of Santa Catarina,0
+204,University of Regina,0
+205,University of Warwick,0
+206,Graz University of Technology,0
+207,Texas A&M University-Commerce,1
+208,North Dakota State,1
+209,Southern Methodist,1
+210,University of Alabama at Birmingham,1
+211,University of Memphis,1
+212,University of North Texas,1
+213,Western Michigan,1
+214,University of Arkansas at Little Rock,0
+215,Beihang University,0
+216,University of Georgia,1
+217,University of Kentucky,1
+218,University of Calgary,0
+219,Mcgill University,0
+220,University of Milan,0
+221,University of Munster,0
+222,Leningrad State University,0
+223,Charles University in Prague,0
+224,Tata Institute of Fundamental Research,0
+225,Florida A&M,1
+226,"Indian Institute of Technology, Madras",0
+227,Florida Atlantic,1
+228,Ohio University,1
+229,University of Akron,1
+230,University of Rhode Island,1
+231,Indian Institute of Technology,0
+232,Fudan University,0
+233,University of Belgrade,0
+234,"Queen's University, Kingston",0
+235,Ryerson University,0
+236,Western University,0
+237,Air Force Institute of Technology,0
+238,Florida Institute of Technology,1
+239,New Mexico State,1
+240,North Carolina A&T,0
+241,University at Albany (SUNY),1
+242,Tulane,1
+243,University of Maryland Baltimore,0
+244,Mcmaster University,0
+245,University of Glasgow,0
+246,University of York,0
+247,University of Victoria,0
+248,ETH Zurich,0
+249,University of Southwestern Louisiana,0
+250,Polytechnic Institute of Brooklyn,0
+251,Marquette,1
+252,Mississippi State,1
+253,Chinese Academy of Sciences,0
+254,University of Queensland,0
+255,Portland State,1
+256,University of Houston,1
+257,University of London,0
+258,State University of New York System,0
+259,University of Lugano,0
+260,Chinese University of Hong Kong,0
+261,Fordham,1
+262,UMass Boston,1
+263,Wright State,1
+264,National University of Singapore,0
+265,Central South University,0
+266,Friedrich-Alexander University of Erlangen-Nurnberg,0
+267,University of Kansas,1
+268,University of Wisconsin-Milwaukee,1
+269,Imperial College London,0
+270,"Institute of Precision Mechanics and Computer Technology, Moscow",0
+271,Georgetown,1
+272,Illinois Tech,1
+273,Tokyo Institute of Technology,0
+274,UConn,1
+275,Tilburg University,0
+276,Aarhus University,0
+277,Georgia State,1
+278,Montana State,1
+279,The University of Windsor,0
+280,Belarusian State University,0
+281,National Academy of Sciences of Belarus,0
+282,University of Amsterdam,0
+283,Howard,1
+284,Oklahoma State,1
+285,Oakland University,1
+286,University of Zurich,0
+287,Cracow University,0
+288,Ben-Gurion University of the Negev,0
+289,University of Oregon,1
+290,Queen's University Belfast,0
+291,University of Heidelberg,0
+292,University of Sussex,0
+293,Australian National University,0
+294,University of Kaiserslautern,0
+295,University of Lille,0
+296,Hong Kong University of Science and Technology,0
+297,Bielefeld University,0
+298,Institute of International Studies in Trieste,0
+299,Umea University,0
+300,Shanghai Institutes for Biological Sciences,0
+301,University of Sheffield,0
+302,Korea Advanced Institute of Science and Technology,0
+303,Vrije University,0
+304,Shanghai Institute of Biochemistry,0
+305,Jacobs University Bremen,0
+306,University of Sydney,0
+307,University of Bonn,0
+308,University of Auckland,0
+309,Karlsruhe Institute of Technology,0
+310,Indiana University of Pennsylvania,0
+311,Haifa University,0
+312,Michigan Technological,1
+313,Concordia University-Chicago,0
+314,"University College, Cork",0
+315,Kent State,1
+316,Trinity College and Theological Seminary,0
+317,Moldova State University,0
+318,Universidade Federal de Minas Gerais,0
+319,South China University of Technology,0
+320,IUPUI,0
+321,University of Denver,1
+322,Jilin University,0
+323,University of Saarland,0
+324,Louisiana Tech,1
+325,UT San Antonio,1
+326,University of Southern Mississippi,1
+327,Loyola University Chicago,1
+328,Bowling Green State,0
+329,CU Denver,1
+330,Monash University,0
+331,Ghent University,0
+332,University of Grenoble,0
+333,Max Planck Institute,0
+334,Hasso Plattner Institute,0
+335,Miami University,1
+336,"University of Nevada, Reno",1
+337,Naval Postgraduate School,1
+338,Hong Kong Polytechnic University,0
+339,Karlsruhe University,0
+340,New Jersey Institute of Technology,1
+341,University of Maine,1
+342,La Trobe University,0
+343,Jagiellonian University,0
+344,University of Latvia,0
+345,Vienna University of Technology in Austria,0
+346,Ecole Nationale Superieure des Telecommunications,0
+347,"Academy of Sciences, Poland",0
+348,New Mexico Tech,1
+349,"University of Nevada, Las Vegas",1
+350,University of Graz,0
+351,University of Hong Kong,0
+352,Singapore Management University,0
+353,Siksha 'O' Anusandhan,0
+354,Cardiff University,0
+355,University of Freiburg,0
+356,Indian Institute of Science,0
+357,University of Paris VI (Pierre and Marie Curie),0
+358,Ecole Polytechnique,0
+359,University of Essex,0
+360,Polytechnic University Of Turin,0
+361,"University of Science and Technology, Krakow",0
+362,Aalto University,0
+363,Federal University of Pernambuco,0
+364,University of New South Wales,0
+365,University of Salerno,0
+366,"Academy of Sciences, Russia",0
+367,University of North Dakota,1
+368,Brunel University,0
+369,Johannes Gutenberg University of Mainz,0
+370,Temple,1
+371,University of Birmingham,0
+372,Bilkent University,0
+373,University of Geneva,0
+374,Joseph Fourier University,0
+375,Technical University of Vienna,0
+376,Ecole des Hautes Etudes,0
+377,Northern Arizona,1
+378,University of Sao Paulo,0
+379,Université d'Orléans,0
+380,Graduate School and University Center (CUNY),0
+381,Pontifical Catholic University of Rio de Janeiro,0
+382,Northern Illinois,1
+383,Oregon Graduate Institute of Science and Technology,0
+384,West Virginia,1
+385,Virginia Commonwealth,1
+386,Kennesaw State University,0
+387,"Technical University, Budapest",0
+388,Kyushu Institute of Technology,0
+389,Nanyang Technological University,0
+390,University of Toledo,1
+391,University of Bombay,0
+392,Warsaw University of Technology,0
+393,Clausthal University of Technology,0
+394,University of Reading,0
+395,Baylor College of Medicine,0
+396,University of Bologna,0
+397,University of Hagen,0
+398,Moscow Institute of Electronic Engineering,0
+399,Carleton University,0
+400,University of Pisa,0
+401,Technical University of Gdansk,0
+402,Birla Institute of Technology and Science,0
+403,Technical University of Valencia,0
+404,Max Planck Institute for Software Systems,0
+405,RMIT University Melbourne,0
+406,University of Bristol,0
+407,Shanghai Jiao Tong University,0
+408,Universidad Politecnica de Catalunya,0
+409,Lomonosov Moscow State University,0
+410,National Technical University of Athens,0
+411,Universite Laval,0
+412,Saint Louis University,1
+413,University of Lyon,0
+414,Yerevan State University,0
+415,San Diego State,1
+416,University of Zagreb,0
+417,South Dakota Mines,1
+418,Idaho State,0
+419,South Dakota State,1
+420,University of South Dakota,1
+421,RIT,1
+422,Kyungpook National University,0
+423,Toyama Medical and Pharmaceutical University,0
+424,Peking University,0
+425,Jadavpur University,0
+426,Pepperdine University,0
+427,Alfred,0
+428,Zhejiang University,0
+429,University of Pavia,0
+430,Universidad Politecnica de Madrid,0
+431,Rutgers University - Campus Unknown,0
+432,RWTH Aachen University,0
+433,Radboud University,0
+434,Worcester Polytechnic Institute,1
+435,University of Newcastle,0
+436,University of Crete,0
+437,University of Hyderabad,0
+438,University of Oulu,0
+439,University of Udine,0
+440,University of Hamburg,0
+441,"City University of New York, The",0
+442,University of Karlsruhe,0
+443,University of Turku,0
+444,University of Paris VII (Paris Diderot),0
+445,Texas A&M Corpus Christi,1
+446,Pohang University of Science and Technology,0
+447,University of Paris IV (Sorbonne),0
+448,Technical University of Madrid,0
+449,Texas A&M Kingsville,1
+450,University of Louisville,1
+451,Wichita State,1
+452,Texas State,1
+453,Aligarh Muslim University,0
+454,University of Western Australia,0
+455,University of Trento,0
+456,University of Western Ontario,0
+457,Steklov Institute of Mathematics,0
+458,University of Montana,1
+459,University of Alaska Fairbanks,1
+460,University of Tennessee at Chattanooga,0
+461,Freie University of Berlin,0
+462,Huazhong University of Science and Technology,0
+463,Aalborg University,0
+464,UT Southwestern Medical Center at Dallas,0
+465,Norwegian University of Science and Technology,0
+466,University of Siena,0
+467,University of Saskatchewan,0
+468,Minsk Institute of Mathematics,0
+469,University of Brighton,0
+470,University of Nantes,0
+471,University of Manchester,0
+472,Nanjing University,0
+473,University of Padova,0
+474,Yokohama National University,0
+475,University of Colorado Colorado Springs,1
+476,Lund University,0
+477,University of Leuven,0
+478,University of Basel,0
+479,Slovak University of Technology in Bratislava,0
+480,Louis Pasteur University,0
+481,University of Cologne,0
+482,University of Liege,0
+483,Moscow Institute of Physics and Technology,0
+484,Technical University of Denmark,0
+485,University of Bergen,0
+486,University of St Andrews,0
+487,Technical University of Lisbon,0
+488,University of Mannheim,0
+489,Rutgers - Newark,1
+490,University of South Australia,0
+491,"Ss. Cyril and Methodius University, Skopje",0
+492,"Institute for Research in Fundamental Sciences, Tehran, Iran",0
+493,Technische UniversitSt Darmstadt,0
+494,University of Nottingham,0
+495,"Polytechnic University of Bucharest, Romania",0
+496,INRIA-Sophia Antipolis,0
+497,"Academy of Sciences, Hungary",0
+498,The University of Genoa,0
+499,Institute of Mathematics,0
+500,Flinders University,0
+501,Tennessee Tech,0
+502,Nankai University,0
+503,Colorado Technical University,0
+504,National Research Institute,0
+505,Wesleyan,1
+506,Chalmers University of Technology,0
+507,Medical University of South Carolina,0
+508,University of Buenos Aires,0
+509,Clarkson,0
+510,University of Kent,0
+511,University of Cagliari,0
+512,"Mayo Clinic Graduate School of Biomedical Sciences, The",0
+513,Teachers College Columbia,0
+514,University of Idaho,1
+515,Dalhousie University,0
+516,Hiroshima University,0
+517,University of Quebec,0
+518,University of Stuttgart,0
+519,University of Technology in Vienna,0
+520,Budapest University of Technology & Economics,0
+521,Ecole Centrale Lyon,0
+522,"Instituto Nacional de Astrofisica, Optica y Electronica",0
+523,University of Tulsa,1
+524,Twente University,0
+525,Jozsef Attila University,0
+526,University of Lisbon,0
+527,University of Rennes-1,0
+528,"Indian Statistical Institute, Bengaluru",0
+529,Newcastle University,0
+530,University of Leeds,0
+531,University of Madras,0
+532,University of Zaragoza,0
+533,Sant'Anna School of Advanced Studies,0
+534,"Romanian Academy, Cluj-Napoca, Romania",0
+535,University of Porto,0
+536,University of Melbourne,0
+537,University of Louisiana Monroe,1
+538,National University of La Plata,0
+539,University of Sarajevo,0
+540,Ferdowsi University of Mashhad,0
+541,University of Tehran,0
+542,University of Maryland Eastern Shore,1
+543,Tennessee State,0
+544,University of Missouri - St. Louis,1
+545,Delaware State University,0
+546,Chaudhary Charan Singh University,0
+547,Keio University,0
+548,St. Andrew's University,0
+549,UMass Dartmouth,1
+550,Technical University of Poznan,0
+551,UMass Lowell,1
+552,University of Iceland Reykjavik,0
+553,City University of Hong Kong,0
+554,Polytechnique Montreal,0
+555,University of Strathclyde,0
+556,University of Dhaka,0
+557,University of A Coruna,0
+558,University of New Hampshire,1
+559,University of Ferrara,0
+560,"University of New Brunswick, Fredericton",0
+561,University of Southampton,0
+562,University of Versailles,0
+563,University of Montreal,0
+564,"Institute of Mathematical Sciences, Chennai, India",0
+565,University of Nebraska Omaha,1
+566,University of Osnabruck,0
+567,University of Patras,0
+568,University of Groningen,0
+569,"Institut National Polytechnique, Toulouse",0
+570,Ajou University,0
+571,Christian-Albrechts University at Kiel,0
+572,University of Malaya,0
+573,University of Science and Technology of China,0
+574,UNC Greensboro,1
+575,Ewha Women's University,0
+576,University of Tubingen,0
+577,University of Leicester,0
+578,University of Campinas,0
+579,University of Gottingen,0
+580,Bocconi University,0
+581,Dublin City University,0
+582,Johannes Kepler University,0
+583,University of Lorraine,0
+584,Université de Technologie de Compiegne,0
+585,University of Nice,0
+586,University of Ulm,0
+587,Universidad de Alicante,0
+588,University of Messina,0
+589,INSA de Rouen,0
+590,Leeds Beckett University,0
+591,K. N. Toosi University of Technology,0
+592,"Academia of Sciences, Romania",0
+593,INRIA Grenoble Rhône-Alpes,0
+594,Minnesota State University-Mankato,0
+595,Shanghai Institute of Microsystem and Information Technology,0
+596,Universite Catholique de Louvain,0
+597,Ecole Normale Superieure de Lyon,0
+598,University of Louvain,0
+599,University of Granada,0
+600,Swansea University,0
+601,Wroclaw University of Science and Technology,0
+602,Wake Forest,1
+603,UC San Francisco,0
+604,University of Strasbourg,0
+605,University College Dublin,0
+606,Universite Libre de Bruxelles,0
+607,"Institute of Mathematics, Swiss Federal Institute of Technology",0
+608,Bard College,1
+609,Carnegie Institute of Technology,0
+610,Pace University-New York,0
+611,Glushkov Institute Of Cybernetics,0
+612,DePaul,0
+613,University of Bremen,0
+614,"University of Michigan, Dearborn",0
+615,Peter the Great St Petersburg Polytechnic University,0
+616,Universidad de Seville,0
+617,East Carolina,1
+618,Kharkov Polytechnic Institute,0
+619,Griffith University,0
+620,UT Permian Basin,1
+621,UT Tyler,1
+622,University of Texas Rio Grande Valley,1
