@@ -52,6 +52,7 @@ __all__ = [
     "as_random_state",
     "not_implemented_for",
     "py_random_state",
+    "seed_record",
 ]
 
 #: A non-empty hyperedge as returned by the hypergraph functions.
@@ -128,6 +129,12 @@ else:
 def _python_int(seed):
     """*seed* as an ``int`` if it is an integer of another type (NumPy's)."""
     return int(seed) if isinstance(seed, Integral) else seed
+
+
+def seed_record(seed: Any) -> int | str | None:
+    """*seed* as it is stored with a result: an ``int``, ``None`` or a text."""
+    seed = _python_int(seed)
+    return seed if seed is None or isinstance(seed, int) else repr(seed)
 
 
 def py_random_state(argument: str | int) -> IdentityDecorator:

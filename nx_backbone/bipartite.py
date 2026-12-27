@@ -382,7 +382,10 @@ def _adjust_array(p, method):
 
     method_l = "none" if method is None else method.lower()
     if method_l not in _MTC_METHODS:
-        raise ValueError(f"method must be one of {_MTC_METHODS}, got {method!r}")
+        raise ValueError(
+            f"unknown multiple-testing correction {method!r}; "
+            f"choose one of {_MTC_METHODS}"
+        )
     p = np.asarray(p, dtype=float)
     n = p.size
     if n == 0 or method_l == "none":
@@ -1323,6 +1326,8 @@ def _score_pairs(
     use_mtc = mtc.lower() != "none"
     if use_mtc:
         _adjust_array([], mtc)  # validate the method name early
+        if alpha is None:
+            raise ValueError('alpha=None keeps every pair; it needs mtc="none"')
     agents = inc.agents
     n = len(agents)
     G = nx.Graph()

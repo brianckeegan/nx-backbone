@@ -93,7 +93,7 @@ class TestAdjustPvalues:
         assert adjust_pvalues([], "bh") == []
 
     def test_unknown_method(self):
-        with pytest.raises(ValueError, match="method must be one of"):
+        with pytest.raises(ValueError, match="unknown multiple-testing correction"):
             adjust_pvalues([0.1], "hommel")
 
 

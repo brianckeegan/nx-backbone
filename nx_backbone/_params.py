@@ -35,7 +35,7 @@ def check_solver(max_iter, tol):
 
 
 def check_exponent(s):
-    if s < 0:
+    if not s >= 0:  # also refuses NaN
         raise ValueError(f"the exponent s must not be negative, got {s!r}")
 
 

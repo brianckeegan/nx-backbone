@@ -129,6 +129,7 @@ from typing import TYPE_CHECKING, Any, Literal, cast
 import networkx as nx
 
 from nx_backbone._docstrings import append_complexity_docstrings
+from nx_backbone._typing import seed_record
 from nx_backbone.convert import _is_dataframe
 from nx_backbone.filters import multigraph_to_weighted
 
@@ -3714,7 +3715,7 @@ def edge_persistence_hmm(
         max_iter=max_iter,
         tol=tol,
         n_init=n_init,
-        seed=seed if seed is None or isinstance(seed, int) else repr(seed),
+        seed=seed_record(seed),
         aggregate=aggregate,
     )
     keep = [True] * len(table.ends)
@@ -4366,7 +4367,7 @@ def kalman_backbone(
         "q": q,
         "half_life": half_life,
         "n_sim": n_sim,
-        "seed": seed,
+        "seed": seed_record(seed),
         "sidak": sidak,
         "discrete": discrete,
         "aggregate": aggregate,

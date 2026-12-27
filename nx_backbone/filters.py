@@ -100,7 +100,10 @@ def adjust_pvalues(
     """
     method_l = "none" if method is None else method.lower()
     if method_l not in _MTC_METHODS:
-        raise ValueError(f"method must be one of {_MTC_METHODS}, got {method!r}")
+        raise ValueError(
+            f"unknown multiple-testing correction {method!r}; "
+            f"choose one of {_MTC_METHODS}"
+        )
 
     raw = [float(x) for x in pvalues]
     finite = [i for i, x in enumerate(raw) if not math.isnan(x)]

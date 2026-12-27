@@ -2064,9 +2064,18 @@ def test_adjust_array_matches_adjust_pvalues():
 
 
 def test_invalid_mtc_raises(davis_southern_women_graph, davis_women_nodes):
-    with pytest.raises(ValueError, match="method must be one of"):
+    with pytest.raises(ValueError, match="unknown multiple-testing correction"):
         backbone_from_projection(
             davis_southern_women_graph, davis_women_nodes, mtc="bogus"
+        )
+
+
+def test_keeping_every_pair_excludes_a_correction(
+    davis_southern_women_graph, davis_women_nodes
+):
+    with pytest.raises(ValueError, match="alpha=None keeps every pair"):
+        backbone_from_projection(
+            davis_southern_women_graph, davis_women_nodes, alpha=None, mtc="bh"
         )
 
 
