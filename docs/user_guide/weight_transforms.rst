@@ -1,80 +1,43 @@
 Weights, Units, and Transforms
 ==============================
 
-Every weighted method makes an assumption about what an edge weight is: a
-count of events, a share of a node's strength, a distance, or just a value
-that can be ranked.  This guide explains how the results change when the
-weights are rescaled or transformed, how to transform weights with
-:func:`~nx_backbone.transform_weights`, how to set the count unit of the
-count-based null models, and how to relax the null model of the disparity
-filter.
+The same numbers can be a count, a strength or a distance, and each method assumes
+one of these. This page says what to do with each kind of weight, which methods
+change their answer when weights are rescaled or transformed, and how to set the
+unit of a count.
 
 .. seealso:: :ref:`tutorial-weight-meaning`, a narrative tutorial that works through these choices on data, with figures.
 
-Transforming weights
---------------------
+What are your weights?
+----------------------
 
-:func:`~nx_backbone.transform_weights` returns a copy of a graph with
-transformed edge weights.  It takes a plain function, applied to each weight,
-or any object with a scikit-learn style ``fit_transform`` method, which is
-called once with the weights as a column.  scikit-learn is not a dependency:
-any object with that method works, and a plain function needs neither NumPy
-nor scikit-learn.
+- **Counts of events** (messages, trips, meetings). Every method applies. The count
+  models need to know what one event is: see `Count units`_.
+- **Strengths, times or amounts**, with no natural unit. Use methods that do not change
+  when weights are rescaled, such as :func:`~nx_backbone.disparity_filter`; the first
+  column of the table below says which. The p-values of count models would depend on
+  whether you wrote hours or minutes.
+- **Ratings or ranks**, where only the order means something. Use methods with "yes" in
+  both columns, such as :func:`~nx_backbone.lans_filter`.
+- **Distances or costs**, where a small number is a strong tie. Every method here reads
+  a large weight as a strong tie, so invert them first, for example with
+  ``nb.transform_weights(G, lambda d: 1 / d)``. The path methods turn weights back into
+  lengths as :math:`1/w`.
+- **Correlations.** They can be negative and do not add up at a node, so no
+  significance test here applies. See :ref:`workflow-correlations`.
+- **No weights.** Use the methods for links alone (:doc:`choosing_method`). A few weighted
+  functions, such as :func:`~nx_backbone.edge_collapse_backbone`, take
+  ``weight=None`` and count every edge as 1; otherwise an edge without a weight raises
+  an error.
 
-.. code-block:: python
+Which methods a change of weights affects
+-----------------------------------------
 
-    import math
-
-    import networkx as nx
-    import nx_backbone as nb
-
-    G = nx.les_miserables_graph()
-    H = nb.transform_weights(G, math.log1p)          # replaces "weight"
-    H = nb.transform_weights(G, math.sqrt, out="w")  # keeps "weight", adds "w"
-
-    # Any object with fit_transform, for example from scikit-learn:
-    from sklearn.preprocessing import PowerTransformer
-
-    boxcox = PowerTransformer(method="box-cox", standardize=False)
-    H = nb.transform_weights(G, boxcox)
-
-The returned graph keeps every node's neighbor order, so methods that break
-weight ties by neighbor order give the same result on an identity transform.
-The transform is recorded in ``H.graph["weight_transforms"]``, and
-:func:`~nx_backbone.describe_backbone` reports it in the methods text.
-
-The function raises an error when the output is not finite or is the same for
-every edge although the weights differ (scikit-learn's ``Normalizer`` scales
-each *row*, so it maps a column of weights to all ones).  It warns when the
-transform does not preserve the order of the weights, or when it maps
-different weights to the same value: both change the methods that only use
-ranks.  It does not check that the new weights are positive; the statistical
-scorers reject non-positive weights themselves.  Centering or standardizing
-transforms (``StandardScaler``, ``PowerTransformer`` with its default
-``standardize=True``, ``QuantileTransformer`` with a normal output) produce
-negative weights.
-
-**A transform changes the hypothesis.**  The disparity filter applied to
-``log1p(w)`` tests whether the shares of the *log*-weights are uniform, not
-whether the shares of the weights are.  That can be a deliberate modeling
-choice, for example log-flows in gravity-type data, but it is a different
-test, and it should be reported as such.
-
-.. page-figure:: weight_transforms/shares
-
-Which methods a transform changes
----------------------------------
-
-The table lists, for each weighted method, whether its scores and backbone
-stay the same when every weight is multiplied by a constant :math:`c > 0`, and
-when every weight is replaced by :math:`f(w)` for a strictly increasing
-function :math:`f` such as a power, log, Box-Cox, or quantile transform.
-Every entry is checked on Les Misérables by
-``tests/test_weight_transforms.py`` (rescaling by 4; :math:`\sqrt{w}`,
-:math:`w^2` and :math:`\log(1 + w)` for increasing transforms), which also
-checks that this table matches the tests. The one exception is
-:func:`~nx_backbone.orthogonal_mst_backbone`, checked on a complete graph
-because on Les Misérables it keeps a single tree under every transform.
+Do the scores and the backbone stay the same when every weight is multiplied by a
+constant :math:`c > 0`? And when every weight :math:`w` becomes :math:`f(w)`, for a
+strictly increasing function such as a power or a logarithm? The first rows use only
+the order of the weights, the next ones use shares or ratios, and the last ones depend on
+the unit. A test checks every entry (``tests/test_weight_transforms.py``).
 
 .. list-table::
    :header-rows: 1
@@ -252,15 +215,7 @@ are unaffected by any transform.
 but in step with them: thresholding :math:`f(w)` at :math:`f(t)` keeps the
 same edges as thresholding :math:`w` at :math:`t`.
 
-Some transforms are best avoided:
-
-- **Before the count models** (MLF, hypergeometric, covariate, ECM, noise-corrected, Pólya
-  with integer weights): a continuous transform destroys the meaning of a
-  weight as a number of events, and binning (``KBinsDiscretizer``) gives
-  ordinal bin labels, not counts.  Use ``unit=`` (below) for a change of unit.
-- **Rank transforms before share-based methods**: after a uniform
-  ``QuantileTransformer`` the disparity filter tests the shares of ranks.
-  :func:`~nx_backbone.lans_filter` is the method for ranks.
+.. page-figure:: weight_transforms/shares
 
 Count units
 -----------
@@ -272,10 +227,11 @@ Count units
 :func:`~nx_backbone.direction_filter`, and
 :func:`~nx_backbone.noise_corrected_filter` treat each weight as a
 number of events, so their p-values depend on the unit the weights are
-recorded in.  Their ``unit=`` argument sets the weight of one event: the
+recorded in: the same evening is 2 (hours) or 120 (minutes), and 120 independent
+events are far stronger evidence.  Their ``unit=`` argument sets the weight of one event: the
 models use the counts ``weight / unit`` (rounded to integers by all but the
 noise-corrected filter).
-The default, ``unit=1``, uses the weights themselves, as before.  On Les
+The default, ``unit=1``, uses the weights themselves.  On Les
 Misérables, ``unit=0.1`` (each co-appearance counted as ten events) keeps 215
 instead of 126 edges for MLF at ``alpha = 0.05``, 89 instead of 72 for the ECM,
 and 215 instead of 126 for the noise-corrected filter.
@@ -295,7 +251,7 @@ ECM does, with the same warning.
     H = nb.marginal_likelihood_filter(G, unit=0.25)
 
 The disparity filter's null model
-----------------------------------
+---------------------------------
 
 The disparity filter (Serrano et al., 2009) assumes that a node of degree
 :math:`k` splits its strength at :math:`k - 1` uniformly random points, so
@@ -321,7 +277,16 @@ heterogeneity, and ``a="ml"`` fits *a* by maximum likelihood and stores it in
 
 Les Misérables' shares are more even than the uniform null expects
 (:math:`\hat a < 1`), so the fitted filter keeps 19 edges where the original
-keeps 9.  The parameter has the same meaning as the reinforcement parameter of
+keeps 9.
+
+Fitting is not always the better choice.  Where weights are more even than the uniform
+null expects, a fitted *a* below 1 makes the filter less cautious, and it can call
+ordinary variation significant.  In simulated networks of 150 nodes with nothing to
+find and weights that were counts, the fitted filter still kept 3% to 7% of the
+links after a Benjamini-Hochberg correction at 10%; the original kept almost none.  Use
+``a="ml"`` for weights that are *more* uneven, and report the estimate.
+
+The parameter has the same meaning as the reinforcement parameter of
 :func:`~nx_backbone.polya_filter`: with the shares held fixed, the
 Pólya filter's beta-binomial null converges to this Beta distribution as the
 node strength grows.  Only this symmetric family is offered, because the links
@@ -334,6 +299,65 @@ The edge p-value of the disparity filter, and of the other two-endpoint
 filters, is the *smaller* of its two endpoint p-values, which is not
 calibrated even when the null model holds: on 8-regular graphs with
 independent exponential weights, about 8% of the edges fall below 0.05.
+
+Transforming weights
+--------------------
+
+:func:`~nx_backbone.transform_weights` returns a copy of a graph with
+transformed edge weights.  It takes a plain function, applied to each weight,
+or any object with a scikit-learn style ``fit_transform`` method, which is
+called once with the weights as a column.  scikit-learn is not a dependency:
+any object with that method works, and a plain function needs neither NumPy
+nor scikit-learn.
+
+.. code-block:: python
+
+    import math
+
+    import networkx as nx
+    import nx_backbone as nb
+
+    G = nx.les_miserables_graph()
+    H = nb.transform_weights(G, math.log1p)          # replaces "weight"
+    H = nb.transform_weights(G, math.sqrt, out="w")  # keeps "weight", adds "w"
+
+    # Any object with fit_transform, for example from scikit-learn:
+    from sklearn.preprocessing import PowerTransformer
+
+    boxcox = PowerTransformer(method="box-cox", standardize=False)
+    H = nb.transform_weights(G, boxcox)
+
+The returned graph keeps every node's neighbor order, so methods that break
+weight ties by neighbor order give the same result on an identity transform.
+The transform is recorded in ``H.graph["weight_transforms"]``, and
+:func:`~nx_backbone.describe_backbone` reports it in the methods text.
+
+The function raises an error when the output is not finite or is the same for
+every edge although the weights differ (scikit-learn's ``Normalizer`` scales
+each *row*, so it maps a column of weights to all ones).  It warns when the
+transform does not preserve the order of the weights, or when it maps
+different weights to the same value: both change the methods that only use
+ranks.  It does not check that the new weights are positive; the statistical
+scorers reject non-positive weights themselves.  Centering or standardizing
+transforms (``StandardScaler``, ``PowerTransformer`` with its default
+``standardize=True``, ``QuantileTransformer`` with a normal output) produce
+negative weights.
+
+**A transform changes the hypothesis.**  The disparity filter applied to
+``log1p(w)`` tests whether the shares of the *log*-weights are uniform, not
+whether the shares of the weights are.  That can be a deliberate modeling
+choice, for example log-flows in gravity-type data, but it is a different
+test, and it should be reported as such.
+
+Some transforms are best avoided:
+
+- **Before the count models** (MLF, hypergeometric, covariate, ECM, noise-corrected, Pólya
+  with integer weights): a continuous transform destroys the meaning of a
+  weight as a number of events, and binning (``KBinsDiscretizer``) gives
+  ordinal bin labels, not counts.  Use ``unit=`` for a change of unit.
+- **Rank transforms before share-based methods**: after a uniform
+  ``QuantileTransformer`` the disparity filter tests the shares of ranks.
+  :func:`~nx_backbone.lans_filter` is the method for ranks.
 
 Not offered
 -----------
