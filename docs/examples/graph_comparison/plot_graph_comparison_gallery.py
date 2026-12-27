@@ -58,7 +58,7 @@ def show_panels(family, backbones, thumbnail=False):
         p = style.palette(mode)
         nrows = -(-len(backbones) // 3)
         fig, axes = plt.subplots(
-            nrows, 3, figsize=(8.4, 2.05 * nrows + 0.5), layout="constrained"
+            nrows, 3, figsize=(6.4, 1.8 * nrows + 0.6), layout="constrained"
         )
         for ax in axes.flat[len(backbones) :]:
             ax.set_axis_off()
@@ -70,14 +70,14 @@ def show_panels(family, backbones, thumbnail=False):
                 pos,
                 mode=mode,
                 legend=False,
-                node_size=14,
+                node_size=9,
                 kept_width=1.1,
                 removed_width=0.4,
             )
             c = counts[name]
             ax.set_title(
                 f"{name}\n{c.edges_kept} edges, {c.nodes_kept} nodes",
-                fontsize=9.5,
+                fontsize=10,
                 fontweight="normal",
                 color=p.ink,
             )
@@ -85,7 +85,9 @@ def show_panels(family, backbones, thumbnail=False):
             handles=style.legend_handles(mode),
             loc="outside lower center",
             ncols=4,
-            handlelength=2.0,
+            handlelength=1.4,
+            columnspacing=1.2,
+            fontsize=9.5,
         )
         return fig
 
