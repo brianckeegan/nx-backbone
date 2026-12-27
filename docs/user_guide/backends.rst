@@ -58,9 +58,8 @@ No backend implements a ``backbone_*`` function yet, so
     H = nb.metric_backbone(G, backend="networkx")
 
 A backend can still speed up the NetworkX algorithms that the backbone
-methods call, such as ``all_pairs_dijkstra_path_length`` (metric backbone)
-and ``edge_betweenness_centrality`` (``edge_betweenness_filter``,
-``h_backbone``). List the backend in ``nx.config.backend_priority``; the
+methods call, such as ``edge_betweenness_centrality``
+(``edge_betweenness_filter``, ``h_backbone``). List the backend in ``nx.config.backend_priority``; the
 backbone function runs its NetworkX code, and each NetworkX algorithm that
 the backend implements runs on the backend:
 
@@ -87,7 +86,7 @@ if the graph has not been modified in place since; see
 Measured timings
 ----------------
 
-``scripts/benchmark_backends.py`` times the shortest-path methods on a
+``scripts/benchmark_backends.py`` times three shortest-path methods on a
 Barabási-Albert graph with 1,000 nodes and 2,991 integer-weighted edges (the
 seeded graph in ``benchmarks/benchmarks/_data.py``), with and without
 nx-parallel 0.4 in ``backend_priority``. Measured on 2026-11-01: best of 3
@@ -96,10 +95,8 @@ runs, Python 3.13, NetworkX 3.7, 4 CPUs, nx-parallel's default ``n_jobs=-1``:
 ===========================  ============  ============  =====  ========
 Method                       NetworkX (s)  parallel (s)  Ratio  Max diff
 ===========================  ============  ============  =====  ========
-``metric_backbone``          2.23          2.13          1.05   0.0e+00
 ``edge_betweenness_filter``  4.29          1.13          3.79   3.5e-18
 ``h_backbone``               1.82          0.54          3.38   1.4e-14
-``high_salience_skeleton``   3.16          3.40          0.93   0.0e+00
 ``glab_filter``              3.50          3.84          0.91   0.0e+00
 ===========================  ============  ============  =====  ========
 
@@ -112,11 +109,10 @@ relying on them.
 
 .. page-figure:: backends/speedups
 
-``high_salience_skeleton`` and ``glab_filter`` run one single-source search
-per node (``dijkstra_predecessor_and_distance``), which nx-parallel 0.4 does
-not implement, so they gain nothing. ``metric_backbone`` calls
-``all_pairs_dijkstra_path_length``, which nx-parallel implements, but it was
-not faster here.
+``glab_filter`` runs one single-source search per node, which nx-parallel 0.4
+does not implement, so it gains nothing. ``metric_backbone`` and
+``high_salience_skeleton`` search with SciPy since version 0.5.1, so a backend
+does not change them.
 
 Testing with a backend
 ----------------------

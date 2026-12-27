@@ -12,6 +12,7 @@ import warnings
 from fractions import Fraction
 
 import networkx as nx
+import numpy as np
 import pytest
 
 import nx_backbone as nb
@@ -1969,3 +1970,59 @@ def _single(G, edge):
     S.add_nodes_from(G)
     S.add_edge(*edge, one=1.0)
     return S
+
+
+# -- shortest paths with SciPy ----------------------------------------------------
+_LENGTH_CASES = {
+    "ties": lambda rng: rng.randint(1, 3),
+    "no ties": lambda rng: rng.random() + 0.01,
+    "wide range": lambda rng: 10.0 ** rng.uniform(-17, 17),
+    "float32": lambda rng: np.float32(rng.randint(1, 5)),
+    "uint8": lambda rng: np.uint8(rng.randint(1, 5)),
+    "infinite length": lambda rng: rng.choice([5e-324, 1e-308, 1.0]),
+}
+
+
+@pytest.mark.parametrize("case", _LENGTH_CASES)
+def test_shortest_path_backbones_match_networkx(case):
+    """Salience and the metric backbone by definition, from NetworkX's searches."""
+    rng = random.Random(case)
+    for seed in range(25):
+        G = nx.gnp_random_graph(rng.randint(0, 12), 0.35, seed=seed)
+        G.add_edges_from([(0, 0)] if len(G) else [])
+        for *_, data in G.edges(data=True):
+            data["weight"] = _LENGTH_CASES[case](rng)
+        with np.errstate(over="ignore"):
+            salience = high_salience_skeleton(G)
+            metric = metric_backbone(G)
+            for *_, data in G.edges(data=True):
+                data["length"] = 1.0 / data["weight"]
+        shares = dict.fromkeys(map(frozenset, G.edges()), 0.0)
+        for root in G:
+            pred, dist = nx.dijkstra_predecessor_and_distance(G, root, weight="length")
+            reached = []
+            for v in dist:
+                last = [p for p in pred[v] if dist[p] < dist[v]]
+                last = last or [p for p in pred[v] if p in reached]
+                reached.append(v)
+                for p in last:
+                    shares[frozenset((p, v))] += 1 / len(last)
+            for v in G[root]:
+                kept = v != root and math.isclose(
+                    G[root][v]["length"], dist[v], rel_tol=1e-9
+                )
+                assert metric[root][v]["metric_keep"] == kept
+        for u, v, x in salience.edges(data="salience"):
+            assert x == pytest.approx(shares[frozenset((u, v))] / len(G), abs=1e-12)
+
+
+def test_searches_in_blocks_give_the_same_result(monkeypatch):
+    G = nx.les_miserables_graph()
+    whole = high_salience_skeleton(G), metric_backbone(G)
+    distances = structural._distances_from_each
+    n = len(G)
+    monkeypatch.setattr(structural, "_BLOCK", 5 * n)
+    assert sum(1 for _ in distances(n, *structural._length_arrays(G, "weight"))) == n
+    parts = high_salience_skeleton(G), metric_backbone(G)
+    for a, b in zip(whole, parts, strict=True):
+        assert nx.utils.graphs_equal(a, b)

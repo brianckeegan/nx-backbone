@@ -29,9 +29,10 @@ What we found
 - **A cutoff can fail on a network in many pieces.** Salience is a share of *all* nodes, so
   in ``network_science``, where the largest piece has 379 of the 1,461 linked scientists, no
   edge reaches the usual 0.5.
-- **Speed matters only for shortest paths.** Every other method took less than 3 seconds on
-  every network. On the power grid, :func:`~nx_backbone.metric_backbone` took 49 seconds and
-  :func:`~nx_backbone.high_salience_skeleton` 2 minutes.
+- **Speed rarely matters at this size.** The two methods that search shortest paths from
+  every node are the slowest: on the power grid, :func:`~nx_backbone.high_salience_skeleton`
+  took 6 seconds and :func:`~nx_backbone.metric_backbone` 5 seconds. Every other method took
+  less than 4 seconds on every network.
 
 How it was done
 ---------------
@@ -341,7 +342,7 @@ Run it yourself
 ---------------
 
 The methods and settings are in ``benchmarks/benchmarks/networks.py`` in the source
-repository. From a checkout, this repeats everything in about six minutes::
+repository. From a checkout, this repeats everything in about three minutes::
 
     PYTHONPATH=. python scripts/run_network_benchmark.py
 

@@ -4,6 +4,11 @@ Changelog
 Version 0.5.1 (unreleased)
 --------------------------
 
+- :func:`~nx_backbone.high_salience_skeleton` and :func:`~nx_backbone.metric_backbone`
+  search shortest paths with SciPy, with the same results (#246). On a power grid of 6,863
+  nodes they take 6 and 5 seconds instead of 120 and 49, and the metric backbone no
+  longer needs memory for all pairs of nodes. A NetworkX backend no longer changes how
+  they search.
 - ``nx_backbone.__version__`` gives the installed version (#248).
 
 Version 0.5.0 (2026-12-27)

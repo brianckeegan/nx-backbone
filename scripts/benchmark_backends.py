@@ -3,7 +3,7 @@
 The backbone functions are dispatchable under ``backbone_*`` names that no
 backend implements yet, so with a backend in ``nx.config.backend_priority``
 they still run the NetworkX code; the NetworkX primitives they call
-(``all_pairs_dijkstra_path_length``, ``edge_betweenness_centrality``, ...) are
+(such as ``edge_betweenness_centrality``) are
 what the backend can take over.  This script times each method both ways on
 the seeded Barabási-Albert graph from ``benchmarks/benchmarks/_data.py`` and
 checks that the outputs agree.
@@ -34,10 +34,8 @@ from benchmarks._data import weighted_graph  # noqa: E402
 import nx_backbone as nb  # noqa: E402
 
 METHODS = [
-    "metric_backbone",
     "edge_betweenness_filter",
     "h_backbone",
-    "high_salience_skeleton",
     "glab_filter",
 ]
 

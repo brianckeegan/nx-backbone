@@ -991,6 +991,103 @@ def _s_core_numbers(G, weight):
 # =====================================================================
 
 
+def _length_arrays(G, weight):
+    """The edges as arrays ``(tails, heads, lengths)``, in both directions.
+
+    Nodes are numbered in the order of *G* and the length is ``1 / weight``.
+    Self-loops, which are never on a shortest path, are left out.  Returns None
+    if SciPy, which computes in double precision and takes an infinite distance
+    for no path, could give other distances than NetworkX.
+    """
+    import numpy as np
+
+    index = {v: i for i, v in enumerate(G)}
+    edges = [(u, v, 1.0 / w) for u, v, w in G.edges(data=weight) if u != v]
+    if not all(isinstance(length, float) for *_, length in edges):  # float32
+        return None
+    tails = np.array([index[u] for u, _, _ in edges], dtype=int)
+    heads = np.array([index[v] for _, v, _ in edges], dtype=int)
+    lengths = np.array([length for *_, length in edges], dtype=float)
+    with np.errstate(over="ignore"):
+        if not np.isfinite(lengths.sum()):
+            return None
+    return (
+        np.concatenate([tails, heads]),
+        np.concatenate([heads, tails]),
+        np.concatenate([lengths, lengths]),
+    )
+
+
+#: The most distances that are in memory at once (32 MB), if a row is shorter.
+_BLOCK = 2**22
+
+
+def _distances_from_each(n, tails, heads, lengths):
+    """Yield the distances from each node to all nodes, as an array.
+
+    The searches run in blocks, so that memory does not grow with ``n ** 2``.
+    """
+    from scipy.sparse import csr_array
+    from scipy.sparse.csgraph import dijkstra
+
+    graph = csr_array((lengths, (tails, heads)), shape=(n, n))
+    size = max(1, _BLOCK // max(n, 1))
+    for start in range(0, n, size):
+        yield from dijkstra(graph, indices=range(start, min(n, start + size)))
+
+
+def _tree_shares(G, root, weight):
+    """Yield ``(node, predecessor, share)`` for the shortest-path tree of *root*.
+
+    Equally good predecessors get equal shares, which add up to 1.
+    """
+
+    def distance(u, v, data):
+        return 1.0 / data[weight]
+
+    pred, dist = nx.dijkstra_predecessor_and_distance(G, root, weight=distance)
+    reached = set()
+    for node, d in dist.items():  # in the order the search finalized them
+        preds = [p for p in pred[node] if dist[p] < d] or [
+            p for p in pred[node] if p in reached
+        ]
+        reached.add(node)
+        for p in preds:  # none for the root
+            yield node, p, 1.0 / len(preds)
+
+
+def _tree_credit(G, weight):
+    """For every edge, the sum of its shares over the trees of all roots."""
+    import numpy as np
+
+    keys = [_edge_key(G, u, v) for u, v in G.edges() if u != v]
+    position = {key: e for e, key in enumerate(keys)}
+    credit = np.zeros(len(keys))
+
+    def add(root):
+        for node, p, share in _tree_shares(G, root, weight):
+            credit[position[_edge_key(G, node, p)]] += share
+
+    arrays = _length_arrays(G, weight)
+    if arrays is None:
+        for root in G:
+            add(root)
+    else:
+        tails, heads, lengths = arrays
+        n = len(G)
+        for root, dist in zip(G, _distances_from_each(n, *arrays), strict=True):
+            # Is the edge the last step of a shortest path from the root?
+            last = dist[tails] + lengths == dist[heads]
+            last &= dist[tails] < dist[heads]
+            n_preds = np.bincount(heads[last], minlength=n)
+            if np.count_nonzero(n_preds) < np.count_nonzero(np.isfinite(dist)) - 1:
+                add(root)  # an edge is too short to change a distance
+                continue
+            (steps,) = np.nonzero(last)
+            credit[steps % len(keys)] += 1.0 / n_preds[heads[steps]]
+    return dict(zip(keys, credit.tolist(), strict=True))
+
+
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
@@ -1071,27 +1168,10 @@ def high_salience_skeleton(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     _check_weights(G, weight, "high_salience_skeleton", sign="positive")
     H = G.copy()
     n = G.number_of_nodes()
-    credit = {_edge_key(G, u, v): 0.0 for u, v in G.edges()}
-
-    def distance(u, v, data):
-        return 1.0 / data[weight]
-
-    for root in G.nodes():
-        pred, dist = nx.dijkstra_predecessor_and_distance(G, root, weight=distance)
-        reached = set()
-        for node, d in dist.items():  # in the order the search finalized them
-            preds = [p for p in pred[node] if dist[p] < d] or [
-                p for p in pred[node] if p in reached
-            ]
-            reached.add(node)
-            if not preds:  # the root
-                continue
-            share = 1.0 / len(preds)
-            for p in preds:
-                credit[_edge_key(G, node, p)] += share
-
+    credit = _tree_credit(G, weight)
     for u, v, data in H.edges(data=True):
-        data["salience"] = credit[_edge_key(G, u, v)] / n
+        # A self-loop is in no tree.
+        data["salience"] = credit.get(_edge_key(G, u, v), 0.0) / n
 
     return H
 
@@ -1225,20 +1305,50 @@ def ultrametric_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     return _distance_backbone(G, weight=weight, ultrametric=True)
 
 
+def _shortest_edges(G, weight):
+    """The edges that are as short as the shortest path between their ends."""
+    import numpy as np
+
+    arrays = _length_arrays(G, weight)
+    if arrays is None:
+
+        def distance(u, v, data):
+            return 1.0 / data[weight]
+
+        dist = {
+            u: nx.single_source_dijkstra_path_length(G, u, weight=distance) for u in G
+        }
+        return {
+            _edge_key(G, u, v)
+            for u, v, w in G.edges(data=weight)
+            if u != v and math.isclose(1.0 / w, dist[u][v], rel_tol=1e-9)
+        }
+
+    nodes, m = list(G), len(arrays[0]) // 2
+    tails, heads, lengths = (x[:m] for x in arrays)  # each edge once
+    order = np.argsort(tails, kind="stable")
+    starts = np.searchsorted(tails[order], np.arange(len(G) + 1))
+    keep = set()
+    for i, dist in enumerate(_distances_from_each(len(G), *arrays)):
+        for e in order[starts[i] : starts[i + 1]]:
+            if math.isclose(lengths[e], dist[heads[e]], rel_tol=1e-9):
+                keep.add(_edge_key(G, nodes[i], nodes[heads[e]]))
+    return keep
+
+
 def _distance_backbone(G, weight="weight", ultrametric=False):
     """Shared helper for metric and ultrametric backbones."""
     func_name = "ultrametric_backbone" if ultrametric else "metric_backbone"
     _check_weights(G, weight, func_name, sign="positive")
     H = G.copy()
 
-    dist_G = nx.Graph()
-    dist_G.add_nodes_from(G)
-    for u, v, data in G.edges(data=True):
-        if u != v:
-            dist_G.add_edge(u, v, dist=1.0 / data[weight])
-
     keep_edges = set()
     if ultrametric:
+        dist_G = nx.Graph()
+        dist_G.add_nodes_from(G)
+        for u, v, data in G.edges(data=True):
+            if u != v:
+                dist_G.add_edge(u, v, dist=1.0 / data[weight])
         mst = nx.minimum_spanning_tree(dist_G, weight="dist")
         for u, v, data in G.edges(data=True):
             if u == v:
@@ -1253,13 +1363,7 @@ def _distance_backbone(G, weight="weight", ultrametric=False):
             ):
                 keep_edges.add(_edge_key(G, u, v))
     else:
-        sp = dict(nx.all_pairs_dijkstra_path_length(dist_G, weight="dist"))
-        for u, v, data in G.edges(data=True):
-            if u == v:
-                continue
-            direct_dist = 1.0 / data[weight]
-            if math.isclose(direct_dist, sp[u][v], rel_tol=1e-9):
-                keep_edges.add(_edge_key(G, u, v))
+        keep_edges = _shortest_edges(G, weight)
 
     keep_attr = "ultrametric_keep" if ultrametric else "metric_keep"
     _mark_kept_edges(H, keep_edges, keep_attr)
@@ -4213,8 +4317,8 @@ _COMPLEXITY = {
     },
     "metric_backbone": {
         "time": "O(nm + n^2 log n)",
-        "space": "O(n^2 + m)",
-        "notes": "All-pairs weighted shortest paths.",
+        "space": "O(n + m)",
+        "notes": "Shortest paths from every node, in blocks.",
     },
     "ultrametric_backbone": {
         "time": "O(mn + m log n)",

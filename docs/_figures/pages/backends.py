@@ -81,9 +81,8 @@ def _caption() -> str:
         f"{d['cpus']}-CPU machine with nx-parallel {d['parallel']}, on a "
         f"{d['nodes']}-node graph; the chart reads them from the table and "
         "times nothing. A bar past the line at 1 ran faster with nx-parallel. "
-        f"Only the {len(faster)} methods built on edge betweenness gain; the "
-        "others call NetworkX functions that nx-parallel does not speed up "
-        "here. Other machines and graphs will give other numbers."
+        f"Only the {len(faster)} methods built on edge betweenness gain: "
+        "nx-parallel does not implement what the rest call. Other machines and graphs will give other numbers."
     )
 
 

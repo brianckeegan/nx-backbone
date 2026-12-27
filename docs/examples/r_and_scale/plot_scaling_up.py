@@ -193,7 +193,7 @@ try:
 except ImportError:  # optional
     threadpool_limits = None
 
-METHODS = ["disparity_filter", "ecm_filter", "high_salience_skeleton"]
+METHODS = ["disparity_filter", "ecm_filter", "edge_betweenness_filter"]
 SIZES = [50 * 2**k for k in range(8)]  # 50 ... 6400 nodes
 STOP = 1 / 3  # seconds
 
@@ -316,7 +316,7 @@ figures.show(
         "Log-log line chart of run time in seconds against number of edges for "
         "three methods, each line labeled at its end with the method name and "
         "fitted slope. The disparity filter line is lowest and reaches the "
-        "largest graphs; the high salience skeleton line is steepest and stops "
+        "largest graphs; the edge betweenness line is steepest and stops "
         "at the smallest graphs; the ECM filter sits between them."
     ),
     caption=(
@@ -529,9 +529,8 @@ figures.show(
     alt=(
         "Dot plot with one row per method, comparing seconds without and with "
         "nx-parallel, each row labeled with its speed-up. Edge betweenness and "
-        "the h-backbone are several times faster with nx-parallel; the metric "
-        "backbone, high salience skeleton and GLAB are about the same either "
-        "way."
+        "the h-backbone are several times faster with nx-parallel; GLAB is "
+        "about the same either way."
     ),
     caption=(
         "The committed nx-parallel measurements from "
@@ -545,8 +544,8 @@ figures.show(
 
 # %%
 # Only the methods built on edge betweenness gain: nx-parallel implements
-# edge betweenness, but not the single-source search that the high salience
-# skeleton and GLAB run once per node. The results were the same with and
+# edge betweenness, but not the single-source search that GLAB runs once per
+# node. The results were the same with and
 # without the backend, up to the last bits of the betweenness sums. Measure
 # on your own graphs and hardware before relying on a speed-up.
 #
@@ -557,7 +556,6 @@ figures.show(
 #   :func:`~nx_backbone.threshold_filter` on a scored graph is cheap.
 #   Keep the scored graph and try several alphas on it.
 # - **Avoid all-pairs memory on big graphs.**
-#   :func:`~nx_backbone.metric_backbone`,
 #   :func:`~nx_backbone.doubly_stochastic_filter` and
 #   :func:`~nx_backbone.local_path_index` use memory that grows with
 #   n squared (see :doc:`/user_guide/complexity`).
