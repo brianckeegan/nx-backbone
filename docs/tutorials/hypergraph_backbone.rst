@@ -183,7 +183,7 @@ once, there is little to test::
     print(result.pvalues[frozenset({1, 2})])
 
 :func:`~nx_backbone.statistically_validated_cores` also finds *parts* of hyperedges:
-three people who are always together, in meetings that others join. Both need SciPy.
+three people who are always together, in meetings that others join.
 
 Select by size or nesting
 -------------------------

@@ -4,7 +4,7 @@ Two unrelated helpers:
 
 - :func:`observation_pvalues`: the upper tail of an edge's number of observed
   steps, given that it is observed at all, when every step is an independent
-  draw from the binary configuration model with that step's degrees (numpy);
+  draw from the binary configuration model with that step's degrees;
 - :func:`runs_pvalue`: the lower tail of the number of runs of observed steps
   when every order of the edge's eligible steps is equally likely (exact
   integer arithmetic, no dependencies).

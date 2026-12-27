@@ -21,9 +21,6 @@ p-value ``min(1, 2 * min(upper, lower))`` built from two such tails has floor
 :func:`~nx_backbone.threshold_filter`, which warn.  They take only numbers,
 so a refined estimator (issue #77) can reuse them for the pairs it does not
 refine.
-
-Everything except :func:`pvalue_resolution` is pure Python, so
-:func:`~nx_backbone.threshold_filter` keeps working without NumPy.
 """
 
 from __future__ import annotations

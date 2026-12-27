@@ -3996,22 +3996,12 @@ def _spanning_forest_rounds(G, weight):
 def _inverse_distance_sum(edges, index):
     """Sum of ``1 / d(i, j)`` over the ordered node pairs, with length ``1 / w``.
 
-    Uses SciPy's Dijkstra when SciPy is installed and NetworkX otherwise.
     *index* numbers the nodes that have an edge; other nodes add nothing.
     """
-    try:
-        import numpy as np
-        from scipy.sparse import csr_array
-        from scipy.sparse.csgraph import dijkstra
-    except ImportError:
-        D: nx.Graph = nx.Graph()
-        D.add_weighted_edges_from((u, v, 1.0 / w) for u, v, w in edges)
-        return math.fsum(
-            1.0 / d
-            for source, lengths in nx.all_pairs_dijkstra_path_length(D)
-            for target, d in lengths.items()
-            if target != source
-        )
+    import numpy as np
+    from scipy.sparse import csr_array
+    from scipy.sparse.csgraph import dijkstra
+
     rows = [index[u] for u, _, _ in edges]
     cols = [index[v] for _, v, _ in edges]
     lengths = 1.0 / np.array([w for *_, w in edges])
@@ -4264,7 +4254,7 @@ _COMPLEXITY = {
         "time": "O(sum_v deg(v)^2 + k (m + t))",
         "space": "O(n + m + t)",
         "notes": "t=triangles, k=LSMR iterations, which grow with the "
-        "condition number.  SciPy is required.",
+        "condition number.",
     },
     "adaptive_flow_backbone": {
         "time": "O(I * n^3)",

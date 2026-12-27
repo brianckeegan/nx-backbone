@@ -1,22 +1,26 @@
 Installation
 ============
 
-nx-backbone needs Python 3.12 or later and NetworkX 3.4 or later. NumPy, SciPy
-and the other libraries below are optional.
+nx-backbone needs Python 3.12 or later. NetworkX, NumPy and SciPy are installed
+with it; the other libraries below are optional.
 
 From PyPI
 ---------
 
-With NumPy and SciPy, which some methods need (see :ref:`install-optional`)::
-
-    pip install "nx-backbone[full]"
-
-With NetworkX only::
+::
 
     pip install nx-backbone
 
+This is enough for every method. Add ``[viz]`` for the plotting functions::
+
+    pip install "nx-backbone[viz]"
+
 Keep the quotes around names with square brackets: without them, zsh, the
 default shell on macOS, stops with "no matches found".
+
+Up to version 0.4.0, NumPy and SciPy were optional and came with
+``"nx-backbone[full]"``. That command still works and now installs the same as
+the first one.
 
 With conda
 ----------
@@ -25,11 +29,10 @@ The package is on the ``brianckeegan`` channel of `anaconda.org
 <https://anaconda.org/brianckeegan/nx-backbone>`_. It is not on conda-forge, but
 its dependencies come from there, so name both channels::
 
-    conda install -c brianckeegan -c conda-forge nx-backbone numpy scipy
+    conda install -c brianckeegan -c conda-forge nx-backbone
 
-conda has no extras such as ``[full]``. The package itself brings only
-NetworkX, so add the optional libraries you need by name: ``numpy`` and
-``scipy`` as above, ``matplotlib`` for plotting, ``pandas`` for data frames.
+conda has no extras such as ``[viz]``, so add the optional libraries you need by
+name: ``matplotlib`` for plotting, ``pandas`` for data frames.
 
 From source on GitHub
 ---------------------
@@ -37,11 +40,12 @@ From source on GitHub
 These commands need Git. The latest development version has changes that are not
 in a release yet and may still change::
 
-    pip install "nx-backbone[full] @ git+https://github.com/brianckeegan/nx-backbone.git"
+    pip install "nx-backbone @ git+https://github.com/brianckeegan/nx-backbone.git"
 
 To get the same code every time, for a paper or a shared project, name a
 release by its tag (or install that version from PyPI, with
-``"nx-backbone[full]==0.4.0"``)::
+``"nx-backbone[full]==0.4.0"``). Versions up to 0.4.0 need ``[full]`` to bring
+NumPy and SciPy::
 
     pip install "nx-backbone[full] @ git+https://github.com/brianckeegan/nx-backbone.git@v0.4.0"
 
@@ -49,7 +53,7 @@ To change the code, install an editable copy with the test dependencies::
 
     git clone https://github.com/brianckeegan/nx-backbone.git
     cd nx-backbone
-    pip install -e ".[full,test]"
+    pip install -e ".[test]"
     pytest
 
 See :doc:`contributing` for the documentation and lint tools.
@@ -73,63 +77,9 @@ the other changes in 0.3.0.
 Optional dependencies
 ---------------------
 
-Most methods run with NetworkX alone: the disparity, noise-corrected,
-hypergeometric and LANS filters, the shortest-path, spanning-tree and core
-methods, nearly all neighborhood scores, and every filtering function. The ones
-below raise :class:`ImportError` without NumPy and SciPy, which come with::
-
-    pip install "nx-backbone[full]"
-
-**Functions that need NumPy and SciPy**
-
-- Significance tests: :func:`~nx_backbone.marginal_likelihood_filter`,
-  :func:`~nx_backbone.covariate_filter`,
-  :func:`~nx_backbone.ecm_filter`,
-  :func:`~nx_backbone.direction_filter`,
-  :func:`~nx_backbone.polya_filter`,
-  :func:`~nx_backbone.gloss_filter`
-- Structural methods that solve a matrix problem:
-  :func:`~nx_backbone.doubly_stochastic_filter`,
-  :func:`~nx_backbone.effective_resistance_sparsifier`,
-  :func:`~nx_backbone.adaptive_flow_backbone`,
-  :func:`~nx_backbone.hodge_decomposition`
-- Proximity scores: :func:`~nx_backbone.local_path_index`,
-  :func:`~nx_backbone.ricci_curvature_backbone`,
-  :func:`~nx_backbone.link_reliability`
-- Correlation matrices: :func:`~nx_backbone.correlation_filter`,
-  :func:`~nx_backbone.partial_correlation_filter`
-- Two-mode networks, all projections and null models:
-  :func:`~nx_backbone.simple_projection`,
-  :func:`~nx_backbone.hyper_projection`,
-  :func:`~nx_backbone.probs_projection`,
-  :func:`~nx_backbone.ycn_projection`,
-  :func:`~nx_backbone.bipartite_projection`,
-  :func:`~nx_backbone.sdsm`,
-  :func:`~nx_backbone.fdsm`,
-  :func:`~nx_backbone.fixedfill`,
-  :func:`~nx_backbone.fixedrow`,
-  :func:`~nx_backbone.fixedcol`,
-  :func:`~nx_backbone.backbone_from_projection`,
-  :func:`~nx_backbone.bicm`,
-  :func:`~nx_backbone.fastball`
-- Hypergraphs: :func:`~nx_backbone.hypergraph_resistance_sparsifier`,
-  :func:`~nx_backbone.statistically_validated_hypergraph`,
-  :func:`~nx_backbone.statistically_validated_cores`
-- Networks over time: :func:`~nx_backbone.weight_trend`,
-  :func:`~nx_backbone.kalman_backbone`,
-  :func:`~nx_backbone.edge_persistence_hmm`
-- Checks and comparisons: :func:`~nx_backbone.ks_degree`,
-  :func:`~nx_backbone.ks_weight`,
-  :func:`~nx_backbone.bootstrap_support`,
-  :func:`~nx_backbone.check_null`,
-  :func:`~nx_backbone.qap_test`
-
-**Options that need them**
-
-- ``disparity_filter(a=...)`` for any ``a`` other than 1;
-- ``observation_fraction(null="configuration")``;
-- a matrix instead of a graph, in :func:`~nx_backbone.to_graph` and the
-  functions that call it.
+Only plotting, data frames and the exchange with other libraries need more than
+the package brings. A function whose library is missing raises
+:class:`ImportError`.
 
 The plotting helpers in :mod:`nx_backbone.visualization` need
 Matplotlib::
@@ -286,10 +236,10 @@ exactly, along with the latest releases.
      - Required
    * - NumPy
      - >= 2.2
-     - Optional (for ``[full]``)
+     - Required
    * - SciPy
      - >= 1.15
-     - Optional (for ``[full]``)
+     - Required
    * - Matplotlib
      - >= 3.10
      - Optional (for ``[viz]``)

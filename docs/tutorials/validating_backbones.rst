@@ -12,9 +12,7 @@ edges) through these checks, and ends with the paragraph for your methods sectio
    methods against a planted truth. :ref:`Validating <hb-validate>` tells the same steps
    as part of one case study. :doc:`/user_guide/evaluation` lists the functions.
 
-Every code block on this page is tested, so the printed output is what you will see. The
-statistical tests and the Kolmogorov-Smirnov measures need SciPy
-(``pip install "nx-backbone[full]"``).
+Every code block on this page is tested, so the printed output is what you will see.
 
 >>> import networkx as nx
 >>> import nx_backbone as nb

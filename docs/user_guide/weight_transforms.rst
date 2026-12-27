@@ -265,7 +265,7 @@ weights too rarely (``tests/test_calibration.py`` checks both).
 family.  The shares are symmetric Dirichlet with concentration :math:`1/a`, so
 a single share is Beta(:math:`1/a`, :math:`(k-1)/a`); this is exact for
 independent Gamma(:math:`1/a`) weights of any scale.  ``a=1`` is the original
-filter (computed exactly as before, without SciPy), ``a > 1`` tolerates more
+filter, ``a > 1`` tolerates more
 heterogeneity, and ``a="ml"`` fits *a* by maximum likelihood and stores it in
 ``H.graph["disparity_a"]``:
 

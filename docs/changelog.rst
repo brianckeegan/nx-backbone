@@ -11,6 +11,10 @@ function's documentation gives the reference, what we measured, and when not to 
 
 **Changes that can affect existing code**
 
+- NumPy (2.2 or later) and SciPy (1.15 or later) are now required, and installed with
+  the package (#239). They were optional, and many functions failed without them.
+  *What to do:* usually nothing; ``pip install "nx-backbone[full]"`` still works. An
+  environment that pins older versions of them has to move to newer ones.
 - :func:`~nx_backbone.threshold_filter`, :func:`~nx_backbone.fraction_filter`
   and :func:`~nx_backbone.boolean_filter` raise
   :class:`~networkx.NetworkXError` if the graph has edges (or nodes, with
@@ -181,8 +185,7 @@ function's documentation gives the reference, what we measured, and when not to 
   shortest paths and PageRank, and the mistake to avoid: strengths must become lengths
   first (#211).
 - The README and the installation page cover PyPI, conda and GitHub, with the extras in
-  quotes so that the commands work in zsh (#214). The installation page lists every
-  function that needs NumPy or SciPy (#201).
+  quotes so that the commands work in zsh (#214).
 - Every function has a "See Also" section with real alternatives, and shared parameters
   are described in the same words (#202).
 

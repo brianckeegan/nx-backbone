@@ -221,7 +221,7 @@ over time instead, and with ``null=`` test it
 Datetimes and pandas
 --------------------
 
-Numeric times need only NetworkX, and so do :class:`datetime.datetime` times
+Numeric times need no other library, and neither do :class:`datetime.datetime` times
 with a :class:`datetime.timedelta` step. pandas is needed for frequency
 strings such as ``freq="1D"`` or ``"MS"`` (calendar months), and for event
 tables. :func:`~nx_backbone.from_event_table` reads a ``DataFrame`` with

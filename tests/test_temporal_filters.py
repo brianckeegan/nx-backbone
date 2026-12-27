@@ -12,6 +12,7 @@ import random
 import warnings
 from datetime import datetime, timedelta
 from functools import partial
+from itertools import groupby, pairwise
 from pathlib import Path
 
 import networkx as nx
@@ -20,7 +21,6 @@ import pytest
 import nx_backbone as nb
 from nx_backbone import temporal
 from nx_backbone.describe import METHODS, SCORE_KEYS
-from tests.test_minimal_deps import _run
 
 ROOT = Path(__file__).resolve().parents[1]
 NAN = float("nan")
@@ -107,27 +107,23 @@ def test_hand_computed_scores_with_late_and_leaving_nodes():
             ac: (2, 2.0, 1, 1.0),
         },
     }
-    for use_numpy in (True, False):
-        with pytest.MonkeyPatch.context() as mp:
-            if not use_numpy:
-                mp.setattr(temporal, "_numpy", lambda: None)
-            for T in (S, list(S.values())):
-                H = nb.observation_fraction(T)
-                exp = expected_obs
-                if isinstance(T, list):  # times are 0..5 instead of 0..50
-                    exp = {e: (*v[:3], v[3] // 10, v[4] // 10) for e, v in exp.items()}
-                _assert_same(_attrs(H, OBS), exp)
-            for mode, exp in expected_runs.items():
-                _assert_same(_attrs(nb.persistence(S, ineligible=mode), RUNS), exp)
-            # Weights above min_weight=1: only the weight-2 and -3 steps count.
-            S[30]["c"]["d"]["weight"] = 1
-            H = nb.observation_fraction(S, weight="weight", min_weight=1)
-            for u, v, d in H.edges(data=True):
-                ks = [k for k, (t, G) in enumerate(S.items()) if G.has_edge(u, v)]
-                heavy = [k for k in ks if _weight(k, u, v) > 1]
-                assert d["n_obs"] == len(heavy) > 0
-                assert d["first_obs"] == 10 * heavy[0]
-            assert not H.has_edge("c", "d")  # its only weight is 1
+    for T in (S, list(S.values())):
+        H = nb.observation_fraction(T)
+        exp = expected_obs
+        if isinstance(T, list):  # times are 0..5 instead of 0..50
+            exp = {e: (*v[:3], v[3] // 10, v[4] // 10) for e, v in exp.items()}
+        _assert_same(_attrs(H, OBS), exp)
+    for mode, exp in expected_runs.items():
+        _assert_same(_attrs(nb.persistence(S, ineligible=mode), RUNS), exp)
+    # Weights above min_weight=1: only the weight-2 and -3 steps count.
+    S[30]["c"]["d"]["weight"] = 1
+    H = nb.observation_fraction(S, weight="weight", min_weight=1)
+    for u, v, d in H.edges(data=True):
+        ks = [k for k, (t, G) in enumerate(S.items()) if G.has_edge(u, v)]
+        heavy = [k for k in ks if _weight(k, u, v) > 1]
+        assert d["n_obs"] == len(heavy) > 0
+        assert d["first_obs"] == 10 * heavy[0]
+    assert not H.has_edge("c", "d")  # its only weight is 1
 
 
 def test_output_graph_and_metadata():
@@ -475,32 +471,29 @@ def test_score_keys_and_describe():
         nb.describe_backbone("persistence", original=S, backbone=nb.persistence(S))
 
 
-def test_scores_need_only_networkx():
-    _run(
-        """
-        import networkx as nx
-        import nx_backbone as nb
-        S = [nx.Graph([(0, 1), (1, 2)]), nx.Graph([(0, 1)]), nx.Graph([(0, 1), (1, 2)])]
-        assert nb.observation_fraction(S)[1][2]["n_eligible"] == 2  # 2 is absent at 1
-        assert nb.persistence(S)[0][1]["persistence"] == 1.0
-        W = [G.copy() for G in S]
-        for G in W:
-            nx.set_edge_attributes(G, 2.0, "weight")
-        H = nb.backbone_stability(W, "global_sparsification", s=0.5)
-        assert H[0][1]["n_eligible"] == 3
-        for func in (nb.weight_trend, nb.edge_persistence_hmm):
-            try:
-                func(S)
-            except ImportError as err:
-                assert "numpy" in str(err)
-            else:
-                raise AssertionError("expected ImportError")
-        """
-    )
+def _reference_counts(table, mask):
+    """``temporal._counts`` written out step by step."""
+    out = []
+    for row, erow in zip(mask.tolist(), table.eligible.tolist()):
+        ks = [k for k, x in enumerate(row) if x]
+        out.append((len(ks), sum(erow), ks[0] if ks else -1, ks[-1] if ks else -1))
+    return tuple(map(list, zip(*out)))
 
 
-def test_numpy_and_pure_python_paths_agree():
-    pytest.importorskip("numpy")
+def _reference_runs(table, mask, skip):
+    """``temporal._runs`` written out step by step."""
+    out = []
+    for row, erow in zip(mask.tolist(), table.eligible.tolist()):
+        seq = [x for x, e in zip(row, erow) if e or not skip]
+        runs = [len(list(g)) for x, g in groupby(seq) if x]
+        moves = sum(seq[:-1])
+        stays = sum(a and b for a, b in pairwise(seq))
+        share = stays / moves if moves else float("nan")
+        out.append((len(runs), max(runs, default=0), share))
+    return tuple(map(list, zip(*out)))
+
+
+def test_vectorized_scores_match_a_step_by_step_reference():
     rng = random.Random(7)
     for trial in range(30):
         cls = nx.DiGraph if trial % 2 else nx.Graph
@@ -525,7 +518,8 @@ def test_numpy_and_pure_python_paths_agree():
         for func, names, kw in calls:
             fast = _attrs(func(S, **kw), names)
             with pytest.MonkeyPatch.context() as mp:
-                mp.setattr(temporal, "_numpy", lambda: None)
+                mp.setattr(temporal, "_counts", _reference_counts)
+                mp.setattr(temporal, "_runs", _reference_runs)
                 _assert_same(_attrs(func(S, **kw), names), fast)
 
 

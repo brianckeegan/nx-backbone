@@ -306,8 +306,7 @@ def disparity_filter(
         Heterogeneity parameter of the null model, ``a > 0``.  Under the
         null a node's weight shares follow a symmetric Dirichlet
         distribution with concentration :math:`1/a`.  ``a=1`` is the
-        uniform null of [1]_ and is computed in pure Python; other values
-        need SciPy.  Values above 1 tolerate more heterogeneous weights than
+        uniform null of [1]_.  Values above 1 tolerate more heterogeneous weights than
         the uniform null.  ``"ml"`` fits *a* by maximum likelihood and
         stores it in ``H.graph["disparity_a"]`` (see Notes).
 
@@ -1067,59 +1066,10 @@ def _binomial_normal_tails(k, n, p):
 
 
 def _betainc_function():
-    """SciPy's regularized incomplete beta, or a pure-Python fallback."""
-    try:
-        from scipy.special import betainc
-    except ImportError:
-        return _betainc
+    """SciPy's regularized incomplete beta function, returning a float."""
+    from scipy.special import betainc
+
     return lambda a, b, x: float(betainc(a, b, x))
-
-
-def _betainc(a, b, x):
-    """Regularized incomplete beta function :math:`I_x(a, b)` in pure Python.
-
-    The continued fraction of Numerical Recipes (Press et al., 2007, sec.
-    6.4), evaluated by the modified Lentz method; used when SciPy is not
-    installed.
-    """
-    if x <= 0.0:
-        return 0.0
-    if x >= 1.0:
-        return 1.0
-    log_front = (
-        math.lgamma(a + b)
-        - math.lgamma(a)
-        - math.lgamma(b)
-        + a * math.log(x)
-        + b * math.log1p(-x)
-    )
-    if x < (a + 1.0) / (a + b + 2.0):
-        return math.exp(log_front) * _betacf(a, b, x) / a
-    return 1.0 - math.exp(log_front) * _betacf(b, a, 1.0 - x) / b
-
-
-def _betacf(a, b, x):
-    """Continued fraction for the incomplete beta function (modified Lentz)."""
-    tiny = 1e-300
-    qab, qap, qam = a + b, a + 1.0, a - 1.0
-    c = 1.0
-    d = 1.0 - qab * x / qap
-    d = 1.0 / (d if abs(d) > tiny else tiny)
-    h = d
-    for m in range(1, 1000 + int(20.0 * math.sqrt(max(a, b)))):
-        m2 = 2.0 * m
-        for aa in (
-            m * (b - m) * x / ((qam + m2) * (a + m2)),
-            -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2)),
-        ):
-            d = 1.0 + aa * d
-            d = 1.0 / (d if abs(d) > tiny else tiny)
-            c = 1.0 + aa / c
-            c = c if abs(c) > tiny else tiny
-            h *= d * c
-        if abs(d * c - 1.0) < 1e-15:
-            break
-    return h
 
 
 def _normal_tails(z):
@@ -1613,7 +1563,7 @@ def hypergeometric_filter(
     **Numerics.**  Tails are summed term by term, with a relative error below
     1e-12 against exact integer arithmetic.  Where the weight or its
     expectation is above 10,000 unit edges, the binomial approximation of
-    Wise [3]_ is used instead and needs SciPy; it agreed with the sum to a
+    Wise [3]_ is used instead; it agreed with the sum to a
     relative error of 3e-4 for expectations up to 1e12 and tails down to
     1e-138.
 
@@ -3423,7 +3373,7 @@ def direction_filter(
     with a non-reciprocated part had one of at most 0.05 with nothing to find.
 
     The fit takes a few Newton steps, each solved by conjugate gradients in
-    time proportional to the number of edges.  It needs SciPy.
+    time proportional to the number of edges.
 
     References
     ----------

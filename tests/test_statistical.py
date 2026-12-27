@@ -341,18 +341,6 @@ class TestNoiseCorrected:
             special.betainc(1.5, n - 0.5, n_i * n_j / n**2), rel=1e-12
         )
 
-    def test_pure_python_betainc_matches_scipy(self):
-        from nx_backbone.statistical import _betainc
-
-        rng = random.Random(0)
-        for _ in range(500):
-            a, b = 10 ** rng.uniform(-1, 5), 10 ** rng.uniform(-1, 5)
-            x = rng.random() ** rng.choice([1, 3, 10])
-            ref = float(special.betainc(a, b, x))
-            if ref > 1e-250:
-                assert _betainc(a, b, x) == pytest.approx(ref, rel=1e-7, abs=1e-14)
-        assert (_betainc(2.0, 3.0, 0.0), _betainc(2.0, 3.0, 1.0)) == (0.0, 1.0)
-
 
 # ---------------------------------------------------------------------------
 # Marginal likelihood filter -- Dianati (2016), Eqs. 1-2

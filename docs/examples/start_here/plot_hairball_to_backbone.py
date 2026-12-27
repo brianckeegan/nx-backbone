@@ -33,9 +33,8 @@ documentation is built, so the text always matches the code.
 # Setup
 # -----
 #
-# Besides ``networkx`` and ``nx_backbone``, this page uses NumPy, SciPy
-# (for the marginal likelihood filter) and Matplotlib; ``pip install
-# "nx-backbone[full,viz]"`` installs them all.
+# The figures on this page need Matplotlib; ``pip install "nx-backbone[viz]"``
+# installs it with the package.
 #
 # Each figure is drawn in a light and a dark version, and the page shows
 # the one that matches your theme. The plotting code is left out of the page

@@ -20,31 +20,31 @@ Full documentation: https://www.brianckeegan.com/nx-backbone/
 
 ## Installation
 
-nx-backbone needs Python 3.12 or later and NetworkX 3.4 or later. Some statistical filters, the bipartite methods and several others also need NumPy and SciPy.
+nx-backbone needs Python 3.12 or later. NetworkX, NumPy and SciPy are installed with it.
 
 **From PyPI**
 
 ```bash
-pip install "nx-backbone[full]"    # with NumPy and SciPy
-pip install nx-backbone            # with NetworkX only
+pip install nx-backbone
+pip install "nx-backbone[viz]"    # with Matplotlib, for the plotting functions
 ```
 
 **With conda**, from the [`brianckeegan` channel](https://anaconda.org/brianckeegan/nx-backbone) (the package is not on conda-forge)
 
 ```bash
-conda install -c brianckeegan -c conda-forge nx-backbone numpy scipy
+conda install -c brianckeegan -c conda-forge nx-backbone
 ```
 
 **From source on GitHub**
 
 ```bash
 # The latest development version
-pip install "nx-backbone[full] @ git+https://github.com/brianckeegan/nx-backbone.git"
+pip install "nx-backbone @ git+https://github.com/brianckeegan/nx-backbone.git"
 
 # An editable copy, to change the code and run the tests
 git clone https://github.com/brianckeegan/nx-backbone.git
 cd nx-backbone
-pip install -e ".[full,test]"
+pip install -e ".[test]"
 ```
 
 The [installation guide](https://www.brianckeegan.com/nx-backbone/install.html) covers plotting, the hypergraph and temporal network libraries, installing a particular version, and upgrading from `networkx-backbone`.
@@ -211,8 +211,8 @@ the [temporal networks guide](https://www.brianckeegan.com/nx-backbone/user_guid
 
 ## Dependencies
 
-- **Required**: Python >= 3.12, `networkx >= 3.4` (version floors match NetworkX's own)
-- **Optional**: `numpy >= 2.2` and `scipy >= 1.15` (`[full]`), which many tests, the bipartite methods and the checks of a backbone need; the [installation guide](https://www.brianckeegan.com/nx-backbone/install.html) lists every such function. `matplotlib >= 3.10` (`[viz]`) draws the comparisons. Calling a function without the package it needs raises `ImportError`.
+- **Required**: Python >= 3.12, `networkx >= 3.4`, `numpy >= 2.2`, `scipy >= 1.15` (version floors match NetworkX's own)
+- **Matplotlib (optional)**: `matplotlib >= 3.10` (`[viz]`) draws the comparisons. Calling a function without the optional package it needs raises `ImportError`.
 - **pandas (optional, lazily imported)**: data-frame input (`to_graph`, bipartite incidence tables), pandas event tables (`from_event_table`, `to_event_table`), and frequency strings such as `freq="1D"` in the temporal module. Install it separately (`pip install pandas`). `transform_weights` accepts scikit-learn transformers by duck typing, so scikit-learn is never required.
 - **Backends (optional)**: install a NetworkX backend such as `nx-parallel` and pass `backend="parallel"` (see the backends user-guide page).
 - **Hypergraph interop (optional, lazily imported)**: `xgi >= 0.9.1`, `hypernetx >= 2.3.10`, `hypergraphx >= 1.7.7`, `HypergraphAnalysisToolbox >= 1.1.18` (extras `[xgi]`, `[hypernetx]`, `[hypergraphx]`, `[hat]`, or all four with `[interop]`)

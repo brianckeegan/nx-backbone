@@ -35,10 +35,8 @@ user guide :doc:`/user_guide/temporal`.
 # Setting up
 # ----------
 #
-# The temporal functions need only NetworkX for the conversions and the
-# descriptive scores; :func:`~nx_backbone.weight_trend` and the two
-# model-based methods also need NumPy, and
-# :func:`~nx_backbone.kalman_backbone` needs SciPy.
+# The figures on this page need Matplotlib; the temporal functions need nothing
+# beyond the package.
 
 import math
 import random
