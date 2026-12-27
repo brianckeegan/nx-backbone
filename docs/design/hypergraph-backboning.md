@@ -1,7 +1,7 @@
 # Design proposal: hypergraph network backboning
 
 - **Status:** Draft / for discussion
-- **Tracking:** open items now live in `docs/roadmap.rst` and GitHub issue #31
+- **Tracking:** open items now live in `docs/roadmap.rst` and the [GitHub issues](https://github.com/brianckeegan/nx-backbone/issues)
 - **Scope:** Evaluation + proposed integration plan (no library code changed by this document)
 - **Trigger:** Request to evaluate incorporating hypergraph network backboning
   methods into `nx-backbone`, specifically the method of *Kirkley, Felippe,

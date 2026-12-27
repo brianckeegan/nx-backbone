@@ -14,7 +14,8 @@ the `generalized null distributions report
 <https://github.com/brianckeegan/nx-backbone/blob/main/docs/design/generalized-nulls.md>`_,
 and the `temporal backbones proposal
 <https://github.com/brianckeegan/nx-backbone/blob/main/docs/design/temporal-backbones.md>`_).
-Each open item links to its GitHub issue; `#31 <https://github.com/brianckeegan/nx-backbone/issues/31>`_ tracks them all.
+Each open item links to its GitHub issue; the `open issues
+<https://github.com/brianckeegan/nx-backbone/issues>`_ are the complete list.
 Contributions are welcome. Please comment on an issue before starting one
 of the larger items.
 
