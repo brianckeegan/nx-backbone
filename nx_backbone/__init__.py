@@ -28,6 +28,8 @@ networks, organized into the following submodules:
   ``temporal_io`` (DyNetX, teneto, pathpy)
 """
 
+from typing import TYPE_CHECKING
+
 from nx_backbone.bipartite import *
 from nx_backbone.convert import *
 from nx_backbone.datasets import *
@@ -44,6 +46,22 @@ from nx_backbone.temporal import *
 from nx_backbone.temporal_io import *
 from nx_backbone.unweighted import *
 from nx_backbone.visualization import *
+
+if TYPE_CHECKING:
+    __version__: str
+else:
+
+    def __getattr__(name):
+        # Read when asked for: finding the metadata takes some milliseconds.
+        if name == "__version__":
+            from importlib.metadata import PackageNotFoundError, version
+
+            try:
+                return version("nx-backbone")
+            except PackageNotFoundError:  # a source folder that is not installed
+                return "0.0.0"
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 __all__ = [
     # Statistical

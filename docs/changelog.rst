@@ -1,6 +1,11 @@
 Changelog
 =========
 
+Version 0.5.1 (unreleased)
+--------------------------
+
+- ``nx_backbone.__version__`` gives the installed version (#248).
+
 Version 0.5.0 (2026-12-27)
 --------------------------
 
