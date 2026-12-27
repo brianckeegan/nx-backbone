@@ -3530,7 +3530,7 @@ def _fdsm_tails(
     return tails
 
 
-@no_effect("alpha", "projection_max_iter", "projection_tol")
+@no_effect("alpha", "weight", "projection_max_iter", "projection_tol")
 @_graph_or_matrix
 def sdsm(
     B: GraphInput,
@@ -3585,8 +3585,9 @@ def sdsm(
         :func:`~nx_backbone.threshold_filter` (or use
         :func:`backbone_from_projection`) to select significant edges.
     weight : None or string, optional (default=None)
-        Not used for SDSM (bipartite is unweighted); reserved for API
-        consistency.
+        Deprecated: it has no effect, because the model takes the bipartite
+        graph as unweighted, and setting it gives a
+        :class:`DeprecationWarning`.
     signed : bool, optional (default=False)
         If ``True``, run a two-tailed test: the stored p-value becomes two-sided
         and a ``"sign"`` edge attribute marks significantly strong (``+1``)

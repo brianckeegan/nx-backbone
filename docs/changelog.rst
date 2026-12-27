@@ -169,6 +169,11 @@ Unreleased
   ``nx.set_edge_attributes(G, 1, "weight")``. If only some weights are missing,
   that call would overwrite the others; to get the results of version 0.4, use
   ``for *_, d in G.edges(data=True): d.setdefault("weight", 0)`` (or 1).
+- :func:`~nx_backbone.weight_fraction` and :func:`~nx_backbone.ks_weight` raise
+  :class:`~networkx.NetworkXError` too if an edge has no weight, which they
+  counted as 0 (#202). So does :func:`~nx_backbone.compare_backbones` with its
+  default measures. *What to do:* pass the name of your weight attribute, or
+  ``weight=None`` for an unweighted graph, which now counts every edge as 1.
 - Impossible values raise a :class:`ValueError` instead of giving an empty,
   complete or unconverged result (#202): ``alpha`` outside [0, 1] or NaN,
   ``max_iter`` below 1, a negative or NaN ``tol``, and a negative exponent ``s``
@@ -178,11 +183,11 @@ Unreleased
   with its p-value, pass ``alpha=None``, which gives the same result and also
   works in version 0.4.
 - Parameters without effect give a :class:`DeprecationWarning` when they are
-  set (#202): ``alpha`` in ``sdsm`` and ``fdsm``, ``max_iter`` and ``tol`` in
-  ``ycn_projection`` and ``bipartite_projection``, and ``projection_max_iter``
-  and ``projection_tol`` in the projection models and
-  ``backbone_from_projection``. *What to do:* leave them out. To cut the scores
-  of ``sdsm`` or ``fdsm``, use ``threshold_filter`` or
+  set (#202): ``alpha`` in ``sdsm`` and ``fdsm``, ``weight`` in ``sdsm``,
+  ``max_iter`` and ``tol`` in ``ycn_projection`` and ``bipartite_projection``,
+  and ``projection_max_iter`` and ``projection_tol`` in the projection models
+  and ``backbone_from_projection``. *What to do:* leave them out. To cut the
+  scores of ``sdsm`` or ``fdsm``, use ``threshold_filter`` or
   ``backbone_from_projection``, whose ``alpha`` does have an effect.
 
 **Changes in behavior**

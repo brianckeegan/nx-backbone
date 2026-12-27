@@ -688,3 +688,24 @@ def test_bootstrap_support_rejects_bad_input():
     with pytest.raises(RuntimeError) as info:
         nb.bootstrap_support(G, fails_on_redraw, key="disparity_pvalue")
     assert "redraw 0" in info.value.__notes__[0]
+
+
+def test_missing_weights_raise_and_none_means_unweighted():
+    G = nx.path_graph(4)  # no weights
+    B = nx.Graph([(0, 1)])
+    for call in (
+        lambda **kw: nb.weight_fraction(G, B, **kw),
+        lambda **kw: nb.ks_weight(G, B, **kw),
+        lambda **kw: nb.compare_backbones(G, {"b": B}, **kw),
+    ):
+        with pytest.raises(nx.NetworkXError, match="no 'weight' attribute"):
+            call()
+        call(weight=None)
+    assert nb.weight_fraction(G, B, weight=None) == nb.edge_fraction(G, B)
+    # One edge is enough, in either graph, and zero is a weight.
+    nx.set_edge_attributes(G, 0, "weight")
+    with pytest.raises(nx.NetworkXError, match=r"edge \(0, 1\)"):
+        nb.weight_fraction(G, B)
+    B[0][1]["weight"] = 0
+    assert nb.weight_fraction(G, B) == 0.0
+    assert nb.weight_fraction(nx.empty_graph(3), nx.empty_graph(3)) == 0.0
