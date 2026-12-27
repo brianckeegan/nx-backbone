@@ -15,22 +15,23 @@ from _figures.pages import figure
 
 @functools.cache
 def _compared():
-    """The page's "Comparing structural methods" block, verbatim."""
+    """The page's "How different are the results?" block, verbatim."""
     G = nx.les_miserables_graph()
     backbones = {
-        "metric": nb.boolean_filter(nb.metric_backbone(G), "metric_keep"),
-        "ultrametric": nb.boolean_filter(
-            nb.ultrametric_backbone(G), "ultrametric_keep"
-        ),
-        "h_backbone": nb.boolean_filter(nb.h_backbone(G), "h_backbone_keep"),
-        "global_sparsification": nb.boolean_filter(
-            nb.global_sparsification(G, s=0.4), "global_sparsification_keep"
-        ),
-        "edge_betweenness": nb.boolean_filter(
-            nb.edge_betweenness_filter(G, s=0.3), "edge_betweenness_keep"
-        ),
-        "pmfg": nb.boolean_filter(nb.planar_maximally_filtered_graph(G), "pmfg_keep"),
-        "mst": nb.boolean_filter(nb.maximum_spanning_tree_backbone(G), "mst_keep"),
+        "metric": nb.metric_backbone(G),
+        "spanner": nb.spanner_backbone(G, stretch=2),
+        "mst": nb.maximum_spanning_tree_backbone(G),
+        "adaptive_flow": nb.adaptive_flow_backbone(G),
+        "edge_collapse": nb.edge_collapse_backbone(G),
+        "global_sparsification": nb.global_sparsification(G, s=0.4),
+        "strongest_n_ties": nb.strongest_n_ties(G, n=2),
+        "local_scale": nb.local_scaling_backbone(G, k=5),
+        "s_core": nb.s_core_backbone(G, s=20),
+        "tmfg": nb.triangulated_maximally_filtered_graph(G),
+    }
+    backbones = {
+        name: nb.boolean_filter(scored, f"{name}_keep")
+        for name, scored in backbones.items()
     }
     results = nb.compare_backbones(G, backbones)
     rows = []
@@ -59,7 +60,7 @@ def _alt() -> str:
         for r in rows
     )
     return (
-        "Two horizontal bar charts sharing one list of seven structural "
+        "Two horizontal bar charts sharing one list of structural "
         "backbones of Les Misérables, sorted by edges kept. Left, edges kept "
         f"of {G.number_of_edges()}; right, nodes that keep at least one edge, "
         f"of {G.number_of_nodes()}; backbones that keep the whole graph "
@@ -73,7 +74,7 @@ def _caption() -> str:
     split = [r for r in rows if not r["connected"]]
     fewest = min(split, key=lambda r: r["nodes"]) if split else None
     tail = (
-        f" The other {len(split)} drop nodes; ``{fewest['name']}`` keeps "
+        f" The others drop nodes or fall apart; ``{fewest['name']}`` keeps "
         f"{fewest['edges']} edges on {fewest['nodes']} of "
         f"{G.number_of_nodes()} nodes."
         if fewest
