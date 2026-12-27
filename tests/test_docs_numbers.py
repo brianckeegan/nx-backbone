@@ -277,17 +277,6 @@ def _accepts_directed(module, name):
     return True
 
 
-def _directed_count(module):
-    names = _methods(module)
-    directed = sum(_accepts_directed(module, name) for name in names)
-    return directed, len(names)
-
-
-def _all_directed(module):
-    directed, total = _directed_count(module)
-    return (total,) if directed == total else (f"{directed} of {total}",)
-
-
 # ---------------------------------------------------------------------------
 # Doctested pages
 # ---------------------------------------------------------------------------
@@ -360,7 +349,6 @@ def _tb_beta_one_percent():
 _SB = "tutorials/statistical_backbone"
 _HB = "tutorials/hypergraph_backbone"
 _WT = "user_guide/weight_transforms"
-_DG = "user_guide/directed_graphs"
 
 NUMBERS = [
     # Statistical backbones on Les Misérables.
@@ -547,11 +535,6 @@ NUMBERS = [
         _tb_others,
     ),
     (_TB, "a correction across the {} edges", lambda: (len(_tb()["pairs"]),)),
-    # API counts.
-    (_DG, "**Statistical methods** (all {}):", lambda: _all_directed("statistical")),
-    (_DG, "**Structural ({} of {})**", lambda: _directed_count("structural")),
-    (_DG, "**Proximity methods** ({} of {}):", lambda: _directed_count("proximity")),
-    (_DG, "**Measures** (all {}):", lambda: _all_directed("measures")),
 ]
 
 
@@ -761,6 +744,30 @@ def test_comparison_table_says_which_methods_keep_a_network_connected():
         H = getattr(nb, name)(G)
         (flag,) = {k for *_, d in H.edges(data=True) for k in d if k.endswith("_keep")}
         assert nx.is_connected(nb.boolean_filter(H, flag)), name
+
+
+def test_directed_page_lists_the_methods_that_take_directed_graphs():
+    path = DOCS / "user_guide" / "directed_graphs.rst"
+    if not path.exists():
+        pytest.skip("docs not available")
+    text = path.read_text(encoding="utf-8")
+    takes = text.split("Methods that take directed graphs\n---", 1)[1]
+    takes, refuses = takes.split("Undirected-only methods\n---", 1)
+    refuses = refuses.split("If direction does not matter", 1)[0]
+    takes, refuses = (
+        set(re.findall(r":func:`~nx_backbone\.(\w+)`", part))
+        for part in (takes, refuses)
+    )
+    accepts = {
+        module: {n for n in _methods(module) if _accepts_directed(module, n)}
+        for module in (*_SCORERS, "measures")
+    }
+    assert takes == accepts["structural"] | {"glab_filter"}
+    assert refuses == {n for m in _SCORERS for n in _methods(m)} - set().union(
+        *accepts.values()
+    )
+    for module in ("statistical", "hybrid", "measures"):  # "all"
+        assert accepts[module] == set(_methods(module)), module
 
 
 def test_workflow_lists_the_attribute_of_every_method():
