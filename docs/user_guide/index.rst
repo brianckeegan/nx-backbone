@@ -12,5 +12,6 @@ These guides explain how to use ``nx-backbone`` effectively.
    weight_transforms
    temporal
    evaluation
+   datasets
    complexity
    backends

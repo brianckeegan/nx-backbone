@@ -1,0 +1,325 @@
+Networks to Practice On
+=======================
+
+Ten networks ship with the package, so that you can try a method, or compare several,
+on more than *Les Misérables*. They load without an internet connection:
+
+>>> import nx_backbone as nb
+>>> G = nb.load_dataset("us_airports")
+>>> G.number_of_nodes(), G.number_of_edges()
+(500, 2980)
+
+:func:`~nx_backbone.load_dataset` returns a graph with ``"weight"`` on every edge. The
+one hypergraph has a loader of its own, :func:`~nx_backbone.load_hypergraph`, which
+returns the groups and how often each occurs:
+
+>>> emails, counts = nb.load_hypergraph("enron_emails")
+
+:func:`~nx_backbone.dataset_info` says what the weights measure, where the data come
+from and what we changed. ``G.graph`` holds the same record.
+
+>>> G.graph["weight"]
+'Seats on scheduled flights between two airports'
+
+The networks
+------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 32 22 22 12 12
+
+   * - Name
+     - Domain
+     - Kind
+     - Nodes
+     - Edges
+   * - ``c_elegans``
+     - biological
+     - directed
+     - 297
+     - 2,345
+   * - ``florida_bay``
+     - biological
+     - directed
+     - 128
+     - 2,137
+   * - ``cs_faculty_hiring``
+     - social
+     - directed
+     - 623
+     - 5,113
+   * - ``enron_emails``
+     - social
+     - hypergraph
+     - 143
+     - 1,459
+   * - ``network_science``
+     - social
+     - undirected
+     - 1,589
+     - 2,742
+   * - ``us_airports``
+     - infrastructure
+     - undirected
+     - 500
+     - 2,980
+   * - ``power_grid``
+     - infrastructure
+     - undirected
+     - 6,863
+     - 8,848
+   * - ``japanese_plants``
+     - biological
+     - bipartite
+     - 1,852
+     - 6,528
+   * - ``us_senators``
+     - social
+     - bipartite
+     - 571
+     - 5,404
+   * - ``country_languages``
+     - information
+     - bipartite
+     - 900
+     - 1,291
+
+.. page-figure:: datasets/weights
+
+In a bipartite graph, project the nodes with ``bipartite`` 0 or those with 1:
+
+>>> B = nb.load_dataset("us_senators")
+>>> senators = [n for n, side in B.nodes(data="bipartite") if side == 0]
+>>> backbone = nb.backbone_from_projection(
+...     B, senators, method="sdsm", mtc="bh"
+... )
+
+What the methods keep
+---------------------
+
+How many edges are left at 0.05, without a correction. For a bipartite graph, it is the
+number of pairs on side 0 that ``sdsm`` keeps with a Benjamini-Hochberg correction.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 28 24 24 24
+
+   * - Name
+     - ``disparity_filter``
+     - ``lans_filter``
+     - ``sdsm``
+   * - ``c_elegans``
+     - 149
+     - 703
+     -
+   * - ``florida_bay``
+     - 357
+     - 335
+     -
+   * - ``cs_faculty_hiring``
+     - 115
+     - 2,021
+     -
+   * - ``network_science``
+     - 53
+     - 2,480
+     -
+   * - ``us_airports``
+     - 304
+     - 611
+     -
+   * - ``power_grid``
+     - 373
+     - 7,023
+     -
+   * - ``japanese_plants``
+     -
+     -
+     - 40
+   * - ``us_senators``
+     -
+     -
+     - 614
+   * - ``country_languages``
+     -
+     -
+     - 0
+
+No pair of countries passes: once the length of each country's list and the reach of each
+language are known, chance can explain what any two share.
+
+Other tests, such as :func:`~nx_backbone.marginal_likelihood_filter`,
+treat a weight as a count of independent events. Seats, capacities and flows of carbon are
+not counts, so those p-values mean little: on ``power_grid`` every edge passes.
+:doc:`/auto_examples/weight_meaning/plot_what_your_weights_mean` explains what to do.
+
+Sources
+-------
+
+Please cite the source of a network that you use. Each has its own license, and the license
+of ``nx-backbone`` does not cover it. "None stated" means that we found no license at the
+source: ask its authors before you redistribute the data. If you are the author of one of
+these networks and want it changed or removed, please `open an issue
+<https://github.com/brianckeegan/nx-backbone/issues>`_.
+
+``c_elegans``: C. elegans neurons
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Synapses between neurons. Small, directed, every weight a count.
+
+- Weight: number of connections from one neuron to another.
+- License: `CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>`__
+- Citation: White, J. G., Southgate, E., Thomson, J. N., & Brenner, S. (1986). The
+  structure of the nervous system of the nematode Caenorhabditis elegans.
+  Philosophical Transactions of the Royal Society B, 314(1165), 1-340. Compiled by
+  Watts, D. J., & Strogatz, S. H. (1998). Collective dynamics of 'small-world'
+  networks. Nature, 393, 440-442.
+- DOI: `10.1098/rstb.1986.0056 <https://doi.org/10.1098/rstb.1986.0056>`__,
+  `10.1038/30918 <https://doi.org/10.1038/30918>`__
+- Source: https://sparse.tamu.edu/Newman/celegansneural
+- Changes: Read from https://networks.skewed.de/net/celegansneural. Parallel links are
+  added up.
+
+``florida_bay``: Florida Bay food web, dry season
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Who eats whom. The flows differ by ten orders of magnitude, so a single cutoff keeps
+only the largest.
+
+- Weight: flow of carbon from one compartment to another.
+- License: none stated
+- Citation: Ulanowicz, R. E., Bondavalli, C., & Egnotovich, M. S. (1998). Network
+  analysis of trophic dynamics in South Florida ecosystem, FY 97: The Florida Bay
+  ecosystem. Technical Report CBL 98-123, Chesapeake Biological Laboratory.
+- Source: http://vlado.fmf.uni-lj.si/pub/networks/data/bio/foodweb/foodweb.htm
+- Changes: Read from https://networks.skewed.de/net/foodweb_ulanowicz.
+
+``cs_faculty_hiring``: Computer science faculty hiring in the United States, 2011-2020
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A steep hierarchy: 50 of the 594 universities that trained someone account for 65% of
+the faculty. Try :func:`~nx_backbone.direction_filter` or
+:func:`~nx_backbone.hodge_decomposition`.
+
+- Weight: number of faculty at the target with a doctorate from the source.
+- License: `CC BY 3.0 US <https://creativecommons.org/licenses/by/3.0/us/>`__
+- Citation: Wapman, K. H., Zhang, S., Clauset, A., & Larremore, D. B. (2022).
+  Quantifying hierarchy and dynamics in US faculty hiring and retention. Nature, 610,
+  120-127.
+- DOI: `10.1038/s41586-022-05222-x <https://doi.org/10.1038/s41586-022-05222-x>`__
+- Source: https://doi.org/10.5281/zenodo.22099839
+- Changes: Read from https://networks.skewed.de/net/faculty_hiring_us. Faculty hired
+  by the university where they got their doctorate are left out.
+
+``enron_emails``: Enron emails
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Most groups are small and lie inside larger ones, and half of them occur more than
+once.
+
+- Weight: number of emails among exactly this group of people.
+- License: `CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>`__
+- Citation: Benson, A. R., Abebe, R., Schaub, M. T., Jadbabaie, A., & Kleinberg, J.
+  (2018). Simplicial closure and higher-order link prediction. Proceedings of the
+  National Academy of Sciences, 115(48), E11221-E11230.
+- DOI: `10.1073/pnas.1800683115 <https://doi.org/10.1073/pnas.1800683115>`__
+- Source: https://zenodo.org/records/21909507
+- Changes: Groups of one person, the times of the emails and the email addresses are
+  left out. Equal groups are counted.
+
+``network_science``: Coauthors in network science
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Sparse and in many pieces: 379 of the 1,589 scientists are in the largest, and 128
+have no coauthor. The weights are fractions.
+
+- Weight: papers written together, each divided by its number of authors minus one.
+- License: `CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>`__
+- Citation: Newman, M. E. J. (2006). Finding community structure in networks using the
+  eigenvectors of matrices. Physical Review E, 74, 036104.
+- DOI: `10.1103/PhysRevE.74.036104 <https://doi.org/10.1103/PhysRevE.74.036104>`__
+- Source: https://sparse.tamu.edu/Newman/netscience
+- Changes: Read from https://networks.skewed.de/net/netscience.
+
+``us_airports``: The 500 busiest airports in the United States, 2002
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A transport network with hubs. The weights differ by five orders of magnitude.
+
+- Weight: seats on scheduled flights between two airports.
+- License: none stated
+- Citation: Colizza, V., Pastor-Satorras, R., & Vespignani, A. (2007).
+  Reaction-diffusion processes and metapopulation models in heterogeneous networks.
+  Nature Physics, 3, 276-282.
+- DOI: `10.1038/nphys560 <https://doi.org/10.1038/nphys560>`__
+- Source: https://toreopsahl.com/datasets/#usairports
+- Changes: Read from https://networks.skewed.de/net/us_airports. The source does not
+  name the airports.
+
+``power_grid``: European high-voltage power grid
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Sparse, with few triangles. Useful for methods that keep distances or connections.
+Each node has a country, a voltage and coordinates.
+
+- Weight: capacity in megavolt-amperes (megawatts for direct current).
+- License: `ODbL 1.0 <https://opendatacommons.org/licenses/odbl/1-0/>`__
+- Citation: Xiong, B., Fioriti, D., Neumann, F., Riepin, I., & Brown, T. (2025).
+  Modelling the high-voltage grid using open data for Europe and beyond. Scientific
+  Data, 12, 277. Contains information from OpenStreetMap, which is made available
+  under the Open Database License.
+- DOI: `10.1038/s41597-025-04550-7 <https://doi.org/10.1038/s41597-025-04550-7>`__
+- Source: https://zenodo.org/records/18619025
+- Changes: Version 0.7, read from https://networks.skewed.de/net/pypsa_eur_grid. The
+  capacities of parallel lines are added up. Other properties of the lines are left
+  out and coordinates are rounded to four decimals.
+
+``japanese_plants``: Plants and their root fungi on Iriomote, Japan
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+55 plants and 1,797 fungi in one subtropical forest. The fungi have a functional
+category.
+
+- Weight: number of root samples of the plant with the fungus.
+- License: `CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>`__
+- Citation: Toju, H., Tanabe, A. S., & Sato, H. (2018). Network hubs in
+  root-associated fungal metacommunities. Microbiome, 6, 116.
+- DOI: `10.1186/s40168-018-0497-1 <https://doi.org/10.1186/s40168-018-0497-1>`__
+- Source: https://doi.org/10.1186/s40168-018-0497-1
+- Changes: One of eight forests, read from
+  https://networks.skewed.de/net/plant_fungus_japan. Only the functional category of
+  each fungus is kept.
+
+``us_senators``: US senators and committees, 1993-2017
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+256 senators and 315 committees. The senators have a party, which makes a check of the
+backbone.
+
+- Weight: always 1.
+- License: `CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>`__
+- Citation: Chodrow, P. S., Veldt, N., & Benson, A. R. (2021). Generative hypergraph
+  clustering: From blockmodels to modularity. Science Advances, 7(28), eabh1303. Based
+  on Stewart, C., III, & Woon, J. (2017). Congressional committee assignments, 103rd
+  to 114th Congresses, 1993-2017: Senate.
+- DOI: `10.1126/sciadv.abh1303 <https://doi.org/10.1126/sciadv.abh1303>`__
+- Source: https://zenodo.org/records/21938419
+- Changes: Senators listed twice, with different parties, are merged by name; the
+  party is the one listed most often. A committee is a new node in each Congress. The
+  source does not name the committees.
+
+``country_languages``: Countries and languages
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+251 countries and territories and 649 languages. English is used in 143 of the places.
+
+- Weight: percentage of the population of the country that uses the language.
+- License: `Unicode License <https://www.unicode.org/license.txt>`__
+- Citation: Unicode Consortium (2015). Unicode Common Locale Data Repository (CLDR),
+  version 27.
+- Source: https://www.unicode.org/Public/cldr/27/
+- Changes: Unknown languages and shares of 0% are left out.
+
+The files are plain CSV, in `nx_backbone/data
+<https://github.com/brianckeegan/nx-backbone/tree/main/nx_backbone/data>`_, and
+``scripts/build_datasets.py`` rebuilds them from the sources.

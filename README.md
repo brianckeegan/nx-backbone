@@ -209,6 +209,21 @@ spans = nb.from_dynetx(dynamic_graph)  # DyNetX / teneto / pathpy
 Other functions score how lasting a link is, over the whole period or step by step; see
 the [temporal networks guide](https://www.brianckeegan.com/nx-backbone/user_guide/temporal.html).
 
+## Example networks
+
+Ten networks ship with the package: biological, social, infrastructural and information networks;
+directed and bipartite graphs and a hypergraph; none with more than 10,000 edges.
+
+```python
+G = nb.load_dataset("us_airports")  # seats on flights between 500 airports
+emails, counts = nb.load_hypergraph("enron_emails")
+nb.dataset_info("us_airports")["citation"]
+```
+
+The [datasets page](https://www.brianckeegan.com/nx-backbone/user_guide/datasets.html)
+lists them. Each has its own source, citation and license, which the package's license
+does not replace.
+
 ## Dependencies
 
 - **Required**: Python >= 3.12, `networkx >= 3.4`, `numpy >= 2.2`, `scipy >= 1.15` (version floors match NetworkX's own)

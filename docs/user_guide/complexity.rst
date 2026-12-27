@@ -607,6 +607,30 @@ Convert
      - ``O(n + m)``
      - Sparse input; a dense n x n array is O(n^2).
 
+Datasets
+--------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 32 24 24 20
+
+   * - Function
+     - Time
+     - Space
+     - Notes
+   * - ``dataset_info``
+     - ``O(1)``
+     - ``O(1)``
+     -
+   * - ``load_dataset``
+     - ``O(n + m)``
+     - ``O(n + m)``
+     - Reads two small files from disk; the largest dataset takes under a tenth of a second.
+   * - ``load_hypergraph``
+     - ``O(Σ_e d(e))``
+     - ``O(Σ_e d(e))``
+     -
+
 Temporal
 --------
 

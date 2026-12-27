@@ -1,0 +1,151 @@
+"""Tests for the networks that ship with the package."""
+
+import csv
+import math
+import re
+from importlib import resources
+from pathlib import Path
+
+import networkx as nx
+import pytest
+
+import nx_backbone as nb
+
+ROOT = Path(__file__).resolve().parents[1]
+INFO = nb.dataset_info()
+GRAPHS = [name for name, r in INFO.items() if r["kind"] != "hypergraph"]
+HYPERGRAPHS = [name for name, r in INFO.items() if r["kind"] == "hypergraph"]
+
+
+def test_graphs_match_the_catalog():
+    for name in GRAPHS:
+        G, record = nb.load_dataset(name), INFO[name]
+        assert len(G) == record["nodes"], name  # also: no two nodes share a name
+        assert G.number_of_edges() == record["edges"] <= 10_000, name
+        assert G.is_directed() == (record["kind"] == "directed graph"), name
+        assert nx.number_of_selfloops(G) == 0, name
+        weights = [w for *_, w in G.edges(data="weight")]
+        assert all(0 < w < math.inf for w in weights), name
+        assert G.graph == record, name
+        if record["kind"] == "bipartite graph":
+            side = dict(G.nodes(data="bipartite"))
+            assert all({side[u], side[v]} == {0, 1} for u, v in G.edges()), name
+
+
+def test_hypergraphs_match_the_catalog():
+    for name in HYPERGRAPHS:
+        hyperedges, weights = nb.load_hypergraph(name)
+        assert len(hyperedges) == len(set(hyperedges)) == INFO[name]["edges"]
+        assert len(weights) == len(hyperedges) and min(weights) >= 1
+        assert len(frozenset().union(*hyperedges)) == INFO[name]["nodes"]
+        assert min(map(len, hyperedges)) >= 2
+
+
+def test_every_file_belongs_to_a_dataset():
+    data = resources.files("nx_backbone") / "data"
+    names = {p.name for p in data.iterdir()} - {"datasets.csv", "LICENSE-unicode.txt"}
+    assert {re.sub(r"_(nodes|edges)\.csv$", "", n) for n in names} == set(INFO)
+
+
+def test_catalog_has_a_citation_license_and_source_for_each_network():
+    domains = {"biological", "social", "infrastructure", "information"}
+    for name, record in INFO.items():
+        assert all(record[k] for k in ("title", "weight", "citation", "changes")), name
+        assert record["source"].startswith("http"), name
+        assert bool(record["license_url"]) == (record["license"] != "none stated"), name
+    assert {r["domain"] for r in INFO.values()} == domains
+
+
+def test_known_values():
+    G = nb.load_dataset("cs_faculty_hiring")
+    assert G.nodes["Georgia Tech"] == {"ranked": 1}
+    B = nb.load_dataset("country_languages")
+    assert B["Switzerland"]["German"]["weight"] == 73
+    assert "Tokelau" in B and "Tokelau language" in B["Tokelau"]
+    # "nan" is a language code (Min Nan), not a missing number.
+    assert [n for n, d in B.nodes(data=True) if d["code"] == "nan"] == [
+        "Min Nan Chinese"
+    ]
+    assert nb.load_dataset("us_senators").nodes["Arlen Specter"]["party"] == (
+        "Republican"
+    )
+
+
+def test_each_call_returns_a_new_object():
+    G = nb.load_dataset("c_elegans")
+    G.graph["title"] = "changed"
+    G.clear()
+    nb.dataset_info("c_elegans")["title"] = "changed"
+    nb.dataset_info()["c_elegans"]["title"] = "changed"
+    assert len(nb.load_dataset("c_elegans")) == 297
+    assert nb.dataset_info("c_elegans")["title"] == "C. elegans neurons"
+
+
+def test_errors_say_what_to_use():
+    for load in (nb.load_dataset, nb.load_hypergraph, nb.dataset_info):
+        with pytest.raises(ValueError, match=r"unknown dataset 'karate'.*'c_elegans'"):
+            load("karate")
+    with pytest.raises(ValueError, match="use load_hypergraph"):
+        nb.load_dataset("enron_emails")
+    with pytest.raises(ValueError, match="use load_dataset"):
+        nb.load_hypergraph("c_elegans")
+
+
+def _page():
+    path = ROOT / "docs" / "user_guide" / "datasets.rst"
+    if not path.exists():
+        pytest.skip("docs not available")
+    return path.read_text(encoding="utf-8")
+
+
+def test_page_gives_the_facts_and_the_citation_of_each_network():
+    page = _page()
+    text = " ".join(page.split())
+    for name, r in INFO.items():
+        row = re.search(rf"\* - ``{name}``\n((?:     - .*\n){{4}})", page)[1]
+        cells = [line[7:] for line in row.splitlines()]
+        assert cells[0] == r["domain"]
+        assert cells[1] == {"graph": "undirected"}.get(r["kind"], r["kind"].split()[0])
+        assert cells[2:4] == [f"{r['nodes']:,}", f"{r['edges']:,}"], name
+        entry = page.split(f"\n``{name}``: ")[1].split("\n- Citation:")[0]
+        assert r["license"] in entry and r["license_url"] in entry, name
+        for key in ("title", "citation", "source", "changes"):
+            assert " ".join(r[key].split()) in text, (name, key)
+        assert all(f"https://doi.org/{doi}" in text for doi in r["doi"].split()), name
+
+
+def test_page_quotes_the_sizes_of_the_backbones():
+    table = _page().split("What the methods keep\n---", 1)[1]
+    row = r"   \* - ``(\w+)``\n     -(.*)\n     -(.*)\n     -(.*)\n"
+    quoted = {name: cells for name, *cells in re.findall(row, table)}
+    assert set(quoted) == set(GRAPHS)
+
+    def size(H, key):
+        return f" {nb.threshold_filter(H, key, 0.05).number_of_edges():,}"
+
+    for name, cells in quoted.items():
+        G = nb.load_dataset(name)
+        if INFO[name]["kind"] == "bipartite graph":
+            side = [n for n, s in G.nodes(data="bipartite") if s == 0]
+            kept = nb.backbone_from_projection(G, side, method="sdsm", mtc="bh")
+            expected = ["", "", f" {kept.number_of_edges():,}"]
+        else:
+            expected = [
+                size(nb.disparity_filter(G), "disparity_pvalue"),
+                size(nb.lans_filter(G), "lans_pvalue"),
+                "",
+            ]
+        assert cells == expected, name
+
+
+def test_files_are_plain_csv():
+    data = resources.files("nx_backbone") / "data"
+    for name in INFO:
+        header = (data / f"{name}_edges.csv").read_text(encoding="utf-8").split("\n")[0]
+        members = INFO[name]["kind"] == "hypergraph"
+        assert header == ("members,weight" if members else "source,target,weight")
+        nodes = data / f"{name}_nodes.csv"
+        if nodes.is_file():
+            with nodes.open(encoding="utf-8", newline="") as handle:
+                ids = [int(row["id"]) for row in csv.DictReader(handle)]
+            assert ids == list(range(INFO[name]["nodes"])), name

@@ -39,6 +39,8 @@ pages end with a gallery of what each method keeps.
      - Methods-section text and citations for a backbone
    * - :doc:`convert`
      - Graphs from matrices and data frames, and from correlation matrices
+   * - :doc:`datasets`
+     - Networks that ship with the package, with their citations and licenses
    * - :doc:`temporal`
      - Networks over time: conversion between snapshots, events and spans, and scores across time steps (``temporal`` and ``temporal_io``)
 
@@ -58,4 +60,5 @@ pages end with a gallery of what each method keeps.
    visualization
    describe
    convert
+   datasets
    temporal

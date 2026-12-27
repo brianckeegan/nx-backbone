@@ -154,6 +154,8 @@ Consistency and guides
 - **done** (`#211 <https://github.com/brianckeegan/nx-backbone/issues/211>`_): Guide: how chosen nodes are connected, with NetworkX's own functions.
 - **done** (`#239 <https://github.com/brianckeegan/nx-backbone/pull/239>`_): NumPy and SciPy are requirements, so that every method runs
   after a plain install.
+- **done** (`#241 <https://github.com/brianckeegan/nx-backbone/pull/241>`_): Ten networks ship with the package, with citations and
+  licenses: ``load_dataset``, ``load_hypergraph`` and ``dataset_info``.
 - **done** (`#214 <https://github.com/brianckeegan/nx-backbone/issues/214>`_): Installation from PyPI, conda and GitHub.
 - **done** (`#201 <https://github.com/brianckeegan/nx-backbone/issues/201>`_): Guides and tutorials ordered by question, covering all the new methods.
 
