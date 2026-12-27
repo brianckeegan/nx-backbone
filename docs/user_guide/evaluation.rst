@@ -113,8 +113,9 @@ you mean to test:
 
 Only nulls for a whole network can be simulated. The disparity and Pólya
 filters test one node's links at a time, and LANS has no model; for them
-:func:`~nx_backbone.check_null` raises an error. For a worked example, see
-:doc:`../tutorials/validating_backbones`.
+:func:`~nx_backbone.check_null` raises an error. For worked examples, see
+:doc:`../tutorials/validating_backbones` and, for a null that does not fit,
+:ref:`cv-null`.
 
 Which edges hang on a few events?
 ---------------------------------
@@ -164,9 +165,13 @@ Reporting a backbone
 citations, from the method, the significance level, the correction and the two graphs::
 
     scored = nb.marginal_likelihood_filter(G)
-    backbone = nb.threshold_filter(scored, "ml_pvalue", 0.05, mtc="holm")
+    pairs = len(G) * (len(G) - 1) // 2
+    backbone = nb.threshold_filter(
+        scored, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs
+    )
     print(nb.describe_backbone("marginal_likelihood_filter", alpha=0.05,
-                               mtc="holm", original=G, backbone=backbone))
+                               mtc="bh", n_tests=pairs, original=G,
+                               backbone=backbone))
 
 Pass ``style="markdown"`` for Markdown or ``style="bibtex"`` for the BibTeX
 entries of the method, the correction and this package.

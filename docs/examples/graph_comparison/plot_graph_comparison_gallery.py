@@ -119,6 +119,10 @@ def show_panels(family, backbones, thumbnail=False):
 # their models of chance differ. The top row looks at one node's edges at a
 # time. The second row uses the strengths of both ends; the ECM and GloSS also
 # know the links. The last row chooses without a cutoff, or uses paths.
+#
+# The cutoff is for the comparison only. In a sparse network like this one, the
+# marginal likelihood and ECM filters keep many edges by chance at a plain 0.05:
+# see :ref:`sparse-networks` for the correction to use.
 
 tests = {
     "disparity": significant(nb.disparity_filter(G), "disparity_pvalue"),

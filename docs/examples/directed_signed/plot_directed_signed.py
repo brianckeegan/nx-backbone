@@ -524,8 +524,8 @@ figures.show(
 
 # %%
 # Two consequences follow. First, the OR rule rejects more often than alpha
-# even when the null model holds; the statistical nulls tutorial measures by
-# how much (:doc:`/auto_examples/statistical_nulls/plot_statistical_nulls`).
+# even when the null model holds; :doc:`/user_guide/weight_transforms` says by
+# how much.
 # Second, the two directions of a pair are separate tests, and a backbone of
 # a directed network can keep one direction and drop the other:
 

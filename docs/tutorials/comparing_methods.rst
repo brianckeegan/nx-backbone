@@ -34,6 +34,10 @@ Several backbones of one network
         "strongest_3": nb.boolean_filter(nb.strongest_n_ties(G, n=3), "strongest_n_ties_keep"),
     }
 
+The noise-corrected backbone is cut at a plain 0.05 only to have something to compare.
+In a sparse network this keeps many edges by chance; see :ref:`sparse-networks` for the
+correction to use.
+
 What does each keep?
 --------------------
 

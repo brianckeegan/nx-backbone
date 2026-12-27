@@ -60,8 +60,9 @@ G = nx.les_miserables_graph()
 # 1) Score every edge
 scored = nb.marginal_likelihood_filter(G)
 
-# 2) Keep the edges that pass, corrected for the number of tests
-backbone = nb.threshold_filter(scored, "ml_pvalue", 0.05, mtc="bh")
+# 2) Keep the edges that pass, corrected for testing every pair of nodes
+pairs = len(G) * (len(G) - 1) // 2
+backbone = nb.threshold_filter(scored, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs)
 
 # 3) Look at what is left
 print(f"Edges kept: {nb.edge_fraction(G, backbone):.1%}")
@@ -73,6 +74,7 @@ print(
         "marginal_likelihood_filter",
         alpha=0.05,
         mtc="bh",
+        n_tests=pairs,
         original=G,
         backbone=backbone,
     )

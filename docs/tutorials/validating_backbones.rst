@@ -77,6 +77,18 @@ none: 126 edges
 holm: 21 edges
   bh: 100 edges
 
+This counts 254 tests, one per edge. But the p-values of this filter are probabilities
+over all pairs of characters, and in a sparse network most linked pairs look unlikely
+(:ref:`sparse-networks`). The strict correction counts every pair:
+
+>>> pairs = 77 * 76 // 2
+>>> strict = nb.threshold_filter(ml, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs)
+>>> strict.number_of_edges()
+24
+
+Use this one for an analysis. The rest of this page keeps the larger backbone, because
+it has more to compare.
+
 Over a range of :math:`\alpha`, the two filters behave very differently:
 
 .. page-figure:: validating_backbones/edges-vs-alpha

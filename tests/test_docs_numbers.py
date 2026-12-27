@@ -119,6 +119,36 @@ def _scored(method, **kw):
     return getattr(nb, method)(_lm(), **kw)
 
 
+def _all_pairs(method, attr):
+    """Edges kept at 0.05, Benjamini-Hochberg over all pairs of nodes."""
+    n = _lm().number_of_nodes()
+    pairs = n * (n - 1) // 2
+    H = nb.threshold_filter(_scored(method), attr, ALPHA, mtc="bh", n_tests=pairs)
+    return H.number_of_edges()
+
+
+def _karate_groups():
+    G = nx.karate_club_graph()
+    n = G.number_of_nodes()
+    scored = nb.hypergeometric_filter(G, groups="club")
+    return nb.threshold_filter(
+        scored, "hypergeometric_pvalue", ALPHA, mtc="bh", n_tests=n * (n - 1) // 2
+    ).number_of_edges()
+
+
+def _ecm_plain():
+    """ecm_pvalue < 0.05: edges kept, their share, and the share under the null."""
+    assert _all_pairs("ecm_filter", "ecm_pvalue") == 0  # "This keeps nothing."
+
+    def share(G):
+        p = [p for *_, p in nb.ecm_filter(G).edges(data="ecm_pvalue")]
+        return sum(x < ALPHA for x in p) / len(p)
+
+    null = nb.check_null(_lm(), "ecm_filter", statistics=[share], seed=1)["share"]
+    kept = _kept("ecm_filter", "ecm_pvalue")
+    return kept, round(100 * share(_lm())), round(100 * null["median"])
+
+
 def _bh(method, attr):
     """Edges kept at 0.05 with the Benjamini-Hochberg correction."""
     scored = _scored(method)
@@ -435,6 +465,22 @@ NUMBERS = [
         lambda: (_or_rule_rate(),),
     ),
     (
+        "tutorials/statistical_backbone",
+        "Corrected over all pairs, {} are left.",
+        lambda: (_all_pairs("noise_corrected_filter", "nc_pvalue"),),
+    ),
+    (
+        "tutorials/statistical_backbone",
+        "Only {} of the {} ties pass",
+        lambda: (_karate_groups(), nx.karate_club_graph().number_of_edges()),
+    ),
+    (
+        "tutorials/statistical_backbone",
+        "A plain 0.05 keeps {} edges, {}% of them. That is no finding: in networks "
+        "simulated from the model itself, with nothing to find, about {}% pass.",
+        lambda: _ecm_plain(),
+    ),
+    (
         "quickstart",
         "the backbone had {} edges, and the correction leaves {}. ",
         lambda: (
@@ -444,8 +490,8 @@ NUMBERS = [
     ),
     (
         "quickstart",
-        "a test with more power, which keeps {}::",
-        lambda: (_bh("marginal_likelihood_filter", "ml_pvalue"),),
+        "so every pair counts as a test. It keeps {} edges::",
+        lambda: (_all_pairs("marginal_likelihood_filter", "ml_pvalue"),),
     ),
     # Hypergraphs (code comments that give the output).
     (

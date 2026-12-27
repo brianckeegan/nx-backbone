@@ -49,10 +49,14 @@ there by chance, if the null model fits::
 
 Here the backbone had 9 edges, and the correction leaves 0. This is common for the
 disparity filter on a small network. Do not call such a backbone significant. Weights
-that count events, like these, allow a test with more power, which keeps 100::
+that count events, like these, allow a test with more power. Its p-values are about all
+pairs of nodes, so every pair counts as a test. It keeps 24 edges::
 
     scored = nb.marginal_likelihood_filter(G)
-    corrected = nb.threshold_filter(scored, "ml_pvalue", 0.05, mtc="bh")
+    pairs = len(G) * (len(G) - 1) // 2
+    corrected = nb.threshold_filter(
+        scored, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs
+    )
 
 It assumes more about the network, so read :doc:`user_guide/choosing_method` before you
 use it on your own data.

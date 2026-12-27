@@ -8,8 +8,9 @@ disparity filter unless a section there says otherwise.
 
 .. seealso::
 
-   Two narrative tutorials: :ref:`tutorial-statistical-nulls` shows with figures
-   what each null model holds fixed and why their backbones differ, and
+   Three narrative tutorials: :ref:`tutorial-statistical-nulls` shows with figures
+   what each null model holds fixed and why their backbones differ,
+   :ref:`tutorial-adapting-nulls` adds known groups and distances to them, and
    :doc:`/auto_examples/start_here/plot_hairball_to_backbone` explains the
    threshold and the ``mtc`` argument used below (:ref:`choosing alpha and
    correcting for multiple tests <hb-alpha>`).
@@ -89,18 +90,16 @@ Do two nodes interact more than their activity explains?
 
 These tests read weights as counts of events and give the probability of a weight
 over **all pairs of nodes**. In a sparse network such as this one, a link is rare in
-itself, so many links have a small p-value whatever their weight. The calls below
-use a plain 0.05 to keep the code short. For a real analysis, count every pair as
-a test::
+itself, so many links have a small p-value whatever their weight
+(:ref:`sparse-networks` shows how many). So count every pair as a test, not only the
+links::
 
     n = G.number_of_nodes()
     pairs = n * (n - 1) // 2
 
-    H = nb.marginal_likelihood_filter(G)
-    backbone = nb.threshold_filter(H, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs)
-    print(f"Corrected over all pairs: {backbone.number_of_edges()} edges")
-
-:ref:`choosing-sparse` has the numbers behind this advice.
+The calls below do so. In a dense network it makes little difference. In a sparse one
+it can leave nothing; then use a test of one node's links instead
+(:ref:`choosing-sparse`).
 
 Marginal likelihood filter
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -109,7 +108,7 @@ The marginal likelihood filter (Dianati, 2016) lets every event pick its two nod
 at random, in proportion to their strengths::
 
     H = nb.marginal_likelihood_filter(G)
-    backbone = nb.threshold_filter(H, "ml_pvalue", 0.05)
+    backbone = nb.threshold_filter(H, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs)
     print(f"Marginal likelihood backbone: {backbone.number_of_edges()} edges")
 
 .. warning::
@@ -140,11 +139,12 @@ binomial p-value of the null model::
     d = H[u][v]
     print(f"Edge ({u}, {v}): score = {d['nc_score']:.3f} +/- {d['nc_sdev']:.3f}")
 
-    backbone = nb.threshold_filter(H, "nc_pvalue", 0.05)
+    backbone = nb.threshold_filter(H, "nc_pvalue", 0.05, mtc="bh", n_tests=pairs)
     print(f"Noise-corrected backbone: {backbone.number_of_edges()} edges")
 
 On Les Misérables the default keeps 126 of 254 edges at 0.05, the same edges as
-the marginal likelihood filter, whose null is the same binomial model.
+the marginal likelihood filter, whose null is the same binomial model. Corrected over all
+pairs, 24 are left.
 
 The paper keeps an edge when ``nc_score > 1.64 * nc_sdev``. That is not a
 calibrated test: on graphs with low counts it keeps most edges even when the
@@ -163,10 +163,14 @@ its endpoints' strengths *and* the total weight between their groups explain::
 
     K = nx.karate_club_graph()
     H = nb.hypergeometric_filter(K, groups="club")
-    backbone = nb.threshold_filter(H, "hypergeometric_pvalue", 0.05)
+    k = K.number_of_nodes()
+    backbone = nb.threshold_filter(
+        H, "hypergeometric_pvalue", 0.05, mtc="bh", n_tests=k * (k - 1) // 2
+    )
     print(f"Hypergeometric (karate club): {backbone.number_of_edges()} edges")
 
-Without groups it is close to the marginal likelihood filter, and there is no
+Only 3 of the 78 ties pass: strength and the two clubs explain the rest well enough.
+Without groups the filter is close to the marginal likelihood filter, and there is no
 reason to prefer it.
 
 Covariate filter
@@ -175,7 +179,8 @@ Covariate filter
 Ties can also be expected for reasons that you can measure: two towns trade
 because they are close.  :func:`~nx_backbone.covariate_filter` adds such
 covariates to the null model.  Each needs a value for **every** pair of nodes,
-not only for the edges, so pass a function of two nodes or a complete table::
+not only for the edges, so pass a function of two nodes or a complete table. In this
+example every pair is linked, so correcting over the links corrects over all pairs::
 
     towns = nx.random_geometric_graph(30, radius=2, seed=1)  # every pair
     pos = nx.get_node_attributes(towns, "pos")
@@ -186,7 +191,7 @@ not only for the edges, so pass a function of two nodes or a complete table::
     towns[0][1]["weight"] += 40  # more trade than the distance explains
 
     H = nb.covariate_filter(towns, {"distance": distance})
-    backbone = nb.threshold_filter(H, "covariate_pvalue", 0.05)
+    backbone = nb.threshold_filter(H, "covariate_pvalue", 0.05, mtc="bh")
     H.graph["covariate_coefficients"]  # change of log weight per unit of distance
 
 It pays off in dense networks. In a simulated one of mean degree 6 it was no better
@@ -200,8 +205,11 @@ as the strengths, so it does not mistake few but heavy links for an effect. It
 takes the longest to compute, and its p-values suffer most from sparsity::
 
     H = nb.ecm_filter(G)
-    backbone = nb.threshold_filter(H, "ecm_pvalue", 0.05)
+    backbone = nb.threshold_filter(H, "ecm_pvalue", 0.05, mtc="bh", n_tests=pairs)
     print(f"ECM backbone: {backbone.number_of_edges()} edges")
+
+This keeps nothing. A plain 0.05 keeps 72 edges, 28% of them. That is no finding: in
+networks simulated from the model itself, with nothing to find, about 23% pass.
 
 Is a weight extreme for this network?
 -------------------------------------
@@ -232,8 +240,8 @@ two nodes' overall roles, as senders and receivers, explain::
     print(sorted(backbone.edges))    # [('a', 'b')]
 
 A heavy flow that is returned in proportion does not pass. The narrative tutorial
-:doc:`/auto_examples/directed_signed/plot_directed_signed` applies it to a real
-network.
+:doc:`/auto_examples/directed_signed/plot_directed_signed` applies it to the messages
+of a small group.
 
 How many links does each node need?
 -----------------------------------
@@ -296,8 +304,16 @@ even when the weights are random; see the Notes of
 Comparing the methods
 ---------------------
 
-:func:`~nx_backbone.compare_backbones` puts the backbones side by side, here at a
-plain 0.05. The sizes differ because the questions do::
+:func:`~nx_backbone.compare_backbones` puts the backbones side by side. The sizes differ
+because the questions do.
+
+.. warning::
+
+   This comparison uses a plain 0.05 for every test, to show how the methods differ.
+   Do not copy it for an analysis. The noise-corrected, marginal likelihood and ECM
+   filters then keep many links by chance (:ref:`sparse-networks`).
+
+::
 
     backbones = {
         "disparity": nb.threshold_filter(
