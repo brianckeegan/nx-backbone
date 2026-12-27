@@ -1,13 +1,56 @@
-Complexity Summary
-==================
+How Long It Takes
+=================
 
-This page summarizes the asymptotic complexity classes used in API docstrings.
-For what they mean in practice, with measured run times, see the guide
-:doc:`/auto_examples/r_and_scale/plot_scaling_up`.
+Most methods finish in seconds on networks of thousands of nodes. A few do not, and
+it is better to know before you start one.
 
-Notation: n = number of nodes, m = number of edges, n_a = agents, n_f = artifacts, e_b = bipartite edges, I = iterations, T = trials; for temporal networks, S = snapshots, B = bins.
+Which methods are slow
+----------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 50 50
+
+   * - If the network is large, expect a wait from
+     - Because
+   * - :func:`~nx_backbone.covariate_filter`,
+       :func:`~nx_backbone.adaptive_flow_backbone`,
+       :func:`~nx_backbone.correlation_filter`,
+       :func:`~nx_backbone.partial_correlation_filter`,
+       :func:`~nx_backbone.effective_resistance_sparsifier`
+     - They work with a full matrix of all pairs of nodes: ten times the nodes take a
+       thousand times as long and a hundred times the memory. Adaptive flow repeats
+       this hundreds of times; it took 50 seconds for 1,000 nodes.
+   * - :func:`~nx_backbone.metric_backbone`,
+       :func:`~nx_backbone.high_salience_skeleton`,
+       :func:`~nx_backbone.edge_betweenness_filter`,
+       :func:`~nx_backbone.h_backbone`, :func:`~nx_backbone.glab_filter`,
+       :func:`~nx_backbone.orthogonal_mst_backbone`
+     - They search shortest paths from every node.
+       :func:`~nx_backbone.spanner_backbone` stops its searches early: 20 seconds for
+       20,000 nodes and 100,000 edges.
+   * - :func:`~nx_backbone.ricci_curvature_backbone`,
+       :func:`~nx_backbone.planar_maximally_filtered_graph`
+     - They solve one problem per edge, about 4 ms each for the curvature. For a full
+       matrix, :func:`~nx_backbone.triangulated_maximally_filtered_graph` replaces the
+       planar graph in a fraction of the time.
+   * - :func:`~nx_backbone.link_reliability`, :func:`~nx_backbone.fdsm`,
+       :func:`~nx_backbone.bootstrap_support`, :func:`~nx_backbone.check_null`,
+       :func:`~nx_backbone.qap_test`
+     - They repeat a random step many times. Fewer repetitions are faster and less
+       precise. Link reliability took 100 seconds for 2,000 nodes.
+
+The times are single measurements quoted in the functions' documentation. For
+measured times on growing networks, and what to do when one is too slow, see
+:doc:`/auto_examples/r_and_scale/plot_scaling_up`; for running some methods in
+parallel, see :doc:`backends`.
 
 .. page-figure:: complexity/growth
+
+The tables below give the class of every function, as its documentation does.
+Notation: n = number of nodes, m = number of edges, n_a = agents, n_f = artifacts,
+e_b = bipartite edges, I = iterations, T = trials; for temporal networks,
+S = snapshots, B = bins.
 
 Statistical
 -----------
@@ -20,14 +63,14 @@ Statistical
      - Time
      - Space
      - Notes
-   * - ``direction_filter``
-     - ``O(I * (n + m))``
-     - ``O(n + m)``
-     - n=\|V\|, m=\|E\|, I=conjugate-gradient iterations, summed over the Newton steps.
    * - ``covariate_filter``
      - ``O(I * (n + k)^3)``
      - ``O(k * n^2)``
      - k=covariates, I=Newton iterations; twice as many node effects for directed graphs.
+   * - ``direction_filter``
+     - ``O(I * (n + m))``
+     - ``O(n + m)``
+     - n=\|V\|, m=\|E\|, I=conjugate-gradient iterations, summed over the Newton steps.
    * - ``disparity``
      - ``O(n + m)``
      - ``O(n + m)``
@@ -551,10 +594,6 @@ Convert
      - Time
      - Space
      - Notes
-   * - ``to_graph``
-     - ``O(n + m)``
-     - ``O(n + m)``
-     - Sparse input; a dense n x n array is O(n^2).
    * - ``correlation_filter``
      - ``O(n^3)``
      - ``O(n^2)``
@@ -563,6 +602,10 @@ Convert
      - ``O(n^3)``
      - ``O(n^2)``
      - Eigendecomposition; the graph has up to n(n - 1)/2 edges.
+   * - ``to_graph``
+     - ``O(n + m)``
+     - ``O(n + m)``
+     - Sparse input; a dense n x n array is O(n^2).
 
 Temporal
 --------
@@ -575,10 +618,18 @@ Temporal
      - Time
      - Space
      - Notes
+   * - ``backbone_stability``
+     - ``O(n_S + m_S + m T) plus T runs of the method``
+     - ``O(n T + m T)``
+     - T steps, m distinct edges; plus binning for events and spans.
    * - ``convert_temporal``
      - ``that of the converter``
      - ``that of the converter``
      -
+   * - ``edge_persistence_hmm``
+     - ``O(n_S + m_S + n_init I m T) plus T runs of the method``
+     - ``O(n T + m T)``
+     - T steps, m distinct edges, I EM iterations (at most max_iter); times n_classes; plus binning for events and spans.  The method runs only with observe="keep" or "pvalue".
    * - ``events_from_snapshots``
      - ``O(S log S + n_S + m_S)``
      - ``O(n_S + m_S)``
@@ -591,26 +642,22 @@ Temporal
      - ``O(n + m + S log S)``
      - ``O(n + m)``
      - m observations (snapshot edges, events or spans), S snapshots.
-   * - ``backbone_stability``
-     - ``O(n_S + m_S + m T) plus T runs of the method``
-     - ``O(n T + m T)``
-     - T steps, m distinct edges; plus binning for events and spans.
-   * - ``observation_fraction``
-     - ``O(n_S + m_S + m T)``
-     - ``O(n T + m T)``
-     - T steps, m distinct edges; plus binning for events and spans.  With null=, plus O(T I c^3) to fit the steps (c distinct degrees in a step, I Newton iterations) and O(T sum of n_obs) for the tails.
-   * - ``persistence``
-     - ``O(n_S + m_S + m T)``
-     - ``O(n T + m T)``
-     - T steps, m distinct edges; plus binning for events and spans.
-   * - ``weight_trend``
-     - ``O(n_S + m_S + m T)``
-     - ``O(n T + m T)``
-     - T steps, m distinct edges; plus binning for events and spans.
-   * - ``edge_persistence_hmm``
-     - ``O(n_S + m_S + n_init I m T) plus T runs of the method``
-     - ``O(n T + m T)``
-     - T steps, m distinct edges, I EM iterations (at most max_iter); times n_classes; plus binning for events and spans.  The method runs only with observe="keep" or "pvalue".
+   * - ``from_dynetx``
+     - ``O(n + m log m + p)``
+     - ``O(n + m + p)``
+     - m interactions; p (interaction, snapshot) pairs, events only.
+   * - ``from_event_table``
+     - ``O(r)``
+     - ``O(r)``
+     - r rows.
+   * - ``from_pathpy``
+     - ``O(n + m)``
+     - ``O(n + m)``
+     - m time-stamped edges.
+   * - ``from_teneto``
+     - ``O(n + m)``
+     - ``O(n + m)``
+     - m contacts; O(n^2 T) for a network stored as an array.
    * - ``kalman_backbone``
      - ``O(n_S + m_S + I m T + P n_sim T) plus T runs of the method``
      - ``O(n T + m T + n_sim T)``
@@ -619,10 +666,14 @@ Temporal
      - ``O(m T)``
      - ``O(m T)``
      -
-   * - ``from_event_table``
-     - ``O(r)``
-     - ``O(r)``
-     - r rows.
+   * - ``observation_fraction``
+     - ``O(n_S + m_S + m T)``
+     - ``O(n T + m T)``
+     - T steps, m distinct edges; plus binning for events and spans.  With null=, plus O(T I c^3) to fit the steps (c distinct degrees in a step, I Newton iterations) and O(T sum of n_obs) for the tails.
+   * - ``persistence``
+     - ``O(n_S + m_S + m T)``
+     - ``O(n T + m T)``
+     - T steps, m distinct edges; plus binning for events and spans.
    * - ``snapshots_from_events``
      - ``O(n + m log m + B)``
      - ``O(n + m + B)``
@@ -643,31 +694,23 @@ Temporal
      - ``O(m + S log S)``
      - ``O(S)``
      - m multigraph edges, S snapshots.
-   * - ``to_event_table``
-     - ``O(m log m)``
-     - ``O(m)``
-     - Snapshots are first converted to events.
-   * - ``from_dynetx``
-     - ``O(n + m log m + p)``
-     - ``O(n + m + p)``
-     - m interactions; p (interaction, snapshot) pairs, events only.
    * - ``to_dynetx``
      - ``O(n + m log m + p)``
      - ``O(n + m)``
      - m contacts; p (contact, snapshot) pairs, which DyNetX counts.
-   * - ``from_teneto``
-     - ``O(n + m)``
-     - ``O(n + m)``
-     - m contacts; O(n^2 T) for a network stored as an array.
-   * - ``to_teneto``
-     - ``O(n log n + m)``
-     - ``O(n + m)``
-     - m events or snapshot edges, plus teneto's own set-up.
-   * - ``from_pathpy``
-     - ``O(n + m)``
-     - ``O(n + m)``
-     - m time-stamped edges.
+   * - ``to_event_table``
+     - ``O(m log m)``
+     - ``O(m)``
+     - Snapshots are first converted to events.
    * - ``to_pathpy``
      - ``O(n + w)``
      - ``O(n + w)``
      - w the summed weight, plus pathpy's own indexing.
+   * - ``to_teneto``
+     - ``O(n log n + m)``
+     - ``O(n + m)``
+     - m events or snapshot edges, plus teneto's own set-up.
+   * - ``weight_trend``
+     - ``O(n_S + m_S + m T)``
+     - ``O(n T + m T)``
+     - T steps, m distinct edges; plus binning for events and spans.
