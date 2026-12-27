@@ -83,6 +83,12 @@ downloads the sources and writes the CSV files. ``datasets.csv`` there holds the
 the license and the changes of each. To add a network, extend both, and describe it on
 :doc:`user_guide/datasets`; keep it under about 10,000 nodes and edges.
 
+``benchmarks/benchmarks/networks.py`` defines the methods and settings of
+:doc:`user_guide/network_benchmark` and :doc:`user_guide/network_drawings`. Their results are
+stored in ``docs/_data``, because some take minutes. After changing one of these methods or a
+network, run ``PYTHONPATH=. python scripts/run_network_benchmark.py`` and update the numbers on
+the page; ``tests/test_network_benchmark.py`` fails if they do not match.
+
 ``benchmarks/benchmarks/les_miserables.py`` is also the single definition of
 the :doc:`Les Misérables benchmark <tutorials/les_miserables_benchmark>`: the
 tests pin the edge count each case keeps, and the docs build renders the table

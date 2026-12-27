@@ -246,3 +246,16 @@ def test_invalid_input():
     K[0][1]["weight"] = 1e25
     with pytest.raises(nx.NetworkXError, match="too wide a range"):
         nb.adaptive_flow_backbone(K)
+
+
+def test_the_order_of_a_set_does_not_matter():
+    """The components are sets: names are hashed anew in every run."""
+    from nx_backbone.structural import _adapted_flow
+
+    G = _weighted(nx.connected_watts_strogatz_graph(30, 6, 0.3, seed=1))
+    args = (1.0, "weight", 1e-4, 1000)
+    nodes = list(G)
+    expected = _adapted_flow(G, nodes, *args)
+    for seed in range(3):
+        random.Random(seed).shuffle(nodes)
+        assert _adapted_flow(G, nodes, *args) == expected

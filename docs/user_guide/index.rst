@@ -13,5 +13,7 @@ These guides explain how to use ``nx-backbone`` effectively.
    temporal
    evaluation
    datasets
+   network_benchmark
+   network_drawings
    complexity
    backends

@@ -151,7 +151,8 @@ def _fingerprint(page: str) -> str:
     """What a page's figures depend on: its module, the shared code, the library.
 
     The page module, every non-page module of ``docs/_figures`` (the style,
-    this registry), the ``nx_backbone`` sources and the plotting versions.
+    this registry), the ``nx_backbone`` sources and data, the benchmark
+    definitions, the stored results and the plotting versions.
     """
     import matplotlib
     import networkx
@@ -160,6 +161,9 @@ def _fingerprint(page: str) -> str:
     h.update(f"{matplotlib.__version__} {networkx.__version__}".encode())
     shared = [*FIGURES.glob("*.py"), Path(__file__)]
     library = sorted((ROOT / "nx_backbone").rglob("*.py"))
+    library += sorted((ROOT / "nx_backbone" / "data").glob("*.csv"))
+    library += sorted((ROOT / "benchmarks" / "benchmarks").glob("*.py"))
+    library += sorted((ROOT / "docs" / "_data").glob("*.csv"))
     for path in [Path(__path__[0]) / f"{page}.py", *sorted(shared), *library]:
         h.update(path.as_posix().encode())
         h.update(path.read_bytes())
