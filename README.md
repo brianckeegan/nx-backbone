@@ -91,15 +91,18 @@ method's backbone beside the original graph. To cite the package, use
 
 The [API reference](https://www.brianckeegan.com/nx-backbone/api/index.html) lists every function.
 
+### Which links are heavier than chance?
 | Your question | Functions |
 |---------------|-----------|
-| **Which links are heavier than chance?** | |
 | One node's links compared with each other | `disparity_filter`, `lans_filter`, `polya_filter`, `multiple_linkage_analysis` |
 | Links compared with the strength (or degree) of both ends | `marginal_likelihood_filter`, `noise_corrected_filter`, `hypergeometric_filter`, `ecm_filter`, `gloss_filter` |
 | Given distance, size or groups | `covariate_filter`, `hypergeometric_filter(groups=...)` |
 | Flows that are not returned | `direction_filter` |
 | A cutoff chosen by the data, without p-values | `mdl_backbone`, `select_threshold` |
-| **What must survive in a smaller network?** | |
+
+### What must survive in a smaller network?
+| Your question | Functions |
+|---------------|-----------|
 | Distances | `metric_backbone`, `spanner_backbone`, `high_salience_skeleton`, `edge_betweenness_filter`, `glab_filter` |
 | Connections | `maximum_spanning_tree_backbone`, `ultrametric_backbone`, `orthogonal_mst_backbone` |
 | Diffusion, cuts, holes | `adaptive_flow_backbone`, `effective_resistance_sparsifier`, `edge_collapse_backbone` |
@@ -107,16 +110,25 @@ The [API reference](https://www.brianckeegan.com/nx-backbone/api/index.html) lis
 | The strongest links or cores of the network | `global_threshold_filter`, `global_sparsification`, `h_backbone`, `s_core_backbone`, `node_degree_filter`, `modularity_backbone` |
 | A planar graph | `triangulated_maximally_filtered_graph`, `planar_maximally_filtered_graph` |
 | Hierarchy or circulation in a directed flow | `hodge_decomposition` |
-| **Which links are inside groups, bridges, or errors?** | |
+
+### Which links are inside groups, bridges, or errors?
+| Your question | Functions |
+|---------------|-----------|
 | Shared neighbors | `jaccard_backbone`, `adamic_adar_index`, `resource_allocation_index` and other scores |
 | Sparse networks; links that may be errors | `ricci_curvature_backbone`, `link_reliability` |
 | Links without weights | `sparsify`, `lspar`, `local_degree` |
-| **What if my data are not an ordinary network?** | |
+
+### What if my data are not an ordinary network?
+| Your question | Functions |
+|---------------|-----------|
 | Matrices, tables, correlations | `to_graph`, `correlation_filter`, `partial_correlation_filter`, `multigraph_to_weighted`, `transform_weights` |
 | Two kinds of nodes | `sdsm`, `fdsm`, `fixedfill`, `fixedrow`, `fixedcol`, `backbone_from_projection` |
 | Groups of any size (hypergraphs) | `mdl_hypergraph_backbone`, `local_mdl_hypergraph_backbone`, `statistically_validated_hypergraph`, `hypergraph_resistance_sparsifier` |
 | Networks over time | `flatten_temporal`, `snapshots_from_events`, `persistence`, `backbone_stability`, `weight_trend`, `kalman_backbone`, `edge_persistence_hmm` |
-| **Which edges do I keep, and can I trust them?** | |
+
+### Which edges do I keep, and can I trust them?
+| Your question | Functions |
+|---------------|-----------|
 | Filter the scores | `threshold_filter`, `fraction_filter`, `boolean_filter`, `consensus_backbone` |
 | Check and compare | `compare_backbones`, `check_null`, `bootstrap_support`, `qap_test` |
 | Draw and report | `compare_graphs`, `graph_difference`, `describe_backbone` |
