@@ -19,6 +19,17 @@ docs are built.
 
    /auto_examples/start_here/plot_hairball_to_backbone
 
+Which backbone?
+---------------
+
+Two questions to settle before choosing a method:
+
+.. toctree::
+   :maxdepth: 1
+
+   /auto_examples/backbone_size/plot_backbone_size
+   /auto_examples/what_survives/plot_what_survives
+
 By network type
 ---------------
 
