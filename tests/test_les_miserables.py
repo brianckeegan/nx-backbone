@@ -47,6 +47,7 @@ EXPECTED_EDGES = {
     "doubly_stochastic_filter (ds_keep)": 220,
     "local_scaling_backbone": 131,
     "effective_resistance_sparsifier": 151,
+    "adaptive_flow_backbone": 138,
     "edge_collapse_backbone": 79,
     "h_backbone": 18,
     "modularity_backbone": 63,
@@ -67,6 +68,7 @@ EXPECTED_EDGES = {
     "graph_distance_proximity": 76,
     "local_path_index": 76,
     "ricci_curvature_backbone": 76,
+    "link_reliability": 76,
     "glab_filter": 56,
     # Unweighted sparsifiers
     "sparsify": 174,

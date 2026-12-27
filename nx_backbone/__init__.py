@@ -7,6 +7,7 @@ networks, organized into the following submodules:
 - **statistical**: Hypothesis-testing methods (disparity, noise-corrected, etc.)
 - **structural**: Topology-based methods (threshold, spanning tree, salience, etc.)
 - **proximity**: Neighborhood-similarity edge scoring (Jaccard, Dice, cosine, etc.)
+  and link reliability
 - **hybrid**: Combined statistical/structural methods (GLAB)
 - **bipartite**: Bipartite projection backbones (SDSM, FDSM, fixed models, wrappers)
 - **hypergraph**: Hypergraph backbones (MDL pruning, statistical validation,
@@ -75,6 +76,7 @@ __all__ = [
     "doubly_stochastic_filter",
     "local_scaling_backbone",
     "effective_resistance_sparsifier",
+    "adaptive_flow_backbone",
     "edge_collapse_backbone",
     "hodge_decomposition",
     "h_backbone",
@@ -97,6 +99,7 @@ __all__ = [
     "graph_distance_proximity",
     "local_path_index",
     "ricci_curvature_backbone",
+    "link_reliability",
     # Hybrid
     "glab_filter",
     # Bipartite

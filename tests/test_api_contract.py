@@ -184,6 +184,8 @@ REGISTRY = [
          {"effective_resistance": NONNEG, "resistance_leverage": P,
           "resistance_weight": NONNEG}, keep=("resistance_keep",),
          kwargs={"seed": 1}, label_ties=True, bad_weights=POSITIVE_BAD),
+    Spec(nb.adaptive_flow_backbone, W, {"flow_conductivity": P},
+         keep=("adaptive_flow_keep",), bad_weights=POSITIVE_BAD),
     Spec(nb.edge_collapse_backbone, W, keep=("edge_collapse_keep",),
          label_ties=True, bad_weights=_NON_NUMERIC),
     Spec(nb.edge_collapse_backbone, W, {"edge_collapse_weight": ANY},
@@ -233,6 +235,8 @@ REGISTRY = [
     Spec(nb.ricci_curvature_backbone, U, {"ricci_curvature": (-2.0, 1.0)}),
     Spec(nb.ricci_curvature_backbone, W, {"ricci_curvature": (-2.0, 1.0)},
          kwargs={"weight": "weight", "idleness": 0.5}, bad_weights=POSITIVE_BAD),
+    Spec(nb.link_reliability, U, {"link_reliability": P},
+         kwargs={"seed": 1, "samples": 5, "burn_in": 5}, label_ties=True),
     # --- unweighted sparsification -------------------------------------------
     Spec(nb.sparsify, U, {"sparsify_score": ANY}, keep=("sparsify_keep",),
          allow_inf=True),

@@ -93,6 +93,18 @@ one transport problem per edge, so it is much slower than the other scores::
     H = nb.ricci_curvature_backbone(G)
     bridges = nb.threshold_filter(H, "ricci_curvature", 0, mode="below")
 
+A model of the whole network
+----------------------------
+
+**Link reliability**: The probability of the link under models that divide the
+nodes into groups, averaged over many ways to divide them. Edges with the
+lowest scores are candidates for errors, or bridges between groups::
+
+    H = nb.link_reliability(G, seed=42)
+
+    # Drop the least reliable tenth of the edges
+    backbone = nb.fraction_filter(H, "link_reliability", 0.9, ascending=False)
+
 Filtering by proximity
 -----------------------
 

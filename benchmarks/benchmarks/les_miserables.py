@@ -93,8 +93,8 @@ def _pvalue(method, attr):
     return Case(method, "threshold", attr, ALPHA, "below")
 
 
-def _top(method, attr):
-    return Case(method, "fraction", attr, TOP_FRACTION)
+def _top(method, attr, **kwargs):
+    return Case(method, "fraction", attr, TOP_FRACTION, kwargs=kwargs)
 
 
 def _keep(method, attr, label=None, **kwargs):
@@ -182,6 +182,7 @@ WEIGHTED_CASES = [
     _keep("doubly_stochastic_filter", "ds_keep", "doubly_stochastic_filter (ds_keep)"),
     _keep("local_scaling_backbone", "local_scale_keep"),
     _keep("effective_resistance_sparsifier", "resistance_keep", seed=42),
+    _keep("adaptive_flow_backbone", "adaptive_flow_keep"),
     _keep("edge_collapse_backbone", "edge_collapse_keep"),
     _keep("h_backbone", "h_backbone_keep"),
     _keep("modularity_backbone", "modularity_keep", seed=42),
@@ -203,6 +204,7 @@ WEIGHTED_CASES = [
     _top("graph_distance_proximity", "dist"),
     _top("local_path_index", "lp"),
     _top("ricci_curvature_backbone", "ricci_curvature"),
+    _top("link_reliability", "link_reliability", seed=42),
     # Hybrid
     _pvalue("glab_filter", "glab_pvalue"),
 ]

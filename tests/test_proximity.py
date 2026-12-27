@@ -5,6 +5,9 @@ no input mutation) is covered by ``test_api_contract.py``.
 """
 
 import math
+import random
+from fractions import Fraction
+from itertools import combinations, product
 
 import networkx as nx
 import pytest
@@ -19,6 +22,7 @@ from nx_backbone import (
     hub_promoted_index,
     jaccard_backbone,
     lhn_local_index,
+    link_reliability,
     local_path_index,
     neighborhood_overlap,
     preferential_attachment_score,
@@ -205,3 +209,120 @@ def test_local_path_index_small_numpy_weights(request):
         nx.set_edge_attributes(N, dtype(100), "weight")
         got = nb.local_path_index(N, weight="weight")
         assert dict(got.edges.items()) == dict(want.edges.items()), dtype
+
+
+def _partitions(nodes):
+    """Every partition of a list into groups."""
+    if not nodes:
+        yield []
+        return
+    first, *rest = nodes
+    for partition in _partitions(rest):
+        yield [[first], *partition]
+        for i, block in enumerate(partition):
+            yield [*partition[:i], [first, *block], *partition[i + 1 :]]
+
+
+def _exact_reliability(G):
+    """Eqs. 3 and 4 of Guimera & Sales-Pardo (2009), summed over all partitions."""
+    total, scores = Fraction(0), dict.fromkeys(G.edges(), Fraction(0))
+    for partition in _partitions(list(G)):
+        weight, value = Fraction(1), {}
+        for i, a in enumerate(partition):
+            for b in partition[i:]:
+                pairs = [*combinations(a, 2)] if a is b else [*product(a, b)]
+                r, n_links = len(pairs), sum(G.has_edge(*p) for p in pairs)
+                weight /= (r + 1) * math.comb(r, n_links)
+                for u, v in pairs:
+                    value[u, v] = value[v, u] = Fraction(n_links + 1, r + 2)
+        total += weight
+        for e in scores:
+            scores[e] += weight * value[e]
+    return {e: float(x / total) for e, x in scores.items()}
+
+
+class TestLinkReliability:
+    @pytest.fixture(autouse=True)
+    def _numpy(self):
+        pytest.importorskip("numpy")
+
+    def test_partitions_are_all_partitions(self):
+        assert [len([*_partitions([*range(n)])]) for n in range(7)] == [
+            1, 1, 2, 5, 15, 52, 203,
+        ]  # fmt: skip
+
+    def test_matches_the_sum_over_all_partitions(self):
+        two_triangles = nx.Graph(nx.barbell_graph(3, 0))
+        isolated = nx.star_graph(3)
+        isolated.add_nodes_from("xy")
+        graphs = {
+            "single edge": nx.path_graph(2),
+            "path": nx.path_graph(5),
+            "two triangles": two_triangles,
+            "two-mode": nx.complete_bipartite_graph(2, 4),
+            "star and isolated nodes": isolated,
+            "random": nx.gnm_random_graph(7, 11, seed=4),
+        }
+        for name, G in graphs.items():
+            H = link_reliability(G, samples=100, burn_in=10, chains=150, seed=1)
+            for (u, v), want in _exact_reliability(G).items():
+                got = H[u][v]["link_reliability"]
+                assert got == pytest.approx(want, abs=0.015), (name, u, v)
+
+    def test_finds_added_links_where_common_neighbors_cannot(self):
+        # Two-mode network: links within a mode are the false ones, and they
+        # are the only ones whose endpoints share neighbors.
+        G = nx.davis_southern_women_graph()
+        added = [
+            ("Evelyn Jefferson", "Theresa Anderson"),
+            ("E1", "E4"),
+            ("Nora Fayette", "Sylvia Avondale"),
+        ]
+        G.add_edges_from(added)
+        H, J = link_reliability(G, seed=3), jaccard_backbone(G)
+
+        def rank(scored, attr):
+            order = sorted(scored.edges, key=lambda e: scored.edges[e][attr])
+            return [i for i, e in enumerate(order) if set(e) in map(set, added)]
+
+        assert max(rank(H, "link_reliability")) < 12
+        assert min(rank(J, "jaccard")) > 80
+
+    def test_order_and_seed(self):
+        G = nx.karate_club_graph()
+        kwargs = {"samples": 5, "burn_in": 5, "chains": 2}
+        scores = nx.get_edge_attributes(
+            link_reliability(G, seed=5, **kwargs), "link_reliability"
+        )
+        same = link_reliability(G, seed=random.Random(5), **kwargs)
+        reordered = nx.Graph()
+        reordered.add_nodes_from(reversed([*G]))
+        reordered.add_edges_from((v, u) for u, v in reversed([*G.edges()]))
+        again = link_reliability(reordered, seed=5, **kwargs)
+        other = link_reliability(G, seed=6, **kwargs)
+        for (u, v), x in scores.items():
+            assert same[u][v]["link_reliability"] == x
+            assert again[u][v]["link_reliability"] == x
+        assert scores != nx.get_edge_attributes(other, "link_reliability")
+
+    def test_self_loops_and_weights_are_ignored(self):
+        G = nx.karate_club_graph()
+        plain = nx.Graph(G.edges())
+        looped = G.copy()
+        looped.add_edge(3, 3, weight=float("nan"))
+        kwargs = {"samples": 3, "burn_in": 3, "chains": 2, "seed": 1}
+        H, P = link_reliability(looped, **kwargs), link_reliability(plain, **kwargs)
+        assert H[3][3]["link_reliability"] == 0
+        for u, v, x in P.edges(data="link_reliability"):
+            assert H[u][v]["link_reliability"] == x
+
+    def test_only_self_loops(self):
+        H = link_reliability(nx.Graph([(0, 0)]))
+        assert H[0][0]["link_reliability"] == 0
+
+    def test_invalid_arguments(self):
+        G = nx.path_graph(3)
+        for kwargs in ({"samples": 0}, {"burn_in": -1}, {"chains": 0}):
+            with pytest.raises(ValueError, match=next(iter(kwargs))):
+                link_reliability(G, **kwargs)
+        assert link_reliability(G, samples=1, burn_in=0, chains=1).number_of_edges()

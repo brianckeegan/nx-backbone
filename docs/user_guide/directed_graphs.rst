@@ -26,7 +26,7 @@ where noted:
     :func:`~nx_backbone.polya_filter`,
     :func:`~nx_backbone.gloss_filter`
 
-**Structural (10 of 22)**:
+**Structural (10 of 23)**:
     :func:`~nx_backbone.global_threshold_filter`,
     :func:`~nx_backbone.strongest_n_ties`,
     :func:`~nx_backbone.global_sparsification`,
@@ -46,8 +46,9 @@ an edge with the source's out-edges and the target's in-edges.
 **Hybrid methods**:
     :func:`~nx_backbone.glab_filter`
 
-**Proximity methods** (12 of 13):
+**Proximity methods** (12 of 14):
     All proximity scoring functions except
+    :func:`~nx_backbone.link_reliability` and
     :func:`~nx_backbone.ricci_curvature_backbone` work with directed graphs.
 
 **Filters** (all 5):
@@ -72,6 +73,7 @@ graph:
 - :func:`~nx_backbone.ultrametric_backbone`
 - :func:`~nx_backbone.doubly_stochastic_filter`
 - :func:`~nx_backbone.effective_resistance_sparsifier`
+- :func:`~nx_backbone.adaptive_flow_backbone`
 - :func:`~nx_backbone.edge_collapse_backbone`
 - :func:`~nx_backbone.h_backbone`
 - :func:`~nx_backbone.modularity_backbone`
@@ -79,6 +81,7 @@ graph:
 - :func:`~nx_backbone.triangulated_maximally_filtered_graph`
 - :func:`~nx_backbone.maximum_spanning_tree_backbone`
 - :func:`~nx_backbone.orthogonal_mst_backbone`
+- :func:`~nx_backbone.link_reliability`
 - :func:`~nx_backbone.ricci_curvature_backbone`
 - :func:`~nx_backbone.sparsify`
 - :func:`~nx_backbone.lspar`

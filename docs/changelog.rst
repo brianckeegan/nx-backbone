@@ -121,6 +121,16 @@ Unreleased
   method and shows which edges are close calls. It measures sensitivity to
   chance, not whether an edge is real, and is too optimistic for the edges that
   were kept: the Notes give the simulated size of that bias.
+- :func:`~nx_backbone.adaptive_flow_backbone`: the edges of the network that
+  carries flow between all pairs of nodes at the least cost, after the leaf-vein
+  model of Katifori et al. (2010) (#181). By default the solution is unique and
+  chooses its own size. It keeps every component connected, and on 24 networks
+  it preserved diffusion better than the other methods tried at equal size.
+- :func:`~nx_backbone.link_reliability` (Guimerà & Sales-Pardo, 2009) scores
+  every edge by its probability under stochastic block models, averaged over
+  the ways to group the nodes, to find links that may be false (#207). It works
+  where linked nodes share no neighbors, as in two-mode networks, and ranks
+  bridges between groups low. It ignores weights and needs NumPy.
 - :func:`~nx_backbone.ricci_curvature_backbone` scores edges by Ollivier-Ricci
   curvature (Ollivier, 2009; Ni et al., 2019): high inside densely linked groups,
   negative on bridges (#180). Unlike the other proximity scores it sees neighbors
@@ -133,8 +143,14 @@ Unreleased
   sparse graphs (54% to 90% of the edges of simulated networks with nothing to
   find), what a correction over all pairs costs in power, and that
   ``disparity_filter`` is the better choice there (#192).
+- A section of :doc:`user_guide/workflow` on how chosen nodes are connected, with
+  NetworkX's Steiner tree, shortest paths and PageRank, and the mistake to avoid:
+  strengths must become lengths first (#211).
 - The README and the installation page now cover PyPI, conda and GitHub, with
   the extras in quotes so that the commands work in zsh (#214).
+- A section of :doc:`user_guide/workflow` on several networks of the same nodes:
+  add them and test once when their weights share a unit, otherwise combine the
+  p-values with SciPy, with the measured cost of each choice (#209).
 
 **Infrastructure**
 

@@ -361,6 +361,7 @@ def method_specs():
         _keep(
             "structural", "effective_resistance_sparsifier", "resistance_keep", seed=42
         ),
+        _keep("structural", "adaptive_flow_backbone", "adaptive_flow_keep"),
         _keep("structural", "edge_collapse_backbone", "edge_collapse_keep"),
         _keep(
             "structural",
@@ -390,6 +391,7 @@ def method_specs():
         _top("graph_distance_proximity", "dist", all_pairs=False),
         _top("local_path_index", "lp"),
         _top("ricci_curvature_backbone", "ricci_curvature"),
+        _top("link_reliability", "link_reliability", seed=42),
         # Hybrid
         _pvalue("hybrid", "glab_filter", "glab_pvalue"),
         # Unweighted

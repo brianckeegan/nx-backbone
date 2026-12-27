@@ -15,7 +15,7 @@ is a sparser graph that preserves the essential structure of the original.
 Taxonomy of methods
 -------------------
 
-The 105 functions in ``nx-backbone`` are organized into ten modules based
+The 108 functions in ``nx-backbone`` are organized into ten modules based
 on the approach they take. The method taxonomy aligns with the categories used
 in ``netbone`` (Yassin et al., 2023; https://gitlab.liris.cnrs.fr/coregraphie/netbone),
 extended with a hypergraph module for higher-order networks.
@@ -90,7 +90,7 @@ methods a rescaling or an increasing transform leaves unchanged.
 Structural methods
 ^^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.structural` module provides twenty-two methods that use
+The :mod:`~nx_backbone.structural` module provides twenty-three methods that use
 topological properties of the network directly, without hypothesis testing.
 
 - **Simple filters**: :func:`~nx_backbone.global_threshold_filter`,
@@ -109,6 +109,8 @@ topological properties of the network directly, without hypothesis testing.
   :func:`~nx_backbone.local_scaling_backbone`
 - **Spectral**: :func:`~nx_backbone.effective_resistance_sparsifier`, which
   also gives the kept edges new weights
+- **Transport**: :func:`~nx_backbone.adaptive_flow_backbone`, the edges of the
+  network that carries flow between all nodes at the least cost
 - **Topology-preserving**: :func:`~nx_backbone.edge_collapse_backbone`, which
   keeps the components and the holes that no triangles fill
 - **Flow decomposition**: :func:`~nx_backbone.hodge_decomposition` (directed
@@ -123,8 +125,9 @@ topological properties of the network directly, without hypothesis testing.
 Proximity methods
 ^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.proximity` module provides thirteen methods that
-score each edge based on how similar the neighborhoods of its endpoints are.
+The :mod:`~nx_backbone.proximity` module provides fourteen methods, all
+but one of which score each edge by how similar the neighborhoods of its
+endpoints are.
 High-scoring edges are structurally embedded within communities, while
 low-scoring edges tend to be bridges.
 
@@ -134,6 +137,11 @@ Methods include :func:`~nx_backbone.jaccard_backbone`,
 :func:`~nx_backbone.resource_allocation_index`, and more.  Most count shared
 neighbors; :func:`~nx_backbone.ricci_curvature_backbone` also sees neighbors
 that are adjacent to each other.
+
+The exception is :func:`~nx_backbone.link_reliability` (Guimerà & Sales-Pardo,
+2009), which asks how likely the link is under models that divide the whole
+network into groups. It can recognize links between nodes that share no
+neighbors, as in two-mode networks.
 
 Hybrid methods
 ^^^^^^^^^^^^^^

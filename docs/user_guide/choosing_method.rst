@@ -29,6 +29,15 @@ Decision guide
     :ref:`workflow-partial-correlations`. It needs several observations per
     variable to be better than the plain correlations.
 
+**Do you have several networks of the same nodes?**
+    Years, places or kinds of tie: if the weights are in the same unit, add the
+    networks and test once; otherwise test each and combine the p-values. See
+    :ref:`workflow-layers`.
+
+**Do you want to know how particular nodes are connected?**
+    Use NetworkX's Steiner tree or shortest paths, with the strengths turned
+    into lengths. See :ref:`workflow-chosen-nodes`.
+
 **Is your graph unweighted?**
     Use the :mod:`~nx_backbone.unweighted` module:
     :func:`~nx_backbone.sparsify` (generic framework),
@@ -51,7 +60,9 @@ Decision guide
       rather than to pick out its important edges, use
       :func:`~nx_backbone.effective_resistance_sparsifier`, which reweights
       the edges it keeps
-      (:func:`~nx_backbone.hypergraph_resistance_sparsifier` for hypergraphs).
+      (:func:`~nx_backbone.hypergraph_resistance_sparsifier` for hypergraphs),
+      or, to keep few edges and no random choices,
+      :func:`~nx_backbone.adaptive_flow_backbone`.
       To keep the network's components and the holes around its sparse
       regions, and nothing else, use :func:`~nx_backbone.edge_collapse_backbone`;
       it reduces every dense group to almost a tree, so do not use it before
@@ -64,6 +75,13 @@ Decision guide
     - **Neighborhood similarity**: Use methods from
       :mod:`~nx_backbone.proximity` to score edges based on how
       similar the neighborhoods of their endpoints are.
+
+    - **Links that may be errors**: Use
+      :func:`~nx_backbone.link_reliability` to rank the edges by how well
+      models of groups in the whole network explain them, and check or drop
+      the lowest. It also ranks real links that bridge groups low. If links
+      are mostly local (a map, contacts between neighbors), use
+      :func:`~nx_backbone.jaccard_backbone` instead.
 
     - **Combined approach**: Use :func:`~nx_backbone.glab_filter` from
       :mod:`~nx_backbone.hybrid` to combine betweenness and degree
@@ -238,6 +256,12 @@ Method comparison table
      - Scored graph + new weights
      - No guarantee
      - Structural
+   * - :func:`~nx_backbone.adaptive_flow_backbone`
+     - Yes
+     - No
+     - Scored graph
+     - Spans each component (``adaptive_flow_keep``)
+     - Structural
    * - :func:`~nx_backbone.edge_collapse_backbone`
      - Yes
      - No
@@ -292,9 +316,21 @@ Method comparison table
      - p-value
      - No guarantee
      - Hybrid
-   * - Proximity methods (13)
+   * - Neighborhood similarity methods (12)
      - No
      - Yes
+     - Score
+     - No guarantee
+     - Proximity
+   * - :func:`~nx_backbone.ricci_curvature_backbone`
+     - Optional
+     - No
+     - Score
+     - No guarantee
+     - Proximity
+   * - :func:`~nx_backbone.link_reliability`
+     - No
+     - No
      - Score
      - No guarantee
      - Proximity

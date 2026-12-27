@@ -58,6 +58,7 @@ DISPATCHABLE = {
     nb.doubly_stochastic_filter: {},
     nb.local_scaling_backbone: {},
     nb.effective_resistance_sparsifier: {"seed": 1},
+    nb.adaptive_flow_backbone: {},
     nb.edge_collapse_backbone: {"persistent": True},
     nb.hodge_decomposition: {},
     nb.h_backbone: {},
@@ -80,6 +81,7 @@ DISPATCHABLE = {
     nb.graph_distance_proximity: {},
     nb.local_path_index: {"weight": "weight"},
     nb.ricci_curvature_backbone: {"weight": "weight"},
+    nb.link_reliability: {"seed": 1, "samples": 5, "burn_in": 5},
     # hybrid
     nb.glab_filter: {},
     # unweighted

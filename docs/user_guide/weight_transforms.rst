@@ -160,6 +160,10 @@ because on Les Misérables it keeps a single tree under every transform.
      - no
      - The trees depend only on the order of the weights, but the number of
        trees kept depends on their shares and on sums of :math:`1/w`.
+   * - :func:`~nx_backbone.adaptive_flow_backbone`
+     - yes
+     - no
+     - Weights are inverse lengths: a factor divides all lengths alike.
    * - :func:`~nx_backbone.high_salience_skeleton`
      - yes
      - no
@@ -240,7 +244,8 @@ because on Les Misérables it keeps a single tree under every transform.
 
 Methods that ignore weights, such as
 :func:`~nx_backbone.node_degree_filter`, the proximity indices without
-``weight=``, :func:`~nx_backbone.sparsify`,
+``weight=``, :func:`~nx_backbone.link_reliability`,
+:func:`~nx_backbone.sparsify`,
 :func:`~nx_backbone.lspar`, and :func:`~nx_backbone.local_degree`,
 are unaffected by any transform.
 :func:`~nx_backbone.global_threshold_filter` changes with the weights

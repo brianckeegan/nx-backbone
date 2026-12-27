@@ -369,6 +369,19 @@ REFERENCES = _refs(
         doi="10.1103/PhysRevE.88.062819",
     ),
     Reference(
+        "katifori2010", "article",
+        ("Katifori, E.", "Szöllősi, G. J.", "Magnasco, M. O."), 2010,
+        "Damage and fluctuations induce loops in optimal transport networks",
+        "Physical Review Letters", "104", pages="048704",
+        doi="10.1103/PhysRevLett.104.048704", eprint="0906.0006",
+    ),
+    Reference(
+        "ghosh2008", "article", ("Ghosh, A.", "Boyd, S.", "Saberi, A."), 2008,
+        "Minimizing effective resistance of a graph",
+        "SIAM Review", "50", "1", "37--66",
+        doi="10.1137/050645452",
+    ),
+    Reference(
         "spielman2011", "article", ("Spielman, D. A.", "Srivastava, N."), 2011,
         "Graph sparsification by effective resistances",
         "SIAM Journal on Computing", "40", "6", "1913--1926",
@@ -504,6 +517,12 @@ REFERENCES = _refs(
         "lu2009", "article", ("Lü, L.", "Jin, C.-H.", "Zhou, T."), 2009,
         "Similarity index based on local paths for link prediction of "
         "complex networks", "Physical Review E", "80", "4", "046122",
+    ),
+    Reference(
+        "guimera2009", "article", ("Guimerà, R.", "Sales-Pardo, M."), 2009,
+        "Missing and spurious interactions and the reconstruction of complex "
+        "networks", "Proceedings of the National Academy of Sciences", "106",
+        "52", "22073--22078", "10.1073/pnas.0908366106",
     ),
     # --- hybrid ------------------------------------------------------------
     Reference(
@@ -886,6 +905,14 @@ METHODS = {
         "expectation",
         ("spielman2011",),
     ),
+    "adaptive_flow_backbone": Method(
+        "the adaptive flow backbone",
+        "which finds the network of edges that carries flow between every "
+        "pair of nodes with the least loss for a given amount of material, "
+        "with edge lengths equal to inverse weights, and keeps the edges that "
+        "it uses",
+        ("katifori2010", "ghosh2008"),
+    ),
     "edge_collapse_backbone": Method(
         "edge collapse",
         "which removes dominated edges, from weakest to strongest, until none is "
@@ -1012,6 +1039,12 @@ METHODS = {
         "to be moved to become the neighborhood of the other: high inside "
         "densely linked groups, negative on bridges between them",
         ("ollivier2009", "ni2019"), U,
+    ),
+    "link_reliability": Method(
+        "link reliability",
+        "which scores each edge by the probability that stochastic block "
+        "models give it, averaged over the partitions of the nodes into groups",
+        ("guimera2009",), U,
     ),
     # --- hybrid ------------------------------------------------------------
     "glab_filter": Method(
@@ -1236,6 +1269,7 @@ SCORE_KEYS = {
     "doubly_stochastic_filter": "ds_keep",
     "local_scaling_backbone": "local_scale_keep",
     "effective_resistance_sparsifier": "resistance_keep",
+    "adaptive_flow_backbone": "adaptive_flow_keep",
     "edge_collapse_backbone": "edge_collapse_keep",
     "hodge_decomposition": "hodge_keep",
     "h_backbone": "h_backbone_keep",
@@ -1257,6 +1291,7 @@ SCORE_KEYS = {
     "graph_distance_proximity": "dist",
     "local_path_index": "lp",
     "ricci_curvature_backbone": "ricci_curvature",
+    "link_reliability": "link_reliability",
     "glab_filter": "glab_pvalue",
     "sparsify": "sparsify_keep",
     "lspar": "sparsify_keep",
