@@ -369,7 +369,7 @@ NUMBERS = [
         "the default keeps {} of {} edges at 0.05",
         lambda: (_kept("noise_corrected_filter", "nc_pvalue"), _lm().size()),
     ),
-    (_SB, "the ``delta`` rule keeps {}.", lambda: (_delta_rule_kept(),)),
+    (_SB, "Here the ``delta`` rule keeps {}.", lambda: (_delta_rule_kept(),)),
     (
         _SB,
         r"the fit gives :math:`a \approx {}` and the backbone keeps {} edges",
@@ -554,10 +554,42 @@ NUMBERS = [
     (_DG, "**Measures** (all {}):", lambda: _all_directed("measures")),
 ]
 
+
+@functools.cache
+def _nothing_planted(mean_degree, n=150):
+    """Shares of links kept in a network whose weights do not depend on the nodes.
+
+    The marginal likelihood and disparity filters, with the correction that
+    ``choosing_method`` recommends for each, at 10%.
+    """
+    import numpy as np
+
+    rng = np.random.default_rng(1)
+    G = nx.gnp_random_graph(n, mean_degree / (n - 1), seed=1)
+    for u, v in G.edges():
+        G[u][v]["weight"] = int(rng.geometric(0.35))
+    kept = []
+    for method, score, tests in [
+        (nb.marginal_likelihood_filter, "ml_pvalue", n * (n - 1) // 2),
+        (nb.disparity_filter, "disparity_pvalue", None),
+    ]:
+        H = nb.threshold_filter(method(G), score, 0.1, mtc="bh", n_tests=tests)
+        kept.append(H.number_of_edges() / G.number_of_edges())
+    return kept
+
+
 FACTS = [
     (
         _SB,
-        "the same edges as the marginal likelihood filter below",
+        "it kept a fifth or more of the links with nothing to find",
+        lambda: all(
+            _nothing_planted(k)[0] >= 0.2 and _nothing_planted(k)[1] < 0.01
+            for k in (5, 25)
+        ),
+    ),
+    (
+        _SB,
+        "the same edges as the marginal likelihood filter, whose null",
         lambda: (
             _edge_set(_backbone("noise_corrected_filter", "nc_pvalue"))
             == _edge_set(_backbone("marginal_likelihood_filter", "ml_pvalue"))
@@ -729,6 +761,39 @@ def test_comparison_table_says_which_methods_keep_a_network_connected():
         H = getattr(nb, name)(G)
         (flag,) = {k for *_, d in H.edges(data=True) for k in d if k.endswith("_keep")}
         assert nx.is_connected(nb.boolean_filter(H, flag)), name
+
+
+def test_workflow_lists_the_attribute_of_every_method():
+    path = DOCS / "user_guide" / "workflow.rst"
+    if not path.exists():
+        pytest.skip("docs not available")
+    K = nx.karate_club_graph()
+    B = nx.davis_southern_women_graph()
+    women = [n for n, d in B.nodes(data=True) if d["bipartite"] == 0]
+    options = _REQUIRED | {
+        "s_core_backbone": {"s": 1},
+        "edge_collapse_backbone": {"persistent": True},
+        "fdsm": {"trials": 20, "seed": 1},
+    }
+    listed, problems = {"sparsify", "local_degree"}, {}  # these two: row of lspar
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("   :func:`~nx_backbone."):
+            continue
+        method, attribute, more = next(csv.reader([line], skipinitialspace=True))
+        name = re.search(r"~nx_backbone\.(\w+)", method)[1]
+        listed.add(name)
+        args = (B, women) if name in _methods("bipartite") else (K,)
+        try:
+            H = getattr(nb, name)(*args, **options.get(name, {}))
+        except nx.NetworkXNotImplemented:  # directed graphs only
+            H = getattr(nb, name)(_DIRECTED)
+        added = set(H.graph).union(*(d for *_, d in H.edges(data=True)))
+        added = added.union(*(d for _, d in H.nodes(data=True)))
+        named = set(re.findall(r"``([a-z][a-z_]*)``", attribute + more))
+        if not named <= added:
+            problems[name] = sorted(named - added)
+    assert not problems, f"attributes that the method does not add: {problems}"
+    assert not {n for m in _SCORERS for n in _methods(m)} - listed
 
 
 def test_words():
