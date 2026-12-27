@@ -13,7 +13,6 @@ implementations) lives in the per-module test files.
 
 import importlib.util
 import inspect
-import itertools
 import math
 import random
 import re
@@ -702,31 +701,33 @@ SEED_KINDS = {
 }
 
 
-def test_every_seed_accepts_every_kind(monkeypatch):
-    """An integer, a NumPy integer, ``random.Random``, NumPy's two and ``None``."""
+def _check_seed_kinds(kinds):
     assert SEEDED.keys() == _with_parameter("seed")
     names = set(SEEDED)
     if importlib.util.find_spec("matplotlib") is None:
         names.remove("compare_graphs")
-    results, failures = {}, []
-    for name, (kind, seed) in itertools.product(sorted(names), SEED_KINDS.items()):
-        with monkeypatch.context() as patch:
-            if kind in ("RandomState", "Generator"):
-                # NetworkX's test harness (NETWORKX_TEST_BACKEND) runs a function
-                # twice and compares, but does not copy these two in between
-                # (gnp_random_graph fails too).  Dispatch once, as for a user.
-                patch.setattr(nx.utils.backends._dispatchable, "_is_testing", False)
+    failures = []
+    for name in sorted(names):
+        for kind in kinds:
             try:
-                results[name, kind] = SEEDED[name](seed())
-                again = SEEDED[name](seed())
+                got = [SEEDED[name](SEED_KINDS[kind]()) for _ in range(2)]
+                if kind == "NumPy integer":
+                    got[0] = SEEDED[name](5)
             except Exception as err:
                 failures.append(f"{name}: {kind}: {err!r}")
                 continue
-        if kind != "None" and again != results[name, kind]:
-            failures.append(f"{name}: {kind} is not reproducible")
-        if kind == "NumPy integer" and again != results.get((name, "int")):
-            failures.append(f"{name}: a NumPy integer is not the same as an int")
+            if kind != "None" and got[0] != got[1]:
+                failures.append(f"{name}: {kind} does not repeat its result")
     assert not failures, "\n".join(failures)
+
+
+def test_every_seed_accepts_every_kind():
+    """Integers, ``random.Random`` and ``None``; a NumPy integer is an integer."""
+    _check_seed_kinds(["None", "int", "NumPy integer", "random.Random"])
+
+
+def test_every_seed_accepts_numpy_random_objects(dispatch_once):
+    _check_seed_kinds(["RandomState", "Generator"])
 
 
 def test_a_generator_object_moves_on():

@@ -238,7 +238,7 @@ def test_correction_over_observed_edges_holds_on_sparse_noise():
         Q, c = configuration_probabilities(k, k)
         never *= 1 - Q[np.ix_(c, c)]
     for u, v, d in H.edges(data=True):
-        d["plain"] = d["obs_pvalue"] * (1 - never[u, v])
+        d["plain"] = float(d["obs_pvalue"] * (1 - never[u, v]))
     B = nb.threshold_filter(H, "plain", 0.05, mtc="bh")
     assert B.number_of_edges() > 0.9 * H.number_of_edges()
 

@@ -1314,8 +1314,9 @@ def hypergraph_resistance_sparsifier(
         Per-hyperedge weights, positive and finite.  ``None`` gives every
         listed hyperedge the weight 1, so one listed three times has weight 3.
     seed : integer, random_state, or None (default)
-        Indicator of random number generation state for the draws.
-        See :ref:`Randomness<networkx:randomness>`.
+        Random state for the draws: an integer, a :class:`random.Random`, or a
+        NumPy ``RandomState`` or ``Generator``.  See
+        :ref:`Randomness<networkx:randomness>`.
 
     Returns
     -------
@@ -1625,7 +1626,8 @@ def statistically_validated_hypergraph(
     max_order : int or None, optional (default=None)
         Only test hyperedges up to this order (size).  ``None`` tests all orders.
     alpha : float, optional (default=0.01)
-        FDR significance level, in ``(0, 1]``.
+        False discovery rate, in ``(0, 1]``: the expected share of false ones
+        among the validated hyperedges, not the level of a single test.
 
     Returns
     -------
@@ -1741,7 +1743,8 @@ def statistically_validated_cores(
         ``2**k`` per hyperedge of size ``k`` -- so set it when the hypergraph
         contains large hyperedges.
     alpha : float, optional (default=0.01)
-        FDR significance level, in ``(0, 1]``.
+        False discovery rate, in ``(0, 1]``: the expected share of false ones
+        among the validated hyperedges, not the level of a single test.
     max_groups : int or None, optional (default=1_000_000)
         Safety guard: if the number of candidate sub-groups to enumerate (summed
         over the distinct hyperedges, for orders ``min_order..max_order``)

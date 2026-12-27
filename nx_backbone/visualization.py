@@ -78,6 +78,11 @@ def graph_difference(original: nx.Graph, backbone: nx.Graph) -> _Diff:
         Edges are tuples; for undirected graphs each edge appears once with
         its endpoints in a canonical order.
 
+    See Also
+    --------
+    compare_graphs : Draw the difference.
+    edge_fraction : The share of edges kept.
+
     Examples
     --------
     >>> import networkx as nx
@@ -229,7 +234,9 @@ def compare_graphs(
     return_diff : bool, optional (default=False)
         If ``True``, return the computed graph-difference dictionary.
     seed : integer, random_state, or None (default)
-        Seed for the spring layout used when *pos* is ``None``.  Pass an
+        Random state for the spring layout used when *pos* is ``None``: an
+        integer, a :class:`random.Random`, or a NumPy ``RandomState`` or
+        ``Generator``.  See :ref:`Randomness<networkx:randomness>`.  Pass an
         integer for a reproducible layout.
 
     Returns
@@ -237,6 +244,16 @@ def compare_graphs(
     (fig, ax) or (fig, ax, diff)
         Matplotlib figure/axes, and optionally the difference dictionary
         returned by :func:`graph_difference`.
+
+    Raises
+    ------
+    ImportError
+        If Matplotlib is not installed.
+
+    See Also
+    --------
+    graph_difference : The difference as sets of nodes and edges.
+    save_graph_comparison : Write the figure to a file.
 
     Notes
     -----
@@ -373,6 +390,15 @@ def save_graph_comparison(
     output_path or (output_path, diff)
         The path that was written, plus the :func:`graph_difference`
         dictionary when ``return_diff=True``.
+
+    Raises
+    ------
+    ImportError
+        If Matplotlib is not installed.
+
+    See Also
+    --------
+    compare_graphs : Draw on axes of your own.
 
     Notes
     -----

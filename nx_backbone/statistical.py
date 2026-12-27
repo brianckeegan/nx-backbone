@@ -290,17 +290,17 @@ def disparity_filter(
     G : networkx.Graph or networkx.DiGraph
         A NetworkX graph.
     weight : string, optional (default="weight")
-        Edge attribute key for weights.  All weights must be positive.
+        Edge attribute key used as the weight.  All weights must be positive.
     signed : bool, optional (default=False)
         If ``True``, run a two-tailed test: the stored p-value becomes two-sided
         and a ``"sign"`` edge attribute marks significantly strong (``+1``)
         versus significantly weak (``-1``) edges.
     missing_as_zero : bool, optional (default=False)
         If ``True``, also test every pair of distinct nodes that has no edge,
-        as an observed edge of weight 0, following ``missing_as_zero=TRUE``
-        in the R backbone package (version 3.0).  Tested pairs are added to
-        the result as edges with ``weight`` 0.  Meant for ``signed=True``;
-        see Notes.
+        as an observed edge of weight 0, and add the tested pairs to the result
+        as edges with ``weight`` 0.  This follows ``missing_as_zero=TRUE`` in
+        the R backbone package (version 3.0).  Meant for ``signed=True``; see
+        Notes.
     a : float or "ml", optional (default=1.0)
         Heterogeneity parameter of the null model, ``a > 0``.  Under the
         null a node's weight shares follow a symmetric Dirichlet
@@ -323,7 +323,8 @@ def disparity_filter(
     Raises
     ------
     NetworkXError
-        If any edge has a non-positive, non-finite, or missing weight.
+        If any edge has a missing, non-numeric, non-positive or non-finite
+        weight.
     NetworkXNotImplemented
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
@@ -690,7 +691,7 @@ def noise_corrected_filter(
     G : networkx.Graph or networkx.DiGraph
         A NetworkX graph.  The model treats weights as counts.
     weight : string, optional (default="weight")
-        Edge attribute key for weights.  All weights must be positive.
+        Edge attribute key used as the weight.  All weights must be positive.
     method : {"bayesian", "zscore"}, optional (default="bayesian")
         ``"bayesian"`` is the published noise-corrected backbone, matching the
         authors' reference implementation (``backboning.noise_corrected``).
@@ -705,12 +706,11 @@ def noise_corrected_filter(
         when the standardized score is positive.  Otherwise it is ``-1``:
         ties, including untestable edges, are signed ``-1`` as in R backbone.
     missing_as_zero : bool, optional (default=False)
-        If ``True``, also score every pair of distinct nodes that has no
-        edge, as an observed edge of weight 0, and add the scored pairs to
-        the result as edges with ``weight`` 0.  This mirrors
-        ``missing_as_zero=TRUE`` in the R backbone package (version 3.0),
-        which has no noise-corrected model.  Meant for ``signed=True``;
-        see Notes.
+        If ``True``, also test every pair of distinct nodes that has no edge,
+        as an observed edge of weight 0, and add the tested pairs to the result
+        as edges with ``weight`` 0.  This mirrors ``missing_as_zero=TRUE`` in
+        the R backbone package (version 3.0), which has no noise-corrected
+        model.  Meant for ``signed=True``; see Notes.
     unit : float, optional (default=1)
         Weight of one count: the model is applied to the counts
         ``weight / unit``.  The p-values depend on it (see Notes); the
@@ -735,7 +735,8 @@ def noise_corrected_filter(
     Raises
     ------
     NetworkXError
-        If any edge has a non-positive, non-finite, or missing weight.
+        If any edge has a missing, non-numeric, non-positive or non-finite
+        weight.
     NetworkXNotImplemented
         If *G* is a multigraph.
     ValueError
@@ -1200,20 +1201,21 @@ def marginal_likelihood_filter(
         A NetworkX graph.  The counts ``weight / unit`` are rounded to the
         nearest integer, so the method is meant for count data.
     weight : string, optional (default="weight")
-        Edge attribute key for weights.  All weights must be positive.
+        Edge attribute key used as the weight.  All weights must be positive.
     signed : bool, optional (default=False)
-        If ``True``, run a two-tailed test and add a ``"sign"`` edge attribute
-        (``+1`` significantly strong, ``-1`` significantly weak).
+        If ``True``, run a two-tailed test: the stored p-value becomes
+        two-sided and a ``"sign"`` edge attribute marks significantly strong
+        (``+1``) versus significantly weak (``-1``) edges.
     missing_as_zero : bool, optional (default=False)
         If ``True``, also test every pair of distinct nodes that has no edge,
-        as an observed edge of weight 0, following ``missing_as_zero=TRUE``
-        in the R backbone package (version 3.0).  Tested pairs are added to
-        the result as edges with ``weight`` 0.  Meant for ``signed=True``;
-        see Notes.
+        as an observed edge of weight 0, and add the tested pairs to the result
+        as edges with ``weight`` 0.  This follows ``missing_as_zero=TRUE`` in
+        the R backbone package (version 3.0).  Meant for ``signed=True``; see
+        Notes.
     unit : float, optional (default=1)
-        Weight of one unit edge: the model is applied to the counts
-        ``round(weight / unit)``.  The p-values depend on it (see Notes);
-        the default uses the weights themselves as counts.
+        Weight of one count: the model is applied to the counts
+        ``round(weight / unit)``.  The p-values depend on it (see Notes); the
+        default uses the weights themselves as counts.
 
     Returns
     -------
@@ -1224,7 +1226,8 @@ def marginal_likelihood_filter(
     Raises
     ------
     NetworkXError
-        If any edge has a non-positive, non-finite, or missing weight.
+        If any edge has a missing, non-numeric, non-positive or non-finite
+        weight.
     NetworkXNotImplemented
         If *G* is a multigraph.
     ValueError
@@ -1470,18 +1473,20 @@ def hypergeometric_filter(
         A NetworkX graph.  The counts ``weight / unit`` are rounded to the
         nearest integer, so the method is meant for count data.
     weight : string, optional (default="weight")
-        Edge attribute key for weights.  All weights must be positive.
+        Edge attribute key used as the weight.  All weights must be positive.
     signed : bool, optional (default=False)
-        If ``True``, run a two-tailed test and add a ``"sign"`` edge attribute
-        (``+1`` significantly strong, ``-1`` significantly weak).
+        If ``True``, run a two-tailed test: the stored p-value becomes
+        two-sided and a ``"sign"`` edge attribute marks significantly strong
+        (``+1``) versus significantly weak (``-1``) edges.
     missing_as_zero : bool, optional (default=False)
         If ``True``, also test every pair of distinct nodes that has no edge,
-        as an observed edge of weight 0, and add it to the result as an edge
-        with ``weight`` 0.  Meant for ``signed=True``; see
+        as an observed edge of weight 0, and add the tested pairs to the result
+        as edges with ``weight`` 0.  Meant for ``signed=True``; see
         :func:`marginal_likelihood_filter`.
     unit : float, optional (default=1)
-        Weight of one unit edge: the model is applied to the counts
-        ``round(weight / unit)``.  The p-values depend on it.
+        Weight of one count: the model is applied to the counts
+        ``round(weight / unit)``.  The p-values depend on it; the default uses
+        the weights themselves as counts.
     groups : string, mapping, or None, optional (default=None)
         The group of every node: a node attribute key, or a mapping from node
         to group label.  Groups must be known independently of the weights
@@ -1506,7 +1511,8 @@ def hypergeometric_filter(
     Raises
     ------
     NetworkXError
-        If any edge has a non-positive, non-finite, or missing weight, or a
+        If any edge has a missing, non-numeric, non-positive or non-finite
+        weight, or a
         node lacks the *groups* attribute.
     ExceededMaxIterations
         If the odds for ``self_loops=False`` do not converge, which happens
@@ -1955,7 +1961,7 @@ def covariate_filter(
         the edge from *u* to *v*; for undirected graphs both orders must agree.
         An empty mapping leaves the strengths alone.
     weight : string, optional (default="weight")
-        Edge attribute key for weights.  All weights must be positive.
+        Edge attribute key used as the weight.  All weights must be positive.
     family : {"negative_binomial", "poisson"}, optional
         Distribution of a weight around its mean.  The default,
         ``"negative_binomial"``, has variance :math:`\mu + \phi\mu^2` with one
@@ -1963,16 +1969,18 @@ def covariate_filter(
         variance :math:`\mu`; it is right only if events are independent, and
         warns if the counts vary more than that.
     signed : bool, optional (default=False)
-        If ``True``, run a two-tailed test and add a ``"sign"`` edge attribute
-        (``+1`` significantly strong, ``-1`` significantly weak).
+        If ``True``, run a two-tailed test: the stored p-value becomes
+        two-sided and a ``"sign"`` edge attribute marks significantly strong
+        (``+1``) versus significantly weak (``-1``) edges.
     missing_as_zero : bool, optional (default=False)
         If ``True``, also test every pair of distinct nodes that has no edge,
-        as an observed edge of weight 0, and add it to the result as an edge
-        with ``weight`` 0.  Meant for ``signed=True``; see
+        as an observed edge of weight 0, and add the tested pairs to the result
+        as edges with ``weight`` 0.  Meant for ``signed=True``; see
         :func:`marginal_likelihood_filter`.
     unit : float, optional (default=1)
-        Weight of one event: the model is applied to the counts
-        ``round(weight / unit)``.  The p-values depend on it.
+        Weight of one count: the model is applied to the counts
+        ``round(weight / unit)``.  The p-values depend on it; the default uses
+        the weights themselves as counts.
 
     Returns
     -------
@@ -1987,7 +1995,8 @@ def covariate_filter(
     Raises
     ------
     NetworkXError
-        If any edge has a non-positive, non-finite, or missing weight.
+        If any edge has a missing, non-numeric, non-positive or non-finite
+        weight.
     ExceededMaxIterations
         If the fit does not reproduce the strengths.
     NetworkXNotImplemented
@@ -2305,7 +2314,7 @@ def ecm_filter(
         A NetworkX graph.  The counts ``weight / unit`` are rounded to the
         nearest integer (at least 1), so the method is meant for count data.
     weight : string, optional (default="weight")
-        Edge attribute key for weights.  All weights must be positive.
+        Edge attribute key used as the weight.  All weights must be positive.
     max_iter : int, optional (default=1000)
         Maximum number of solver iterations.
     tol : float, optional (default=1e-6)
@@ -2313,10 +2322,11 @@ def ecm_filter(
         strengths.  What happens if it is not met is set by
         *nonconvergence*.
     signed : bool, optional (default=False)
-        If ``True``, run a two-tailed test and add a ``"sign"`` edge attribute
-        (``+1`` significantly strong, ``-1`` significantly weak).  The lower
-        tail is :math:`P(w_{ij} \leq w) = 1 - p_{ij} (y_i y_j)^w`, using the
-        same fitted multipliers.
+        If ``True``, run a two-tailed test: the stored p-value becomes
+        two-sided and a ``"sign"`` edge attribute marks significantly strong
+        (``+1``) versus significantly weak (``-1``) edges.  The lower tail is
+        :math:`P(w_{ij} \leq w) = 1 - p_{ij} (y_i y_j)^w`, using the same
+        fitted multipliers.
     missing_as_zero : bool, optional (default=False)
         If ``True``, also test every pair of distinct nodes that has no edge,
         as an observed edge of weight 0, and add the tested pairs to the
@@ -2344,7 +2354,8 @@ def ecm_filter(
     Raises
     ------
     NetworkXError
-        If any edge has a non-positive, non-finite, or missing weight.
+        If any edge has a missing, non-numeric, non-positive or non-finite
+        weight.
     NetworkXNotImplemented
         If *G* is a multigraph.
     ExceededMaxIterations
@@ -3289,10 +3300,11 @@ def direction_filter(
         A directed NetworkX graph.  The counts ``weight / unit`` are rounded
         to the nearest integer, so the method is meant for count data.
     weight : string, optional (default="weight")
-        Edge attribute key for weights.  All weights must be positive.
+        Edge attribute key used as the weight.  All weights must be positive.
     unit : float, optional (default=1)
-        Weight of one unit edge: the model is applied to the counts
-        ``round(weight / unit)``.  The p-values depend on it.
+        Weight of one count: the model is applied to the counts
+        ``round(weight / unit)``.  The p-values depend on it; the default uses
+        the weights themselves as counts.
 
     Returns
     -------
@@ -3304,7 +3316,8 @@ def direction_filter(
     Raises
     ------
     NetworkXError
-        If any edge has a non-positive, non-finite, or missing weight.
+        If any edge has a missing, non-numeric, non-positive or non-finite
+        weight.
     NetworkXNotImplemented
         If *G* is undirected or a multigraph.
     ExceededMaxIterations
@@ -3567,16 +3580,17 @@ def lans_filter(
     G : networkx.Graph or networkx.DiGraph
         A NetworkX graph.
     weight : string, optional (default="weight")
-        Edge attribute key for weights.  All weights must be positive.
+        Edge attribute key used as the weight.  All weights must be positive.
     signed : bool, optional (default=False)
-        If ``True``, run a two-tailed test and add a ``"sign"`` edge attribute
-        (``+1`` significantly strong, ``-1`` significantly weak).
+        If ``True``, run a two-tailed test: the stored p-value becomes
+        two-sided and a ``"sign"`` edge attribute marks significantly strong
+        (``+1``) versus significantly weak (``-1``) edges.
     missing_as_zero : bool, optional (default=False)
         If ``True``, also test every pair of distinct nodes that has no edge,
-        as an observed edge of weight 0, following ``missing_as_zero=TRUE``
-        in the R backbone package (version 3.0).  Tested pairs are added to
-        the result as edges with ``weight`` 0.  Meant for ``signed=True``;
-        see Notes.
+        as an observed edge of weight 0, and add the tested pairs to the result
+        as edges with ``weight`` 0.  This follows ``missing_as_zero=TRUE`` in
+        the R backbone package (version 3.0).  Meant for ``signed=True``; see
+        Notes.
 
     Returns
     -------
@@ -3587,7 +3601,8 @@ def lans_filter(
     Raises
     ------
     NetworkXError
-        If any edge has a non-positive, non-finite, or missing weight.
+        If any edge has a missing, non-numeric, non-positive or non-finite
+        weight.
     NetworkXNotImplemented
         If *G* is a multigraph.
 
@@ -3751,7 +3766,7 @@ def multiple_linkage_analysis(
     alpha : float, optional (default=0.05)
         Significance threshold in [0, 1].  Only used by ``method="lans"``.
     weight : string, optional (default="weight")
-        Edge attribute key for weights. All weights must be positive.
+        Edge attribute key used as the weight.  All weights must be positive.
     method : {"dominance", "lans"}, optional (default="dominance")
         ``"dominance"`` fits ideal dominance distributions as in [1]_;
         ``"lans"`` keeps edges with LANS p-value <= ``alpha``, as
@@ -3777,7 +3792,8 @@ def multiple_linkage_analysis(
         If ``alpha`` is outside [0, 1], or *method* or *deviation* is
         unknown.
     NetworkXError
-        If any edge has a non-positive, non-finite, or missing weight.
+        If any edge has a missing, non-numeric, non-positive or non-finite
+        weight.
     NetworkXNotImplemented
         If *G* is a multigraph.
 
@@ -4057,7 +4073,7 @@ def mdl_backbone(
         A NetworkX graph.  The counts ``weight / unit`` are rounded to the
         nearest integer (at least 1), so the method is meant for count data.
     weight : string, optional (default="weight")
-        Edge attribute key for weights.  All weights must be positive.
+        Edge attribute key used as the weight.  All weights must be positive.
     scope : {"local", "global"}, optional (default="local")
         ``"local"`` splits each node's edges.  An undirected edge is kept if
         *either* endpoint keeps it; a directed edge belongs to its source
@@ -4089,7 +4105,8 @@ def mdl_backbone(
     Raises
     ------
     NetworkXError
-        If any edge has a non-positive, non-finite, or missing weight.
+        If any edge has a missing, non-numeric, non-positive or non-finite
+        weight.
     NetworkXNotImplemented
         If *G* is a multigraph.
     ValueError
@@ -4372,7 +4389,7 @@ def polya_filter(
     G : networkx.Graph or networkx.DiGraph
         A NetworkX graph.
     weight : string, optional (default="weight")
-        Edge attribute key for weights.  All weights must be positive.
+        Edge attribute key used as the weight.  All weights must be positive.
         Integer weights (counts) are tested exactly; see *approximate*.
     a : float or None, optional (default=None)
         Reinforcement parameter, ``a >= 0``.  ``a=1`` is close to the
@@ -4397,7 +4414,8 @@ def polya_filter(
     Raises
     ------
     NetworkXError
-        If any edge has a non-positive, non-finite, or missing weight, or if
+        If any edge has a missing, non-numeric, non-positive or non-finite
+        weight, or if
         a weight is not an integer when ``approximate=False`` or ``a=None``.
     NetworkXNotImplemented
         If *G* is a multigraph.
@@ -4741,7 +4759,7 @@ def gloss_filter(
     G : networkx.Graph or networkx.DiGraph
         A NetworkX graph.
     weight : string, optional (default="weight")
-        Edge attribute key for weights.  All weights must be positive.
+        Edge attribute key used as the weight.  All weights must be positive.
     resolution : float or None, optional (default=None)
         Spacing of the lattice on which the weights are placed to compute
         the convolutions.  If ``None``, integer weights use the largest
@@ -4760,7 +4778,8 @@ def gloss_filter(
     Raises
     ------
     NetworkXError
-        If any edge has a non-positive, non-finite, or missing weight.
+        If any edge has a missing, non-numeric, non-positive or non-finite
+        weight.
     NetworkXNotImplemented
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
@@ -5006,40 +5025,10 @@ def _gloss_lookup(log_f, idx):
     return np.where(ok, log_f[np.clip(idx, 0, len(log_f) - 1)], -np.inf)
 
 
-def disparity(
-    G: nx.Graph,
-    weight: str = "weight",
-    signed: bool = False,
-    missing_as_zero: bool = False,
-    a: float | str = 1.0,
-) -> nx.Graph:
-    """Alias for :func:`disparity_filter`."""
-    return disparity_filter(
-        G, weight=weight, signed=signed, missing_as_zero=missing_as_zero, a=a
-    )
-
-
-def mlf(
-    G: nx.Graph,
-    weight: str = "weight",
-    signed: bool = False,
-    missing_as_zero: bool = False,
-    unit: float = 1,
-) -> nx.Graph:
-    """Alias for :func:`marginal_likelihood_filter`."""
-    return marginal_likelihood_filter(
-        G, weight=weight, signed=signed, missing_as_zero=missing_as_zero, unit=unit
-    )
-
-
-def lans(
-    G: nx.Graph,
-    weight: str = "weight",
-    signed: bool = False,
-    missing_as_zero: bool = False,
-) -> nx.Graph:
-    """Alias for :func:`lans_filter`."""
-    return lans_filter(G, weight=weight, signed=signed, missing_as_zero=missing_as_zero)
+# Short names of the same functions.
+disparity = disparity_filter
+mlf = marginal_likelihood_filter
+lans = lans_filter
 
 
 _COMPLEXITY = {

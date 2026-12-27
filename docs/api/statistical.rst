@@ -61,8 +61,7 @@ network, with figures.
 
 .. rubric:: Alias Names
 
-.. autofunction:: disparity
-
-.. autofunction:: mlf
-
-.. autofunction:: lans
+``disparity``, ``mlf`` and ``lans`` are short names of the same functions:
+:func:`~nx_backbone.disparity_filter`,
+:func:`~nx_backbone.marginal_likelihood_filter` and
+:func:`~nx_backbone.lans_filter`.

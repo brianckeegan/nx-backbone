@@ -70,6 +70,11 @@ def node_fraction(original: nx.Graph, backbone: nx.Graph) -> float:
         Fraction in [0, 1].  Returns 0.0 if *original* has no nodes
         with edges.
 
+    See Also
+    --------
+    edge_fraction : The share of edges kept.
+    compare_backbones : Several measures of several backbones.
+
     Examples
     --------
     >>> import networkx as nx
@@ -101,6 +106,11 @@ def edge_fraction(original: nx.Graph, backbone: nx.Graph) -> float:
     -------
     fraction : float
         Fraction in [0, 1].  Returns 0.0 if *original* has no edges.
+
+    See Also
+    --------
+    weight_fraction : The share of weight kept.
+    compare_backbones : Several measures of several backbones.
 
     Examples
     --------
@@ -134,13 +144,19 @@ def weight_fraction(
     backbone : graph
         The backbone NetworkX graph.
     weight : string, optional (default="weight")
-        Edge attribute key used as the weight.
+        Edge attribute key used as the weight.  Edges without it count as
+        weight 0.
 
     Returns
     -------
     fraction : float
         Fraction in [0, 1].  Returns 0.0 if *original* has zero total
         weight.
+
+    See Also
+    --------
+    edge_fraction : The share of edges kept.
+    compare_backbones : Several measures of several backbones.
 
     Examples
     --------
@@ -183,6 +199,10 @@ def reachability(G: nx.Graph) -> float:
     fraction : float
         Fraction in [0, 1] of ordered node pairs *(i, j)* for which a
         path exists.
+
+    See Also
+    --------
+    node_fraction : The share of nodes that keep an edge.
 
     Examples
     --------
@@ -232,6 +252,10 @@ def ks_degree(original: nx.Graph, backbone: nx.Graph) -> float:
     statistic : float
         KS statistic in [0, 1].
 
+    See Also
+    --------
+    ks_weight : The same for edge weights.
+
     Examples
     --------
     >>> import networkx as nx
@@ -263,12 +287,18 @@ def ks_weight(original: nx.Graph, backbone: nx.Graph, weight: str = "weight") ->
     backbone : graph
         The backbone NetworkX graph.
     weight : string, optional (default="weight")
-        Edge attribute key used as the weight.
+        Edge attribute key used as the weight.  Edges without it count as
+        weight 0.
 
     Returns
     -------
     statistic : float
         KS statistic in [0, 1].
+
+    See Also
+    --------
+    ks_degree : The same for node degrees.
+    weight_fraction : The share of weight kept.
 
     Examples
     --------
@@ -319,6 +349,11 @@ def compare_backbones(
     -------
     results : dict
         ``{backbone_name: {measure_name: value}}``.
+
+    See Also
+    --------
+    graph_difference : Which nodes and edges a backbone drops.
+    qap_test : Compare a backbone with another network.
 
     Examples
     --------
@@ -508,11 +543,13 @@ def check_null(
         a graph and return a number, reported under their ``__name__``.
         Defaults to every statistic in the list.
     weight : string, optional (default="weight")
-        Edge attribute key for weights.
-    seed : int, Generator, RandomState, or None, optional (default=None)
-        Random state.  For a given seed the result does not depend on the
-        order of the nodes and edges of *G*, unless two nodes have the same
-        string form.
+        Edge attribute key used as the weight.
+    seed : integer, random_state, or None (default)
+        Random state for the simulated networks: an integer, a
+        :class:`random.Random`, or a NumPy ``RandomState`` or ``Generator``.
+        See :ref:`Randomness<networkx:randomness>`.  For a given seed the
+        result does not depend on the order of the nodes and edges of *G*,
+        unless two nodes have the same string form.
     return_simulations : bool, optional (default=False)
         If ``True``, each entry also holds the simulated values, under
         ``"simulated"``, for a histogram or a box plot.
@@ -860,9 +897,10 @@ def bootstrap_support(
     mode : {"below", "above"} or None, optional (default=None)
         As in :func:`~nx_backbone.threshold_filter`.  ``None`` means
         ``"below"`` for a p-value and ``"above"`` for other scores.
-    mtc : str or None, optional (default=None)
+    mtc : string or None, optional (default=None)
         Multiple-testing correction applied within each redraw (see
-        :func:`~nx_backbone.adjust_pvalues`); p-values only.
+        :func:`~nx_backbone.adjust_pvalues`); p-values only.  ``None`` and
+        ``"none"`` apply no correction.
     sign : {1, -1} or None, optional (default=1)
         For signed scorers (``signed=True``, which add a ``sign``
         attribute): keep only the significantly strong (``1``) or weak
@@ -875,8 +913,9 @@ def bootstrap_support(
     n_resamples : int, optional (default=200)
         Number of redrawn networks.
     seed : integer, random_state, or None (default)
-        Indicator of random number generation state for the redraws.
-        See :ref:`Randomness<networkx:randomness>`.
+        Random state for the redraws: an integer, a :class:`random.Random`, or
+        a NumPy ``RandomState`` or ``Generator``.  See
+        :ref:`Randomness<networkx:randomness>`.
     **method_kwargs
         Passed to *method*.  A ``weight`` entry also names the attribute that
         is redrawn (default ``"weight"``).
@@ -1140,8 +1179,10 @@ def qap_test(
     n_permutations : int, optional (default=999)
         Number of random relabelings. The smallest possible p-value is
         ``1 / (n_permutations + 1)``.
-    seed : int, numpy.random.Generator, numpy.random.RandomState or None, optional
-        Seed for the random relabelings.
+    seed : integer, random_state, or None (default)
+        Random state for the relabelings: an integer, a :class:`random.Random`,
+        or a NumPy ``RandomState`` or ``Generator``.  See
+        :ref:`Randomness<networkx:randomness>`.
 
     Returns
     -------

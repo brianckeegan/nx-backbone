@@ -145,6 +145,11 @@ def neighborhood_overlap(G: nx.Graph) -> nx.Graph:
     NetworkXNotImplemented
         If *G* is a multigraph.
 
+    See Also
+    --------
+    jaccard_backbone : Overlap as a share of all neighbors.
+    adamic_adar_index : Count rare neighbors more.
+
     Examples
     --------
     >>> import networkx as nx
@@ -189,6 +194,12 @@ def jaccard_backbone(G: nx.Graph) -> nx.Graph:
     ------
     NetworkXNotImplemented
         If *G* is a multigraph.
+
+    See Also
+    --------
+    neighborhood_overlap : The count of shared neighbors.
+    lspar : Rank Jaccard scores within each node.
+    hub_promoted_index : Divide by the smaller degree instead.
 
     References
     ----------
@@ -245,6 +256,11 @@ def dice_backbone(G: nx.Graph) -> nx.Graph:
     NetworkXNotImplemented
         If *G* is a multigraph.
 
+    See Also
+    --------
+    jaccard_backbone : The same ranking of the edges, on another scale.
+    cosine_backbone : Divide by the geometric mean of the degrees.
+
     References
     ----------
     .. [1] Dice, L. R. (1945). Measures of the amount of ecologic
@@ -298,6 +314,11 @@ def cosine_backbone(G: nx.Graph) -> nx.Graph:
     NetworkXNotImplemented
         If *G* is a multigraph.
 
+    See Also
+    --------
+    dice_backbone : Divide by the arithmetic mean of the degrees.
+    lhn_local_index : Divide by the product of the degrees.
+
     References
     ----------
     .. [1] Salton, G. & McGill, M. J. (1983). *Introduction to Modern
@@ -350,6 +371,11 @@ def hub_promoted_index(G: nx.Graph) -> nx.Graph:
     ------
     NetworkXNotImplemented
         If *G* is a multigraph.
+
+    See Also
+    --------
+    hub_depressed_index : Divide by the larger degree instead.
+    jaccard_backbone : Divide by the number of all neighbors.
 
     References
     ----------
@@ -405,6 +431,11 @@ def hub_depressed_index(G: nx.Graph) -> nx.Graph:
     NetworkXNotImplemented
         If *G* is a multigraph.
 
+    See Also
+    --------
+    hub_promoted_index : Divide by the smaller degree instead.
+    jaccard_backbone : Divide by the number of all neighbors.
+
     References
     ----------
     .. [1] Ravasz, E., Somera, A. L., Mongru, D. A., Oltvai, Z. N. &
@@ -459,6 +490,10 @@ def lhn_local_index(G: nx.Graph) -> nx.Graph:
     NetworkXNotImplemented
         If *G* is a multigraph.
 
+    See Also
+    --------
+    cosine_backbone : Divide by the square root of the same product.
+
     References
     ----------
     .. [1] Leicht, E. A., Holme, P. & Newman, M. E. J. (2006). Vertex
@@ -512,6 +547,10 @@ def preferential_attachment_score(G: nx.Graph) -> nx.Graph:
     NetworkXNotImplemented
         If *G* is a multigraph.
 
+    See Also
+    --------
+    lhn_local_index : Shared neighbors relative to this product.
+
     References
     ----------
     .. [1] Barabasi, A.-L. & Albert, R. (1999). Emergence of scaling in
@@ -562,6 +601,11 @@ def adamic_adar_index(G: nx.Graph) -> nx.Graph:
     ------
     NetworkXNotImplemented
         If *G* is a multigraph.
+
+    See Also
+    --------
+    resource_allocation_index : Discount common hubs more strongly.
+    neighborhood_overlap : Count every shared neighbor equally.
 
     References
     ----------
@@ -617,6 +661,11 @@ def resource_allocation_index(G: nx.Graph) -> nx.Graph:
     ------
     NetworkXNotImplemented
         If *G* is a multigraph.
+
+    See Also
+    --------
+    adamic_adar_index : Discount common hubs less strongly.
+    neighborhood_overlap : Count every shared neighbor equally.
 
     References
     ----------
@@ -683,6 +732,10 @@ def graph_distance_proximity(G: nx.Graph, all_pairs: bool = False) -> nx.Graph:
     ------
     NetworkXNotImplemented
         If *G* is a multigraph.
+
+    See Also
+    --------
+    local_path_index : Count short paths instead of measuring the shortest.
 
     Notes
     -----
@@ -779,6 +832,11 @@ def local_path_index(
     ------
     NetworkXNotImplemented
         If *G* is a multigraph.
+
+    See Also
+    --------
+    neighborhood_overlap : Paths of length two only.
+    link_reliability : A score that uses the whole network.
 
     References
     ----------
@@ -1211,7 +1269,8 @@ def link_reliability(
         Number of independent chains, each from a random partition, whose
         samples are averaged; at least 1.
     seed : integer, random_state, or None (default)
-        Indicator of random number generation state.
+        Random state for the random partitions: an integer, a
+        :class:`random.Random`, or a NumPy ``RandomState`` or ``Generator``.
         See :ref:`Randomness<networkx:randomness>`.
 
     Returns

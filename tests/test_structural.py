@@ -1267,7 +1267,7 @@ class TestTMFG:
             C = np.corrcoef(factors / 5**0.5 + rng.normal(size=(30, 500)))
             G = nx.complete_graph(30)
             for u, v, d in G.edges(data=True):
-                d["weight"] = C[u, v]
+                d["weight"] = float(C[u, v])
             tmfg = boolean_filter(triangulated_maximally_filtered_graph(G), "tmfg_keep")
             pmfg = boolean_filter(planar_maximally_filtered_graph(G), "pmfg_keep")
             assert 0.9 < tmfg.size("weight") / pmfg.size("weight") < 1.1
@@ -1341,7 +1341,7 @@ class TestOrthogonalMST:
                 yield G
 
     @pytest.mark.parametrize("scipy", [True, False])
-    def test_matches_brute_force(self, scipy, monkeypatch):
+    def test_matches_brute_force(self, scipy, monkeypatch, dispatch_once):
         if scipy:
             pytest.importorskip("scipy")
         else:
@@ -1371,7 +1371,7 @@ class TestOrthogonalMST:
         C = abs(np.corrcoef(X / 5**0.5 + rng.normal(size=(40, 500))))
         G = nx.complete_graph(40)
         for u, v, d in G.edges(data=True):
-            d["weight"] = C[u, v]
+            d["weight"] = float(C[u, v])
         trees, scores = self._brute_force(G)
         best = int(np.argmax(scores)) + 1
         kept = _kept(orthogonal_mst_backbone(G), "omst_keep")
@@ -1402,7 +1402,7 @@ class TestOrthogonalMST:
 # ---------------------------------------------------------------------------
 
 
-def test_mixed_int_and_numpy_int_labels():
+def test_mixed_int_and_numpy_int_labels(dispatch_once):
     # NetworkX treats 1 and np.int64(1) as one node but stores the object it
     # was given, so an edge can be (1, np.int64(2)) from one end and
     # (2, np.int64(1)) from the other.

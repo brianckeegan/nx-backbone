@@ -795,7 +795,9 @@ class TestFDSMResolution:
     @pytest.mark.parametrize("mtc", _MTC)
     @pytest.mark.parametrize("signed", [False, True])
     @pytest.mark.parametrize("maz", [True, False])
-    def test_warns_exactly_when_significance_unreachable(self, mtc, signed, maz):
+    def test_warns_exactly_when_significance_unreachable(
+        self, mtc, signed, maz, dispatch_once
+    ):
         # maz: missing_as_zero, whether the 9 pairs that never co-occur count.
         alpha = 0.3
         m = 15 if maz else 6
