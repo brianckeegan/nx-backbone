@@ -4,151 +4,10 @@ Changelog
 Unreleased
 ----------
 
-**New features**
-
-- :func:`~nx_backbone.orthogonal_mst_backbone` (Dimitriadis et al. 2017) keeps
-  the union of the first edge-disjoint maximum spanning trees that maximizes
-  global cost efficiency, so it adds loops back to the spanning tree without a
-  threshold (#173). ``max_trees`` bounds the number of trees.
-- :func:`~nx_backbone.triangulated_maximally_filtered_graph` (Massara, Di
-  Matteo and Aste 2016) builds a planar backbone by inserting nodes into
-  triangular faces, without a planarity test per edge (#172). On a complete
-  graph it is also chordal and has ``3(n - 2)`` edges. Pairs that have no edge
-  in the input are never added.
-- :func:`~nx_backbone.select_threshold` chooses the cutoff for
-  :func:`~nx_backbone.threshold_filter` from connectivity: the strictest one
-  at which the backbone's largest component keeps a given share of the size
-  of the original's, by default all of it (the percolation threshold of
-  Bordier et al., 2017) (#169). A cutoff chosen this way is not a
-  significance level.
-- :func:`~nx_backbone.mdl_backbone`: the minimum description length backbone of
-  a weighted graph (Kirkley, 2025), which chooses its own size (#170). It
-  splits each node's edges, or all edges, into a backbone and the rest so that
-  the weights take the fewest bits to describe.
-- :func:`~nx_backbone.effective_resistance_sparsifier`: spectral
-  sparsification (Spielman & Srivastava, 2011). It scores every edge by its
-  effective resistance and leverage, draws ``samples`` edges with replacement
-  in proportion to leverage, and stores the new weight that preserves the
-  graph Laplacian in expectation in ``"resistance_weight"``, leaving the input
-  weight as it is (#171).
-- :func:`~nx_backbone.strongest_n_ties` takes ``rule="both"``, which keeps an
-  edge only if both endpoints rank it among their ``n`` strongest (the mutual
-  nearest-neighbor rule); for directed graphs, among the source's top
-  out-edges and the target's top in-edges (#168). The default,
-  ``rule="either"``, is unchanged. The method is now also available as
-  ``method="strongest_n_ties"`` in
-  :func:`~nx_backbone.backbone_from_weighted` and
-  :func:`~nx_backbone.backbone`, with ``n`` and ``rule``.
-- :func:`~nx_backbone.s_core_backbone`: the s-core decomposition (Eidsaa &
-  Almaas, 2013), a k-core that uses node strengths. One pass scores every
-  node and edge by the threshold at which it drops out; ``s=`` also flags the
-  core at one threshold (#176).
-- ``hypergeometric_filter``: p-values under the urn null model of Casiraghi et
-  al. (2017) and Casiraghi & Nanumyan (2021), which draws unit edges without
-  replacement (#175). ``groups=`` (a node attribute or a mapping) conditions
-  the null on the total weight within and between known node groups, so that
-  edges are not significant merely for being within a group. Graphs
-  without self-loops get a null without self-pairs, which would otherwise
-  make small groups look full of significant edges. Without groups, and with
-  self-pairs, the p-values nearly equal ``marginal_likelihood_filter``'s.
-- :func:`~nx_backbone.threshold_filter` and
-  :func:`~nx_backbone.adjust_pvalues` take ``n_tests=``, the number of tests to
-  correct for, like ``n`` in R's ``p.adjust`` (#192). Use the number of node
-  pairs for p-values that are probabilities over all pairs.
-- :func:`~nx_backbone.correlation_filter` turns a correlation matrix into a
-  weighted graph without the noise that random-matrix theory predicts and
-  without the global mode (MacMahon & Garlaschelli, 2015) (#174). The graph is
-  dense: sparsify it next. The Notes measure the spurious structure that
-  autocorrelated observations cause.
-- :func:`~nx_backbone.partial_correlation_filter` turns a correlation matrix
-  into a weighted graph of partial correlations, so that variables linked only
-  through others no longer look connected (#184). A ridge penalty makes it work
-  with few observations: give ``n_observations`` to have it chosen (Chen et
-  al., 2010), or ``ridge``. The graph is dense: sparsify it next. For a
-  correlation matrix this is network deconvolution (Feizi et al., 2013) with
-  an explicit penalty.
-- :func:`~nx_backbone.qap_test`: a permutation test (quadratic assignment
-  procedure; Dekker et al., 2007) of whether a backbone is associated with
-  another network on the same nodes (#190). It is not for comparing two
-  backbones of the same graph, which are associated by construction.
-- :func:`~nx_backbone.edge_collapse_backbone`: removes edges without
-  changing the network's connected components or the holes that no triangles
-  fill (Boissonnat & Pritam, 2020), weakest edges first (#179).
-  ``persistent=True`` preserves them at every weight threshold. Dense groups
-  shrink to almost a tree, so it is not for studying communities.
-- :func:`~nx_backbone.check_null` simulates networks from the null model behind
-  a method's p-values and shows where the observed network falls among them:
-  edges, largest weight, degree and strength, clustering, distances, or any
-  function of a graph (#188). It covers the marginal likelihood,
-  noise-corrected, hypergeometric, ECM and GloSS filters and the five bipartite
-  models, and says why the other methods have no null to simulate.
-- :func:`~nx_backbone.hodge_decomposition` splits the net flow of a directed
-  graph into hierarchy (one potential per node), circulation around triangles,
-  and circulation around longer cycles (Jiang et al., 2011) (#183). It keeps the
-  edges on which the chosen part exceeds half of the net flow; the backbone of
-  the hierarchy has no directed cycle. Reciprocal ties count by their net flow
-  only, so a balanced one counts as zero.
-- :func:`~nx_backbone.hypergraph_resistance_sparsifier`: spectral
-  sparsification for hypergraphs (Lee, 2023), the hypergraph version of
-  :func:`~nx_backbone.effective_resistance_sparsifier` (#194). It draws
-  hyperedges in proportion to their weight times the largest effective
-  resistance between two of their nodes, and returns the kept ones with new
-  weights that preserve every cut in expectation. For hyperedges of size two
-  the two functions agree draw by draw.
-- :func:`~nx_backbone.local_scaling_backbone` compares each weight with the
-  ``k``-th largest weight of both endpoints (Berry & Sauer, 2019) (#208). It
-  lies between the two rules of :func:`~nx_backbone.strongest_n_ties` and gives
-  a score that can be cut anywhere.
-- :func:`~nx_backbone.direction_filter`, for directed graphs, tests whether an
-  edge outweighs its reverse by more than the two nodes' overall roles as
-  senders and receivers explain (#189). Given the total weight of a pair, its
-  split is binomial, with odds from a Bradley-Terry model fitted to the whole
-  network.
-- :func:`~nx_backbone.covariate_filter`: p-values given node strengths and
-  covariates of node pairs, such as distance (#187). Every pair of nodes needs a
-  value, and a missing one raises. Counts are negative binomial by default, since
-  Poisson p-values are too small for real counts. It helps in dense networks,
-  not in sparse ones; for known groups ``hypergeometric_filter`` stays the better
-  choice. :func:`~nx_backbone.check_null` can simulate its null.
-- :func:`~nx_backbone.spanner_backbone` (Althöfer et al., 1993) keeps an edge
-  only if the stronger edges kept before it leave its endpoints more than
-  ``stretch`` times its length apart, so no distance in the backbone is more
-  than ``stretch`` times the original one (#206). It works on directed graphs
-  too. Which of several equally strong edges is kept depends on the node labels.
-- :func:`~nx_backbone.bootstrap_support`: how often each edge stays in the
-  backbone when the weights, read as counts, are redrawn from Poisson
-  distributions (Rosvall & Bergstrom, 2010) (#205). It works with any static
-  method and shows which edges are close calls. It measures sensitivity to
-  chance, not whether an edge is real, and is too optimistic for the edges that
-  were kept: the Notes give the simulated size of that bias.
-- :func:`~nx_backbone.adaptive_flow_backbone`: the edges of the network that
-  carries flow between all pairs of nodes at the least cost, after the leaf-vein
-  model of Katifori et al. (2010) (#181). By default the solution is unique and
-  chooses its own size. It keeps every component connected, and on 24 networks
-  it preserved diffusion better than the other methods tried at equal size.
-- :func:`~nx_backbone.link_reliability` (Guimerà & Sales-Pardo, 2009) scores
-  every edge by its probability under stochastic block models, averaged over
-  the ways to group the nodes, to find links that may be false (#207). It works
-  where linked nodes share no neighbors, as in two-mode networks, and ranks
-  bridges between groups low. It ignores weights and needs NumPy.
-- :func:`~nx_backbone.ricci_curvature_backbone` scores edges by Ollivier-Ricci
-  curvature (Ollivier, 2009; Ni et al., 2019): high inside densely linked groups,
-  negative on bridges (#180). Unlike the other proximity scores it sees neighbors
-  that are adjacent without being shared, which helps most on sparse networks and
-  networks with hubs. It is much slower: a few milliseconds per edge.
-- :func:`~nx_backbone.backbone_from_weighted` and
-  :func:`~nx_backbone.backbone` take every weighted method with p-values that
-  needs no other input, by function name: ``"noise_corrected_filter"``,
-  ``"hypergeometric_filter"``, ``"ecm_filter"``, ``"polya_filter"``,
-  ``"gloss_filter"``, ``"glab_filter"`` and ``"direction_filter"`` (#202). The
-  method's own options pass through, which now includes ``a`` for
-  ``"disparity"`` and ``unit`` for ``"mlf"``. ``signed=True`` or
-  ``missing_as_zero=True`` raises ``ValueError`` for a method without it.
-- Every ``seed`` takes an integer, a NumPy integer, ``random.Random``, a NumPy
-  ``RandomState`` or ``Generator``, or ``None`` (#202). Each function used to
-  refuse at least one of them. Results for the seeds that worked are the same.
-- :func:`~nx_backbone.check_null` takes the method as a function too, or as a
-  ``functools.partial`` of one (#202).
+New methods for questions that the package could not answer before, checks of a
+backbone, and one way for all functions to treat names, weights and seeds. Each
+function's documentation gives the reference, what we measured, and when not to use it;
+:doc:`user_guide/choosing_method` says which method to try first.
 
 **Changes that can affect existing code**
 
@@ -190,7 +49,7 @@ Unreleased
   scores of ``sdsm`` or ``fdsm``, use ``threshold_filter`` or
   ``backbone_from_projection``, whose ``alpha`` does have an effect.
 
-**Changes in behavior**
+**Smaller changes in behavior**
 
 - ``None`` and ``"none"`` both mean no correction wherever there is an ``mtc``,
   and as the ``method`` of :func:`~nx_backbone.adjust_pvalues` (#202). ``None``
@@ -205,22 +64,113 @@ Unreleased
   as ``svh`` and ``svc`` already were, so ``help()`` shows their parameters
   (#202).
 
+**New tests of significance**
+
+- :func:`~nx_backbone.hypergeometric_filter`: is a link heavier than the strengths of
+  its ends explain, given known groups (``groups=``)? (#175)
+- :func:`~nx_backbone.covariate_filter`: the same, given distance or any other value of
+  a pair of nodes. For dense networks (#187).
+- :func:`~nx_backbone.direction_filter`: is a flow returned less than the roles of the
+  two nodes explain? For directed graphs (#189).
+- :func:`~nx_backbone.threshold_filter` and :func:`~nx_backbone.adjust_pvalues` take
+  ``n_tests=``, the number of tests to correct for. Use the number of node pairs for
+  p-values that are probabilities over all pairs, such as those of ``ecm_filter`` (#192).
+
+**New methods for what must survive in a smaller network**
+
+- :func:`~nx_backbone.spanner_backbone`: no distance grows by more than a factor that
+  you choose (#206).
+- :func:`~nx_backbone.orthogonal_mst_backbone`: several spanning trees, so that loops
+  stay, without a cutoff to choose. For dense networks (#173).
+- :func:`~nx_backbone.adaptive_flow_backbone`: diffusion, with few edges (#181).
+- :func:`~nx_backbone.effective_resistance_sparsifier`: cuts of a large, dense network,
+  with new weights for the edges drawn (#171).
+- :func:`~nx_backbone.hypergraph_resistance_sparsifier`: the same for hypergraphs (#194).
+- :func:`~nx_backbone.edge_collapse_backbone`: connected components, and the holes that
+  no triangles fill. Not for studying communities (#179).
+- :func:`~nx_backbone.s_core_backbone`: cores of strongly tied nodes, for every
+  threshold at once (#176).
+- :func:`~nx_backbone.triangulated_maximally_filtered_graph`: a planar graph, much
+  faster than the existing planar filter on full matrices (#172).
+- :func:`~nx_backbone.local_scaling_backbone`: each node's strongest ties, with a score
+  that can be cut anywhere (#208).
+- :func:`~nx_backbone.strongest_n_ties` takes ``rule="both"``: ties that are among the
+  strongest of both ends. The default is unchanged. ``backbone_from_weighted`` and
+  ``backbone`` now offer the method too, with ``n`` and ``rule`` (#168).
+- :func:`~nx_backbone.hodge_decomposition`: the hierarchy in a directed flow, or the
+  part that goes around in circles (#183).
+
+**New scores for groups, bridges and errors**
+
+- :func:`~nx_backbone.ricci_curvature_backbone`: links inside groups against bridges, in
+  networks with few triangles or with hubs. Slow (#180).
+- :func:`~nx_backbone.link_reliability`: links that may be errors, because models of the
+  whole network do not expect them (#207).
+
+**Choosing the size of a backbone**
+
+- :func:`~nx_backbone.mdl_backbone`: the size that describes the weights in the fewest
+  bits (#170).
+- :func:`~nx_backbone.select_threshold`: the strictest cutoff that keeps the network, or a
+  given share of it, connected. Not a significance level (#169).
+
+**Networks from correlations**
+
+- :func:`~nx_backbone.correlation_filter`: removes the noise that random-matrix theory
+  predicts, and the trend that all variables share (#174).
+- :func:`~nx_backbone.partial_correlation_filter`: removes links that only go through
+  other variables, also with few observations (#184).
+- Both give a dense graph; make it sparser next.
+
+**Checking a backbone**
+
+- :func:`~nx_backbone.check_null`: does the null model behind the p-values resemble the
+  network? It simulates the null and compares (#188). The method can be a name, a
+  function or a ``functools.partial`` (#202).
+- :func:`~nx_backbone.bootstrap_support`: which edges hang on a few events? (#205)
+- :func:`~nx_backbone.qap_test`: is the backbone related to another network of the same
+  nodes? Not for two backbones of one graph (#190).
+
+**One way to do things**
+
+- :func:`~nx_backbone.backbone_from_weighted` and :func:`~nx_backbone.backbone` take
+  every weighted method with p-values that needs no other input, by function name:
+  ``"noise_corrected_filter"``, ``"hypergeometric_filter"``, ``"ecm_filter"``,
+  ``"polya_filter"``, ``"gloss_filter"``, ``"glab_filter"`` and ``"direction_filter"``.
+  The method's own options pass through, which now includes ``a`` for ``"disparity"`` and
+  ``unit`` for ``"mlf"``. ``signed=True`` or ``missing_as_zero=True`` raises
+  ``ValueError`` for a method without it (#202).
+- Every ``seed`` takes an integer, a NumPy integer, ``random.Random``, a NumPy
+  ``RandomState`` or ``Generator``, or ``None``. Each function used to refuse at least one
+  of them. Results for the seeds that worked are the same (#202).
+
 **Documentation**
 
-- ``ecm_filter`` now says that ``ecm_pvalue < 0.05`` keeps mostly noise on
-  sparse graphs (54% to 90% of the edges of simulated networks with nothing to
-  find), what a correction over all pairs costs in power, and that
-  ``disparity_filter`` is the better choice there (#192).
-- A section of :doc:`user_guide/workflow` on how chosen nodes are connected, with
-  NetworkX's Steiner tree, shortest paths and PageRank, and the mistake to avoid:
-  strengths must become lengths first (#211).
-- The README and the installation page now cover PyPI, conda and GitHub, with
-  the extras in quotes so that the commands work in zsh (#214).
-- A section of :doc:`user_guide/workflow` on several networks of the same nodes:
-  add them and test once when their weights share a unit, otherwise combine the
-  p-values with SciPy, with the measured cost of each choice (#209).
-- Every function has a "See Also" section with real alternatives, shared
-  parameters are described in the same words (#202).
+- :doc:`user_guide/choosing_method` leads from your data and your goal to one method.
+  The guides, the tutorials, the README and the quick start are ordered by question and
+  cover the new methods; lists of functions and numbers on them are tested (#201).
+- The tutorials on
+  :doc:`directed networks </auto_examples/directed_signed/plot_directed_signed>` and
+  :doc:`hypergraphs </auto_examples/hypergraphs/plot_hypergraph_backbones>` have new
+  sections: returned flows, hierarchy, and smaller hypergraphs with the same cuts. The
+  :doc:`comparison gallery </auto_examples/graph_comparison/plot_graph_comparison_gallery>`
+  shows the new methods (#201).
+- ``marginal_likelihood_filter`` warns that counts that come in bursts make most of its
+  findings false, with the measured rates, and points to ``check_null`` (#201).
+- ``ecm_filter`` says that ``ecm_pvalue < 0.05`` keeps mostly noise on sparse graphs (54%
+  to 90% of the edges of simulated networks with nothing to find), what a correction
+  over all pairs costs in power, and that ``disparity_filter`` is the better choice
+  there (#192).
+- :doc:`user_guide/workflow` covers several networks of the same nodes: add them and
+  test once if their weights share a unit, otherwise combine the p-values with SciPy
+  (#209). It also covers how chosen nodes are connected, with NetworkX's Steiner tree,
+  shortest paths and PageRank, and the mistake to avoid: strengths must become lengths
+  first (#211).
+- The README and the installation page cover PyPI, conda and GitHub, with the extras in
+  quotes so that the commands work in zsh (#214). The installation page lists every
+  function that needs NumPy or SciPy (#201).
+- Every function has a "See Also" section with real alternatives, and shared parameters
+  are described in the same words (#202).
 
 **Infrastructure**
 
