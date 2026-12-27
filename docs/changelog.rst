@@ -149,6 +149,10 @@ function's documentation gives the reference, what we measured, and when not to 
 - :doc:`user_guide/choosing_method` leads from your data and your goal to one method.
   The guides, the tutorials, the README and the quick start are ordered by question and
   cover the new methods; lists of functions and numbers on them are tested (#201).
+- New tutorials *Networks from correlations* and *Telling a null model what you know*
+  (known groups, covariates, count units); the statistical nulls tutorial now covers
+  sparse networks and ``n_tests=``, and the validation tutorial shows with ``check_null``
+  when a null model does not fit (#201).
 - The tutorials on
   :doc:`directed networks </auto_examples/directed_signed/plot_directed_signed>` and
   :doc:`hypergraphs </auto_examples/hypergraphs/plot_hypergraph_backbones>` have new
@@ -157,6 +161,8 @@ function's documentation gives the reference, what we measured, and when not to 
   shows the new methods (#201).
 - ``marginal_likelihood_filter`` warns that counts that come in bursts make most of its
   findings false, with the measured rates, and points to ``check_null`` (#201).
+- ``partial_correlation_filter`` says when a spanning tree gains from partial
+  correlations: with a factor common to all variables, and enough observations (#201).
 - ``ecm_filter`` says that ``ecm_pvalue < 0.05`` keeps mostly noise on sparse graphs (54%
   to 90% of the edges of simulated networks with nothing to find), what a correction
   over all pairs costs in power, and that ``disparity_filter`` is the better choice

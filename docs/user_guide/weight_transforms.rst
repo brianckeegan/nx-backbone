@@ -6,7 +6,7 @@ one of these. This page says what to do with each kind of weight, which methods
 change their answer when weights are rescaled or transformed, and how to set the
 unit of a count.
 
-.. seealso:: :ref:`tutorial-weight-meaning`, a narrative tutorial that works through these choices on data, with figures.
+.. seealso:: :ref:`tutorial-weight-meaning`, a narrative tutorial that works through these choices on data, with figures, and :ref:`tutorial-adapting-nulls`, on what ``unit=``, ``a=`` and known groups do to a null model.
 
 What are your weights?
 ----------------------

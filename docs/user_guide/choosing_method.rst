@@ -39,7 +39,8 @@ Some data need a step or a method of their own before anything else.
        If the problem is indirect links (A drives B, B drives C, so A and C
        are correlated too), use :func:`~nx_backbone.partial_correlation_filter`;
        it needs several observations per variable
-       (:ref:`workflow-partial-correlations`).
+       (:ref:`workflow-partial-correlations`). The tutorial
+       :ref:`tutorial-correlation-networks` compares them on simulated series.
    * - Links without weights
      - :func:`~nx_backbone.lspar`, which keeps the links with the most shared
        neighbors at every node, and with them groups. To keep the hubs instead,
@@ -147,7 +148,8 @@ With these methods, count every pair as a test::
     H = nb.marginal_likelihood_filter(G)
     backbone = nb.threshold_filter(H, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs)
 
-This costs power, and it does not repair a null model that does not fit.
+This costs power, and it does not repair a null model that does not fit. The tutorial's
+section on :ref:`sparse-networks` shows both sides in figures.
 
 .. _choosing-null-fits:
 
@@ -180,6 +182,7 @@ The disparity filter, corrected over the links at the same 10%, kept 0% to 9%
 false links in all six settings, but found only 1% to 26% of the heavy ones. There
 is no free choice: check the null with :func:`~nx_backbone.check_null`
 (:ref:`check-null`), and use the test with more power only if the null fits.
+:ref:`cv-null` works through an example where it does not.
 
 When another test is better
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -202,7 +205,8 @@ When another test is better
   paths.
 
 The tutorial :ref:`tutorial-statistical-nulls` runs several of them on one network
-and shows what each choice does.
+and shows what each choice does. If you already know why some links are heavy, such as
+groups or distance, :ref:`tutorial-adapting-nulls` shows how to tell the null model.
 
 .. _choosing-survive:
 

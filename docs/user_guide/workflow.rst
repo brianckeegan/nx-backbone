@@ -224,6 +224,8 @@ their weights (``aggregate="sum"``), or counts distinct kinds of tie
 Starting from a correlation matrix
 ----------------------------------
 
+.. seealso:: :ref:`tutorial-correlation-networks`, a narrative tutorial that tests each step on series with a known answer.
+
 A correlation matrix links every pair of variables, and entries measured from
 few observations are partly noise.
 :func:`~nx_backbone.correlation_filter` (MacMahon & Garlaschelli, 2015)
