@@ -65,6 +65,8 @@ Narrative deep dives, and comparing, validating, and benchmarking backbones.
    :maxdepth: 1
 
    /auto_examples/statistical_nulls/plot_statistical_nulls
+   /auto_examples/statistical_nulls/plot_adapting_nulls
+   /auto_examples/correlation/plot_correlation_networks
    /auto_examples/structural_proximity/plot_structural_proximity_tutorial
    /auto_examples/weight_meaning/plot_what_your_weights_mean
    /auto_examples/r_and_scale/plot_coming_from_r

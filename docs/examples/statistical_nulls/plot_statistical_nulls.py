@@ -12,17 +12,21 @@ edge whose weight would be very unlikely under the null model gets a small
 **p-value** and is kept in the **backbone**, the sparse subgraph of edges
 that survive.
 
-nx-backbone has seven statistical scorers, and each one encodes a
-different idea of chance.  This tutorial runs all seven on the same graph
-and looks at what that choice does:
+nx-backbone has several null models, and each one encodes a different idea of
+chance.  This tutorial runs those that need nothing but the network on the
+same graph, and looks at what the choice does:
 
-1. what each null model holds fixed;
+1. what each null model holds fixed, and which methods have none;
 2. whether a method does more than keep the heaviest edges;
-3. which backbones contain which;
-4. what each backbone preserves of the original network;
-5. how to loosen or adjust a null model (``a=``, ``unit=`` and
-   :func:`~nx_backbone.transform_weights`);
-6. edges that are significantly *weak*, and how ties are signed.
+3. which backbones contain which, and what each one preserves;
+4. why several of them call most edges of a **sparse** network significant,
+   and what to do about it;
+5. edges that are significantly *weak*, and how ties are signed;
+6. how to choose.
+
+A second page, :ref:`tutorial-adapting-nulls`, is about changing a null
+model: the count unit, transformed weights, known groups, and distances or
+other facts about pairs of nodes.
 
 Every number below is computed when the documentation is built.  For the
 calls themselves, method by method, see the short how-to tutorial
@@ -41,21 +45,18 @@ calls themselves, method by method, see the short how-to tutorial
 # and its weights are genuine counts, which some of the null models need.
 #
 # A node's **degree** is its number of links and its **strength** is the
-# sum of their weights.  We use a significance level (**alpha**) of 0.05
-# throughout, without a multiple-testing correction, so that the backbones
-# are comparable with the uncorrected comparison of Yassin et al. (2025).
-# :doc:`/tutorials/validating_backbones` shows how a correction changes
-# them.
+# sum of their weights.  We use a significance level (**alpha**) of 0.05,
+# at first without a multiple-testing correction, so that the backbones are
+# comparable with the uncorrected comparison of Yassin et al. (2025).  The
+# section on :ref:`sparse networks <sparse-networks>` shows what that costs.
 
-import math
-import warnings
 from itertools import pairwise
 
 import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
 from matplotlib.lines import Line2D
-from matplotlib.ticker import NullLocator
+from matplotlib.ticker import NullLocator, PercentFormatter
 from scipy.stats import spearmanr
 
 import nx_backbone as nb
@@ -80,10 +81,10 @@ print(
 )
 
 # %%
-# One question, seven nulls
-# -------------------------
+# One question, many nulls
+# ------------------------
 #
-# The seven scorers differ in what they hold fixed when they imagine "no
+# The scorers differ in what they hold fixed when they imagine "no
 # structure".  A *local* null model judges an edge from the point of view of
 # one endpoint at a time; a *global* one compares it with the whole network;
 # the rest look at both endpoints at once.
@@ -122,6 +123,12 @@ print(
 #      - Every unit of weight picks its two endpoints at random, in proportion
 #        to their strengths.
 #      - Both endpoints' strengths jointly, and the total weight.
+#    * - :func:`~nx_backbone.hypergeometric_filter`
+#        (Casiraghi et al., 2017)
+#      - The same, but the units are drawn without replacement and, here, no
+#        node can pick itself.
+#      - Both endpoints' strengths jointly, and the total weight; with
+#        ``groups=``, the total weight between every two groups.
 #    * - :func:`~nx_backbone.ecm_filter`
 #        (Gemmetto et al., 2017)
 #      - The most random (maximum-entropy) integer-weighted graph whose
@@ -133,6 +140,25 @@ print(
 #        the same node.
 #      - The empirical distribution (empirical CDF) of each endpoint's
 #        weights.
+#
+# Two more null models need something that this network does not have:
+#
+# - :func:`~nx_backbone.covariate_filter` also holds fixed the effect of
+#   facts about each pair of nodes, such as their distance.  It is on
+#   :ref:`the second page <tutorial-adapting-nulls>`.
+# - :func:`~nx_backbone.direction_filter` needs a directed network.  It takes
+#   the total weight between two nodes as given and tests how it splits
+#   between the two directions, so a heavy edge that is returned in
+#   proportion is not significant, and a light one can be.
+#
+# And two methods in the same module are *not* null models.
+# :func:`~nx_backbone.mdl_backbone` keeps the split of the weights that
+# takes the fewest bits to describe, and
+# :func:`~nx_backbone.multiple_linkage_analysis` keeps the number of links
+# that best fits an even split of the node's weight.  Both describe the
+# weights that are there and choose how many edges to keep.  Neither says how
+# often chance would do as well, so there is no p-value, no alpha and no
+# error rate to report.
 #
 # The formulas are in each function's API page.  One detail matters for
 # everything below: the disparity, Pólya and LANS filters test an edge from
@@ -150,6 +176,7 @@ METHODS = {
     "GloSS": (nb.gloss_filter, "gloss_pvalue"),
     "Noise-corrected": (nb.noise_corrected_filter, "nc_pvalue"),
     "MLF": (nb.marginal_likelihood_filter, "ml_pvalue"),
+    "Hypergeometric": (nb.hypergeometric_filter, "hypergeometric_pvalue"),
     "ECM": (nb.ecm_filter, "ecm_pvalue"),
     "LANS": (nb.lans_filter, "lans_pvalue"),
 }
@@ -185,28 +212,33 @@ assert min(_size, key=_size.get) == "GloSS"
 assert _size["Noise-corrected"] == _size["MLF"] == max(_size.values())
 assert 0.4 < _size["MLF"] / G.number_of_edges() < 0.6
 assert set(backbones["Noise-corrected"].edges()) == set(backbones["MLF"].edges())
+_hyper, _mlf = (
+    {frozenset(e) for e in backbones[name].edges()}
+    for name in ("Hypergeometric", "MLF")
+)
+assert _hyper < _mlf and len(_hyper) > 0.95 * len(_mlf)
 # sphinx_gallery_end_ignore
 
 # %%
 # Same question, very different answers: the strictest backbone keeps a
 # handful of edges and the most permissive keeps about half of the network.
-# Two of them coincide.  The noise-corrected and marginal likelihood filters
-# test a weight against the same binomial null model, in which every unit
-# of weight picks a pair in proportion to both endpoints' strengths; they
-# count an undirected pair slightly differently, and on this network they
-# keep the same edges.  (The noise-corrected filter adds a score and its
-# standard deviation, which the paper thresholds with a rule that keeps far
-# more edges; see the Notes of
-# :func:`~nx_backbone.noise_corrected_filter` for why its default
-# p-value is the binomial one.)  The figure puts every backbone on the same
-# layout, so the eye can compare them.
+# Three of them are nearly one method.  The noise-corrected, marginal
+# likelihood and hypergeometric filters share a null model in which every
+# unit of weight picks a pair in proportion to both endpoints' strengths.
+# On this network the first two keep the same edges, and the third, which
+# rules out self-loops, keeps all but a few of them.  (The
+# noise-corrected filter adds a score and its standard deviation, which the
+# paper thresholds with a rule that keeps far more edges; see the Notes of
+# :func:`~nx_backbone.noise_corrected_filter` for why its default p-value is
+# the binomial one.)  The figure puts every backbone on the same layout, so
+# the eye can compare them.
 
 
 # sphinx_gallery_start_ignore
 def draw_overview(mode):
     p = style.palette(mode)
     pos = style.layout(G, "les_miserables")
-    fig, axes = plt.subplots(2, 4, figsize=(9.6, 5.6))
+    fig, axes = plt.subplots(3, 3, figsize=(7.8, 7.6))
     for ax, name in zip(axes.flat, METHODS):
         counts = style.draw_backbone(
             ax, G, backbones[name], pos, mode=mode, legend=False, title=name
@@ -233,15 +265,15 @@ figures.show(
     thumbnail=True,
     # Backbone nodes are dark blue in the light theme, light blue in the dark.
     alt=lambda mode: (
-        "Seven small network drawings of Les Misérables on one shared layout, "
-        "one per statistical method. Kept edges are drawn as solid blue lines "
+        f"{len(METHODS)} small network drawings of Les Misérables on one shared "
+        "layout, one per statistical method. Kept edges are drawn as solid blue lines "
         "over the faint gray original; backbone nodes are "
         f"{'dark' if mode == 'light' else 'light'} blue and dropped nodes gray. "
         "Each panel's caption gives its edge and node counts."
     ),
     caption=(
-        f"The seven backbones at alpha = {ALPHA}, drawn over the original "
-        "network (kept edges solid, removed edges faint; counts under each "
+        f"The backbones at alpha = {ALPHA}, without a correction, drawn over the "
+        "original network (kept edges solid, removed edges faint; counts under each "
         "panel)."
     ),
 )
@@ -276,7 +308,8 @@ table(
 
 # sphinx_gallery_start_ignore
 assert all(rho[n] < -0.75 for n in ("Disparity", "Pólya", "GloSS"))
-assert all(-0.75 < rho[n] < -0.5 for n in ("Noise-corrected", "MLF"))
+JOINT = ("Noise-corrected", "MLF", "Hypergeometric")
+assert all(-0.75 < rho[n] < -0.5 for n in JOINT)
 assert all(rho[n] > -0.5 for n in ("ECM", "LANS"))
 # sphinx_gallery_end_ignore
 
@@ -292,7 +325,7 @@ jitter = weights * np.exp(np.random.default_rng(0).uniform(-0.08, 0.08, weights.
 # sphinx_gallery_start_ignore
 def draw_scatter(mode):
     p = style.palette(mode)
-    fig, axes = plt.subplots(2, 4, figsize=(9.6, 5.4), sharex=True, sharey=True)
+    fig, axes = plt.subplots(3, 3, figsize=(7.8, 7.4), sharex=True, sharey=True)
     for ax, name in zip(axes.flat, METHODS):
         pv = np.clip(pvals[name], P_FLOOR, 1.0)
         kept = pvals[name] < ALPHA
@@ -365,7 +398,7 @@ figures.show(
     draw_scatter,
     "nulls_pvalue_weight",
     alt=(
-        "Seven scatter plots, one per method, of edge p-value (log scale, "
+        f"{len(METHODS)} scatter plots, one per method, of edge p-value (log scale, "
         "vertical) against edge weight (log scale, horizontal), with a dashed "
         f"line at alpha = {ALPHA}. Kept edges are filled blue dots and removed "
         "edges hollow gray circles. Each panel states its Spearman correlation."
@@ -385,9 +418,9 @@ figures.show(
 # tied to the weight: those methods keep many light edges and drop some
 # heavy ones, because they judge a weight against what the endpoints'
 # degrees and strengths (or the node's other weights) lead one to expect.
-# The noise-corrected and marginal likelihood p-values sit in between:
-# they also judge a weight against its endpoints' strengths, yet the
-# heaviest edges still tend to be the most significant.
+# The noise-corrected, marginal likelihood and hypergeometric p-values sit in
+# between: they also judge a weight against its endpoints' strengths, yet
+# the heaviest edges still tend to be the most significant.
 #
 # This is one network.  Yassin et al. (2025) report that, across their 27
 # networks, the Pólya filter's p-values are nearly uncorrelated with weight;
@@ -395,8 +428,8 @@ figures.show(
 # not a guarantee: check your own data.
 
 # %%
-# Nestedness and overlap
-# ----------------------
+# Overlap, and what each backbone preserves
+# -----------------------------------------
 #
 # Do the methods find *different* edges, or the same edges with a stricter or
 # looser bar?  The **overlap** of backbone A with backbone B is the share of
@@ -417,7 +450,7 @@ overlap = np.array(
 # sphinx_gallery_start_ignore
 def draw_overlap(mode):
     p = style.palette(mode)
-    fig, ax = plt.subplots(figsize=(7.0, 5.4))
+    fig, ax = plt.subplots(figsize=(7.0, 5.6))
     im = ax.imshow(overlap, cmap=style.sequential_cmap(mode), vmin=0, vmax=1)
     for i in range(len(order)):
         for j in range(len(order)):
@@ -454,7 +487,7 @@ figures.show(
     "nulls_overlap",
     width="85%",
     alt=lambda mode: (
-        "A seven by seven heatmap. Rows and columns are the seven methods, "
+        f"A {len(order)} by {len(order)} heatmap. Rows and columns are the methods, "
         "ordered from the smallest backbone to the largest; each cell is "
         "labeled with the share of the row backbone's edges that the column "
         "backbone also keeps, "
@@ -503,27 +536,17 @@ assert len(edge_sets["Noise-corrected"]) > 5 * len(edge_sets["Pólya"])
 # %%
 # The chain breaks at its second link: the noise-corrected backbone is far
 # larger than the Pólya backbone here, so most of its edges cannot be in it.
-# The p-value is not the reason: like Yassin et al., who used the binomial
-# p-value of Coscia and Neffke (2017),
-# :func:`~nx_backbone.noise_corrected_filter` uses a binomial
-# p-value by default (the implementation they used counts the trials and
-# the tail slightly differently; see its Notes).  A mean over 27 networks
-# says little about any one of them.  Treat published hierarchies as
-# hypotheses to check, which takes one line with Python sets.
-
-# %%
-# What each backbone preserves
-# ----------------------------
+# A mean over 27 networks says little about any one of them.  Treat
+# published hierarchies as hypotheses to check, which takes one line with
+# Python sets.
 #
-# A backbone is a summary, and summaries distort.  Two questions are
-# especially useful.  Does the backbone keep the original **weight
-# distribution**, or only its heavy tail?  And does it keep the **degree
+# A backbone is also a summary, and summaries distort.  Does it keep the
+# original **weight distribution**, or only its heavy tail?  The **degree
 # distribution**, or only the hubs?  The two-sample **Kolmogorov-Smirnov
 # (KS) distance** measures each: the largest gap between the two cumulative
 # distributions, from 0 (identical) to 1 (no overlap).
-# :func:`~nx_backbone.ks_weight` and
-# :func:`~nx_backbone.ks_degree` compute them.  The degrees here are
-# those of the nodes each backbone keeps (``include_all_nodes=False``), so
+# :func:`~nx_backbone.ks_weight` and :func:`~nx_backbone.ks_degree` compute
+# them.  The degrees here are those of the nodes each backbone keeps, so
 # dropped nodes do not count as degree 0.
 
 preserved = {
@@ -552,8 +575,8 @@ table(
 # sphinx_gallery_start_ignore
 _ksw = {n: m["ks_weight"] for n, m in preserved.items()}
 _ksd = {n: m["ks_degree"] for n, m in preserved.items()}
-assert _ksd["Noise-corrected"] == _ksd["MLF"] == min(_ksd.values())
-assert max(_ksw["LANS"], _ksw["ECM"]) < _ksw["MLF"] == _ksw["Noise-corrected"]
+assert set(sorted(_ksd, key=_ksd.get)[:3]) == set(JOINT)
+assert max(_ksw["LANS"], _ksw["ECM"]) < min(_ksw[n] for n in JOINT)
 assert _ksd["ECM"] > _ksd["MLF"]
 _ratio = {n: m["weight"] / m["edges"] for n, m in preserved.items()}
 assert max(_ratio["LANS"], _ratio["ECM"]) < _ratio["MLF"]
@@ -561,345 +584,289 @@ assert all(_ksw[n] > 0.5 and _ksd[n] > 0.5 for n in ("GloSS", "Disparity", "Pól
 assert backbones["ECM"].number_of_nodes() < backbones["MLF"].number_of_nodes()
 # sphinx_gallery_end_ignore
 
-PANELS = [
-    ("edges", "Share of edges kept"),
-    ("ks_weight", "KS distance, weights"),
-    ("ks_degree", "KS distance, degrees"),
-]
-
-
-# sphinx_gallery_start_ignore
-def draw_preserved(mode):
-    p = style.palette(mode)
-    fig, axes = plt.subplots(1, 3, figsize=(9.6, 3.4), sharey=True)
-    y = np.arange(len(order))
-    for ax, (key, title) in zip(axes, PANELS):
-        values = [preserved[name][key] for name in order]
-        ax.hlines(y, 0, values, color=p.removed, lw=1.0)
-        ax.scatter(values, y, s=40, c=p.kept, edgecolors=p.surface, linewidths=1.0)
-        ax.set_xlim(0, 1)
-        ax.set_title(title)
-        ax.grid(True, axis="x")
-        ax.tick_params(axis="y", length=0)
-    axes[0].set_yticks(y, order)
-    axes[0].invert_yaxis()
-    axes[1].set_xlabel("0 = same distribution as the original, 1 = no overlap")
-    fig.tight_layout()
-    return fig
-
-
-figures.show(
-    draw_preserved,
-    "nulls_preserved",
-    alt=(
-        "Three dot plots sharing one row per method, smallest backbone at the "
-        "top: the share of edges kept, the KS distance between the backbone's "
-        "and the original's weight distributions, and the same for degree "
-        "distributions, each on a scale from 0 to 1."
-    ),
-    caption=(
-        "What each backbone keeps (left) and how far its weight and degree "
-        "distributions move from the original's (middle, right; lower is "
-        "closer).  The values are in the table above."
-    ),
-)
-# sphinx_gallery_end_ignore
-
 # %%
 # Size explains part of this.  The small backbones keep only heavy edges
-# between a few characters, so both of their distributions move a long
-# way, and the largest backbones (noise-corrected and marginal likelihood,
-# which coincide here) keep the degree distribution best.  But the ECM and
+# between a few characters, so both of their distributions move a long way,
+# and the three largest keep the degree distribution best.  But the ECM and
 # LANS, with fewer edges, keep the weight distribution better than those
-# two, because the edges they keep are lighter on average (their share of
-# the weight is closer to their share of the edges).  The ECM keeps the
-# degree distribution worse than the marginal likelihood filter, though.
-# Its null model already accounts for each node's number of links, so the
-# edges it keeps are the ones that degrees and strengths do not explain,
-# and on this network they touch fewer nodes.
-#
-# On so small a network the KS distance is coarse: Yassin et al. (2025)
-# computed it only for networks with at least 1,000 edges.  Read it as a
-# description of this graph, not as a ranking of methods.
+# three, because the edges they keep are lighter on average (their share of
+# the weight is closer to their share of the edges).  On so small a network
+# the KS distance is coarse: read it as a description of this graph, not as
+# a ranking of methods.
 
 # %%
-# Loosening the null model
-# ------------------------
+# .. _sparse-networks:
 #
-# A null model is an assumption, and some of these assumptions come with a
-# dial.  This section turns three of them.
+# Sparse networks: most edges look significant
+# --------------------------------------------
 #
-# The disparity filter's concentration
-# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-#
-# The disparity filter assumes that a node's weight shares are as uneven as
-# random cut points make them.  Real shares may be more even than that, or
-# more uneven.  ``disparity_filter(G, a=...)`` makes the evenness a
-# parameter: ``a=1`` is the original filter, ``a > 1`` expects more uneven
-# shares (so fewer edges stand out), ``a < 1`` more even ones.  ``a="ml"``
-# fits *a* to the network by maximum likelihood.
+# Every backbone so far used p < 0.05.  For four of these null models that
+# is not a strict test, and in a sparse network it is hardly a test at all.
+# To see it, simulate a network in which there is nothing to find: 150
+# people, some more active than others, make 150 calls, and each call picks
+# its two ends at random in proportion to their activity.  This is exactly
+# the null model of the marginal likelihood filter.
 
-A_GRID = np.geomspace(0.1, 10, 25)
-sweep = [
-    nb.threshold_filter(
-        nb.disparity_filter(G, a=a), "disparity_pvalue", ALPHA
-    ).number_of_edges()
-    for a in A_GRID
-]
-fitted = nb.disparity_filter(G, a="ml")
-a_hat = fitted.graph["disparity_a"]
-kept_fitted = nb.threshold_filter(fitted, "disparity_pvalue", ALPHA).number_of_edges()
-print(f"Fitted a = {a_hat:.3f}: {kept_fitted} edges kept")
-print(f"a = 1 (Serrano et al.): {backbones['Disparity'].number_of_edges()} edges kept")
-print(f"Pólya filter's own fitted a: {scored['Pólya'].graph['polya_a']:.3f}")
+
+def random_calls(calls, n=150, seed=0, planted=0, extra=8):
+    """Calls between random pairs; *planted* pairs get *extra* calls more."""
+    rng = np.random.default_rng(seed)
+    activity = rng.lognormal(0, 0.5, n)
+    u, v = np.triu_indices(n, k=1)
+    chance = activity[u] * activity[v]
+    counts = rng.multinomial(calls, chance / chance.sum())
+    called = np.flatnonzero(counts)
+    special = rng.choice(called, planted, replace=False)
+    counts[special] += extra
+    H = nx.Graph()
+    H.add_nodes_from(range(n))
+    for k in called:
+        H.add_edge(
+            int(u[k]), int(v[k]), weight=int(counts[k]), planted=bool(k in special)
+        )
+    return H
+
+
+quiet = random_calls(calls=150)
+weight_one = sum(w == 1 for *_, w in quiet.edges(data="weight"))
+pairs = quiet.number_of_nodes() * (quiet.number_of_nodes() - 1) // 2
+print(
+    f"{quiet.number_of_edges()} edges among {pairs} pairs; {weight_one} have weight 1"
+)
+rows = []
+for name, (score, attr) in METHODS.items():
+    p = [x for *_, x in score(quiet).edges(data=attr)]
+    rows.append([name, sum(x < ALPHA for x in p), f"{np.mean(np.less(p, ALPHA)):.0%}"])
+table(["Method", "Edges with p < 0.05", "Share"], rows)
 
 # sphinx_gallery_start_ignore
-assert all(x >= y for x, y in pairwise(sweep))
-assert a_hat < 1 and kept_fitted > backbones["Disparity"].number_of_edges()
+_quiet = {row[0]: row[1] / quiet.number_of_edges() for row in rows}
+PAIRWISE = [*JOINT, "ECM"]
+assert min(_quiet[n] for n in PAIRWISE) > 0.6
+assert max(_quiet[n] for n in ("Disparity", "Pólya", "GloSS")) == 0
+assert _quiet["LANS"] > 0.9
+assert weight_one > 0.95 * quiet.number_of_edges()
+# sphinx_gallery_end_ignore
+
+# %%
+# Nearly every edge is a single call, and yet the noise-corrected, marginal
+# likelihood, hypergeometric and ECM filters give most of them p < 0.05.  The
+# p-values are not wrong.  They are probabilities over **all pairs of
+# nodes**: how often would *this pair* have at least one call?  For almost
+# any two people that is rare.  But the network lists only the pairs that
+# did have a call, and out of thousands of pairs, some always do.  Looking
+# at the edges alone is looking at the winners of a lottery and finding each
+# of them suspiciously lucky.
+#
+# The disparity, Pólya and GloSS filters take the links as given and ask only
+# whether a weight is large *for a link that exists*.  They keep nothing.
+# LANS keeps nearly everything for a reason of its own: it calls the heaviest
+# link of every node significant, and here every link is tied for heaviest.
+#
+# The problem fades as the network fills up:
+
+CALLS = [150, 300, 600, 1200, 2400, 4800, 9600]
+SHOWN = ["MLF", "ECM", "Disparity"]
+sweep = {name: [] for name in SHOWN}
+mean_degree = []
+for calls in CALLS:
+    H = random_calls(calls)
+    mean_degree.append(2 * H.number_of_edges() / H.number_of_nodes())
+    for name in SHOWN:
+        score, attr = METHODS[name]
+        p = [x for *_, x in score(H).edges(data=attr)]
+        sweep[name].append(np.mean(np.less(p, ALPHA)))
+table(
+    ["Mean degree", *SHOWN],
+    [
+        [f"{k:.1f}", *(f"{sweep[name][i]:.0%}" for name in SHOWN)]
+        for i, k in enumerate(mean_degree)
+    ],
+)
+
+# sphinx_gallery_start_ignore
+assert all(a > b for n in ("MLF", "ECM") for a, b in pairwise(sweep[n]))
+assert max(sweep["Disparity"]) < ALPHA
+assert sweep["MLF"][-1] < 0.1
 
 
-def draw_concentration(mode):
-    p = style.palette(mode)
-    fig, ax = plt.subplots(figsize=(7.0, 3.4))
-    ax.plot(A_GRID, sweep, color=p.kept, marker="o", markersize=4)
-    marks = [
-        (1.0, backbones["Disparity"].number_of_edges(), "a = 1, the original filter"),
-        (a_hat, kept_fitted, f"fitted a = {a_hat:.2f}"),
-    ]
-    for a, kept, label in marks:
-        ax.axvline(a, color=p.removed, lw=0.75)
-        ax.scatter([a], [kept], s=60, c=p.node, edgecolors=p.surface, zorder=3)
-        ax.annotate(
-            f"{label}: {kept} edges",
-            (a, kept),
-            xytext=(8, 10),
-            textcoords="offset points",
-            color=p.ink,
-            fontsize=8.5,
-        )
+def draw_sparse(mode):
+    pal = style.palette(mode)
+    fig, ax = plt.subplots(figsize=(6.4, 3.8))
+    for name, color, marker, ls in zip(
+        SHOWN, style.categorical(3, mode), "os^", ["-", "--", "-"]
+    ):
+        ax.plot(mean_degree, sweep[name], color=color, marker=marker, ls=ls)
+    ax.annotate(
+        "Marginal likelihood",
+        (mean_degree[1], sweep["MLF"][1]),
+        xytext=(10, 6),
+        textcoords="offset points",
+        color=pal.ink,
+    )
+    ax.annotate(
+        "ECM",
+        (mean_degree[1], sweep["ECM"][1]),
+        xytext=(-8, -12),
+        textcoords="offset points",
+        ha="right",
+        color=pal.ink,
+    )
+    ax.annotate(
+        "Disparity",
+        (mean_degree[2], sweep["Disparity"][2]),
+        xytext=(0, -7),
+        textcoords="offset points",
+        ha="center",
+        va="top",
+        color=pal.ink,
+    )
+    ax.axhline(ALPHA, color=pal.muted, lw=0.9, ls=":")
+    ax.text(mean_degree[0], ALPHA + 0.012, f"{ALPHA:.0%} of the edges", color=pal.muted)
     ax.set_xscale("log")
     ax.xaxis.set_minor_locator(NullLocator())
-    ax.set_xticks([0.1, 0.3, 1, 3, 10], ["0.1", "0.3", "1", "3", "10"])
-    ax.set_xlabel("Heterogeneity parameter a (log scale)")
-    ax.set_ylabel(f"Edges kept at alpha = {ALPHA}")
-    ax.set_title("Disparity filter backbone size as the null model loosens")
+    ax.set_xticks([2, 5, 10, 20, 50], ["2", "5", "10", "20", "50"])
+    ax.set_ylim(-0.08, 1)
+    ax.yaxis.set_major_formatter(PercentFormatter(1))
+    ax.set_xlabel("Mean degree (log scale)")
+    ax.set_ylabel("Edges with p < 0.05")
+    ax.set_title("Networks with nothing to find")
     ax.grid(True, axis="y")
     fig.tight_layout()
     return fig
 
 
 figures.show(
-    draw_concentration,
-    "nulls_disparity_a",
+    draw_sparse,
+    "nulls_sparse",
     width="85%",
     alt=(
-        "A line chart of the number of edges the disparity filter keeps "
-        "(vertical) against the parameter a on a log scale (horizontal). The "
-        "count falls steadily as a grows. Two labeled points mark a = 1, the "
-        "original filter, and the fitted value of a."
+        "A line chart of the share of edges with p below 0.05 against mean "
+        "degree, log scale, in simulated networks with nothing to find. The "
+        f"marginal likelihood line falls from {sweep['MLF'][0]:.0%} at mean "
+        f"degree {mean_degree[0]:.0f} to {sweep['MLF'][-1]:.0%} at "
+        f"{mean_degree[-1]:.0f}, and the ECM line runs close to it. The "
+        "disparity line stays near zero."
     ),
     caption=(
-        "Disparity backbone size against *a*.  The labeled points are the "
-        "original filter (``a=1``) and the maximum-likelihood fit."
+        "The share of edges called significant when none is, by mean degree "
+        f"({quiet.number_of_nodes()} nodes, one network per point).  The "
+        "noise-corrected and hypergeometric filters follow the marginal "
+        "likelihood filter."
     ),
 )
 # sphinx_gallery_end_ignore
 
 # %%
-# The fitted *a* is below 1: Les Misérables' weight shares are more even
-# than the original null model assumes, so an edge needs less of a node's
-# strength to stand out, and the fitted filter keeps more edges.  The
-# parameter means the same thing as the Pólya filter's reinforcement
-# parameter, but the two fits use different likelihoods (shares here,
-# integer counts there), so their estimates differ.  Whatever *a* you use,
-# report it with the backbone.
+# Count every pair as a test
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-# Count units
-# ~~~~~~~~~~~
-#
-# The marginal likelihood filter, the ECM and the noise-corrected filter
-# treat a weight as a number of events.  More events is more evidence: a
-# share that could be a fluke over 3 events is convincing over 300.  So
-# their p-values depend on the unit the weights are counted in, and the
-# ``unit=`` argument sets it: the models use ``weight / unit`` events.  If
-# each co-appearance were really several events (several scenes, say), the
-# unit would be smaller than 1.
+# The remedy follows from the cause.  If the p-values are about pairs, the
+# number of tests is the number of pairs.  A multiple-testing correction
+# such as Benjamini-Hochberg (``mtc="bh"``), which limits the expected share
+# of false edges in the backbone, counts only the edges unless told
+# otherwise.  ``n_tests=`` in :func:`~nx_backbone.threshold_filter` tells it.
+# To see what that costs, give 10 of the pairs 8 extra calls:
 
-EVENTS = [1, 2, 4, 10]  # events per unit of weight, so unit = 1 / events
-COUNT_MODELS = ["MLF", "ECM", "Noise-corrected"]
-unit_sweep = {
-    name: [
-        nb.threshold_filter(
-            METHODS[name][0](G, unit=1 / k), METHODS[name][1], ALPHA
-        ).number_of_edges()
-        for k in EVENTS
-    ]
-    for name in COUNT_MODELS
+planted = random_calls(calls=150, planted=10)
+CORRECTIONS = {
+    "p < 0.05": {},
+    'mtc="bh"': {"mtc": "bh"},
+    "with n_tests=": {"mtc": "bh", "n_tests": pairs},
+}
+
+
+def found_and_false(name, H, **correction):
+    """Planted edges and other edges in the backbone of *H*."""
+    score, attr = METHODS[name]
+    bb = nb.threshold_filter(score(H), attr, ALPHA, **correction)
+    hits = sum(flag for *_, flag in bb.edges(data="planted"))
+    return hits, bb.number_of_edges() - hits
+
+
+recovery = {
+    (name, label): found_and_false(name, planted, **kw)
+    for name in METHODS
+    for label, kw in CORRECTIONS.items()
 }
 table(
-    ["Method", *(f"unit=1/{k}" if k > 1 else "unit=1" for k in EVENTS)],
-    [[name, *counts] for name, counts in unit_sweep.items()],
+    ["Planted + other edges kept", *CORRECTIONS],
+    [
+        [name, *("{} + {}".format(*recovery[name, label]) for label in CORRECTIONS)]
+        for name in METHODS
+    ],
 )
 
 # sphinx_gallery_start_ignore
-for _counts in unit_sweep.values():
-    assert all(x <= y for x, y in pairwise(_counts))
-
-
-def draw_units(mode):
-    p = style.palette(mode)
-    colors = style.categorical(len(COUNT_MODELS), mode)
-    fig, ax = plt.subplots(figsize=(7.0, 3.4))
-    # Direct labels at the line ends, nudged apart where the lines end close.
-    label_y, floor = {}, -math.inf
-    for name in sorted(COUNT_MODELS, key=lambda n: unit_sweep[n][-1]):
-        floor = max(unit_sweep[name][-1], floor + 16)
-        label_y[name] = floor
-    for name, color, marker in zip(COUNT_MODELS, colors, ["o", "s", "^"]):
-        ax.plot(EVENTS, unit_sweep[name], color=color, marker=marker, label=name)
-        ax.annotate(
-            name,
-            (EVENTS[-1], label_y[name]),
-            xytext=(8, 0),
-            textcoords="offset points",
-            va="center",
-            color=p.ink,
-            fontsize=8.5,
-        )
-    ax.set_xscale("log")
-    ax.xaxis.set_minor_locator(NullLocator())
-    ax.set_xticks(EVENTS, [str(k) for k in EVENTS])
-    ax.set_xlim(0.85, 22)
-    ax.set_ylim(0, G.number_of_edges())
-    ax.set_xlabel("Events per unit of weight (1 / unit, log scale)")
-    ax.set_ylabel(f"Edges kept at alpha = {ALPHA}")
-    ax.set_title("Count models keep more edges when a weight is more events")
-    ax.grid(True, axis="y")
-    ax.legend(loc="lower right")
-    fig.tight_layout()
-    return fig
-
-
-figures.show(
-    draw_units,
-    "nulls_units",
-    width="85%",
-    alt=(
-        "A line chart with three labeled lines, marginal likelihood filter "
-        "(circles), ECM (squares) and noise-corrected filter (triangles), "
-        "showing the number of edges kept (vertical) against the number of "
-        f"events per unit of weight ({', '.join(map(str, EVENTS))}; log scale). "
-        "Every line rises "
-        "or stays level."
-    ),
-    caption=(
-        "Edges kept by the three count models as each unit of weight counts as "
-        "more events.  The values are in the table above."
-    ),
-)
+for _n in JOINT:
+    assert recovery[_n, "with n_tests="] == (10, 0)
+    assert recovery[_n, 'mtc="bh"'][1] > 50
+assert recovery["ECM", "with n_tests="] == (0, 0) == recovery["ECM", 'mtc="bh"']
+assert recovery["ECM", "p < 0.05"][0] == 10 and recovery["ECM", "p < 0.05"][1] > 50
+assert 5 <= recovery["Disparity", "p < 0.05"][0] < 10
+assert recovery["Disparity", "p < 0.05"][1] == 0
+assert recovery["Disparity", 'mtc="bh"'] == (0, 0)
+for _u, _v, _d in nb.disparity_filter(planted).edges(data=True):
+    if _d["planted"] and _d["disparity_pvalue"] >= ALPHA:
+        assert max(planted.degree(_u), planted.degree(_v)) <= 2
 # sphinx_gallery_end_ignore
 
 # %%
-# The unit is part of the model, not a detail: if your weights are minutes,
-# dollars or shares rather than counts, decide what one event is before you
-# trust these three methods, and report it.
+# - The correction that counts only the edges still lets dozens of chance
+#   edges through the noise-corrected, marginal likelihood and
+#   hypergeometric filters.  Counting all pairs removes every one, and all
+#   ten planted edges stay.
+# - The ECM loses the planted edges with the noise.  It is fitted to every
+#   node's degree and strength, planted calls included, so the edges to be
+#   found raise the weights it expects.
+# - The disparity filter at 0.05 keeps no chance edge and most of the planted
+#   ones.  It misses pairs of people with only one or two links each, because
+#   a large share of so few links is nothing unusual.  With a correction it
+#   finds nothing here.
 #
-# Transforming the weights
-# ~~~~~~~~~~~~~~~~~~~~~~~~
+# This is a kind example, because the calls really do follow the marginal
+# likelihood null model.  Where the counts vary more than that, ``n_tests=``
+# does not save the method: :ref:`the validation tutorial <cv-null>` shows a
+# network where half of the kept edges are false after this correction.
 #
-# :func:`~nx_backbone.transform_weights` returns a copy of the graph
-# with transformed weights, for example ``log(1 + w)`` to tame a heavy tail.
-# Which backbones does that change?  It depends on what each method reads
-# from a weight: only the order of a node's weights (LANS), a node's shares
-# (disparity), or counts of events (the count models).  We compare the
-# original weights, every weight times 4 (a change of scale), and
-# ``log(1 + w)`` (an increasing but nonlinear transform).  The Pólya filter
-# is given its fitted *a* from the original weights, because its fit needs
-# integer weights.
+# Les Misérables is sparse too.  Here are its backbones again, with every
+# pair counted as a test for the methods whose p-values are about pairs:
 
-a_polya = scored["Pólya"].graph["polya_a"]
-VARIANTS = {
-    "original": G,
-    "4 w": nb.transform_weights(G, lambda w: 4 * w),
-    "log(1 + w)": nb.transform_weights(G, math.log1p),
+pairs_lm = G.number_of_nodes() * (G.number_of_nodes() - 1) // 2
+print(f"{G.number_of_edges()} edges among {pairs_lm} pairs")
+corrected = {
+    name: nb.threshold_filter(
+        scored[name], METHODS[name][1], ALPHA, mtc="bh", n_tests=pairs_lm
+    ).number_of_edges()
+    for name in ["Noise-corrected", "MLF", "Hypergeometric", "ECM"]
 }
-
-
-def backbone_of(name, H):
-    score, attr = METHODS[name]
-    scored_h = score(H, a=a_polya) if name == "Pólya" else score(H)
-    return {frozenset(e) for e in nb.threshold_filter(scored_h, attr, ALPHA).edges()}
-
-
-warned = set()
-transformed = {}
-for name in METHODS:
-    for label, H in VARIANTS.items():
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always")
-            transformed[name, label] = backbone_of(name, H)
-        if caught:
-            warned.add(name)
-
-rows = []
-for name in METHODS:
-    base = transformed[name, "original"]
-    cells = [
-        f"{len(transformed[name, label])}"
-        + ("" if transformed[name, label] == base else " (changed)")
-        for label in VARIANTS
-    ]
-    rows.append([name, *cells])
-table(["Method", *(f"edges, {label}" for label in VARIANTS)], rows)
-print("\nWarned that log(1 + w) weights are not counts:", ", ".join(sorted(warned)))
+table(
+    ["Method", "p < 0.05", "BH over all pairs"],
+    [[name, backbones[name].number_of_edges(), k] for name, k in corrected.items()],
+)
 
 # sphinx_gallery_start_ignore
-for _label in ("4 w", "log(1 + w)"):
-    assert transformed["LANS", _label] == transformed["LANS", "original"]
-assert transformed["Disparity", "4 w"] == transformed["Disparity", "original"]
-assert transformed["Disparity", "log(1 + w)"] != transformed["Disparity", "original"]
-for _name in COUNT_MODELS:
-    assert transformed[_name, "4 w"] != transformed[_name, "original"]
-    # Multiplying counts by 4 is the same as counting each unit as 4 events.
-    assert len(transformed[_name, "4 w"]) == unit_sweep[_name][EVENTS.index(4)]
-assert set(COUNT_MODELS) <= warned
-assert transformed["Pólya", "4 w"] != transformed["Pólya", "original"]
-assert transformed["GloSS", "4 w"] == transformed["GloSS", "original"]
+assert corrected["ECM"] == 0
+assert all(0 < corrected[n] < backbones[n].number_of_edges() / 4 for n in JOINT)
 # sphinx_gallery_end_ignore
 
 # %%
-# Three behaviors, as the invariance table in
-# :doc:`/user_guide/weight_transforms` predicts:
-#
-# - **LANS** uses only the order of each node's weights, so neither
-#   transform changes it.
-# - The **disparity filter** uses shares, which a change of scale leaves
-#   alone and ``log(1 + w)`` does not.  After the transform it tests whether
-#   the shares of the *log*-weights are even: a different hypothesis, which
-#   may be the one you want, but which should be reported as such.
-# - The **count models** change under both.  Multiplying every weight by 4
-#   is exactly the same as ``unit=1/4`` above, and after ``log(1 + w)`` the
-#   weights are no longer counts at all, which is why those methods warn.
-#   Use ``unit=`` for a change of unit, and do not feed them transformed
-#   weights.
-# - The **Pólya filter** reads integer weights as urn draws, so it changes
-#   under both, like the count models.  **GloSS** draws its null weights
-#   from the network's own weights, so a change of scale moves the null
-#   with them; ``log(1 + w)`` does not, because sums of log-weights behave
-#   differently from sums of weights.
+# Fewer than a quarter of the edges kept above survive.  The larger backbones
+# are useful for comparing methods, which is what they were for; they are
+# not lists of significant ties.
 
 # %%
 # Significantly weak edges
 # ------------------------
 #
 # The tests so far are one-sided: they only ask whether an edge is
-# *stronger* than expected.  With ``signed=True``, five of the scorers run a
+# *stronger* than expected.  With ``signed=True``, most of the scorers run a
 # two-sided test, and an edge can also be **significantly weak**: two
 # characters who appear together less often than their prominence predicts.
 # Each scored edge gets a ``sign`` attribute, +1 for strong and -1 for weak.
 # (The Pólya and GloSS filters define only the one-sided test.)
 
-SIGNED = ["Disparity", "Noise-corrected", "MLF", "ECM", "LANS"]
+SIGNED = ["Disparity", "Noise-corrected", "MLF", "Hypergeometric", "ECM", "LANS"]
 signed = {name: METHODS[name][0](G, signed=True) for name in SIGNED}
 signed_backbones = {
     name: nb.threshold_filter(
@@ -1034,40 +1001,53 @@ assert 0 < len(degree_one) < len(ties) < len(weak)
 # ``netbone`` is in the design note on reference conventions in the
 # repository (``docs/design/reference-conventions.md``).
 #
-# Choosing a null model deliberately
-# ----------------------------------
+# Choosing a null model
+# ---------------------
 #
-# - **Start from what a weight is.**  Counts of events suit the marginal
-#   likelihood filter, the ECM, the noise-corrected filter and the Pólya
-#   filter, with ``unit=`` set to one event.  Shares of a node's activity
-#   suit the disparity filter.  If only the order of the weights means
-#   anything, use LANS.
-# - **Decide what "expected" should account for.**  Local methods ask
-#   whether a link matters *to one of its nodes*; the joint methods ask
-#   whether it is heavier than its two endpoints' prominence explains; the
-#   ECM also accounts for every node's number of links.
-# - **Check whether the method does more than threshold the weights** on
-#   your data (the scatter above).  If it does not, a global weight
-#   threshold is simpler to explain.
-# - **Report the null model's settings** (*a*, ``unit=``, any transform)
-#   and the significance level and correction, with the backbone.
+# - **Start from what a weight is.**  Counts of independent events suit the
+#   marginal likelihood filter.  Shares of a node's activity suit the
+#   disparity filter.  If only the order of a node's weights means anything,
+#   use LANS, but not on a network of many tied weights.
+# - **Then look at the density.**  In a sparse network, choose between two
+#   questions.  *Which of the existing links are heavy for their nodes?* is
+#   the disparity filter's.  *Which pairs interact more than their activity
+#   explains?* is the marginal likelihood filter's, with
+#   ``mtc="bh"`` and ``n_tests=`` the number of pairs.  Do not filter the
+#   p-values of a joint null model at 0.05 without it.
+# - **Use the ECM** when each node's number of links should be explained too,
+#   and the network is dense enough for it to have power.
+# - **Tell the null model what you know.**  Known groups go into
+#   :func:`~nx_backbone.hypergeometric_filter`, distances and other facts
+#   into :func:`~nx_backbone.covariate_filter`; see
+#   :ref:`the second page <tutorial-adapting-nulls>`.  Without groups the
+#   hypergeometric filter adds little to the marginal likelihood filter.
+# - **Check the null model against the network** with
+#   :func:`~nx_backbone.check_null`: no correction repairs a null model that
+#   does not fit (:ref:`an example <cv-null>`).
+# - **Report the null model and its settings**, the significance level, the
+#   correction and the number of tests, with the backbone.
 #
 # Where next
 # ----------
 #
+# - Tutorials: :ref:`tutorial-adapting-nulls`, :doc:`Comparing, validating,
+#   and reporting backbones
+#   </auto_examples/validation/plot_compare_validate_report>`,
+#   :doc:`/tutorials/statistical_backbone` (the calls, method by method) and
+#   :doc:`/auto_examples/directed_signed/plot_directed_signed`.
 # - API pages: :doc:`/api/statistical` (every scorer's formulas and
 #   options), :doc:`/api/filters` (:func:`~nx_backbone.threshold_filter`,
-#   :func:`~nx_backbone.transform_weights`) and :doc:`/api/measures`
-#   (the KS and fraction measures).
-# - User guide: :doc:`/user_guide/choosing_method`,
-#   :doc:`/user_guide/weight_transforms` and :doc:`/user_guide/evaluation`.
-# - Tutorials: :doc:`/tutorials/statistical_backbone` (the calls, method by
-#   method), :doc:`/tutorials/validating_backbones` (multiple testing,
-#   robustness and signed backbones) and :doc:`/tutorials/comparing_methods`.
+#   :func:`~nx_backbone.adjust_pvalues`) and :doc:`/api/measures`.
+# - User guide: :doc:`/user_guide/choosing_method` and
+#   :doc:`/user_guide/evaluation`.
 #
 # References
 # ----------
 #
+# - Casiraghi, G., Nanumyan, V., Scholtes, I., & Schweitzer, F. (2017).
+#   From relational data to graphs: Inferring significant links using
+#   generalized hypergeometric ensembles. In *Social Informatics (SocInfo
+#   2017)*, 111-120.
 # - Coscia, M., & Neffke, F. M. (2017). Network backboning with noisy data.
 #   *Proceedings of the IEEE International Conference on Data Engineering
 #   (ICDE)*, 425-436. https://doi.org/10.1109/ICDE.2017.100
