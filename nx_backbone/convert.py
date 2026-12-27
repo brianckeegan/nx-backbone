@@ -696,6 +696,25 @@ def partial_correlation_filter(
     had at most 0.03 more true links than that of the plain ones, and up to
     0.19 fewer with few observations.
 
+    A factor common to all variables changes this.  It adds to every plain
+    correlation, more for some variables than for others, and misleads the
+    spanning tree too.  Share of the links of a spanning tree that could be
+    true and were (*N* = 45, five kinds of networks, *T* = 300, 12
+    simulations each; the factor's standard deviation in a variable is half to
+    1.5 times its size, and that of everything else is 1):
+
+    ==============  ============  ====================
+    Size of factor  Correlations  Partial correlations
+    ==============  ============  ====================
+    0               1.00          0.98
+    0.5             0.96          0.97
+    1               0.81          0.96
+    2               0.74          0.96
+    ==============  ============  ====================
+
+    With *T* = 60 the partial correlations did clearly better only for chains,
+    and up to 0.15 worse for the other networks.
+
     **What a partial correlation is not.**  It is not a causal effect, and it
     has no direction.  A variable that is missing from the matrix is not held
     fixed.  Two causes of the same variable get a partial correlation even if
