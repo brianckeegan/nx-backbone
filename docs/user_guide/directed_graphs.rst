@@ -46,8 +46,9 @@ an edge with the source's out-edges and the target's in-edges.
 **Hybrid methods**:
     :func:`~nx_backbone.glab_filter`
 
-**Proximity methods** (all 12):
-    All proximity scoring functions work with directed graphs.
+**Proximity methods** (12 of 13):
+    All proximity scoring functions except
+    :func:`~nx_backbone.link_reliability` work with directed graphs.
 
 **Filters** (all 5):
     :func:`~nx_backbone.threshold_filter`,
@@ -79,6 +80,7 @@ graph:
 - :func:`~nx_backbone.triangulated_maximally_filtered_graph`
 - :func:`~nx_backbone.maximum_spanning_tree_backbone`
 - :func:`~nx_backbone.orthogonal_mst_backbone`
+- :func:`~nx_backbone.link_reliability`
 - :func:`~nx_backbone.sparsify`
 - :func:`~nx_backbone.lspar`
 - :func:`~nx_backbone.local_degree`

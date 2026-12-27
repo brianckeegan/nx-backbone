@@ -26,7 +26,7 @@ an aggregate summary in :doc:`../user_guide/complexity`.
      - 23
      - Topology-based methods (threshold, sparsification, linkage, centrality, spanning tree, salience, metric, planarity)
    * - :doc:`proximity`
-     - 12
+     - 13
      - Neighborhood-similarity edge scoring (Jaccard, Dice, cosine, Adamic-Adar)
    * - :doc:`hybrid`
      - 1

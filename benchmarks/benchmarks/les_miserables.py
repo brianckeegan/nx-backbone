@@ -93,8 +93,8 @@ def _pvalue(method, attr):
     return Case(method, "threshold", attr, ALPHA, "below")
 
 
-def _top(method, attr):
-    return Case(method, "fraction", attr, TOP_FRACTION)
+def _top(method, attr, **kwargs):
+    return Case(method, "fraction", attr, TOP_FRACTION, kwargs=kwargs)
 
 
 def _keep(method, attr, label=None, **kwargs):
@@ -203,6 +203,7 @@ WEIGHTED_CASES = [
     _top("resource_allocation_index", "resource_allocation"),
     _top("graph_distance_proximity", "dist"),
     _top("local_path_index", "lp"),
+    _top("link_reliability", "link_reliability", seed=42),
     # Hybrid
     _pvalue("glab_filter", "glab_pvalue"),
 ]

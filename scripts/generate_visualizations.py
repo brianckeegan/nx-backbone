@@ -390,6 +390,7 @@ def method_specs():
         _top("resource_allocation_index", "resource_allocation"),
         _top("graph_distance_proximity", "dist", all_pairs=False),
         _top("local_path_index", "lp"),
+        _top("link_reliability", "link_reliability", seed=42),
         # Hybrid
         _pvalue("hybrid", "glab_filter", "glab_pvalue"),
         # Unweighted

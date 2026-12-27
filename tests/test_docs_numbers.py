@@ -553,12 +553,12 @@ NUMBERS = [
     # API counts.
     (
         "user_guide/choosing_method",
-        "Proximity methods ({})",
-        lambda: (len(_methods("proximity")),),
+        "Neighborhood similarity methods ({})",
+        lambda: (len(_methods("proximity")) - 1,),  # all but link_reliability
     ),
     (_DG, "**Statistical methods** (all {}):", lambda: _all_directed("statistical")),
     (_DG, "**Structural ({} of {})**", lambda: _directed_count("structural")),
-    (_DG, "**Proximity methods** (all {}):", lambda: _all_directed("proximity")),
+    (_DG, "**Proximity methods** ({} of {}):", lambda: _directed_count("proximity")),
     (_DG, "**Measures** (all {}):", lambda: _all_directed("measures")),
 ]
 

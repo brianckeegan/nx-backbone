@@ -126,6 +126,11 @@ Unreleased
   model of Katifori et al. (2010) (#181). By default the solution is unique and
   chooses its own size. It keeps every component connected, and on 24 networks
   it preserved diffusion better than the other methods tried at equal size.
+- :func:`~nx_backbone.link_reliability` (Guimerà & Sales-Pardo, 2009) scores
+  every edge by its probability under stochastic block models, averaged over
+  the ways to group the nodes, to find links that may be false (#207). It works
+  where linked nodes share no neighbors, as in two-mode networks, and ranks
+  bridges between groups low. It ignores weights and needs NumPy.
 
 **Documentation**
 

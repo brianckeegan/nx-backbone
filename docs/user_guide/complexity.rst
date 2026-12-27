@@ -228,6 +228,10 @@ Proximity
      - ``O(mn)``
      - ``O(n + m)``
      -
+   * - ``link_reliability``
+     - ``O(t(n k^2 + m))``
+     - ``O(n^2 + m)``
+     - t sweeps in all, chains * (burn_in + samples); k groups.
    * - ``local_path_index``
      - ``O(n^3)``
      - ``O(n^2)``

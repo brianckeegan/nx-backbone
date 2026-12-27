@@ -188,6 +188,9 @@ attribute name when calling a filter function.
    * - :func:`~nx_backbone.local_path_index`
      - ``lp``
      - Score (higher = more embedded)
+   * - :func:`~nx_backbone.link_reliability`
+     - ``link_reliability``
+     - Mean probability in [0, 1] (higher = better explained)
    * - :func:`~nx_backbone.sparsify` / :func:`~nx_backbone.lspar` / :func:`~nx_backbone.local_degree`
      - ``sparsify_score`` + ``sparsify_keep``
      - score + boolean keep flag

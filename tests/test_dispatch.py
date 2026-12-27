@@ -80,6 +80,7 @@ DISPATCHABLE = {
     nb.resource_allocation_index: {},
     nb.graph_distance_proximity: {},
     nb.local_path_index: {"weight": "weight"},
+    nb.link_reliability: {"seed": 1, "samples": 5, "burn_in": 5},
     # hybrid
     nb.glab_filter: {},
     # unweighted
