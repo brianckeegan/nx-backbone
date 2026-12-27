@@ -51,6 +51,19 @@ def pytest_collection_modifyitems(config, items):
 
 
 @pytest.fixture
+def dispatch_once(monkeypatch):
+    """Dispatch as for a user, not through NetworkX's test harness.
+
+    Under ``NETWORKX_TEST_BACKEND`` the harness calls every function twice and
+    compares the two results.  A test that counts warnings, blocks an import, or
+    seeds with a NumPy ``RandomState`` or ``Generator`` (not copied in between)
+    sees the difference, and the harness refuses NumPy numbers in a result even
+    where they are the caller's own node labels.  The backend still runs.
+    """
+    monkeypatch.setattr(nx.utils.backends._dispatchable, "_is_testing", False)
+
+
+@pytest.fixture
 def weighted_triangle():
     """Simple weighted triangle graph: 0-1 (3.0), 1-2 (1.0), 0-2 (2.0)."""
     G = nx.Graph()

@@ -1750,8 +1750,8 @@ def bicm(
         Convergence tolerance on the maximum absolute error between expected
         and observed degrees.
     max_iter : int, optional (default=10000)
-        Maximum fixed-point iterations.  A :class:`RuntimeWarning` is emitted
-        if the fit has not converged.
+        Maximum number of fixed-point iterations.  A :class:`RuntimeWarning` is
+        emitted if the fit has not converged.
     agent_labels, artifact_labels : sequence or None, optional
         Row and column labels of a matrix *B*.  Only valid with a matrix *B*.
 
@@ -1866,9 +1866,10 @@ def fastball(
         Binary matrix with shape ``(n_rows, n_cols)``.
     n_swaps : int or None, optional
         Number of row-pair trades. Defaults to ``5 * n_rows``.
-    seed : integer, random_state, or None
-        Random seed for reproducibility (int, :class:`numpy.random.Generator`,
-        :class:`numpy.random.RandomState` or ``None``).
+    seed : integer, random_state, or None (default)
+        Random state for the trades: an integer, a :class:`random.Random`, or a
+        NumPy ``RandomState`` or ``Generator``.  See
+        :ref:`Randomness<networkx:randomness>`.
 
     Returns
     -------
@@ -2202,9 +2203,9 @@ def fixedfill(
     alpha : float, optional (default=0.05)
         Significance level; only pairs with p-value ``< alpha`` are kept.
     signed : bool, optional (default=False)
-        If ``True``, run a two-tailed test: the p-value is two-sided and a
-        ``"sign"`` attribute marks significantly strong (``+1``) or weak
-        (``-1``) co-occurrence.
+        If ``True``, run a two-tailed test: the stored p-value becomes
+        two-sided and a ``"sign"`` edge attribute marks significantly strong
+        (``+1``) versus significantly weak (``-1``) co-occurrences.
     projection : {"simple", "hyper", "newman", "probs", "ycn"}, optional
         Projection weighting assigned to each returned edge (see
         :func:`bipartite_projection`).
@@ -2303,7 +2304,9 @@ def fixedrow(
     alpha : float, optional (default=0.05)
         Significance level; only pairs with p-value ``< alpha`` are kept.
     signed : bool, optional (default=False)
-        If ``True``, run a two-tailed test and add a ``"sign"`` attribute.
+        If ``True``, run a two-tailed test: the stored p-value becomes
+        two-sided and a ``"sign"`` edge attribute marks significantly strong
+        (``+1``) versus significantly weak (``-1``) co-occurrences.
     projection : {"simple", "hyper", "newman", "probs", "ycn"}, optional
         Projection weighting assigned to each returned edge (see
         :func:`bipartite_projection`).
@@ -2416,7 +2419,9 @@ def fixedcol(
     alpha : float, optional (default=0.05)
         Significance level; only pairs with p-value ``< alpha`` are kept.
     signed : bool, optional (default=False)
-        If ``True``, run a two-tailed test and add a ``"sign"`` attribute.
+        If ``True``, run a two-tailed test: the stored p-value becomes
+        two-sided and a ``"sign"`` edge attribute marks significantly strong
+        (``+1``) versus significantly weak (``-1``) co-occurrences.
     projection : {"simple", "hyper", "newman", "probs", "ycn"}, optional
         Projection weighting assigned to each returned edge (see
         :func:`bipartite_projection`).
@@ -2548,10 +2553,9 @@ def backbone_from_projection(
     projection_tol : float, optional (default=1e-12)
         No effect; accepted for compatibility (see :func:`ycn_projection`).
     mtc : string or None, optional (default="none")
-        Multiple-testing correction (see
-        :func:`~nx_backbone.adjust_pvalues`) applied to the p-values
-        of all tested agent pairs before thresholding; ``None`` also means
-        none.
+        Multiple-testing correction applied before thresholding, over all
+        tested agent pairs (see :func:`~nx_backbone.adjust_pvalues`).  ``None``
+        and ``"none"`` apply no correction.
     missing_as_zero : bool, optional (default=True)
         If ``True``, every agent pair is tested, including pairs that never
         co-occur (co-occurrence 0).  If ``False``, as with R
@@ -2560,7 +2564,10 @@ def backbone_from_projection(
         tested: they do not count toward the *mtc* correction and are never
         retained, not even as significantly weak pairs with
         ``signed=True``.  The p-values of the tested pairs are the same
-        either way.  See Notes.
+        either way.  The default is ``False`` in
+        :func:`backbone_from_weighted`, because a missing edge there often
+        means missing data, while two agents that never meet are an
+        observation.  See Notes.
     agent_labels, artifact_labels : sequence or None, optional
         Row and column labels of a matrix *B* (default ``0, 1, ...``, or a
         ``DataFrame``'s index and columns).  Only valid with a matrix *B*.
@@ -2734,7 +2741,8 @@ def backbone_from_weighted(
         ``"gloss_filter"``, ``"glab_filter"`` and ``"direction_filter"``.
     mtc : string or None, optional (default="none")
         Multiple-testing correction applied before thresholding (see
-        :func:`~nx_backbone.adjust_pvalues`); ``None`` also means none.
+        :func:`~nx_backbone.adjust_pvalues`).  ``None`` and ``"none"`` apply no
+        correction.
     collapse_multiedges : bool, optional (default=True)
         If ``True`` and ``G`` is a ``MultiGraph`` or ``MultiDiGraph``,
         collapse parallel edges using
@@ -3789,8 +3797,9 @@ def fdsm(
         multiple-testing correction over many pairs needs many more trials
         than the default (see Notes).
     seed : integer, random_state, or None (default)
-        Random seed for reproducibility (int, :class:`numpy.random.Generator`,
-        :class:`numpy.random.RandomState` or ``None``).
+        Random state for the sampled matrices: an integer, a
+        :class:`random.Random`, or a NumPy ``RandomState`` or ``Generator``.
+        See :ref:`Randomness<networkx:randomness>`.
     signed : bool, optional (default=False)
         If ``True``, run a two-tailed test: the stored p-value becomes two-sided
         and a ``"sign"`` edge attribute marks significantly strong (``+1``)

@@ -2857,9 +2857,10 @@ def backbone_stability(
     mode : {"below", "above"} or None, optional (default=None)
         As in :func:`~nx_backbone.threshold_filter`.  ``None`` means
         ``"below"`` for a p-value and ``"above"`` for other scores.
-    mtc : str or None, optional (default=None)
+    mtc : string or None, optional (default=None)
         Multiple-testing correction applied within each step (see
-        :func:`~nx_backbone.adjust_pvalues`); p-values only.
+        :func:`~nx_backbone.adjust_pvalues`); p-values only.  ``None`` and
+        ``"none"`` apply no correction.
     sign : {1, -1} or None, optional (default=1)
         For signed scorers (``signed=True``, which add a ``sign``
         attribute): keep only the significantly strong (``1``) or weak
@@ -3287,7 +3288,8 @@ def edge_persistence_hmm(
         others random ones drawn with *seed*.  The fit with the highest
         likelihood wins.
     seed : integer, random_state, or None (default)
-        Indicator of random number generation state for the extra starts.
+        Random state for the extra starts: an integer, a
+        :class:`random.Random`, or a NumPy ``RandomState`` or ``Generator``.
         See :ref:`Randomness<networkx:randomness>`.
     freq : number, timedelta, str or None, optional (default=None)
         Step width for binning events or spans into snapshots, as in
@@ -3938,7 +3940,9 @@ def kalman_backbone(
         + 1)``; an edge at that floor gets a smaller p-value when a Bonferroni
         bound over its steps allows it (see Notes).
     seed : integer, random_state, or None (default)
-        Random seed for that simulation.
+        Random state for that simulation: an integer, a :class:`random.Random`,
+        or a NumPy ``RandomState`` or ``Generator``.  See
+        :ref:`Randomness<networkx:randomness>`.
     sidak : bool, optional (default=True)
         For a method that gives an edge the smaller of its two endpoints'
         p-values (:func:`~nx_backbone.disparity_filter`,
@@ -4407,6 +4411,11 @@ def kalman_snapshots(H: nx.Graph) -> dict[Any, nx.Graph]:
     ------
     NetworkXError
         If *H* was not returned by :func:`kalman_backbone`.
+
+    See Also
+    --------
+    kalman_backbone : Computes the series.
+    threshold_filter : Cut each step.
 
     Examples
     --------

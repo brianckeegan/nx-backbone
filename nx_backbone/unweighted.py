@@ -99,9 +99,10 @@ def sparsify(
         *Notes*).  The backbone then has the same connected components as
         *G*.
     seed : integer, random_state, or None (default)
-        Indicator of random number generation state, used only when
-        ``escore="random"``.
-        See :ref:`Randomness<networkx:randomness>`.
+        Random state for the scores of ``escore="random"``, the only option
+        that needs one: an integer, a :class:`random.Random`, or a NumPy
+        ``RandomState`` or ``Generator``.  See
+        :ref:`Randomness<networkx:randomness>`.
 
     Returns
     -------
@@ -117,6 +118,12 @@ def sparsify(
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse a multigraph first
         with :func:`~nx_backbone.multigraph_to_weighted`.
+
+    See Also
+    --------
+    lspar : The Jaccard variant with one parameter.
+    local_degree : The degree variant with one parameter.
+    ricci_curvature_backbone : Score edges as inside a group or between groups.
 
     Notes
     -----
@@ -198,7 +205,8 @@ def lspar(
     G : graph
         An undirected NetworkX graph.
     s : float, optional (default=0.5)
-        Sparsification exponent (0 = sparsest, 1 = keep all).
+        Sparsification exponent (0 = sparsest, 1 = keep all), not the share of
+        edges kept: a node of degree 100 keeps 10 edges at 0.5.
     convention : {"satuluri", "r"}, optional (default="satuluri")
         ``"satuluri"`` uses the conventions described above.  ``"r"``
         reproduces R ``backbone_from_unweighted(model = "lspar")`` (R
@@ -216,6 +224,12 @@ def lspar(
         If *convention* is not ``"satuluri"`` or ``"r"``.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.
+
+    See Also
+    --------
+    sparsify : Other scores and filters in the same steps.
+    local_degree : Prefer edges to hubs instead.
+    jaccard_backbone : The scores, for a cut over the whole graph.
 
     Notes
     -----
@@ -298,7 +312,8 @@ def local_degree(G: nx.Graph, s: float = 0.3) -> nx.Graph:
     G : graph
         An undirected NetworkX graph.
     s : float, optional (default=0.3)
-        Sparsification exponent (0 = sparsest, 1 = keep all).
+        Sparsification exponent (0 = sparsest, 1 = keep all), not the share of
+        edges kept: a node of degree 100 keeps 3 edges at 0.3.
 
     Returns
     -------
@@ -310,6 +325,11 @@ def local_degree(G: nx.Graph, s: float = 0.3) -> nx.Graph:
     ------
     NetworkXNotImplemented
         If *G* is directed or a multigraph.
+
+    See Also
+    --------
+    sparsify : Other scores and filters in the same steps.
+    lspar : Prefer edges inside groups instead.
 
     Notes
     -----

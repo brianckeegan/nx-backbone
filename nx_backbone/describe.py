@@ -1911,9 +1911,10 @@ def describe_backbone(
         Significance level the p-values were compared with.  Only valid for
         methods that produce p-values.
     mtc : string or None, optional (default="none")
-        Multiple-testing correction applied before thresholding, as passed
-        to :func:`~nx_backbone.threshold_filter` (see
-        :func:`~nx_backbone.adjust_pvalues`); ``None`` also means none.
+        Multiple-testing correction applied before thresholding (see
+        :func:`~nx_backbone.adjust_pvalues`), as passed to
+        :func:`~nx_backbone.threshold_filter`.  ``None`` and ``"none"`` apply
+        no correction.
     signed : bool, optional (default=False)
         Whether a two-tailed (signed) test was run.  Only valid for methods
         that take a ``signed`` argument.

@@ -254,11 +254,7 @@ _REQUIRED = {
 def _methods(module):
     """The public functions of a module, without the short aliases."""
     module = getattr(nb, module)
-    return [
-        name
-        for name in module.__all__
-        if not (getattr(module, name).__doc__ or "").startswith("Alias for")
-    ]
+    return [n for n in module.__all__ if getattr(module, n).__name__ == n]
 
 
 def _accepts_directed(module, name):

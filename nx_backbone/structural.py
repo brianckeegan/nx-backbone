@@ -259,7 +259,8 @@ def global_threshold_filter(
         Minimum edge weight required.  Edges with
         ``data[weight] >= threshold`` are kept.
     weight : string, optional (default="weight")
-        Edge attribute key used as the weight.
+        Edge attribute key used as the weight.  Edges without it count as
+        weight 0.
 
     Returns
     -------
@@ -275,10 +276,14 @@ def global_threshold_filter(
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
 
+    See Also
+    --------
+    global_sparsification : Keep a share of the edges instead.
+    strongest_n_ties : Compare weights within each node.
+    threshold_filter : Cut on any other score.
+
     Notes
     -----
-    Edges without a *weight* attribute count as weight 0.
-
     R ``backbone_from_weighted(model = "global", parameter = t)`` keeps edges
     with weight strictly greater than *t*; this function keeps
     ``weight >= threshold``.  Pass ``threshold=math.nextafter(t, math.inf)``
@@ -326,7 +331,8 @@ def strongest_n_ties(
     n : int, optional (default=1)
         Number of strongest edges each node selects.  Must be at least 1.
     weight : string, optional (default="weight")
-        Edge attribute key used as the weight.
+        Edge attribute key used as the weight.  Edges without it count as
+        weight 0.
     rule : {"either", "both"}, optional (default="either")
         Which selected edges are kept.
 
@@ -464,9 +470,11 @@ def global_sparsification(
     G : graph
         A NetworkX graph.
     s : float, optional (default=0.5)
-        Fraction of edges to retain. Must be in (0, 1].
+        Fraction of edges to retain, in (0, 1].  (In :func:`~nx_backbone.lspar`
+        and :func:`~nx_backbone.local_degree`, *s* is an exponent instead.)
     weight : string, optional (default="weight")
-        Edge attribute key used as the weight.
+        Edge attribute key used as the weight.  Edges without it count as
+        weight 0.
 
     Returns
     -------
@@ -484,6 +492,12 @@ def global_sparsification(
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
 
+    See Also
+    --------
+    global_threshold_filter : Cut at a weight instead of a share.
+    strongest_n_ties : Keep the strongest edges of every node.
+    fraction_filter : Keep a share of the edges by any other score.
+
     Notes
     -----
     Satuluri et al. (2011) [1]_ use the same global top-fraction rule as a
@@ -494,8 +508,7 @@ def global_sparsification(
     ``weight="jaccard"``.  Ties are broken by the string form of the
     endpoints, taken in sorted order for undirected graphs so the result
     does not depend on how each edge is stored (which follows node
-    insertion order).  Edges without a *weight* attribute count as
-    weight 0.
+    insertion order).
 
     References
     ----------
@@ -551,7 +564,8 @@ def primary_linkage_analysis(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     G : networkx.Graph or networkx.DiGraph
         Input weighted graph.
     weight : string, optional (default="weight")
-        Edge attribute key used as the weight.
+        Edge attribute key used as the weight.  Edges without it count as
+        weight 0.
 
     Returns
     -------
@@ -567,12 +581,17 @@ def primary_linkage_analysis(G: nx.Graph, weight: str = "weight") -> nx.Graph:
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
 
+    See Also
+    --------
+    strongest_n_ties : Keep several edges per node, and all tied ones.
+    multiple_linkage_analysis : Let the weights decide how many edges each node
+        keeps.
+
     Notes
     -----
-    Ties are broken by the string form of the neighbor (largest wins);
-    edges without a *weight* attribute count as weight 0.  Self-loops (such
-    as flows within a region) link a node to no other node, so they are not
-    ranked and are never kept.
+    Ties are broken by the string form of the neighbor (largest wins).
+    Self-loops (such as flows within a region) link a node to no other node,
+    so they are not ranked and are never kept.
 
     References
     ----------
@@ -625,8 +644,8 @@ def edge_betweenness_filter(
     s : float, optional (default=0.5)
         Fraction of edges to retain. Must be in (0, 1].
     weight : string, optional (default="weight")
-        Edge attribute key used as the weight. If present, distance is
-        interpreted as ``1 / weight``.
+        Edge attribute key used as the weight; the length of an edge is
+        ``1 / weight``.  Edges without it count as weight 1.
 
     Returns
     -------
@@ -644,10 +663,15 @@ def edge_betweenness_filter(
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
 
+    See Also
+    --------
+    high_salience_skeleton : Shortest paths counted per root, not per pair.
+    glab_filter : A test of shortest-path involvement.
+    h_backbone : Combine edge betweenness with weights.
+
     Notes
     -----
-    If no edge has a *weight* attribute, hop-count shortest paths are
-    used; if only some do, the others count as weight 1.  Edges with
+    If no edge has a *weight* attribute, shortest paths count hops.  Edges with
     non-positive weight are infinitely long, so no shortest path uses them:
     betweenness is computed without them, and they score 0.  The top
     ``ceil(s * m)`` edges are kept; ties in betweenness are broken by the
@@ -734,6 +758,10 @@ def node_degree_filter(G: nx.Graph, min_degree: int = 1) -> nx.Graph:
     NetworkXNotImplemented
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
+
+    See Also
+    --------
+    s_core_backbone : Remove weak nodes repeatedly, by strength.
 
     References
     ----------
@@ -957,7 +985,7 @@ def high_salience_skeleton(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     G : graph
         An undirected NetworkX graph.  All weights must be positive.
     weight : string, optional (default="weight")
-        Edge attribute key used as the weight.
+        Edge attribute key used as the weight.  All weights must be positive.
 
     Returns
     -------
@@ -973,6 +1001,12 @@ def high_salience_skeleton(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
+
+    See Also
+    --------
+    metric_backbone : Every edge that is itself a shortest path.
+    edge_betweenness_filter : Rank edges by the shortest paths through them.
+    glab_filter : A test of shortest-path involvement.
 
     Notes
     -----
@@ -1077,6 +1111,12 @@ def metric_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
 
+    See Also
+    --------
+    ultrametric_backbone : A smaller backbone, from the weakest link of a path.
+    spanner_backbone : Allow distances to grow by a set factor.
+    high_salience_skeleton : Score edges by their part in shortest-path trees.
+
     Notes
     -----
     Distances are compared with a relative tolerance of ``1e-9`` so that
@@ -1133,6 +1173,11 @@ def ultrametric_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
+
+    See Also
+    --------
+    metric_backbone : A larger backbone, from sums of distances.
+    maximum_spanning_tree_backbone : One of the trees that this backbone unites.
 
     Notes
     -----
@@ -1475,7 +1520,9 @@ def doubly_stochastic_filter(
         leaves hang off the same node, or when convergence is too slow
         (common for sparse real networks with low-degree nodes).  ``"ds_weight"`` then
         holds the last iterate, which is not doubly stochastic, and
-        ``"ds_keep"`` is computed from it (see Notes).
+        ``"ds_keep"`` is computed from it (see Notes).  Unlike
+        :func:`~nx_backbone.ecm_filter`, this function does not raise,
+        because many sparse networks have no exact solution.
 
     See Also
     --------
@@ -1760,7 +1807,7 @@ def local_scaling_backbone(G: nx.Graph, k: int = 5, weight: str = "weight") -> n
         Rank of the weight that sets a node's scale.  Must be at least 1.  A
         node with fewer than *k* edges uses its smallest weight.
     weight : string, optional (default="weight")
-        Edge attribute key used as the weight.
+        Edge attribute key used as the weight.  All weights must be positive.
 
     Returns
     -------
@@ -1953,8 +2000,9 @@ def effective_resistance_sparsifier(
         Edge attribute key used as the conductance: larger means closer.  All
         weights must be positive.
     seed : integer, random_state, or None (default)
-        Indicator of random number generation state for the draws.
-        See :ref:`Randomness<networkx:randomness>`.
+        Random state for the draws: an integer, a :class:`random.Random`, or a
+        NumPy ``RandomState`` or ``Generator``.  See
+        :ref:`Randomness<networkx:randomness>`.
 
     Returns
     -------
@@ -2254,7 +2302,7 @@ def adaptive_flow_backbone(
         Edge attribute key used as the weight: larger means closer.  All
         weights must be positive.
     max_iter : int, optional (default=20_000)
-        Largest number of iterations for each component.
+        Maximum number of iterations for each component.
     tol : float, optional (default=1e-4)
         Stop when the lost energy is within this relative distance of the
         minimum (``gamma=1``), or when no kept conductivity is further than
@@ -3178,6 +3226,11 @@ def h_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
 
+    See Also
+    --------
+    edge_betweenness_filter : Rank edges by betweenness alone.
+    global_threshold_filter : Cut on the weight alone.
+
     Notes
     -----
     As in [1]_, edge betweenness is computed on the whole (unweighted)
@@ -3269,9 +3322,10 @@ def modularity_backbone(
         Edge attribute key used as the weight.  Edges without it count as
         weight 1.
     seed : integer, random_state, or None (default)
-        Indicator of random number generation state for
-        :func:`~networkx.algorithms.community.louvain.louvain_communities`.
-        See :ref:`Randomness<networkx:randomness>`.
+        Random state for
+        :func:`~networkx.algorithms.community.louvain.louvain_communities`: an
+        integer, a :class:`random.Random`, or a NumPy ``RandomState`` or
+        ``Generator``.  See :ref:`Randomness<networkx:randomness>`.
     fraction : float, optional (default=0.3)
         Share of the nodes to keep, in (0, 1].  The default is the backbone
         size used in the experiments of [1]_.
@@ -3292,6 +3346,12 @@ def modularity_backbone(
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
+
+    See Also
+    --------
+    ricci_curvature_backbone : Score edges, not nodes, as inside a group or
+        between groups.
+    s_core_backbone : Keep nodes by strength instead.
 
     Notes
     -----
@@ -3483,6 +3543,12 @@ def planar_maximally_filtered_graph(G: nx.Graph, weight: str = "weight") -> nx.G
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
+
+    See Also
+    --------
+    triangulated_maximally_filtered_graph : A faster planar backbone.
+    maximum_spanning_tree_backbone : A tree, with fewer edges.
+    correlation_filter : Make a graph from a correlation matrix first.
 
     Notes
     -----
@@ -3811,7 +3877,8 @@ def maximum_spanning_tree_backbone(G: nx.Graph, weight: str = "weight") -> nx.Gr
     G : graph
         A NetworkX graph.
     weight : string, optional (default="weight")
-        Edge attribute key used as the weight.
+        Edge attribute key used as the weight.  Edges without it count as
+        weight 1.
 
     Returns
     -------
@@ -3826,11 +3893,14 @@ def maximum_spanning_tree_backbone(G: nx.Graph, weight: str = "weight") -> nx.Gr
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
 
+    See Also
+    --------
+    ultrametric_backbone : The union of all maximum spanning trees.
+    orthogonal_mst_backbone : Add further spanning trees to keep some loops.
+    planar_maximally_filtered_graph : Add edges while the graph stays planar.
+
     Notes
     -----
-    Edges without a *weight* attribute count as weight 1, as in
-    :func:`~networkx.algorithms.tree.mst.maximum_spanning_tree`.
-
     When weights tie, a graph can have many maximum spanning trees, and
     which one is returned depends on the order in which edges were added.
     On Les Misérables, five shuffled rebuilds each gave a tree in which 10
@@ -3938,7 +4008,7 @@ def orthogonal_mst_backbone(
     G : graph
         An undirected NetworkX graph.  All weights must be positive.
     weight : string, optional (default="weight")
-        Edge attribute key used as the weight.
+        Edge attribute key used as the weight.  All weights must be positive.
     max_trees : int, optional (default=None)
         Largest number of trees the backbone may hold.  ``None`` sets no
         limit.  Each tree tried costs one all-pairs shortest path computation.

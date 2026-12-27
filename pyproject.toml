@@ -191,13 +191,13 @@ known-first-party = ["nx_backbone"]
 # and the Sphinx build (docs/conf.py reads this table), where a failure is a
 # warning and so fails the `-W` build.  The subset keeps the structural
 # guarantees that drift silently when signatures change:
-#   GL06 known section names; GL08 docstring present; SS01 summary line;
+#   GL06 known section names; GL07 sections in the usual order;
+#   GL08 docstring present; SS01 summary line; SA01 See Also section present;
 #   PR01 every parameter documented; PR02 no unknown parameters documented;
 #   PR03 parameters in signature order; RT01 Returns section present;
 #   EX01 Examples section present (they also run as doctests).
-# SA01 ("See Also" present) is off for now: 46 public functions lack one.
 # The stylistic checks (GL02, RT02, PR06, SA04, ES01, ...) are off as well.
-checks = ["GL06", "GL08", "SS01", "PR01", "PR02", "PR03", "RT01", "EX01"]
+checks = ["GL06", "GL07", "GL08", "SS01", "SA01", "PR01", "PR02", "PR03", "RT01", "EX01"]
 exclude = [
     # Patterns match both the lint's "module.name" and Sphinx's
     # "nx_backbone.name".  Private modules and helpers, at any depth:
@@ -206,12 +206,10 @@ exclude = [
     '^[a-z_]+$',
     # Closures nested inside public functions (lint only).
     '^(?!nx_backbone\.)[a-z_]+\.[a-z0-9_]+\.[a-z0-9_]+$',
-    # Short aliases: thin wrappers whose docstring points at the full function.
-    '(^|\.)(disparity|mlf|lans|svh|svc)$',
     # Result containers built by the library, not by users: their fields are
     # documented under "Attributes" (which PR01 does not read), and the
     # functions that return them carry the examples.
-    '(^|\.)(HypergraphBackbone|HypergraphSparsifier|ValidatedHypergraph)(\.|$)',
+    '(^|\.)(HypergraphBackbone|HypergraphSparsifier|ValidatedHypergraph|QAPResult)(\.|$)',
     # describe.py internals: registry record classes and the registry tables
     # (data, not functions; documented in the module docstring).
     '(^|\.)describe\.(Reference|Method|METHODS|ALIASES|EXCLUDED|REFERENCES|SCORE_KEYS)(\.|$)',

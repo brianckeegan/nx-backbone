@@ -74,6 +74,10 @@ def adjust_pvalues(
         If *method* is not recognized, or *n_tests* is smaller than the
         number of p-values.
 
+    See Also
+    --------
+    threshold_filter : Correct and cut in one call, with ``mtc``.
+
     References
     ----------
     .. [1] Holm, S. (1979). A simple sequentially rejective multiple test
@@ -199,6 +203,11 @@ def multigraph_to_weighted(
     ------
     ValueError
         If *aggregate* is not recognized.
+
+    See Also
+    --------
+    backbone_from_weighted : Collapses a multigraph by itself.
+    flatten_temporal : Combine the edges of a temporal network.
 
     Examples
     --------
@@ -630,10 +639,9 @@ def threshold_filter(
           even if isolated in the induced subgraph. If ``False``, retained
           nodes with degree 0 are removed.
     mtc : string or None, optional (default="none")
-        Multiple-testing correction applied to *score* values before
-        thresholding (see :func:`adjust_pvalues`).  Only valid with
-        ``mode="below"`` (p-values).  ``"none"`` and ``None`` leave scores
-        unchanged.
+        Multiple-testing correction applied before thresholding (see
+        :func:`adjust_pvalues`); only valid with ``mode="below"`` (p-values).
+        ``None`` and ``"none"`` apply no correction.
     n_tests : int or None, optional (default=None)
         Number of tests that *mtc* corrects for.  ``None`` counts the scored
         elements.  For p-values that are probabilities over all node pairs,
@@ -651,13 +659,6 @@ def threshold_filter(
         multigraphs).  Elements without the *score* attribute (or with a NaN
         score) are dropped.
 
-    See Also
-    --------
-    select_threshold : Choose *threshold* from the backbone's connectivity.
-    fraction_filter : Keep a fixed share of elements instead.
-    boolean_filter : Keep edges flagged by a ``*_keep`` attribute.
-    adjust_pvalues : The multiple-testing corrections behind ``mtc``.
-
     Raises
     ------
     ValueError
@@ -674,6 +675,13 @@ def threshold_filter(
         for ``score="fdsm_pvalue"``), and with ``mode="below"`` the floor
         leaves no edge able to pass *threshold* after *mtc*, whatever the
         data.  The message gives the number of trials needed.
+
+    See Also
+    --------
+    select_threshold : Choose *threshold* from the backbone's connectivity.
+    fraction_filter : Keep a fixed share of elements instead.
+    boolean_filter : Keep edges flagged by a ``*_keep`` attribute.
+    adjust_pvalues : The multiple-testing corrections behind ``mtc``.
 
     Examples
     --------
@@ -1093,6 +1101,11 @@ def consensus_backbone(*backbones: nx.Graph) -> nx.Graph:
     NetworkXError
         If some backbones are directed and others undirected.  Convert them
         first, for example with ``G.to_undirected()``.
+
+    See Also
+    --------
+    backbone_stability : How often each edge is kept over several steps.
+    bootstrap_support : How often each edge is kept over redrawn weights.
 
     Examples
     --------

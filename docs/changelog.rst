@@ -158,6 +158,10 @@ Unreleased
 - The statistical methods and ``glab_filter`` raise
   :class:`~networkx.NetworkXError` for a weight that is not a number, as the
   other methods do (#202). It is also a ``TypeError``, which they raised before.
+- The short names ``disparity``, ``mlf`` and ``lans`` are now the same functions
+  as ``disparity_filter``, ``marginal_likelihood_filter`` and ``lans_filter``,
+  as ``svh`` and ``svc`` already were, so ``help()`` shows their parameters
+  (#202).
 
 **Documentation**
 
@@ -173,6 +177,9 @@ Unreleased
 - A section of :doc:`user_guide/workflow` on several networks of the same nodes:
   add them and test once when their weights share a unit, otherwise combine the
   p-values with SciPy, with the measured cost of each choice (#209).
+- Every function has a "See Also" section with real alternatives, shared
+  parameters are described in the same words, and functions that accept edges
+  without a weight say what these count as (#202).
 
 **Infrastructure**
 
