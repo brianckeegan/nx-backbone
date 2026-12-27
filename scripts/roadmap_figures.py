@@ -8,11 +8,8 @@ matching the reader's mode):
 
 * ``status_by_section-{light,dark}.svg``: a horizontal stacked bar per section,
   segments ordered idea -> planned -> next -> done;
-* ``roadmap_map-{light,dark}.svg``: a network of sections (gray hubs) and
-  items (dots, labeled with their issue number when they have one) colored by
-  status;
-* ``status_table.inc``: the same counts as a reStructuredText table, so the figures are never the
-  only way to read them.
+* ``status_table.inc``: the same counts as a reStructuredText table, so the figure is
+  never the only way to read them.
 
 ``docs/conf.py`` calls :func:`build` on every Sphinx build, so the figures
 always match the page.  Run ``python scripts/roadmap_figures.py`` to render
@@ -21,7 +18,6 @@ them by hand.
 
 from __future__ import annotations
 
-import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -41,7 +37,6 @@ THEMES = {
         "surface": "#fcfcfb",
         "ink": "#1f1f1d",
         "muted": "#6b6a66",
-        "hub": "#b4b3ae",
         "edge": "#d9d8d4",
     },
     "dark": {
@@ -49,7 +44,6 @@ THEMES = {
         "surface": "#1a1a19",
         "ink": "#ecebe7",
         "muted": "#a3a29d",
-        "hub": "#5c5b57",
         "edge": "#3a3936",
     },
 }
@@ -256,139 +250,6 @@ def plot_status_by_section(items, path, mode="light"):
     plt.close(fig)
 
 
-def plot_roadmap_map(items, path, mode="light", seed=7):
-    """Network of sections (hubs) and items (dots colored by status)."""
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    import networkx as nx
-
-    theme = THEMES[mode]
-    G = nx.Graph()
-    for k, it in enumerate(items):
-        hub = ("section", it.section)
-        G.add_node(hub, kind="section", label=it.section)
-        node = ("item", k)
-        G.add_node(
-            node,
-            kind="item",
-            status=it.status,
-            label=f"#{it.issue}" if it.issue else "",
-        )
-        G.add_edge(hub, node)
-    hubs = [v for v, d in G.nodes(data=True) if d["kind"] == "section"]
-    # Deterministic radial layout: sections on an outer circle, each section's
-    # items fanned out on the arc facing the center, labels pointing away from
-    # their anchor so they do not collide with dots or edges.
-    pos, label_pos = {}, {}
-    n_hubs = len(hubs)
-    for h, hub in enumerate(hubs):
-        theta = math.pi / 2 - 2 * math.pi * h / n_hubs
-        hx, hy = 1.6 * math.cos(theta), 1.6 * math.sin(theta)
-        pos[hub] = (hx, hy)
-        label_pos[hub] = (
-            hx + 0.16 * math.cos(theta),
-            hy + 0.16 * math.sin(theta),
-            math.cos(theta),
-        )
-        members = list(G[hub])
-        spread = min(math.radians(200), math.radians(24) * max(len(members) - 1, 1))
-        r = 0.3 if len(members) <= 6 else 0.42
-        inward = theta + math.pi
-        for k, v in enumerate(members):
-            phi = (
-                inward
-                if len(members) == 1
-                else inward - spread / 2 + spread * k / (len(members) - 1)
-            )
-            px, py = hx + r * math.cos(phi), hy + r * math.sin(phi)
-            pos[v] = (px, py)
-            label_pos[v] = (
-                hx + (r + 0.09) * math.cos(phi),
-                hy + (r + 0.09) * math.sin(phi),
-                math.cos(phi),
-            )
-
-    fig, ax = plt.subplots(figsize=(9, 8), dpi=100)
-    fig.patch.set_alpha(0)
-    ax.set_facecolor("none")
-    nx.draw_networkx_edges(G, pos, ax=ax, edge_color=theme["edge"], width=1.0)
-    nx.draw_networkx_nodes(
-        G,
-        pos,
-        nodelist=hubs,
-        ax=ax,
-        node_size=90,
-        node_color=theme["hub"],
-        linewidths=0,
-    )
-    for status in STATUSES:
-        nodes = [
-            v
-            for v, d in G.nodes(data=True)
-            if d["kind"] == "item" and d["status"] == status
-        ]
-        nx.draw_networkx_nodes(
-            G,
-            pos,
-            nodelist=nodes,
-            ax=ax,
-            node_size=150,
-            node_color=theme["status"][status],
-            edgecolors=theme["surface"],
-            linewidths=2,
-            label=status.capitalize(),
-        )
-
-    def align(dx):
-        return "left" if dx > 0.3 else "right" if dx < -0.3 else "center"
-
-    for v, d in G.nodes(data=True):
-        x, y, dx = label_pos[v]
-        if d["kind"] == "section":
-            ax.text(
-                x,
-                y,
-                d["label"],
-                ha=align(dx),
-                va="center",
-                fontsize=8.5,
-                color=theme["ink"],
-                fontweight="bold",
-                wrap=True,
-            )
-        elif d["label"]:
-            ax.text(
-                x,
-                y,
-                d["label"],
-                ha=align(dx),
-                va="center",
-                fontsize=7,
-                color=theme["muted"],
-            )
-    leg = ax.legend(
-        loc="upper center",
-        bbox_to_anchor=(0.5, 1.02),
-        ncols=4,
-        frameon=False,
-        fontsize=9,
-        markerscale=0.8,
-    )
-    for t in leg.get_texts():
-        t.set_color(theme["ink"])
-    ax.set_axis_off()
-    ax.set_aspect("equal")
-    ax.set_xlim(-2.6, 2.6)
-    ax.set_ylim(-2.0, 2.0)
-    fig.tight_layout()
-    fig.savefig(
-        path, format="svg", transparent=True, bbox_inches="tight", pad_inches=0.1
-    )
-    plt.close(fig)
-
-
 def build(out_dir, roadmap=ROADMAP):
     """Render every figure and the status table into *out_dir*.
 
@@ -411,7 +272,6 @@ def build(out_dir, roadmap=ROADMAP):
         raise ValueError(f"no status-tagged items found in {roadmap}")
     for mode in THEMES:
         plot_status_by_section(items, out / f"status_by_section-{mode}.svg", mode)
-        plot_roadmap_map(items, out / f"roadmap_map-{mode}.svg", mode)
     (out / "status_table.inc").write_text(status_table_rst(items), encoding="utf-8")
     return items
 

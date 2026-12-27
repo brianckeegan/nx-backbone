@@ -153,7 +153,7 @@ Consistency and guides
 - **done** (`#209 <https://github.com/brianckeegan/nx-backbone/issues/209>`_): Guide: several networks of the same nodes. No new function was needed.
 - **done** (`#211 <https://github.com/brianckeegan/nx-backbone/issues/211>`_): Guide: how chosen nodes are connected, with NetworkX's own functions.
 - **done** (`#214 <https://github.com/brianckeegan/nx-backbone/issues/214>`_): Installation from PyPI, conda and GitHub.
-- **next** (`#201 <https://github.com/brianckeegan/nx-backbone/issues/201>`_): Guides and tutorials ordered by question, covering all the new methods.
+- **done** (`#201 <https://github.com/brianckeegan/nx-backbone/issues/201>`_): Guides and tutorials ordered by question, covering all the new methods.
 
 Tried and dropped
 ~~~~~~~~~~~~~~~~~

@@ -605,7 +605,8 @@ assert all(
 # them apart, :func:`~nx_backbone.direction_filter` takes the total of each
 # pair as given and tests how it is split. Its null model gives every node one
 # number, for how much it sends rather than receives, and expects each pair to
-# split in proportion to the numbers of its two nodes:
+# split in proportion to the numbers of its two nodes (the Bradley-Terry model;
+# Newman, 2023):
 
 D = nb.direction_filter(G)
 table(

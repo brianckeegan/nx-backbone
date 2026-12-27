@@ -101,7 +101,9 @@ you mean to test:
    * - fewer edges and larger weights
      - The null spreads weight over too many pairs. Counts that come in
        bursts do this too, with no special ties, and make p-values too small.
-       Try :func:`~nx_backbone.ecm_filter`, which also keeps the degrees.
+       Try :func:`~nx_backbone.covariate_filter`, which estimates the bursts and
+       needs no covariate for it (``covariate_filter(G, {})``), or
+       :func:`~nx_backbone.ecm_filter`, which also keeps the degrees.
    * - a smaller or larger hub
      - The null misjudges the degrees or strengths, and with them the
        expected weights of the hub's edges.

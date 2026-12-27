@@ -182,7 +182,9 @@ The disparity filter, corrected over the links at the same 10%, kept 0% to 9%
 false links in all six settings, but found only 1% to 26% of the heavy ones. There
 is no free choice: check the null with :func:`~nx_backbone.check_null`
 (:ref:`check-null`), and use the test with more power only if the null fits.
-:ref:`cv-null` works through an example where it does not.
+:ref:`cv-null` works through an example where it does not, and shows that
+``covariate_filter(G, {})``, which estimates how much the events come in bursts, then
+keeps almost none of that noise.
 
 When another test is better
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~

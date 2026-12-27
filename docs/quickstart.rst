@@ -58,8 +58,9 @@ pairs of nodes, so every pair counts as a test. It keeps 24 edges::
         scored, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs
     )
 
-It assumes more about the network, so read :doc:`user_guide/choosing_method` before you
-use it on your own data.
+It assumes that the events are independent. Characters who appear together do so scene
+after scene, so read these 24 as the strongest candidates, and see
+:doc:`user_guide/choosing_method` before you use the test on your own data.
 
 Other questions, other methods
 ------------------------------

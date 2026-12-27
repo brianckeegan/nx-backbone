@@ -79,8 +79,6 @@ def test_build_writes_all_outputs(rf, tmp_path):
     items = rf.build(tmp_path)
     names = sorted(p.name for p in tmp_path.iterdir())
     assert names == [
-        "roadmap_map-dark.svg",
-        "roadmap_map-light.svg",
         "status_by_section-dark.svg",
         "status_by_section-light.svg",
         "status_table.inc",
