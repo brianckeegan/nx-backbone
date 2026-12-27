@@ -99,6 +99,10 @@ ROWS = [
     Row(*_row("edge_betweenness_filter"), {"s": 0.5}),
     Row(*_row("glab_filter")),
     Row(*_row("modularity_backbone"), {"seed": 1}),
+    Row(
+        *_row("ricci_curvature_backbone", "(``weight=...``)"),
+        {"weight": "weight"},
+    ),
     Row(*_row("marginal_likelihood_filter"), rescaling=False),
     Row(*_row("hypergeometric_filter"), rescaling=False),
     Row(*_row("covariate_filter"), {"covariates": {}}, rescaling=False),

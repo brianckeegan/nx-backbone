@@ -131,6 +131,11 @@ Unreleased
   the ways to group the nodes, to find links that may be false (#207). It works
   where linked nodes share no neighbors, as in two-mode networks, and ranks
   bridges between groups low. It ignores weights and needs NumPy.
+- :func:`~nx_backbone.ricci_curvature_backbone` scores edges by Ollivier-Ricci
+  curvature (Ollivier, 2009; Ni et al., 2019): high inside densely linked groups,
+  negative on bridges (#180). Unlike the other proximity scores it sees neighbors
+  that are adjacent without being shared, which helps most on sparse networks and
+  networks with hubs. It is much slower: a few milliseconds per edge.
 
 **Documentation**
 

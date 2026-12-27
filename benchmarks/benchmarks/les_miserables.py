@@ -203,6 +203,7 @@ WEIGHTED_CASES = [
     _top("resource_allocation_index", "resource_allocation"),
     _top("graph_distance_proximity", "dist"),
     _top("local_path_index", "lp"),
+    _top("ricci_curvature_backbone", "ricci_curvature"),
     _top("link_reliability", "link_reliability", seed=42),
     # Hybrid
     _pvalue("glab_filter", "glab_pvalue"),

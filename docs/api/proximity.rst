@@ -35,6 +35,8 @@ Complexity classes are provided in each function docstring.
 
 .. autofunction:: local_path_index
 
+.. autofunction:: ricci_curvature_backbone
+
 .. autofunction:: link_reliability
 
 .. minigallery::
@@ -50,6 +52,7 @@ Complexity classes are provided in each function docstring.
    nx_backbone.resource_allocation_index
    nx_backbone.graph_distance_proximity
    nx_backbone.local_path_index
+   nx_backbone.ricci_curvature_backbone
    nx_backbone.link_reliability
    :add-heading: Gallery Examples
 

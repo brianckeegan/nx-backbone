@@ -188,6 +188,9 @@ attribute name when calling a filter function.
    * - :func:`~nx_backbone.local_path_index`
      - ``lp``
      - Score (higher = more embedded)
+   * - :func:`~nx_backbone.ricci_curvature_backbone`
+     - ``ricci_curvature``
+     - Curvature in [-2, 1] (higher = more embedded, negative = bridge)
    * - :func:`~nx_backbone.link_reliability`
      - ``link_reliability``
      - Mean probability in [0, 1] (higher = better explained)

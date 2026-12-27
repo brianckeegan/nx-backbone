@@ -322,6 +322,12 @@ Method comparison table
      - Score
      - No guarantee
      - Proximity
+   * - :func:`~nx_backbone.ricci_curvature_backbone`
+     - Optional
+     - No
+     - Score
+     - No guarantee
+     - Proximity
    * - :func:`~nx_backbone.link_reliability`
      - No
      - No

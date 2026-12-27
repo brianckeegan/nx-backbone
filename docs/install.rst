@@ -76,8 +76,10 @@ NumPy and SciPy are needed for statistical methods
 :func:`~nx_backbone.ecm_filter`), bipartite methods
 (:func:`~nx_backbone.sdsm`, :func:`~nx_backbone.fdsm`),
 :func:`~nx_backbone.doubly_stochastic_filter`,
+:func:`~nx_backbone.hodge_decomposition`,
 :func:`~nx_backbone.local_path_index`,
-:func:`~nx_backbone.link_reliability`, KS measures
+:func:`~nx_backbone.link_reliability`,
+:func:`~nx_backbone.ricci_curvature_backbone`, KS measures
 (:func:`~nx_backbone.ks_degree`, :func:`~nx_backbone.ks_weight`),
 :func:`~nx_backbone.bootstrap_support`,
 :func:`~nx_backbone.check_null`, :func:`~nx_backbone.qap_test`,

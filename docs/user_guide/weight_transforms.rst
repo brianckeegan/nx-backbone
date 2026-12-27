@@ -180,6 +180,10 @@ because on Les Misérables it keeps a single tree under every transform.
      - yes
      - no
      - Weighted modularity uses weights relative to the total weight.
+   * - :func:`~nx_backbone.ricci_curvature_backbone` (``weight=...``)
+     - yes
+     - no
+     - Weights set each neighbor's share of the mass.
    * - :func:`~nx_backbone.marginal_likelihood_filter`
      - no
      - no

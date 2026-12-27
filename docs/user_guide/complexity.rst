@@ -248,6 +248,10 @@ Proximity
      - ``O(mn)``
      - ``O(n + m)``
      -
+   * - ``ricci_curvature_backbone``
+     - ``O(m n + m F)``
+     - ``O(n sqrt(m) + m)``
+     - F=maximum flow on deg(u) + deg(v) nodes and up to deg(u) deg(v) arcs, in up to 3 rounds in our tests.
 
 Hybrid
 ------

@@ -554,7 +554,8 @@ NUMBERS = [
     (
         "user_guide/choosing_method",
         "Neighborhood similarity methods ({})",
-        lambda: (len(_methods("proximity")) - 1,),  # all but link_reliability
+        # link_reliability and ricci_curvature_backbone have rows of their own.
+        lambda: (len(_methods("proximity")) - 2,),
     ),
     (_DG, "**Statistical methods** (all {}):", lambda: _all_directed("statistical")),
     (_DG, "**Structural ({} of {})**", lambda: _directed_count("structural")),
