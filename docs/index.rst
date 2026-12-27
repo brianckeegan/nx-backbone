@@ -3,68 +3,56 @@ nx-backbone
 
 **Backbone extraction algorithms for complex networks, built on NetworkX.**
 
-``nx-backbone`` provides about 110 functions across 15 modules for
-extracting backbone structures from weighted, unweighted, bipartite,
-temporal, and higher-order (hypergraph) networks. The public API is
-type-annotated, and the graph-in, graph-out functions dispatch to NetworkX
-backends (see :doc:`user_guide/backends`).
-Core usage follows a score-then-filter pattern: methods score edges on a full
-graph first, then filtering utilities extract the final sparse backbone.
+Many networks have too many links to see or to study. A *backbone* keeps the links that
+matter for a question and drops the rest. ``nx-backbone`` has methods for weighted,
+unweighted, directed, bipartite, temporal and higher-order (hypergraph) networks. They
+work the same way: a method scores every link of a NetworkX graph, and a filter keeps
+the links that pass.
 
 .. tip::
 
    **New here?** After the :doc:`quickstart`, start with
-   :doc:`auto_examples/start_here/plot_hairball_to_backbone`, a worked case
-   study of the whole workflow: why a backbone, scoring versus filtering,
-   choosing alpha and corrections, comparing and validating backbones, and
-   reporting them.
+   :doc:`auto_examples/start_here/plot_hairball_to_backbone`, a worked case study of the
+   whole workflow: why a backbone, scoring and filtering, choosing alpha and
+   corrections, comparing and validating backbones, and reporting them. If you know what
+   you need, :doc:`user_guide/choosing_method` leads to one method.
 
 .. list-table::
    :header-rows: 1
-   :widths: 20 50 30
+   :widths: 45 55
 
-   * - Module
-     - Description
-     - Key Functions
-   * - :doc:`api/statistical`
-     - Hypothesis-testing methods
-     - :func:`~nx_backbone.disparity_filter`, :func:`~nx_backbone.noise_corrected_filter`
-   * - :doc:`api/structural`
-     - Topology-based methods
-     - :func:`~nx_backbone.high_salience_skeleton`, :func:`~nx_backbone.metric_backbone`
-   * - :doc:`api/proximity`
-     - Neighborhood-similarity scoring
-     - :func:`~nx_backbone.jaccard_backbone`, :func:`~nx_backbone.cosine_backbone`
-   * - :doc:`api/hybrid`
-     - Combined approaches
-     - :func:`~nx_backbone.glab_filter`
-   * - :doc:`api/bipartite`
-     - Bipartite projection backbones
-     - :func:`~nx_backbone.sdsm`, :func:`~nx_backbone.fdsm`, :func:`~nx_backbone.fixedrow`
-   * - :doc:`api/hypergraph`
-     - Hypergraph backbones and interoperability
-     - :func:`~nx_backbone.mdl_hypergraph_backbone`, :func:`~nx_backbone.statistically_validated_hypergraph`, :func:`~nx_backbone.read_hif`
-   * - :doc:`api/unweighted`
-     - Sparsification for unweighted graphs
-     - :func:`~nx_backbone.sparsify`, :func:`~nx_backbone.lspar`
-   * - :doc:`api/filters`
-     - Post-hoc filtering utilities
-     - :func:`~nx_backbone.threshold_filter`, :func:`~nx_backbone.fraction_filter`
-   * - :doc:`api/measures`
-     - Evaluation and comparison
-     - :func:`~nx_backbone.compare_backbones`, :func:`~nx_backbone.edge_fraction`, :func:`~nx_backbone.qap_test`
-   * - :doc:`api/visualization`
-     - Comparison plotting
-     - :func:`~nx_backbone.compare_graphs`, :func:`~nx_backbone.graph_difference`
-   * - :doc:`api/describe`
-     - Methods text and citations
-     - :func:`~nx_backbone.describe_backbone`
-   * - :doc:`api/convert`
-     - Array and data-frame input
-     - :func:`~nx_backbone.to_graph`, :func:`~nx_backbone.correlation_filter`, :func:`~nx_backbone.partial_correlation_filter`
-   * - :doc:`api/temporal`
-     - Temporal networks: snapshots, events, and spans
-     - :func:`~nx_backbone.convert_temporal`, :func:`~nx_backbone.flatten_temporal`, :func:`~nx_backbone.from_event_table`
+   * - Your question
+     - Where to look
+   * - Which links are heavier than chance?
+     - :doc:`tutorials/statistical_backbone`, for example
+       :func:`~nx_backbone.disparity_filter`
+   * - What is the least that keeps distances, connections or flow?
+     - :doc:`tutorials/structural_methods`, for example
+       :func:`~nx_backbone.metric_backbone`
+   * - Which links are inside groups, and which are bridges?
+     - :doc:`tutorials/proximity_scoring`, for example
+       :func:`~nx_backbone.jaccard_backbone`
+   * - Who shares more events, papers or votes than expected?
+     - :doc:`tutorials/bipartite_backbone`, for example :func:`~nx_backbone.sdsm`
+   * - Which groups of any size matter?
+     - :doc:`tutorials/hypergraph_backbone`, for example
+       :func:`~nx_backbone.mdl_hypergraph_backbone`
+   * - What if links have no weights?
+     - :doc:`tutorials/unweighted_sparsification`, for example
+       :func:`~nx_backbone.lspar`
+   * - What if the network changes over time?
+     - :doc:`tutorials/temporal_backbones`, for example
+       :func:`~nx_backbone.flatten_temporal`
+   * - What if I have a table or a correlation matrix?
+     - :doc:`user_guide/workflow`, for example :func:`~nx_backbone.to_graph` and
+       :func:`~nx_backbone.correlation_filter`
+   * - Can I trust the backbone, and how do I report it?
+     - :doc:`tutorials/validating_backbones`, for example
+       :func:`~nx_backbone.check_null` and :func:`~nx_backbone.describe_backbone`
+
+The :doc:`API reference <api/index>` lists every function by module. All functions have
+type annotations, and those that take and return graphs can run on NetworkX backends
+(:doc:`user_guide/backends`).
 
 .. toctree::
    :maxdepth: 2

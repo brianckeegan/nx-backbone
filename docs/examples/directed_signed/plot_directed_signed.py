@@ -16,12 +16,14 @@ because we planted it, and reads its backbones end to end:
 1. what a directed null model tests at the source and at the target, and why
    :func:`~nx_backbone.disparity_filter` and :func:`~nx_backbone.lans_filter`
    test both ends;
-2. the upper and lower tails of a test, and what "significantly weak" means
+2. which flows are not returned, and whether the flows as a whole follow a
+   hierarchy or go around in circles;
+3. the upper and lower tails of a test, and what "significantly weak" means
    under a local and a joint null model;
-3. a signed backbone of the network, read edge by edge;
-4. how each scorer assigns a sign, including exact ties, which are signed
+4. a signed backbone of the network, read edge by edge;
+5. how each scorer assigns a sign, including exact ties, which are signed
    -1, and the lower tail of the signed LANS test;
-5. pointers to signed bipartite projections and to matching R.
+6. pointers to signed bipartite projections and to matching R.
 
 Every number below is computed when the documentation is built.
 """
@@ -522,8 +524,8 @@ figures.show(
 
 # %%
 # Two consequences follow. First, the OR rule rejects more often than alpha
-# even when the null model holds; the statistical nulls tutorial measures by
-# how much (:doc:`/auto_examples/statistical_nulls/plot_statistical_nulls`).
+# even when the null model holds; :doc:`/user_guide/weight_transforms` says by
+# how much.
 # Second, the two directions of a pair are separate tests, and a backbone of
 # a directed network can keep one direction and drop the other:
 
@@ -596,18 +598,197 @@ assert all(
 # sphinx_gallery_end_ignore
 
 # %%
+# Is the flow returned?
+# ---------------------
+#
+# A heavy edge can be one half of a conversation or a one-way stream. To tell
+# them apart, :func:`~nx_backbone.direction_filter` takes the total of each
+# pair as given and tests how it is split. Its null model gives every node one
+# number, for how much it sends rather than receives, and expects each pair to
+# split in proportion to the numbers of its two nodes (the Bradley-Terry model;
+# Newman, 2023):
+
+D = nb.direction_filter(G)
+table(
+    ["edge", "sent", "returned", "expected to be sent", "p-value"],
+    [
+        [
+            f"{u} -> {v}",
+            D[u][v]["weight"],
+            D[v][u]["weight"] if D.has_edge(v, u) else 0,
+            f"{D[u][v]['direction_expected']:.1f}",
+            f"{D[u][v]['direction_pvalue']:.2g}",
+        ]
+        for u, v in [("Lead", "m14"), ("Admin", "Lead"), ("List", "Visitor")]
+    ],
+)
+unreturned = nb.threshold_filter(D, "direction_pvalue", ALPHA, mtc="bh")
+print("One-sided after a Benjamini-Hochberg correction:", list(unreturned.edges))
+
+# sphinx_gallery_start_ignore
+assert list(unreturned.edges) == [("Lead", "m14")]
+assert D["Admin"]["Lead"]["direction_pvalue"] > 0.2
+assert D["List"]["Visitor"]["direction_pvalue"] == 1
+# sphinx_gallery_end_ignore
+
+# %%
+# The test finds one of our planted relationships: the lead writes to m14 as
+# to everyone, and m14, who writes to all others far more than they write back,
+# hardly answers.
+#
+# It leaves the other two alone, for reasons worth knowing. The administrator
+# hears only from the lead, so the model explains the one-sided exchange by the
+# administrator's *role*: someone who sends much and receives little. The
+# list receives nothing at all, so nothing can contradict its role, and every
+# edge it sends has a p-value of 1. The same holds for every edge that is on no
+# directed cycle: in an acyclic network the test finds nothing.
+#
+# The test assumes that messages choose their direction independently. A long
+# thread in one direction breaks this, and then too many edges pass.
+#
+# Hierarchy or circulation?
+# -------------------------
+#
+# Direction also has a large-scale pattern. In a chain of command flow runs
+# from the top down; in an exchange it comes back around.
+# :func:`~nx_backbone.hodge_decomposition` (Jiang et al., 2011) takes the **net**
+# flow of each pair and splits it into these two parts. It gives each node a
+# position, the *potential*, so that the differences between positions explain
+# as much of the flow as possible. The rest is circulation.
+#
+# To see whether it finds a hierarchy, we plant one: 30 people in a line, who deal
+# only with people at most five places away. Flow runs down the line, except
+# for a fifth of the edges, which we turn around.
+
+rng = np.random.default_rng(1)
+line = nx.DiGraph()
+line.add_nodes_from(range(30))
+for i in range(30):
+    for j in range(i + 1, min(i + 6, 30)):
+        if rng.random() < 0.8:
+            u, v = (j, i) if rng.random() < 0.2 else (i, j)
+            line.add_edge(u, v, weight=int(rng.integers(1, 11)))
+
+scored = nb.hodge_decomposition(line)
+hierarchy = nb.boolean_filter(scored, "hodge_keep")
+
+
+def share_down(H):
+    """Share of the edges that run down the planted line."""
+    return sum(u < v for u, v in H.edges) / H.number_of_edges()
+
+
+print(f"All {line.number_of_edges()} edges: {share_down(line):.0%} run down the line")
+print(f"{hierarchy.number_of_edges()} kept edges: {share_down(hierarchy):.0%}")
+
+balance = [
+    line.in_degree(i, weight="weight") - line.out_degree(i, weight="weight")
+    for i in line
+]
+potential = [scored.nodes[i]["hodge_potential"] for i in line]
+places = list(line)
+print(
+    "Rank correlation with the true place: "
+    f"potential {stats.spearmanr(places, potential)[0]:.2f}, "
+    f"received minus sent {stats.spearmanr(places, balance)[0]:.2f}"
+)
+
+# sphinx_gallery_start_ignore
+assert share_down(hierarchy) > 0.9 > share_down(line) > 0.7
+assert stats.spearmanr(places, potential)[0] > 0.9
+assert stats.spearmanr(places, balance)[0] < 0.5
+assert nx.is_directed_acyclic_graph(hierarchy)
+
+
+def draw_line(mode):
+    p = style.palette(mode)
+    fig, ax = plt.subplots(figsize=(6.6, 3.5))
+    t = np.linspace(0, math.pi, 40)
+    order = sorted(line.edges, key=lambda e: hierarchy.has_edge(*e))
+    for u, v in order:
+        kept = hierarchy.has_edge(u, v)
+        middle, radius = (u + v) / 2, abs(u - v) / 2
+        side = 1 if u < v else -1
+        ax.plot(
+            middle + radius * np.cos(t),
+            side * (0.35 + 1.5 * radius * np.sin(t)),
+            color=p.kept if kept else p.removed,
+            linewidth=1.6 if kept else 0.8,
+            zorder=2 if kept else 1,
+        )
+    ax.scatter(places, [0] * 30, s=22, color=p.node, zorder=3)
+    ax.text(-0.4, 4.9, "down the line", color=p.ink, fontsize=9)
+    ax.text(-0.4, -5.1, "back up", color=p.ink, fontsize=9)
+    ax.set_xlim(-1, 30)
+    ax.set_ylim(-5.4, 5.5)
+    ax.set_axis_off()
+    ax.legend(
+        handles=[
+            Line2D([], [], color=p.kept, linewidth=1.6, label="Kept as hierarchy"),
+            Line2D([], [], color=p.removed, linewidth=0.8, label="Dropped"),
+        ],
+        loc="lower right",
+        ncols=2,
+        frameon=False,
+    )
+    return fig
+
+
+_down = sum(u < v for u, v in line.edges)
+_kept_down = sum(u < v for u, v in hierarchy.edges)
+_up = line.number_of_edges() - _down
+_kept_up = hierarchy.number_of_edges() - _kept_down
+figures.show(
+    draw_line,
+    "hierarchy",
+    alt=(
+        "Thirty dots in a row, joined by arcs. Arcs above the row are the "
+        f"{_down} edges that run down the line, of which {_kept_down} are kept as "
+        f"hierarchy and drawn thick and blue. Arcs below are the {_up} edges that "
+        f"run back up, of which {_kept_up} are kept; the rest are thin and gray."
+    ),
+    caption=(
+        f"The hierarchy part keeps {_kept_down} of the {_down} edges that run "
+        f"down the planted line and {_kept_up} of the {_up} that run back up. It "
+        "does not know the line; it sees only the edges."
+    ),
+)
+# sphinx_gallery_end_ignore
+
+# %%
+# Comparing what each person receives and sends would not have found the line:
+# away from its two ends, everybody passes on about as much as comes in. The
+# potential uses whole chains of edges.
+#
+# The function also says how much of the squared flow the hierarchy explains.
+# Compare it with random directions, which give about :math:`(n - c)/m` for *n*
+# nodes, *c* connected components and *m* linked pairs, because some hierarchy
+# always fits:
+
+for name, H in [("planted line", line), ("research group", G)]:
+    share = nb.hodge_decomposition(H).graph["hodge_gradient_share"]
+    U = H.to_undirected()
+    chance = (len(U) - nx.number_connected_components(U)) / U.number_of_edges()
+    print(f"{name}: hierarchy {share:.0%}, random directions about {chance:.0%}")
+
+# %%
+# This is a description, not a test: there is no p-value. A pair that sends the
+# same amount both ways has no net flow, so it is never kept, however close the two
+# are. For the edges that go around instead, use ``part="cyclic"``.
+
+# %%
 # Strong and weak: the two tails
 # ------------------------------
 #
-# So far every test was **one-sided**: it asks only whether an edge is
+# The tests of weight above were **one-sided**: they ask only whether an edge is
 # heavier than chance, through the upper tail. The **lower tail**,
 # :math:`P(X \leq x)`, asks the opposite question: is the edge *lighter*
 # than chance? An edge with a small lower tail is **significantly weak**:
 # it exists, but carries less weight than the null model expects of it.
 #
-# With ``signed=True``, five scorers of weighted networks run both tests at
-# once. The stored
-# p-value becomes **two-sided**, :math:`\min(1, 2\min(\text{upper},
+# With ``signed=True``, most tests of weight run both at once
+# (:func:`~nx_backbone.gloss_filter` and :func:`~nx_backbone.polya_filter` do not).
+# The stored p-value becomes **two-sided**, :math:`\min(1, 2\min(\text{upper},
 # \text{lower}))`, and a ``"sign"`` attribute records which tail it came
 # from: +1 for a significantly strong edge, -1 for a significantly weak one.
 #
@@ -1410,19 +1591,21 @@ for e, (source, target) in ends.items():
 # 2. Know which ends your scorer tests: both ends with an OR rule
 #    (disparity, LANS) or one joint test of the ordered pair (MLF,
 #    noise-corrected, ECM).
-# 3. With ``signed=True``, say what "weak" means under your null model.
-# 4. Separate ties from weak edges before interpreting -1, above all with
+# 3. A heavy edge need not be one-sided, and a one-sided edge need not be heavy.
+#    Test the question that you have.
+# 4. With ``signed=True``, say what "weak" means under your null model.
+# 5. Separate ties from weak edges before interpreting -1, above all with
 #    LANS on a directed graph.
-# 5. With ``missing_as_zero=True``, prefer a joint null, and count the extra
+# 6. With ``missing_as_zero=True``, prefer a joint null, and count the extra
 #    tests in any correction.
-# 6. Report the scorer, alpha, the correction and the sign convention;
+# 7. Report the scorer, alpha, the correction and the sign convention;
 #    :func:`~nx_backbone.describe_backbone` writes the methods text.
 #
 # Where next
 # ----------
 #
 # - :doc:`/user_guide/directed_graphs`: which methods accept directed graphs.
-# - :doc:`/auto_examples/statistical_nulls/plot_statistical_nulls`: the seven
+# - :doc:`/auto_examples/statistical_nulls/plot_statistical_nulls`: the
 #   null models side by side, with signed backbones of an undirected network.
 # - :doc:`/auto_examples/bipartite/plot_bipartite_projections`: signed SDSM
 #   and FDSM projections and SDSM-EC.
@@ -1430,7 +1613,9 @@ for e, (source, target) in ends.items():
 #   and their switches.
 # - :doc:`/tutorials/validating_backbones`: multiple-testing corrections and
 #   robustness checks.
-# - API: :func:`~nx_backbone.disparity_filter`,
+# - API: :func:`~nx_backbone.direction_filter`,
+#   :func:`~nx_backbone.hodge_decomposition`,
+#   :func:`~nx_backbone.disparity_filter`,
 #   :func:`~nx_backbone.lans_filter`,
 #   :func:`~nx_backbone.marginal_likelihood_filter` and
 #   :func:`~nx_backbone.backbone_from_weighted` (``signed=``,
@@ -1451,9 +1636,15 @@ for e, (source, target) in ends.items():
 # - Gemmetto, V., Cardillo, A., & Garlaschelli, D. (2017). Irreducible
 #   network backbones: unbiased graph filtering via maximum entropy.
 #   arXiv:1706.00230.
+# - Jiang, X., Lim, L.-H., Yao, Y., & Ye, Y. (2011). Statistical ranking and
+#   combinatorial Hodge theory. *Mathematical Programming*, 127, 203-244.
+#   https://doi.org/10.1007/s10107-010-0419-x
 # - Neal, Z. P. (2022). backbone: An R package to extract network
 #   backbones. *PLoS ONE*, 17(5), e0269137.
 #   https://doi.org/10.1371/journal.pone.0269137
+# - Newman, M. E. J. (2023). Efficient computation of rankings from pairwise
+#   comparisons. *Journal of Machine Learning Research*, 24(238), 1-25.
+#   https://arxiv.org/abs/2207.00076
 # - Serrano, M. A., Boguñá, M., & Vespignani, A. (2009). Extracting the
 #   multiscale backbone of complex weighted networks. *Proceedings of the
 #   National Academy of Sciences*, 106(16), 6483-6488.

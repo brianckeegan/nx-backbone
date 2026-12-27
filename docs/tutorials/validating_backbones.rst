@@ -1,20 +1,19 @@
 Validating a Backbone
 =====================
 
-The other tutorials show how to score edges and filter them. This one covers
-the steps that come after: checking that a backbone is not an artifact of
-running hundreds of tests at once, comparing it with other backbones,
-finding the edges that every method agrees on, reading a signed backbone,
-and reporting what you did. See the narrative tutorial,
-:doc:`/auto_examples/start_here/plot_hairball_to_backbone`, and its section
-:ref:`Validating <hb-validate>` for the same steps told as one case study,
-and :doc:`/auto_examples/validation/plot_compare_validate_report` for robustness, consensus, validation against a planted truth,
-and a methods-section checklist.
+You have a backbone. Before you use it: is it more than what chance gives in hundreds of
+tests, does the null model fit, and would another method have kept the same edges? This
+tutorial takes the Les Misérables co-appearance network (77 characters, 254 weighted
+edges) through these checks, and ends with the paragraph for your methods section.
 
-The examples use the Les Misérables co-appearance network (77 characters,
-254 weighted edges). Every code block on this page runs as part of the test
-suite (``tests/test_describe.py``), so the printed output is what you will
-see. The statistical tests and the Kolmogorov-Smirnov measures need SciPy
+.. seealso::
+
+   :doc:`/auto_examples/validation/plot_compare_validate_report` goes further, and tests
+   methods against a planted truth. :ref:`Validating <hb-validate>` tells the same steps
+   as part of one case study. :doc:`/user_guide/evaluation` lists the functions.
+
+Every code block on this page is tested, so the printed output is what you will see. The
+statistical tests and the Kolmogorov-Smirnov measures need SciPy
 (``pip install "nx-backbone[full]"``).
 
 >>> import networkx as nx
@@ -78,6 +77,18 @@ none: 126 edges
 holm: 21 edges
   bh: 100 edges
 
+This counts 254 tests, one per edge. But the p-values of this filter are probabilities
+over all pairs of characters, and in a sparse network most linked pairs look unlikely
+(:ref:`sparse-networks`). The strict correction counts every pair:
+
+>>> pairs = 77 * 76 // 2
+>>> strict = nb.threshold_filter(ml, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs)
+>>> strict.number_of_edges()
+24
+
+Use this one for an analysis. The rest of this page keeps the larger backbone, because
+it has more to compare.
+
 Over a range of :math:`\alpha`, the two filters behave very differently:
 
 .. page-figure:: validating_backbones/edges-vs-alpha
@@ -88,175 +99,10 @@ trustworthy; BH keeps more edges at the cost of a controlled share of false
 ones, which is usually acceptable when the backbone is used to describe the
 overall structure.
 
-2. Comparing methods
---------------------
-
-Different methods answer different questions, so compare a few before
-settling on one. Build several backbones of the same graph:
-
->>> la = nb.lans_filter(G)
->>> backbones = {
-...     "disparity": nb.threshold_filter(scored, "disparity_pvalue", 0.05),
-...     "mlf (BH)": nb.threshold_filter(ml, "ml_pvalue", 0.05, mtc="bh"),
-...     "lans (BH)": nb.threshold_filter(la, "lans_pvalue", 0.05, mtc="bh"),
-...     "metric": nb.boolean_filter(nb.metric_backbone(G), "metric_keep"),
-...     "salience": nb.threshold_filter(
-...         nb.high_salience_skeleton(G), "salience", 0.5, mode="above"
-...     ),
-... }
-
-:func:`~nx_backbone.compare_backbones` evaluates each backbone with
-any measures that take ``(original, backbone)``.
-:func:`~nx_backbone.reachability` takes a single graph, so wrap it:
-
->>> def backbone_reachability(original, backbone):
-...     return nb.reachability(backbone)
->>> measures = [
-...     nb.node_fraction,
-...     nb.edge_fraction,
-...     nb.weight_fraction,
-...     backbone_reachability,
-...     nb.ks_degree,
-...     nb.ks_weight,
-... ]
->>> results = nb.compare_backbones(G, backbones, measures=measures)
->>> columns = ["nodes", "edges", "weight", "reach", "KS deg", "KS w"]
->>> print(f"{'method':10}", " ".join(f"{c:>6}" for c in columns))
-method      nodes  edges weight  reach KS deg   KS w
->>> for name, row in results.items():
-...     print(f"{name:10}", " ".join(f"{v:6.3f}" for v in row.values()))
-disparity   0.130  0.035  0.171  0.010  0.870  0.838
-mlf (BH)    0.844  0.394  0.605  0.203  0.403  0.292
-lans (BH)   1.000  0.425  0.523  0.461  0.429  0.113
-metric      1.000  0.642  0.828  1.000  0.208  0.173
-salience    1.000  0.299  0.404  1.000  0.571  0.132
-
-How to read the columns:
-
-- **nodes, edges, weight** -- the share of non-isolated nodes, edges and
-  total weight kept (:func:`~nx_backbone.node_fraction`,
-  :func:`~nx_backbone.edge_fraction`,
-  :func:`~nx_backbone.weight_fraction`). A good backbone keeps few
-  edges but much of the weight.
-- **reach** -- the share of node pairs still joined by a path
-  (:func:`~nx_backbone.reachability`); the original network is
-  connected, so it scores 1. The metric backbone and the salience skeleton
-  keep the network connected; the statistical backbones break it apart.
-- **KS deg, KS w** -- Kolmogorov-Smirnov distances between the degree and
-  weight distributions of the original and the backbone
-  (:func:`~nx_backbone.ks_degree`, :func:`~nx_backbone.ks_weight`);
-  lower means the distribution is better preserved.
-
-No single row wins. The metric backbone preserves connectivity and the
-degree distribution but keeps almost two-thirds of the edges; the
-statistical backbones are sparser but fragment the network. See
-:doc:`../user_guide/evaluation` for more on each measure.
-
-3. Robustness: the edges every method keeps
--------------------------------------------
-
-Edges kept by several methods with different assumptions are less likely to
-be artifacts of any one null model.
-:func:`~nx_backbone.consensus_backbone` keeps the edges present in
-every backbone it is given:
-
->>> core = nb.consensus_backbone(
-...     backbones["mlf (BH)"], backbones["lans (BH)"], backbones["metric"]
-... )
->>> core.number_of_edges(), core.number_of_nodes()
-(73, 65)
-
-Counting how many backbones contain each edge shows how stable the result
-is, rather than a single yes-or-no answer:
-
->>> from collections import Counter
->>> votes = Counter()
->>> for name in ["mlf (BH)", "lans (BH)", "metric", "salience"]:
-...     votes.update(frozenset(e) for e in backbones[name].edges())
->>> sorted(Counter(votes.values()).items())
-[(1, 19), (2, 41), (3, 70), (4, 34)]
-
-Thirty-four edges are kept by all four methods; nineteen are kept by only
-one and deserve less weight in any interpretation.
-
-.. page-figure:: validating_backbones/vote-counts
-   :width: 70%
-
-Varying a parameter of a single method is less informative: thresholds at
-several values of :math:`\alpha` are nested, so their consensus is simply
-the strictest backbone. Vary the null model (as above) or the correction
-instead:
-
->>> for alpha in [0.01, 0.05, 0.1]:
-...     sizes = [
-...         nb.threshold_filter(ml, "ml_pvalue", alpha, mtc=mtc).number_of_edges()
-...         for mtc in ["none", "bh"]
-...     ]
-...     print(f"alpha={alpha}: {sizes[0]} uncorrected, {sizes[1]} with BH")
-alpha=0.01: 80 uncorrected, 37 with BH
-alpha=0.05: 126 uncorrected, 100 with BH
-alpha=0.1: 155 uncorrected, 126 with BH
-
-A backbone whose size changes this much with :math:`\alpha` should be
-reported with its sensitivity, not as a single number.
-
-4. Signed backbones
--------------------
-
-The tests above are one-tailed: they keep edges that are *stronger* than the
-null model expects. With ``signed=True``, the disparity, marginal
-likelihood and LANS filters (and the bipartite null models ``sdsm``,
-``fdsm``, ``fixedfill``, ``fixedrow`` and ``fixedcol``) run a two-tailed
-test. An edge can then be significantly strong *or* significantly weak, and
-each scored edge gets a ``sign`` attribute: ``+1`` for stronger than
-expected, ``-1`` for weaker. An edge whose upper and lower tails are exactly
-equal (for example the only link of a degree-1 node under LANS) is signed
-``-1``, as in R ``backbone``.
-
->>> signed = nb.marginal_likelihood_filter(G, signed=True)
->>> signed_bb = nb.threshold_filter(signed, "ml_pvalue", 0.05)
->>> sorted(Counter(d["sign"] for _, _, d in signed_bb.edges(data=True)).items())
-[(-1, 1), (1, 105)]
->>> [(u, v, d["weight"]) for u, v, d in signed_bb.edges(data=True) if d["sign"] < 0]
-[('Valjean', 'Bossuet', 1)]
-
-Valjean has the largest strength in the network (158) and Bossuet one of
-the larger ones (66), so the null model, which pairs endpoints in
-proportion to their strengths, expects them to co-appear about six times.
-They co-appear once, so the edge is significantly weak. A negative edge is a statement about an *expected*
-relationship that did not happen, which is why signed backbones are
-popular for bipartite projections (for example, legislators who co-sponsor
-less often than chance).
-
-Keep the sign when analyzing the backbone, for example by splitting it into
-its positive and negative parts:
-
->>> positive = nb.boolean_filter(
-...     nb.threshold_filter(signed, "ml_pvalue", 0.05),
-...     "sign",
-... )
->>> positive.number_of_edges()
-106
-
-:func:`~nx_backbone.boolean_filter` keeps edges whose attribute is
-*truthy*, and ``-1`` is truthy, so this kept every edge. Compare the sign
-explicitly instead:
-
->>> positive = signed_bb.edge_subgraph(
-...     (u, v) for u, v, d in signed_bb.edges(data=True) if d["sign"] > 0
-... )
->>> positive.number_of_edges()
-105
-
-The two-tailed p-value is twice the smaller one-tailed p-value, so a
-signed test keeps fewer strong edges than the one-tailed test at the same
-:math:`\alpha` (105 rather than 126 here) and should be corrected in the
-same way.
-
-5. Does the null model resemble the network?
+2. Does the null model resemble the network?
 --------------------------------------------
 
-Every p-value above compares an edge with a null model. How far is that model
+Every p-value compares an edge with a null model. How far is that model
 from Les Misérables? :func:`~nx_backbone.check_null` draws networks from it
 and computes the same statistics on each:
 
@@ -316,6 +162,164 @@ If the filter's own null held, about 41 edges would pass. In networks that
 only share the degrees and strengths of this one, 102 do: most of the 126
 edges say that characters have few and strong ties, not that these ties
 are special.
+
+3. Comparing methods
+--------------------
+
+Different methods answer different questions, so compare a few before
+settling on one. Build several backbones of the same graph:
+
+>>> la = nb.lans_filter(G)
+>>> backbones = {
+...     "disparity": nb.threshold_filter(scored, "disparity_pvalue", 0.05),
+...     "mlf (BH)": nb.threshold_filter(ml, "ml_pvalue", 0.05, mtc="bh"),
+...     "lans (BH)": nb.threshold_filter(la, "lans_pvalue", 0.05, mtc="bh"),
+...     "metric": nb.boolean_filter(nb.metric_backbone(G), "metric_keep"),
+...     "salience": nb.threshold_filter(
+...         nb.high_salience_skeleton(G), "salience", 0.5, mode="above"
+...     ),
+... }
+
+:func:`~nx_backbone.compare_backbones` evaluates each backbone with
+any measures that take ``(original, backbone)``.
+:func:`~nx_backbone.reachability` takes a single graph, so wrap it:
+
+>>> def backbone_reachability(original, backbone):
+...     return nb.reachability(backbone)
+>>> measures = [
+...     nb.node_fraction,
+...     nb.edge_fraction,
+...     nb.weight_fraction,
+...     backbone_reachability,
+...     nb.ks_degree,
+...     nb.ks_weight,
+... ]
+>>> results = nb.compare_backbones(G, backbones, measures=measures)
+>>> columns = ["nodes", "edges", "weight", "reach", "KS deg", "KS w"]
+>>> print(f"{'method':10}", " ".join(f"{c:>6}" for c in columns))
+method      nodes  edges weight  reach KS deg   KS w
+>>> for name, row in results.items():
+...     print(f"{name:10}", " ".join(f"{v:6.3f}" for v in row.values()))
+disparity   0.130  0.035  0.171  0.010  0.870  0.838
+mlf (BH)    0.844  0.394  0.605  0.203  0.403  0.292
+lans (BH)   1.000  0.425  0.523  0.461  0.429  0.113
+metric      1.000  0.642  0.828  1.000  0.208  0.173
+salience    1.000  0.299  0.404  1.000  0.571  0.132
+
+How to read the columns:
+
+- **nodes, edges, weight** -- the share of non-isolated nodes, edges and
+  total weight kept (:func:`~nx_backbone.node_fraction`,
+  :func:`~nx_backbone.edge_fraction`,
+  :func:`~nx_backbone.weight_fraction`). Few edges with
+  much of the weight is usually the aim.
+- **reach** -- the share of node pairs still joined by a path
+  (:func:`~nx_backbone.reachability`); the original network is
+  connected, so it scores 1. The metric backbone and the salience skeleton
+  keep the network connected; the statistical backbones break it apart.
+- **KS deg, KS w** -- Kolmogorov-Smirnov distances between the degree and
+  weight distributions of the original and the backbone
+  (:func:`~nx_backbone.ks_degree`, :func:`~nx_backbone.ks_weight`);
+  lower means the distribution is better preserved.
+
+No single row wins. The metric backbone preserves connectivity and the
+degree distribution but keeps almost two-thirds of the edges; the
+statistical backbones are sparser but fragment the network. See
+:doc:`../user_guide/evaluation` for more on each measure.
+
+4. Robustness: the edges every method keeps
+-------------------------------------------
+
+An edge that several methods with different assumptions keep does not depend on any one
+null model. That does not make it real: methods can share a mistake.
+:func:`~nx_backbone.consensus_backbone` keeps the edges present in
+every backbone it is given:
+
+>>> core = nb.consensus_backbone(
+...     backbones["mlf (BH)"], backbones["lans (BH)"], backbones["metric"]
+... )
+>>> core.number_of_edges(), core.number_of_nodes()
+(73, 65)
+
+Counting how many backbones contain each edge shows how stable the result
+is, rather than a single yes-or-no answer:
+
+>>> from collections import Counter
+>>> votes = Counter()
+>>> for name in ["mlf (BH)", "lans (BH)", "metric", "salience"]:
+...     votes.update(frozenset(e) for e in backbones[name].edges())
+>>> sorted(Counter(votes.values()).items())
+[(1, 19), (2, 41), (3, 70), (4, 34)]
+
+Thirty-four edges are kept by all four methods; nineteen are kept by only
+one and deserve less weight in any interpretation.
+
+.. page-figure:: validating_backbones/vote-counts
+   :width: 70%
+
+Varying a parameter of a single method is less informative: backbones at
+several values of :math:`\alpha` are nested, so their consensus is simply
+the strictest one. Vary the null model (as above) or the correction
+instead:
+
+>>> for alpha in [0.01, 0.05, 0.1]:
+...     sizes = [
+...         nb.threshold_filter(ml, "ml_pvalue", alpha, mtc=mtc).number_of_edges()
+...         for mtc in ["none", "bh"]
+...     ]
+...     print(f"alpha={alpha}: {sizes[0]} uncorrected, {sizes[1]} with BH")
+alpha=0.01: 80 uncorrected, 37 with BH
+alpha=0.05: 126 uncorrected, 100 with BH
+alpha=0.1: 155 uncorrected, 126 with BH
+
+A backbone whose size changes this much with :math:`\alpha` should be
+reported with its sensitivity, not as a single number.
+
+These votes compare methods. To see which edges hang on a few co-appearances, redraw the
+counts with :func:`~nx_backbone.bootstrap_support`; see :doc:`../user_guide/evaluation`.
+
+5. Signed backbones
+-------------------
+
+The tests above are one-tailed: they keep edges that are *stronger* than the
+null model expects. With ``signed=True``, the disparity, noise-corrected,
+marginal likelihood, hypergeometric, covariate, ECM and LANS filters (and the bipartite
+null models ``sdsm``, ``fdsm``, ``fixedfill``, ``fixedrow`` and ``fixedcol``) run a
+two-tailed test. An edge can then be significantly strong *or* significantly weak, and
+each scored edge gets a ``sign`` attribute: ``+1`` for stronger than
+expected, ``-1`` for weaker. An edge whose upper and lower tails are exactly
+equal (for example the only link of a degree-1 node under LANS) is signed
+``-1``, as in R ``backbone``.
+
+>>> signed = nb.marginal_likelihood_filter(G, signed=True)
+>>> signed_bb = nb.threshold_filter(signed, "ml_pvalue", 0.05)
+>>> sorted(Counter(d["sign"] for _, _, d in signed_bb.edges(data=True)).items())
+[(-1, 1), (1, 105)]
+>>> [(u, v, d["weight"]) for u, v, d in signed_bb.edges(data=True) if d["sign"] < 0]
+[('Valjean', 'Bossuet', 1)]
+
+Valjean has the largest strength in the network (158) and Bossuet one of
+the larger ones (66), so the null model, which pairs endpoints in
+proportion to their strengths, expects them to co-appear about six times.
+They co-appear once, so the edge is significantly weak. A negative edge is a statement about an *expected*
+relationship that did not happen, which is why signed backbones are
+popular for bipartite projections (for example, legislators who co-sponsor
+less often than chance).
+
+Keep the sign when analyzing the backbone, and compare it explicitly
+(:func:`~nx_backbone.boolean_filter` would keep both signs, because ``-1`` counts as
+true):
+
+>>> positive = signed_bb.edge_subgraph(
+...     (u, v) for u, v, d in signed_bb.edges(data=True) if d["sign"] > 0
+... )
+>>> positive.number_of_edges()
+105
+
+The two-tailed p-value is twice the smaller one-tailed p-value, so a
+signed test keeps fewer strong edges than the one-tailed test at the same
+:math:`\alpha` (105 rather than 126 here) and should be corrected in the
+same way.
 
 6. Reporting the backbone
 -------------------------

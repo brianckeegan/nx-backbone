@@ -6,9 +6,13 @@ pure-Python methods in a subprocess in which importing those packages raises
 the extras are installed.
 """
 
+import re
 import subprocess
 import sys
 import textwrap
+from pathlib import Path
+
+import pytest
 
 _BLOCKER = textwrap.dedent(
     """
@@ -35,6 +39,7 @@ def _run(code):
         timeout=120,
     )
     assert proc.returncode == 0, proc.stderr or proc.stdout
+    return proc.stdout
 
 
 def test_import_without_optional_dependencies():
@@ -164,4 +169,111 @@ def test_missing_optional_dependency_raises_importerror():
         else:
             raise AssertionError("expected ImportError")
         """
+    )
+
+
+# How to call each public function on a small input without optional libraries.
+# A module's functions share one call; the functions that need other arguments
+# are listed by name.  The functions of ``hypergraph_io`` and ``temporal_io``
+# (other libraries) and ``visualization`` (Matplotlib) have extras of their own.
+_CALL_EVERY_FUNCTION = """
+import inspect
+import warnings
+
+import networkx as nx
+import nx_backbone as nb
+
+warnings.simplefilter("ignore")
+G = nx.Graph()
+G.add_weighted_edges_from(
+    [(0, 1, 3), (1, 2, 2), (0, 2, 5), (2, 3, 1), (3, 4, 4), (2, 4, 2), (4, 5, 1)]
+)
+D = G.to_directed()
+B = nx.Graph([(a, f"x{i}") for a in range(4) for i in (a, a + 1)])
+C = [[1.0, 0.5, 0.1], [0.5, 1.0, 0.2], [0.1, 0.2, 1.0]]
+M = [[1, 0, 1], [0, 1, 1]]
+H = [(1, 2, 3), (1, 2), (2, 3, 4)]
+S = [G, G, G]
+E = nb.events_from_snapshots(S)
+scored = nb.disparity_filter(G)
+kept = nb.boolean_filter(nb.metric_backbone(G), "metric_keep")
+projected = ("sdsm", "fdsm", "fixedfill", "fixedrow", "fixedcol")
+
+MODULES = {
+    "statistical": (G,), "structural": (G,), "proximity": (G,), "hybrid": (G,),
+    "unweighted": (G,), "bipartite": (B, range(4)), "hypergraph": (H,),
+    "measures": (G, kept), "temporal": (S,), "convert": (G,),
+    "describe": ("disparity_filter",),
+}
+CALLS = {
+    "covariate_filter": lambda f: f(G, {"one": lambda u, v: abs(u - v)}),
+    "direction_filter": lambda f: f(D),
+    "hodge_decomposition": lambda f: f(D),
+    "global_threshold_filter": lambda f: f(G, 1),
+    "correlation_filter": lambda f: f(C, 10),
+    "partial_correlation_filter": lambda f: f(C, 10),
+    "bicm": lambda f: f(M),
+    "fastball": lambda f: f(M),
+    "backbone": lambda f: f(G),
+    "backbone_from_weighted": lambda f: f(G),
+    "backbone_from_unweighted": lambda f: f(G),
+    "reachability": lambda f: f(kept),
+    "compare_backbones": lambda f: f(G, {"kept": kept}),
+    "bootstrap_support": lambda f: f(G, "metric_backbone"),
+    "check_null": lambda f: f(G),
+    "adjust_pvalues": lambda f: f([0.1, 0.2]),
+    "boolean_filter": lambda f: f(nb.metric_backbone(G), "metric_keep"),
+    "consensus_backbone": lambda f: f(G, kept),
+    "fraction_filter": lambda f: f(scored, "disparity_pvalue", 0.5),
+    "multigraph_to_weighted": lambda f: f(nx.MultiGraph(G)),
+    "select_threshold": lambda f: f(scored, "disparity_pvalue"),
+    "threshold_filter": lambda f: f(scored, "disparity_pvalue", 0.5),
+    "transform_weights": lambda f: f(G, float),
+    "convert_temporal": lambda f: f(S, "events"),
+    "snapshots_from_events": lambda f: f(E),
+    "spans_from_events": lambda f: f(E, duration=1),
+    "snapshots_from_spans": lambda f: f(nb.spans_from_snapshots(S)),
+    "events_from_spans": lambda f: f(nb.spans_from_snapshots(S)),
+    "kalman_backbone": lambda f: f(S, "disparity_filter"),
+    "backbone_stability": lambda f: f(S, "disparity_filter"),
+}
+# Event tables are pandas data frames; kalman_snapshots takes the output of
+# kalman_backbone.
+SKIP = {"from_event_table", "to_event_table", "kalman_snapshots"}
+
+needed, broken = [], []
+for name in nb.__all__:
+    func = getattr(nb, name)
+    module = getattr(func, "__module__", "").rpartition(".")[2]
+    if not callable(func) or inspect.isclass(func) or func.__name__ != name:
+        continue
+    if module in ("hypergraph_io", "temporal_io", "visualization") or name in SKIP:
+        continue
+    try:
+        if name in CALLS:
+            CALLS[name](func)
+        else:
+            func(*MODULES[module])
+    except ImportError:
+        needed.append(name)
+    except Exception as err:
+        broken.append(f"{name}: {type(err).__name__}: {err}")
+if broken:
+    raise SystemExit("add a call for these functions:\\n" + "\\n".join(broken))
+print(" ".join(sorted(needed)))
+"""
+
+
+def test_install_page_lists_the_functions_that_need_numpy_or_scipy():
+    page = Path(__file__).resolve().parents[1] / "docs" / "install.rst"
+    if not page.exists():
+        pytest.skip("docs not available")
+    needed = set(_run(_CALL_EVERY_FUNCTION).split())
+    text = page.read_text(encoding="utf-8")
+    listed = text.split("**Functions that need NumPy and SciPy**", 1)[1]
+    listed = listed.split("**Options that need them**", 1)[0]
+    listed = set(re.findall(r":func:`~nx_backbone\.(\w+)`", listed))
+    assert listed == needed, (
+        f"docs/install.rst leaves out {sorted(needed - listed)} "
+        f"and should not list {sorted(listed - needed)}"
     )

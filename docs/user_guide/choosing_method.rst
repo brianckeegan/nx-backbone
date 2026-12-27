@@ -1,451 +1,382 @@
 Choosing a Method
 =================
 
-With so many functions available, selecting the right backbone method depends on
-the properties of your network and the goals of your analysis.
+This page takes you from what you know about your network to one method to try
+first. Answer two questions: what kind of data do you have, and what do you want
+from the backbone? The sections below give the reason for each recommendation,
+and say when to use something else.
 
 Decision guide
 --------------
 
 .. page-figure:: choosing_method/decision
 
-**Is your graph bipartite?**
-    Use :func:`~nx_backbone.sdsm` (analytical) or
-    :func:`~nx_backbone.fdsm` (Monte Carlo) to score edges in a
-    bipartite projection and then filter by p-value. Fixed null-model variants are also
-    available via :func:`~nx_backbone.fixedfill`,
-    :func:`~nx_backbone.fixedrow`, and
-    :func:`~nx_backbone.fixedcol`. Projection weighting can be selected
-    with ``projection="simple"|"hyper"|"probs"|"ycn"``.
+What do you have?
+~~~~~~~~~~~~~~~~~
 
-**Do you have a correlation matrix?**
-    Correlations can be negative and do not add up at a node, so the null
-    models of the statistical methods do not apply to them. Turn the matrix
-    into a graph with :func:`~nx_backbone.correlation_filter`, which removes
-    noise and the global mode, then sparsify it; see
-    :ref:`workflow-correlations`. If the problem is indirect links instead (A
-    drives B, B drives C, so A and C are correlated too), use
-    :func:`~nx_backbone.partial_correlation_filter`; see
-    :ref:`workflow-partial-correlations`. It needs several observations per
-    variable to be better than the plain correlations.
-
-**Do you have several networks of the same nodes?**
-    Years, places or kinds of tie: if the weights are in the same unit, add the
-    networks and test once; otherwise test each and combine the p-values. See
-    :ref:`workflow-layers`.
-
-**Do you want to know how particular nodes are connected?**
-    Use NetworkX's Steiner tree or shortest paths, with the strengths turned
-    into lengths. See :ref:`workflow-chosen-nodes`.
-
-**Is your graph unweighted?**
-    Use the :mod:`~nx_backbone.unweighted` module:
-    :func:`~nx_backbone.sparsify` (generic framework),
-    :func:`~nx_backbone.lspar` (local sparsification), or
-    :func:`~nx_backbone.local_degree` (degree-based), then apply
-    :func:`~nx_backbone.boolean_filter` with ``"sparsify_keep"``.
-
-**Is your graph weighted?**
-    Choose based on your analysis goals:
-
-    - **Statistical significance**: Use methods from
-      :mod:`~nx_backbone.statistical` to test whether edge weights are
-      significant under a null model. These produce p-values that can be
-      filtered at a chosen significance level.
-
-    - **Topological structure**: Use methods from
-      :mod:`~nx_backbone.structural` to extract edges that are important
-      for the network's topology (shortest paths, spanning trees, planarity).
-      To make a dense graph cheaper for cuts, diffusion or random walks
-      rather than to pick out its important edges, use
-      :func:`~nx_backbone.effective_resistance_sparsifier`, which reweights
-      the edges it keeps
-      (:func:`~nx_backbone.hypergraph_resistance_sparsifier` for hypergraphs),
-      or, to keep few edges and no random choices,
-      :func:`~nx_backbone.adaptive_flow_backbone`.
-      To keep the network's components and the holes around its sparse
-      regions, and nothing else, use :func:`~nx_backbone.edge_collapse_backbone`;
-      it reduces every dense group to almost a tree, so do not use it before
-      community detection.
-
-    - **Hierarchy or circulation** (directed graphs): Use
-      :func:`~nx_backbone.hodge_decomposition` to separate flows that follow a
-      ranking of the nodes from flows that go around in cycles.
-
-    - **Neighborhood similarity**: Use methods from
-      :mod:`~nx_backbone.proximity` to score edges based on how
-      similar the neighborhoods of their endpoints are.
-
-    - **Links that may be errors**: Use
-      :func:`~nx_backbone.link_reliability` to rank the edges by how well
-      models of groups in the whole network explain them, and check or drop
-      the lowest. It also ranks real links that bridge groups low. If links
-      are mostly local (a map, contacts between neighbors), use
-      :func:`~nx_backbone.jaccard_backbone` instead.
-
-    - **Combined approach**: Use :func:`~nx_backbone.glab_filter` from
-      :mod:`~nx_backbone.hybrid` to combine betweenness and degree
-      information.
-
-Method comparison table
------------------------
+Some data need a step or a method of their own before anything else.
 
 .. list-table::
    :header-rows: 1
-   :widths: 30 10 10 15 15 20
+   :widths: 34 66
 
-   * - Method
-     - Weighted
-     - Directed
-     - Output Type
-     - Connectivity
-     - Approach
-   * - :func:`~nx_backbone.disparity_filter`
-     - Yes
-     - Yes
-     - p-value
-     - No guarantee
-     - Statistical
-   * - :func:`~nx_backbone.noise_corrected_filter`
-     - Yes
-     - Yes
-     - Score + p-value
-     - No guarantee
-     - Statistical
-   * - :func:`~nx_backbone.marginal_likelihood_filter`
-     - Yes
-     - Yes
-     - p-value
-     - No guarantee
-     - Statistical
-   * - :func:`~nx_backbone.hypergeometric_filter`
-     - Yes
-     - Yes
-     - p-value
-     - No guarantee
-     - Statistical
-   * - :func:`~nx_backbone.covariate_filter`
-     - Yes
-     - Yes
-     - p-value
-     - No guarantee
-     - Statistical
-   * - :func:`~nx_backbone.ecm_filter`
-     - Yes
-     - Yes
-     - p-value
-     - No guarantee
-     - Statistical
-   * - :func:`~nx_backbone.direction_filter`
-     - Yes
-     - Only
-     - p-value
-     - No guarantee
-     - Statistical
-   * - :func:`~nx_backbone.lans_filter`
-     - Yes
-     - Yes
-     - p-value
-     - No guarantee
-     - Statistical
-   * - :func:`~nx_backbone.polya_filter`
-     - Yes
-     - Yes
-     - p-value
-     - No guarantee
-     - Statistical
-   * - :func:`~nx_backbone.gloss_filter`
-     - Yes
-     - Yes
-     - p-value
-     - No guarantee
-     - Statistical
-   * - :func:`~nx_backbone.multiple_linkage_analysis`
-     - Yes
-     - Yes
-     - Keep flag
-     - No guarantee
-     - Statistical
-   * - :func:`~nx_backbone.mdl_backbone`
-     - Yes
-     - Yes
-     - Keep flag
-     - No guarantee
-     - Statistical
-   * - :func:`~nx_backbone.global_threshold_filter`
-     - Yes
-     - Yes
-     - Scored graph
-     - No guarantee
-     - Structural
-   * - :func:`~nx_backbone.strongest_n_ties`
-     - Yes
-     - Yes
-     - Scored graph
-     - No guarantee
-     - Structural
-   * - :func:`~nx_backbone.global_sparsification`
-     - Yes
-     - Yes
-     - Scored graph
-     - No guarantee
-     - Structural
-   * - :func:`~nx_backbone.primary_linkage_analysis`
-     - Yes
-     - Yes
-     - Scored graph
-     - No guarantee
-     - Structural
-   * - :func:`~nx_backbone.edge_betweenness_filter`
-     - Yes
-     - Yes
-     - Scored graph
-     - No guarantee
-     - Structural
-   * - :func:`~nx_backbone.node_degree_filter`
-     - No
-     - Yes
-     - Scored graph
-     - No guarantee
-     - Structural
-   * - :func:`~nx_backbone.s_core_backbone`
-     - Yes
-     - Yes
-     - Node + edge score
-     - No guarantee
-     - Structural
-   * - :func:`~nx_backbone.high_salience_skeleton`
-     - Yes
-     - No
-     - Score
-     - No guarantee
-     - Structural
-   * - :func:`~nx_backbone.metric_backbone`
-     - Yes
-     - No
-     - Scored graph
-     - Depends on filter
-     - Structural
-   * - :func:`~nx_backbone.ultrametric_backbone`
-     - Yes
-     - No
-     - Scored graph
-     - Depends on filter
-     - Structural
-   * - :func:`~nx_backbone.spanner_backbone`
-     - Yes
-     - Yes
-     - Scored graph
-     - Keeps each component connected
-     - Structural
-   * - :func:`~nx_backbone.doubly_stochastic_filter`
-     - Yes
-     - No
-     - Score + keep flag
-     - Spans each component (``ds_keep``)
-     - Structural
-   * - :func:`~nx_backbone.local_scaling_backbone`
-     - Yes
-     - Yes
-     - Score + keep flag
-     - No guarantee
-     - Structural
-   * - :func:`~nx_backbone.effective_resistance_sparsifier`
-     - Yes
-     - No
-     - Scored graph + new weights
-     - No guarantee
-     - Structural
-   * - :func:`~nx_backbone.adaptive_flow_backbone`
-     - Yes
-     - No
-     - Scored graph
-     - Spans each component (``adaptive_flow_keep``)
-     - Structural
-   * - :func:`~nx_backbone.edge_collapse_backbone`
-     - Yes
-     - No
-     - Scored graph
-     - Keeps every component connected
-     - Structural
-   * - :func:`~nx_backbone.hodge_decomposition`
-     - Yes
-     - Only
-     - Score + keep flag
-     - No guarantee
-     - Structural
-   * - :func:`~nx_backbone.h_backbone`
-     - Yes
-     - No
-     - Scored graph
-     - No guarantee
-     - Structural
-   * - :func:`~nx_backbone.modularity_backbone`
-     - Yes
-     - No
-     - Node score
-     - No guarantee
-     - Structural
-   * - :func:`~nx_backbone.planar_maximally_filtered_graph`
-     - Yes
-     - No
-     - Scored graph
-     - Depends on filter
-     - Structural
-   * - :func:`~nx_backbone.triangulated_maximally_filtered_graph`
-     - Yes
-     - No
-     - Scored graph
-     - No guarantee
-     - Structural
-   * - :func:`~nx_backbone.maximum_spanning_tree_backbone`
-     - Yes
-     - No
-     - Scored graph
-     - Depends on filter
-     - Structural
-   * - :func:`~nx_backbone.orthogonal_mst_backbone`
-     - Yes
-     - No
-     - Scored graph
-     - Spans each component
-     - Structural
-   * - :func:`~nx_backbone.glab_filter`
-     - Yes
-     - No
-     - p-value
-     - No guarantee
-     - Hybrid
-   * - Neighborhood similarity methods (12)
-     - No
-     - Yes
-     - Score
-     - No guarantee
-     - Proximity
-   * - :func:`~nx_backbone.ricci_curvature_backbone`
-     - Optional
-     - No
-     - Score
-     - No guarantee
-     - Proximity
-   * - :func:`~nx_backbone.link_reliability`
-     - No
-     - No
-     - Score
-     - No guarantee
-     - Proximity
-   * - :func:`~nx_backbone.sdsm`
-     - Optional
-     - No
-     - Scored graph
-     - No guarantee
-     - Bipartite
-   * - :func:`~nx_backbone.fdsm`
-     - Optional
-     - No
-     - Scored graph
-     - No guarantee
-     - Bipartite
-   * - :func:`~nx_backbone.sparsify`
-     - No
-     - No
-     - Scored graph
-     - Optional (UMST)
-     - Unweighted
-   * - :func:`~nx_backbone.lspar`
-     - No
-     - No
-     - Scored graph
-     - No guarantee
-     - Unweighted
-   * - :func:`~nx_backbone.local_degree`
-     - No
-     - No
-     - Scored graph
-     - No guarantee
-     - Unweighted
+   * - Your data
+     - Start with
+   * - Two kinds of nodes: people and events, authors and papers
+     - :func:`~nx_backbone.sdsm`. It projects the network onto one kind of node
+       and tests whether two of them share more than their degrees explain. See
+       :doc:`../tutorials/bipartite_backbone`.
+   * - Groups of any size that must stay groups: teams, complexes
+     - :func:`~nx_backbone.mdl_hypergraph_backbone` to drop groups that others
+       already contain or nearly contain;
+       :func:`~nx_backbone.statistically_validated_hypergraph` if groups repeat
+       and the question is which repeat more often than chance. See
+       :doc:`../tutorials/hypergraph_backbone`.
+   * - A correlation matrix
+     - :func:`~nx_backbone.correlation_filter`, then keep the strongest links.
+       None of the significance tests below applies to correlations: they can be
+       negative and do not add up at a node. See :ref:`workflow-correlations`.
+       If the problem is indirect links (A drives B, B drives C, so A and C
+       are correlated too), use :func:`~nx_backbone.partial_correlation_filter`;
+       it needs several observations per variable
+       (:ref:`workflow-partial-correlations`). The tutorial
+       :ref:`tutorial-correlation-networks` compares them on simulated series.
+   * - Links without weights
+     - :func:`~nx_backbone.lspar`, which keeps the links with the most shared
+       neighbors at every node, and with them groups. To keep the hubs instead,
+       use :func:`~nx_backbone.local_degree`. See
+       :doc:`../tutorials/unweighted_sparsification`.
+   * - A network over time, or several networks of the same nodes
+     - If the weights have the same unit, add the networks and go on as below
+       (:ref:`workflow-layers`). For questions about time itself, see
+       :doc:`temporal`.
+
+What do you want?
+~~~~~~~~~~~~~~~~~
+
+For an ordinary weighted network, the goal decides.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 66
+
+   * - Your goal
+     - Start with
+   * - The links that are heavier than chance
+     - :func:`~nx_backbone.disparity_filter`. It works for any positive weights
+       and for sparse networks. `Choosing a statistical method`_ says when
+       another test is better.
+   * - A smaller network that behaves like the whole one
+     - Name what must not change: distances, diffusion, cuts, cores. Each has a
+       method that preserves it; see `What must survive?`_
+   * - A picture that people can read
+     - :func:`~nx_backbone.spanner_backbone`. All connected nodes stay
+       connected, and no path in the picture is more than twice as long as the
+       real one (strong ties are short). If it still has too many links, raise ``stretch``. With
+       ``stretch=math.inf`` a spanning tree is left.
+   * - The links that may be errors
+     - :func:`~nx_backbone.link_reliability` ranks links by how well models of
+       groups in the whole network explain them; it is slow above a few
+       thousand nodes. Check the lowest ones by hand: a real link that is the
+       only one between two groups also ranks low. If
+       links are mostly local (a map, contacts between neighbors), use
+       :func:`~nx_backbone.jaccard_backbone`.
+   * - The links inside groups, or the bridges between them
+     - :func:`~nx_backbone.jaccard_backbone`: high inside groups, low on
+       bridges. In sparse networks and networks with hubs,
+       :func:`~nx_backbone.ricci_curvature_backbone` tells them apart better,
+       but takes milliseconds per link.
+   * - How a few chosen nodes are connected
+     - No backbone method: use NetworkX's Steiner tree or shortest paths, as in
+       :ref:`workflow-chosen-nodes`.
+
+.. _choosing-statistical:
 
 Choosing a statistical method
 -----------------------------
 
-A p-value answers the question its null model asks. To see how a network
-differs from the null of one of these methods, simulate it with
-:func:`~nx_backbone.check_null` (see :ref:`check-null`).
+A significance test compares each weight with a null model, and its p-value
+answers only the question that this model asks. So choose the question first:
 
-Most of the twelve statistical methods test edge significance, but they differ in
-their null models (the tutorial :ref:`tutorial-statistical-nulls` runs seven of
-them on one network and shows what each choice does); the last two choose how
-many edges to keep instead:
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
 
-- :func:`~nx_backbone.disparity_filter`: Assumes each node's total
-  strength is uniformly distributed across its edges. Works well for
-  heterogeneous networks with broad degree distributions. ``a=...`` tolerates
-  more (``a > 1``) or less (``a < 1``) heterogeneity, and ``a="ml"`` fits it;
-  see :doc:`weight_transforms`.
+   * - The question
+     - The test
+   * - Which links take an unusually large share of a node's weight?
+     - :func:`~nx_backbone.disparity_filter`, the default choice. Rescaling the
+       weights changes nothing. It is cautious: on small networks a correction
+       for multiple tests often leaves nothing, and then the backbone should
+       not be called significant.
+   * - Which pairs interact more than their overall activity explains?
+     - :func:`~nx_backbone.marginal_likelihood_filter`, if weights count
+       independent events. Run :func:`~nx_backbone.check_null` first: if the
+       events come in bursts, most of what it keeps can be noise (see below).
+   * - The same, but the nodes belong to **known groups** (departments, classes)
+     - :func:`~nx_backbone.hypergeometric_filter` with ``groups=``, so that
+       links are not significant just for being inside a group. The groups must
+       not come from community detection on the same weights.
+   * - The same, but **distance** or another known fact explains part of it
+     - :func:`~nx_backbone.covariate_filter`. It needs the value for every pair
+       of nodes, and it helps only in dense networks: at a mean degree of 6 it
+       was no better than the marginal likelihood filter.
+   * - Which flows are **not returned**?
+     - :func:`~nx_backbone.direction_filter`, for directed counts. A heavy link
+       that is returned in proportion does not pass.
 
-- :func:`~nx_backbone.noise_corrected_filter`: Scores each edge by its
-  lift over the weight expected from its endpoints' strengths, and estimates
-  the score's standard deviation with a Bayesian model of noisy counts.
-  ``nc_pvalue`` is the exact binomial p-value of its null model, which is the
-  marginal likelihood filter's null counted on a symmetric weight matrix. The
-  paper's rule ``nc_score > 1.64 * nc_sdev`` (``pvalue_method="delta"``) is
-  not calibrated: it keeps most edges of low-count graphs, even pure noise.
+.. _choosing-sparse:
 
-- :func:`~nx_backbone.marginal_likelihood_filter`: Considers both
-  endpoints of each edge in a binomial null model. Treats weights as integer
-  counts; ``unit=`` sets the weight of one count (also on
-  ``hypergeometric_filter``, ``covariate_filter``, ``ecm_filter`` and
-  ``noise_corrected_filter``).
+Is the network sparse?
+~~~~~~~~~~~~~~~~~~~~~~
 
-- :func:`~nx_backbone.hypergeometric_filter`: The marginal likelihood
-  filter's null drawn without replacement, which changes little by itself,
-  and without self-pairs if the graph has no self-loops. Choose it for ``groups=``: when the nodes have known groups (departments,
-  classes, regions), an edge must be heavier than the strengths *and* the
-  total weight between the two groups explain, so edges are not significant
-  merely for being within a group. The groups must not come from community
-  detection on the same weights.
+In most networks, most pairs of nodes have no link at all, and this decides
+which p-values you can use as they are.
 
-- :func:`~nx_backbone.covariate_filter`: Adjusts for facts about node
-  pairs that you know and that are not groups, such as distance: an edge must be
-  heavier than the strengths *and* the covariates explain.  Needs the covariate
-  for every pair, with or without an edge.  Allows for counts that vary more
-  than independent events do.  Useful in dense networks; in a simulated one of
-  mean degree 6 it was no better than the marginal likelihood filter.
+The disparity filter looks only at the links that exist. The marginal likelihood,
+noise-corrected, hypergeometric, covariate and ECM filters give the probability of
+a weight over **all pairs of nodes**. In a sparse network a link is
+rare in itself, so nearly every link gets a small p-value, whatever its weight. In
+simulated networks of 150 nodes with nothing to find, ``ecm_pvalue < 0.05`` kept
+76% of the links at a mean degree of 3, and still 19% at a mean degree of 30; the
+disparity filter kept 5%.
 
-- :func:`~nx_backbone.ecm_filter`: Uses a maximum-entropy null model that
-  preserves both degree and strength sequences. Most computationally expensive
-  but most principled.  On sparse graphs
-  its p-values are small for most edges, whatever their weight; see its notes.
+With these methods, count every pair as a test::
 
-- :func:`~nx_backbone.direction_filter`: For directed graphs. Asks not
-  whether an edge is heavy but whether it outweighs its reverse by more than
-  the two nodes' overall roles explain. Treats weights as integer counts.
+    n = G.number_of_nodes()
+    pairs = n * (n - 1) // 2                  # n * (n - 1) if directed
+    H = nb.marginal_likelihood_filter(G)
+    backbone = nb.threshold_filter(H, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs)
 
-- :func:`~nx_backbone.lans_filter`: Nonparametric method using empirical
-  CDFs. Makes no distributional assumptions but relies on sufficient data at
-  each node.
+This costs power, and it does not repair a null model that does not fit. The tutorial's
+section on :ref:`sparse-networks` shows both sides in figures.
 
-- :func:`~nx_backbone.polya_filter`: Lets each node hand out its
-  strength through a self-reinforcing Pólya urn. The reinforcement parameter
-  ``a`` sets how much heterogeneity the null tolerates; ``a=None`` fits it to
-  the data by maximum likelihood. Treats weights as integer counts. Yassin et
-  al. (2025) found it best preserves the weight distribution.
+.. _choosing-null-fits:
 
-- :func:`~nx_backbone.gloss_filter`: A global null that keeps the
-  topology and draws every edge weight from the observed weight
-  distribution, conditioned on the endpoints' degrees and strengths. Keeps
-  the fewest edges of these methods in the Yassin et al. (2025) comparison.
+Does the null model fit?
+~~~~~~~~~~~~~~~~~~~~~~~~
 
-- :func:`~nx_backbone.multiple_linkage_analysis`: For each node, compares
-  the sorted shares of its link weights with ideal "k equally dominant links"
-  distributions and keeps the links of the best fit (``mla_keep``, with the
-  number per node in ``mla_rank``). There is no significance level, and every
-  node keeps at least its strongest link. ``method="lans"`` thresholds LANS
-  p-values instead, as version 0.2 did.
+The marginal likelihood filter assumes that weights count independent events. Few
+real counts do: messages come in threads, and trips in habits. The table shows
+what happens then, for simulated networks of 150 nodes in which 25 links were made
+six times as heavy, with the correction above at 10% (12 networks per number):
 
-- :func:`~nx_backbone.mdl_backbone`: Splits each node's edges (or, with
-  ``scope="global"``, all edges) into a backbone and the rest so that the
-  weights take the fewest bits to describe (``mdl_keep``). There is no
-  significance level, and the backbone is empty when the weights are too
-  similar. Needs count weights (``unit=``) and nodes with more than a few
-  links: a node of degree 1 never keeps its edge.
+.. list-table::
+   :header-rows: 1
+   :widths: 46 27 27
+
+   * - Weights
+     - False links among those kept, at mean degree 5 / 25
+     - Links kept when nothing was planted
+   * - Independent events (Poisson): the null fits
+     - 2% / 2%
+     - 0% / 0%
+   * - Events in bursts (negative binomial)
+     - 7% / 67%
+     - 0% / 2%
+   * - Weights unrelated to how active the nodes are (geometric)
+     - 85% / 94%
+     - 39% / 22%
+
+The disparity filter, corrected over the links at the same 10%, kept 0% to 9%
+false links in all six settings, but found only 1% to 26% of the heavy ones. There
+is no free choice: check the null with :func:`~nx_backbone.check_null`
+(:ref:`check-null`), and use the test with more power only if the null fits.
+:ref:`cv-null` works through an example where it does not, and shows that
+``covariate_filter(G, {})``, which estimates how much the events come in bursts, then
+keeps almost none of that noise.
+
+When another test is better
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- **Only the order of the weights means something** (ratings, ranks):
+  :func:`~nx_backbone.lans_filter`. The heaviest link of every node has a p-value
+  of 0, so it is always kept, signal or not.
+- **Nodes have few but heavy links**, and the network is dense:
+  :func:`~nx_backbone.ecm_filter`, whose null also keeps the degrees.
+- **You want the size of the effect, not only a p-value**:
+  :func:`~nx_backbone.noise_corrected_filter`, which adds a lift score with a
+  standard deviation. Its p-value is that of the marginal likelihood null.
+- **The disparity null is too strict or too lenient for your weights**:
+  ``disparity_filter(a=...)`` for any weights or
+  :func:`~nx_backbone.polya_filter` for counts; see :doc:`weight_transforms`.
+- **You trust only extreme links**: :func:`~nx_backbone.gloss_filter`, which kept
+  the fewest links in the comparison of Yassin et al. (2025).
+- **Links matter as steps of short paths**, not for their weight alone:
+  :func:`~nx_backbone.glab_filter` tests each link's share of its nodes' shortest
+  paths.
+
+The tutorial :ref:`tutorial-statistical-nulls` runs several of them on one network
+and shows what each choice does. If you already know why some links are heavy, such as
+groups or distance, :ref:`tutorial-adapting-nulls` shows how to tell the null model.
+
+.. _choosing-survive:
+
+What must survive?
+------------------
+
+Every sparser network keeps some properties and loses others. These methods
+promise something. None of them tests significance, and none separates signal from
+noise. :doc:`/auto_examples/what_survives/plot_what_survives` measures how well
+they keep their promises, against simply keeping the heaviest links.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 27 73
+
+   * - Must survive
+     - Use
+   * - Every shortest-path distance
+     - :func:`~nx_backbone.metric_backbone`. Often it keeps many links.
+       :func:`~nx_backbone.spanner_backbone` keeps fewer and lets distances grow,
+       by a factor of at most ``stretch``.
+   * - Connections, with the fewest links
+     - :func:`~nx_backbone.maximum_spanning_tree_backbone`. If tied weights leave
+       a choice between trees, :func:`~nx_backbone.ultrametric_backbone` keeps the
+       links of all of them. In a dense network,
+       :func:`~nx_backbone.orthogonal_mst_backbone` adds further trees, and with
+       them loops, as long as they shorten paths by more than they cost.
+   * - Diffusion and random walks
+     - :func:`~nx_backbone.adaptive_flow_backbone`, for up to about 1,000 nodes.
+       It did better than the other methods tried at an equal number of links.
+   * - Cuts, in a dense network that is too large to compute with
+     - :func:`~nx_backbone.effective_resistance_sparsifier`. **Use its new
+       weights**, stored in ``"resistance_weight"``: with the old ones it
+       preserves nothing. It draws links at random, so set ``seed``. A sparse
+       network has too few links to spare.
+   * - Components, and the holes around empty regions
+     - :func:`~nx_backbone.edge_collapse_backbone`. Every dense group shrinks to
+       almost a tree, so never use it before community detection.
+   * - Dense, strong cores
+     - :func:`~nx_backbone.s_core_backbone`, which drops the nodes outside them.
+   * - Every node's strongest ties
+     - :func:`~nx_backbone.strongest_n_ties`. ``rule="both"`` keeps only ties that
+       are strong for both ends, and can leave nodes alone;
+       :func:`~nx_backbone.local_scaling_backbone` is the version with a score
+       that you can cut anywhere.
+   * - A hierarchy, or the circulation, in a directed flow
+     - :func:`~nx_backbone.hodge_decomposition`, which separates the two. Only the
+       net flow of each pair counts.
+   * - A planar graph, as is usual for correlations
+     - :func:`~nx_backbone.triangulated_maximally_filtered_graph` for a full
+       matrix; :func:`~nx_backbone.planar_maximally_filtered_graph` if many pairs
+       have no link, where it keeps more weight.
+
+.. _choosing-size:
+
+How many links to keep
+----------------------
+
+Four different things can set the size of a backbone. Say which one you used.
+:doc:`/auto_examples/backbone_size/plot_backbone_size` tries them all on one
+network, and on networks with nothing to find.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 27 73
+
+   * - The size follows from
+     - What you can say about the result
+   * - A significance level
+     - :func:`~nx_backbone.threshold_filter` with a level and a correction
+       (``mtc=``) fixed before you look. Only this one is about error rates.
+   * - Connectivity
+     - :func:`~nx_backbone.select_threshold` finds the strictest cutoff that keeps
+       the largest component together. It is **not** a significance level, even
+       when it is applied to p-values.
+   * - The weights themselves
+     - :func:`~nx_backbone.mdl_backbone` keeps the split into strong and weak links
+       that describes the weights in the fewest bits, and nothing if the weights
+       are too similar. It needs counts and more than a few links per node.
+       :func:`~nx_backbone.multiple_linkage_analysis` chooses the number of
+       dominant links of each node, and always keeps at least one.
+   * - A share that you choose
+     - :func:`~nx_backbone.fraction_filter`. Use it to compare methods at equal
+       size, or when a later step can only handle so many links.
+
+To see which kept links hang on a few events, use
+:func:`~nx_backbone.bootstrap_support`.
+
+Method comparison table
+-----------------------
+
+The tables list all methods by what they keep. **Weights** says what a method
+reads from them: *any* positive weights, where a change of unit leaves the order
+of the links as it is; *counts* of events, where it does not (see ``unit=`` in
+:doc:`weight_transforms`); only their *order*; or *none*. **Connected** says whether nodes that are connected
+in the network always stay connected. :doc:`workflow` names the attribute that
+each method adds.
+
+.. csv-table:: Links that stand out from a null model or from the other weights
+   :header: Method, Keeps, Weights, Directed, Connected
+   :widths: 34, 36, 10, 10, 10
+
+   :func:`~nx_backbone.disparity_filter`, "large shares of a node's strength", any, yes, no
+   :func:`~nx_backbone.polya_filter`, "the same, for counts that attract more of themselves", counts, yes, no
+   :func:`~nx_backbone.lans_filter`, "links near the top of a node's ranking", order, yes, no
+   :func:`~nx_backbone.marginal_likelihood_filter`, "more events than activity explains", counts, yes, no
+   :func:`~nx_backbone.noise_corrected_filter`, "the same, with a lift score", counts, yes, no
+   :func:`~nx_backbone.hypergeometric_filter`, "the same, given known groups", counts, yes, no
+   :func:`~nx_backbone.covariate_filter`, "the same, given distance or other covariates", counts, yes, no
+   :func:`~nx_backbone.ecm_filter`, "the same, given the degrees too", counts, yes, no
+   :func:`~nx_backbone.gloss_filter`, "weights that are extreme given all weights in the network", any, yes, no
+   :func:`~nx_backbone.direction_filter`, "flows that are not returned", counts, only, no
+   :func:`~nx_backbone.glab_filter`, "large shares of a node's shortest paths", any, yes, no
+   :func:`~nx_backbone.multiple_linkage_analysis`, "each node's dominant links", any, yes, no
+   :func:`~nx_backbone.mdl_backbone`, "the heavy side of the shortest description", counts, yes, no
+
+.. csv-table:: The strongest links or nodes
+   :header: Method, Keeps, Weights, Directed, Connected
+   :widths: 34, 36, 10, 10, 10
+
+   :func:`~nx_backbone.global_threshold_filter`, "weights above a cutoff", any, yes, no
+   :func:`~nx_backbone.global_sparsification`, "a share of all links", order, yes, no
+   :func:`~nx_backbone.strongest_n_ties`, "each node's top links", order, yes, no
+   :func:`~nx_backbone.primary_linkage_analysis`, "each node's strongest link", order, yes, no
+   :func:`~nx_backbone.local_scaling_backbone`, "links that are strong for both ends", any, yes, no
+   :func:`~nx_backbone.doubly_stochastic_filter`, "links that are strong once all nodes have equal strength", any, no, no
+   :func:`~nx_backbone.h_backbone`, "the heaviest links and the main bridges", counts, no, no
+   :func:`~nx_backbone.s_core_backbone`, "nodes that hold together strongly", any, yes, no
+   :func:`~nx_backbone.node_degree_filter`, "nodes with enough links", none, yes, no
+   :func:`~nx_backbone.modularity_backbone`, "nodes that shape the communities", any, no, no
+
+.. csv-table:: Links that preserve a property
+   :header: Method, Keeps, Weights, Directed, Connected
+   :widths: 34, 36, 10, 10, 10
+
+   :func:`~nx_backbone.metric_backbone`, "all shortest-path distances", any, no, yes
+   :func:`~nx_backbone.spanner_backbone`, "distances, up to a factor", any, yes, yes
+   :func:`~nx_backbone.high_salience_skeleton`, "links on the shortest paths of most nodes", any, no, no
+   :func:`~nx_backbone.edge_betweenness_filter`, "links on the most shortest paths", any, yes, no
+   :func:`~nx_backbone.maximum_spanning_tree_backbone`, "one strongest tree", order, no, yes
+   :func:`~nx_backbone.ultrametric_backbone`, "all strongest trees", order, no, yes
+   :func:`~nx_backbone.orthogonal_mst_backbone`, "several trees that share no link", any, no, yes
+   :func:`~nx_backbone.planar_maximally_filtered_graph`, "strong links, planar", order, no, yes
+   :func:`~nx_backbone.triangulated_maximally_filtered_graph`, "strong triangles, planar", any, no, no
+   :func:`~nx_backbone.adaptive_flow_backbone`, "transport between all pairs", any, no, yes
+   :func:`~nx_backbone.effective_resistance_sparsifier`, "cuts, with new weights", any, no, no
+   :func:`~nx_backbone.edge_collapse_backbone`, "components and holes", order, no, yes
+   :func:`~nx_backbone.hodge_decomposition`, "hierarchy or circulation", any, only, no
+
+.. csv-table:: Links that the network around them supports
+   :header: Method, Keeps, Weights, Directed, Connected
+   :widths: 34, 36, 10, 10, 10
+
+   :func:`~nx_backbone.jaccard_backbone`, "links between nodes with the same neighbors; other scores vary this idea, see :doc:`../tutorials/proximity_scoring`", none, yes, no
+   :func:`~nx_backbone.ricci_curvature_backbone`, "links between neighborhoods that are close", none, no, no
+   :func:`~nx_backbone.link_reliability`, "links that a model of groups explains", none, no, no
+   :func:`~nx_backbone.lspar`, "each node's links with the most shared neighbors", none, no, no
+   :func:`~nx_backbone.local_degree`, "each node's links to hubs", none, no, no
+   :func:`~nx_backbone.sparsify`, "the framework behind these two; ``umst=True`` keeps it connected", none, no, no
+
+.. csv-table:: Two-mode networks and hypergraphs
+   :header: Method, Keeps
+   :widths: 40, 60
+
+   :func:`~nx_backbone.sdsm`, "pairs that share more than both sets of degrees explain; no simulation, so start here"
+   :func:`~nx_backbone.fdsm`, "the same with the degrees fixed exactly; simulated, so slower and with a floor under the p-values"
+   :func:`~nx_backbone.fixedrow`, "the same, given only the degrees of the nodes you keep (:func:`~nx_backbone.fixedcol`: only the others; :func:`~nx_backbone.fixedfill`: only the number of links)"
+   :func:`~nx_backbone.mdl_hypergraph_backbone`, "groups from which the rest can be described (:func:`~nx_backbone.local_mdl_hypergraph_backbone`: node by node, usually more of them)"
+   :func:`~nx_backbone.maximal_hyperedges`, "groups that no other group contains"
+   :func:`~nx_backbone.statistically_validated_hypergraph`, "groups that repeat more often than chance"
+   :func:`~nx_backbone.hypergraph_resistance_sparsifier`, "cuts, in a hypergraph too large to compute with; use its new weights"

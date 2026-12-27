@@ -21,8 +21,9 @@ NetworkX as ``nx.davis_southern_women_graph()``. Along the way we
    than chance, with the statistically validated hypergraphs and cores of
    Musciotto, Battiston & Mantegna (2021);
 5. use the structural helpers (maximal hyperedges, order filtering,
-   s-components); and
-6. move hypergraphs in and out of the library with the HIF interchange format.
+   s-components);
+6. shrink a large hypergraph so that its cuts stay the same; and
+7. move hypergraphs in and out of the library with the HIF interchange format.
 
 Every number on this page is computed when the documentation is built. The
 plotting code is left out of the page to keep the analysis readable; it is in
@@ -1175,7 +1176,143 @@ for s in range(1, max(sizes) + 1):
         break
 
 # %%
-# 6. Moving hypergraphs in and out
+# 6. A smaller hypergraph with the same cuts
+# ------------------------------------------
+#
+# The methods so far ask which groups matter. Sometimes the question is
+# another: a hypergraph is too large to compute with, and you need a smaller
+# one that gives nearly the same answers. If those answers depend on **cuts**, the
+# total weight of the hyperedges between one set of nodes and the rest, use
+# :func:`~nx_backbone.hypergraph_resistance_sparsifier` (Lee, 2023). It draws
+# hyperedges at random, more often those that hold parts of the hypergraph
+# together, and gives them new weights to make up for those not drawn.
+#
+# We test it where it should matter: three communities of 20 people with many
+# weighted meetings inside, and only six light pairs between them. The simple
+# alternative is to keep equally many of the heaviest hyperedges and scale
+# their weights up to the same total.
+
+rng = random.Random(0)
+communities = [range(20), range(20, 40), range(40, 60)]
+weight_of = {}
+while len(weight_of) < 1500:
+    group = rng.sample(rng.choice(communities), rng.randint(2, 6))
+    weight_of[frozenset(group)] = rng.randint(1, 10)
+for pair in [(0, 20), (5, 30), (25, 45), (39, 59), (10, 50), (19, 40)]:
+    weight_of[frozenset(pair)] = 1
+
+sparsifier = nb.hypergraph_resistance_sparsifier(
+    list(weight_of), weights=list(weight_of.values()), samples=600, seed=0
+)
+drawn = sparsifier.weights  # the NEW weights
+heaviest = sorted(weight_of, key=weight_of.get, reverse=True)[: len(sparsifier)]
+scale = sum(weight_of.values()) / sum(weight_of[e] for e in heaviest)
+heaviest = {e: scale * weight_of[e] for e in heaviest}
+print(f"hyperedges: {len(weight_of)}, kept by either method: {len(sparsifier)}")
+
+
+def cut(weights, side):
+    """Total weight of the hyperedges with nodes on both sides."""
+    return sum(w for e, w in weights.items() if 0 < len(e & side) < len(e))
+
+
+community_sides = [frozenset(c) for c in communities]
+other_sides = [frozenset([v]) for v in range(60)]
+other_sides += [frozenset(rng.sample(range(60), 30)) for _ in range(40)]
+ratios = {
+    name: [
+        [cut(kept, side) / cut(weight_of, side) for side in sides]
+        for sides in (community_sides, other_sides)
+    ]
+    for name, kept in [("sparsifier", drawn), ("heaviest", heaviest)]
+}
+print("cut weight / original cut weight")
+for name, (between, rest) in ratios.items():
+    print(
+        f"{name:>11}: around a community {min(between):.2f} to {max(between):.2f}, "
+        f"other cuts {min(rest):.2f} to {max(rest):.2f}"
+    )
+
+# sphinx_gallery_start_ignore
+assert ratios["heaviest"][0] == [0, 0, 0]
+assert min(ratios["sparsifier"][0]) > 0.5
+assert max(ratios["heaviest"][1]) < max(ratios["sparsifier"][1])
+assert min(ratios["heaviest"][1]) > min(ratios["sparsifier"][1])
+
+
+def _draw_cuts(mode):
+    p = style.palette(mode)
+    fig, ax = plt.subplots(figsize=(6.4, 2.5))
+    jitter = random.Random(1)
+    for y, (between, rest) in zip((1, 0), ratios.values()):
+        ax.scatter(
+            rest,
+            [y + jitter.uniform(-0.13, 0.13) for _ in rest],
+            s=16,
+            facecolors="none",
+            edgecolors=p.muted,
+            linewidths=0.8,
+        )
+        ax.scatter(
+            between, [y + 0.27] * 3, s=46, marker="D", color=p.kept, clip_on=False
+        )
+    ax.text(0.05, 0.27, "all three lost", color=p.ink, fontsize=9, va="center")
+    ax.axvline(1, color=p.ink, linewidth=1, zorder=0)
+    ax.set_yticks([1, 0], ["Sparsifier", "Heaviest, scaled"])
+    ax.tick_params(axis="y", length=0, labelcolor=p.ink)
+    ax.set_ylim(-0.35, 1.5)
+    ax.set_xlim(-0.06, 1.7)
+    ax.set_xlabel("weight of the cut / its original weight (1 = unchanged)")
+    ax.spines["left"].set_visible(False)
+    ax.legend(
+        handles=[
+            _legend_marker("Around a community", "D", p.kept, size=6.5),
+            _legend_marker(
+                "Other cuts", "o", "none", edge=p.muted, size=4.5, width=0.8
+            ),
+        ],
+        loc="lower center",
+        bbox_to_anchor=(0.45, 1.0),
+        ncols=2,
+        frameon=False,
+    )
+    return fig
+
+
+_between, _rest = ratios["sparsifier"]
+_heavy_rest = ratios["heaviest"][1]
+figures.show(
+    _draw_cuts,
+    "cuts",
+    alt=(
+        "Two rows of dots, one per way to shrink the hypergraph; the position is "
+        "the weight of a cut divided by its original weight. Sparsifier: the three "
+        f"cuts around a community are at {min(_between):.2f} to "
+        f"{max(_between):.2f}, the {len(_rest)} other cuts at {min(_rest):.2f} to "
+        f"{max(_rest):.2f}. Heaviest hyperedges: the three cuts around a community "
+        f"are at 0, the others at {min(_heavy_rest):.2f} to {max(_heavy_rest):.2f}."
+    ),
+    caption=(
+        f"Both ways keep {len(sparsifier)} of {len(weight_of)} hyperedges. The "
+        "heaviest hyperedges hold most cuts a little better, and lose the "
+        "communities' links to each other completely."
+    ),
+)
+# sphinx_gallery_end_ignore
+
+# %%
+# The heaviest hyperedges lose every link between the communities, because
+# all six are light. The sparsifier keeps them, with an error like that of its
+# other cuts. But look at those other cuts: here the heaviest hyperedges come
+# *closer*. So use the sparsifier if a weak link that matters could be hidden in
+# your hypergraph, and the heaviest hyperedges if you know there is none.
+#
+# Three warnings. Use the new weights; with the old ones every cut is too
+# small. Do not read the kept hyperedges as the important ones: they are a random draw,
+# and another ``seed`` gives others. And do not use it on a hypergraph as small as
+# the Davis data, where there is nothing to spare.
+#
+# 7. Moving hypergraphs in and out
 # --------------------------------
 #
 # Hypergraph data usually lives in a dedicated library. The **Hypergraph
@@ -1262,6 +1399,9 @@ assert again.backbone == result.backbone
 #   University of Chicago Press.
 # - Kirkley, A., Felippe, H., Malizia, F., & Battiston, F. (2026). Hypergraph
 #   backboning. arXiv:2606.00893.
+# - Lee, J. R. (2023). Spectral hypergraph sparsification via chaining.
+#   *Proceedings of the 55th Annual ACM Symposium on Theory of Computing*,
+#   207-218. https://doi.org/10.1145/3564246.3585165
 # - Musciotto, F., Battiston, F., & Mantegna, R. N. (2021). Detecting
 #   informative higher-order interactions in statistically validated
 #   hypergraphs. *Communications Physics*, 4, 218.

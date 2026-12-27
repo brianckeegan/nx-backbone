@@ -1,20 +1,12 @@
 Workflow
 ========
 
-This guide explains the canonical workflow for extracting a backbone from
-a network.
+Every backbone is made in two steps: score the edges, then filter them. This page
+shows the two steps, the attribute each method adds, and how to start from data that
+are not a single weighted graph. To choose the method, see :doc:`choosing_method`.
 
-The score-then-filter pattern
------------------------------
-
-Most backbone methods follow a two-step process:
-
-1. **Apply a backbone method** to the original graph. This returns a copy of
-   the graph with a new edge attribute containing a score (p-value, similarity
-   coefficient, salience, etc.).
-
-2. **Apply a filter** from the :mod:`~nx_backbone.filters` module to
-   select the edges that form the backbone.
+Score, then filter
+------------------
 
 ::
 
@@ -23,225 +15,127 @@ Most backbone methods follow a two-step process:
 
     G = nx.les_miserables_graph()
 
-    # Step 1: Score
+    # Step 1: every edge gets a score
     H = nb.disparity_filter(G)
 
-    # Step 2: Filter
+    # Step 2: keep the edges that pass
     backbone = nb.threshold_filter(H, "disparity_pvalue", 0.05)
 
 .. page-figure:: workflow/score-then-filter
 
-Score attributes by method
---------------------------
+.. _score-attributes:
 
-Each method adds a specific edge attribute to the returned graph. Use this
-attribute name when calling a filter function.
+Which attribute to filter
+-------------------------
 
-.. list-table::
-   :header-rows: 1
-   :widths: 35 25 40
+A method's name for its score decides the second step.
 
-   * - Method
-     - Edge Attribute
-     - Interpretation
-   * - :func:`~nx_backbone.disparity_filter`
-     - ``disparity_pvalue``
-     - p-value (lower = more significant)
-   * - :func:`~nx_backbone.noise_corrected_filter`
-     - ``nc_score``, ``nc_sdev``, ``nc_pvalue``
-     - Lift score in (-1, 1) and its standard deviation (keep
-       ``nc_score > 1.64 * nc_sdev``); p-value (lower = more significant)
-   * - :func:`~nx_backbone.marginal_likelihood_filter`
-     - ``ml_pvalue``
-     - p-value (lower = more significant)
-   * - :func:`~nx_backbone.hypergeometric_filter`
-     - ``hypergeometric_pvalue``
-     - p-value (lower = more significant)
-   * - :func:`~nx_backbone.covariate_filter`
-     - ``covariate_pvalue``, ``covariate_expected``
-     - p-value (lower = more significant); the weight the null expects
-   * - :func:`~nx_backbone.ecm_filter`
-     - ``ecm_pvalue``
-     - p-value (lower = more significant)
-   * - :func:`~nx_backbone.direction_filter`
-     - ``direction_pvalue``, ``direction_expected``
-     - p-value (lower = more significant); expected weight
-   * - :func:`~nx_backbone.lans_filter`
-     - ``lans_pvalue``
-     - p-value (lower = more significant)
-   * - :func:`~nx_backbone.multiple_linkage_analysis`
-     - ``mla_keep`` (node attribute ``mla_rank``)
-     - Boolean keep flag; ``method="lans"`` gives ``mla_pvalue`` + ``mla_keep``
-   * - :func:`~nx_backbone.mdl_backbone`
-     - ``mdl_keep`` (graph attributes ``mdl_description_length``,
-       ``mdl_compression_ratio``)
-     - Boolean keep flag
-   * - :func:`~nx_backbone.polya_filter`
-     - ``polya_pvalue``
-     - p-value (lower = more significant)
-   * - :func:`~nx_backbone.gloss_filter`
-     - ``gloss_pvalue``
-     - p-value (lower = more significant)
-   * - :func:`~nx_backbone.global_threshold_filter`
-     - ``global_threshold_keep``
-     - Boolean keep flag
-   * - :func:`~nx_backbone.strongest_n_ties`
-     - ``strongest_n_ties_keep``
-     - Boolean keep flag
-   * - :func:`~nx_backbone.global_sparsification`
-     - ``global_sparsification_keep``
-     - Boolean keep flag
-   * - :func:`~nx_backbone.primary_linkage_analysis`
-     - ``primary_linkage_keep``
-     - Boolean keep flag
-   * - :func:`~nx_backbone.edge_betweenness_filter`
-     - ``edge_betweenness`` + ``edge_betweenness_keep``
-     - centrality score + boolean keep flag
-   * - :func:`~nx_backbone.node_degree_filter`
-     - ``node_degree_keep`` (node + edge)
-     - Boolean keep flag
-   * - :func:`~nx_backbone.s_core_backbone`
-     - ``s_core`` (node + edge); ``s_core_keep`` (node + edge) when ``s`` is
-       given
-     - strength threshold at which the node or edge drops out (higher = deeper
-       core); boolean keep flag
-   * - :func:`~nx_backbone.high_salience_skeleton`
-     - ``salience``
-     - Fraction in [0, 1] (higher = more important)
-   * - :func:`~nx_backbone.metric_backbone`
-     - ``metric_keep``
-     - Boolean keep flag
-   * - :func:`~nx_backbone.ultrametric_backbone`
-     - ``ultrametric_keep``
-     - Boolean keep flag
-   * - :func:`~nx_backbone.spanner_backbone`
-     - ``spanner_keep``
-     - Boolean keep flag
-   * - :func:`~nx_backbone.doubly_stochastic_filter`
-     - ``ds_weight``, ``ds_keep``
-     - Normalized weight (higher = more important); boolean keep flag from
-       the connectivity stage
-   * - :func:`~nx_backbone.local_scaling_backbone`
-     - ``local_scale`` + ``local_scale_keep``
-     - Weight relative to both endpoints' *k*-th largest (higher = more
-       important); boolean keep flag (score of at least 1)
-   * - :func:`~nx_backbone.effective_resistance_sparsifier`
-     - ``effective_resistance``, ``resistance_leverage`` +
-       ``resistance_keep``, ``resistance_weight``
-     - scores (higher leverage = harder to replace) + boolean keep flag and
-       the kept edges' **new weight**, which replaces the original weight in
-       any analysis of the sparsifier
-   * - :func:`~nx_backbone.adaptive_flow_backbone`
-     - ``flow_conductivity`` + ``adaptive_flow_keep``
-     - Score (higher = carries more flow) + boolean keep flag
-   * - :func:`~nx_backbone.edge_collapse_backbone`
-     - ``edge_collapse_keep``; ``edge_collapse_weight`` with
-       ``persistent=True``
-     - Boolean keep flag; the largest weight threshold at which the edge is
-       needed (``-inf`` if removed)
-   * - :func:`~nx_backbone.hodge_decomposition`
-     - ``hodge_flow``, ``hodge_gradient``, ``hodge_curl``,
-       ``hodge_harmonic``, ``hodge_share`` + ``hodge_keep``;
-       ``hodge_potential`` (node)
-     - the net flow and its three parts, the chosen part's share of the net
-       flow (higher = more of it) + boolean keep flag; position in the
-       hierarchy
-   * - :func:`~nx_backbone.h_backbone`
-     - ``h_backbone_keep``
-     - Boolean keep flag
-   * - :func:`~nx_backbone.glab_filter`
-     - ``glab_pvalue``
-     - p-value (lower = more significant)
-   * - :func:`~nx_backbone.neighborhood_overlap`
-     - ``overlap``
-     - Count (higher = more embedded)
-   * - :func:`~nx_backbone.jaccard_backbone`
-     - ``jaccard``
-     - Coefficient in [0, 1] (higher = more embedded)
-   * - :func:`~nx_backbone.dice_backbone`
-     - ``dice``
-     - Coefficient in [0, 1] (higher = more embedded)
-   * - :func:`~nx_backbone.cosine_backbone`
-     - ``cosine``
-     - Coefficient in [0, 1] (higher = more embedded)
-   * - :func:`~nx_backbone.hub_promoted_index`
-     - ``hpi``
-     - Index (higher = more embedded)
-   * - :func:`~nx_backbone.hub_depressed_index`
-     - ``hdi``
-     - Index (higher = more embedded)
-   * - :func:`~nx_backbone.lhn_local_index`
-     - ``lhn_local``
-     - Index (higher = more embedded)
-   * - :func:`~nx_backbone.preferential_attachment_score`
-     - ``pa``
-     - Score (higher = more expected)
-   * - :func:`~nx_backbone.adamic_adar_index`
-     - ``adamic_adar``
-     - Score (higher = more embedded)
-   * - :func:`~nx_backbone.resource_allocation_index`
-     - ``resource_allocation``
-     - Score (higher = more embedded)
-   * - :func:`~nx_backbone.graph_distance_proximity`
-     - ``dist``
-     - Reciprocal distance (higher = closer)
-   * - :func:`~nx_backbone.local_path_index`
-     - ``lp``
-     - Score (higher = more embedded)
-   * - :func:`~nx_backbone.ricci_curvature_backbone`
-     - ``ricci_curvature``
-     - Curvature in [-2, 1] (higher = more embedded, negative = bridge)
-   * - :func:`~nx_backbone.link_reliability`
-     - ``link_reliability``
-     - Mean probability in [0, 1] (higher = better explained)
-   * - :func:`~nx_backbone.sparsify` / :func:`~nx_backbone.lspar` / :func:`~nx_backbone.local_degree`
-     - ``sparsify_score`` + ``sparsify_keep``
-     - score + boolean keep flag
-   * - :func:`~nx_backbone.sdsm`
-     - ``sdsm_pvalue``
-     - p-value (lower = more significant)
-   * - :func:`~nx_backbone.fdsm`
-     - ``fdsm_pvalue``
-     - p-value (lower = more significant)
-   * - :func:`~nx_backbone.modularity_backbone`
-     - ``vitality`` (node) + ``modularity_keep`` (edge)
-     - node score + boolean keep flag
+.. csv-table:: P-values: keep the low ones, ``threshold_filter(H, name, 0.05)``
+   :header: Method, Attribute, It also adds
+   :widths: 36, 28, 36
+
+   :func:`~nx_backbone.disparity_filter`, "``disparity_pvalue``", 
+   :func:`~nx_backbone.polya_filter`, "``polya_pvalue``", 
+   :func:`~nx_backbone.lans_filter`, "``lans_pvalue``", 
+   :func:`~nx_backbone.marginal_likelihood_filter`, "``ml_pvalue``", 
+   :func:`~nx_backbone.noise_corrected_filter`, "``nc_pvalue``", "``nc_score``, the lift, in (-1, 1), and its standard deviation ``nc_sdev``"
+   :func:`~nx_backbone.hypergeometric_filter`, "``hypergeometric_pvalue``", 
+   :func:`~nx_backbone.covariate_filter`, "``covariate_pvalue``", "``covariate_expected``, the weight that the null expects"
+   :func:`~nx_backbone.ecm_filter`, "``ecm_pvalue``", 
+   :func:`~nx_backbone.gloss_filter`, "``gloss_pvalue``", 
+   :func:`~nx_backbone.direction_filter`, "``direction_pvalue``", "``direction_expected``"
+   :func:`~nx_backbone.glab_filter`, "``glab_pvalue``", 
+   :func:`~nx_backbone.sdsm`, "``sdsm_pvalue``", 
+   :func:`~nx_backbone.fdsm`, "``fdsm_pvalue``", 
+   :func:`~nx_backbone.fixedfill`, "``fixedfill_pvalue``", 
+   :func:`~nx_backbone.fixedrow`, "``fixedrow_pvalue``", 
+   :func:`~nx_backbone.fixedcol`, "``fixedcol_pvalue``", 
+
+.. csv-table:: Flags: keep the edges that have one, ``boolean_filter(H, name)``
+   :header: Method, Attribute, It also adds
+   :widths: 36, 28, 36
+
+   :func:`~nx_backbone.global_threshold_filter`, "``global_threshold_keep``", 
+   :func:`~nx_backbone.global_sparsification`, "``global_sparsification_keep``", 
+   :func:`~nx_backbone.strongest_n_ties`, "``strongest_n_ties_keep``", 
+   :func:`~nx_backbone.primary_linkage_analysis`, "``primary_linkage_keep``", 
+   :func:`~nx_backbone.local_scaling_backbone`, "``local_scale_keep``", "``local_scale``: the flag means a score of at least 1"
+   :func:`~nx_backbone.doubly_stochastic_filter`, "``ds_keep``", "``ds_weight``, the normalized weight"
+   :func:`~nx_backbone.multiple_linkage_analysis`, "``mla_keep``", "node attribute ``mla_rank``, the number of dominant links"
+   :func:`~nx_backbone.mdl_backbone`, "``mdl_keep``", "graph attribute ``mdl_compression_ratio``"
+   :func:`~nx_backbone.node_degree_filter`, "``node_degree_keep``", "the same flag on nodes"
+   :func:`~nx_backbone.s_core_backbone`, "``s_core_keep``, if ``s=`` is given", "``s_core`` on nodes and edges, the threshold at which each drops out"
+   :func:`~nx_backbone.modularity_backbone`, "``modularity_keep``", "node attribute ``vitality``"
+   :func:`~nx_backbone.h_backbone`, "``h_backbone_keep``", 
+   :func:`~nx_backbone.metric_backbone`, "``metric_keep``", 
+   :func:`~nx_backbone.ultrametric_backbone`, "``ultrametric_keep``", 
+   :func:`~nx_backbone.spanner_backbone`, "``spanner_keep``", 
+   :func:`~nx_backbone.edge_betweenness_filter`, "``edge_betweenness_keep``", "``edge_betweenness``"
+   :func:`~nx_backbone.maximum_spanning_tree_backbone`, "``mst_keep``", 
+   :func:`~nx_backbone.orthogonal_mst_backbone`, "``omst_keep``", "``omst_round``, the tree the edge is in"
+   :func:`~nx_backbone.planar_maximally_filtered_graph`, "``pmfg_keep``", 
+   :func:`~nx_backbone.triangulated_maximally_filtered_graph`, "``tmfg_keep``", 
+   :func:`~nx_backbone.adaptive_flow_backbone`, "``adaptive_flow_keep``", "``flow_conductivity``, higher if the edge carries more flow"
+   :func:`~nx_backbone.effective_resistance_sparsifier`, "``resistance_keep``", "``resistance_weight``, the **new weight to use from here on**; ``effective_resistance``, ``resistance_leverage``"
+   :func:`~nx_backbone.edge_collapse_backbone`, "``edge_collapse_keep``", "``edge_collapse_weight`` with ``persistent=True``: the largest weight threshold at which the edge is needed"
+   :func:`~nx_backbone.hodge_decomposition`, "``hodge_keep``", "``hodge_share`` of the chosen part; the flows ``hodge_flow``, ``hodge_gradient``, ``hodge_curl``, ``hodge_harmonic``; node attribute ``hodge_potential``, the position in the hierarchy"
+   :func:`~nx_backbone.lspar`, "``sparsify_keep``", "``sparsify_score``, lower if more important; the same for :func:`~nx_backbone.local_degree` and :func:`~nx_backbone.sparsify`"
+
+.. csv-table:: Scores: keep the high ones, ``threshold_filter(H, name, cutoff, mode="above")`` or ``fraction_filter(H, name, 0.2, ascending=False)``
+   :header: Method, Attribute, Range or meaning
+   :widths: 36, 28, 36
+
+   :func:`~nx_backbone.high_salience_skeleton`, "``salience``", "share of shortest-path trees that use the edge, in [0, 1]"
+   :func:`~nx_backbone.jaccard_backbone`, "``jaccard``", "in [0, 1]"
+   :func:`~nx_backbone.dice_backbone`, "``dice``", "in [0, 1]"
+   :func:`~nx_backbone.cosine_backbone`, "``cosine``", "in [0, 1]"
+   :func:`~nx_backbone.hub_promoted_index`, "``hpi``", 
+   :func:`~nx_backbone.hub_depressed_index`, "``hdi``", 
+   :func:`~nx_backbone.lhn_local_index`, "``lhn_local``", 
+   :func:`~nx_backbone.neighborhood_overlap`, "``overlap``", "a count"
+   :func:`~nx_backbone.adamic_adar_index`, "``adamic_adar``", 
+   :func:`~nx_backbone.resource_allocation_index`, "``resource_allocation``", 
+   :func:`~nx_backbone.local_path_index`, "``lp``", 
+   :func:`~nx_backbone.graph_distance_proximity`, "``dist``", "inverse distance"
+   :func:`~nx_backbone.preferential_attachment_score`, "``pa``", "high for links between hubs, not for embedded ones"
+   :func:`~nx_backbone.ricci_curvature_backbone`, "``ricci_curvature``", "in [-2, 1], negative on bridges"
+   :func:`~nx_backbone.link_reliability`, "``link_reliability``", "a probability; read it as a ranking"
+
+Hypergraph methods return an object with the kept groups instead of a graph; see
+:doc:`../tutorials/hypergraph_backbone`.
 
 Filtering functions
 -------------------
 
-The :mod:`~nx_backbone.filters` module provides filtering functions and
-graph-preparation support utilities.
-
-:func:`~nx_backbone.multigraph_to_weighted`
-    Convert ``MultiGraph`` / ``MultiDiGraph`` inputs into weighted simple
-    graphs by collapsing parallel edges. Use ``edge_type_attr`` to count
-    distinct edge types per node pair::
-
-        weighted_simple = nb.multigraph_to_weighted(MG, edge_type_attr="edge_type")
-
-    The high-level :func:`~nx_backbone.backbone_from_weighted` wrapper
-    applies this conversion automatically for multigraph inputs by default.
-
 :func:`~nx_backbone.threshold_filter`
-    Keep edges where the score is below (for p-values) or above (for importance
-    scores) a given threshold. Use ``mode="below"`` for p-values and
-    ``mode="above"`` for importance scores. By default, all input nodes are
-    kept; set ``include_all_nodes=False`` to drop isolates::
+    Keeps the edges on one side of a cutoff: ``mode="below"``, the default, for
+    p-values and ``mode="above"`` for scores. ``mtc=`` corrects p-values for the
+    number of tests. All nodes stay; pass ``include_all_nodes=False`` to drop those
+    without an edge::
 
-        # For p-values (keep low values)
         backbone = nb.threshold_filter(H, "disparity_pvalue", 0.05)
+        backbone = nb.threshold_filter(H, "disparity_pvalue", 0.05, mtc="bh")
 
-        # For scores (keep high values)
-        backbone = nb.threshold_filter(H, "salience", 0.5, mode="above")
+        S = nb.high_salience_skeleton(G)
+        backbone = nb.threshold_filter(S, "salience", 0.5, mode="above")
 
-        # Optionally remove isolate nodes after edge filtering
-        backbone = nb.threshold_filter(H, "disparity_pvalue", 0.05, include_all_nodes=False)
+:func:`~nx_backbone.boolean_filter`
+    Keeps the edges whose flag is true::
+
+        M = nb.global_sparsification(G, s=0.4)
+        backbone = nb.boolean_filter(M, "global_sparsification_keep")
+
+:func:`~nx_backbone.fraction_filter`
+    Keeps a share of the edges (rounded down), so that backbones of different
+    methods can be compared at the same size. ``ascending=True``, the default, keeps
+    the lowest scores, as for p-values::
+
+        backbone = nb.fraction_filter(H, "disparity_pvalue", 0.2)
+        backbone = nb.fraction_filter(S, "salience", 0.2, ascending=False)
 
 :func:`~nx_backbone.select_threshold`
-    Choose the cutoff from connectivity instead of by hand: the strictest one
-    at which the backbone's largest component keeps a given share of the size
-    of the original's (all of it by default, the percolation threshold)::
+    Finds a cutoff from connectivity: the strictest one at which the largest
+    component keeps a given share of its nodes, by default all of them::
 
         # Weights: the highest cutoff that keeps the largest component whole
         t = nb.select_threshold(G, "weight", mode="above")
@@ -255,31 +149,31 @@ graph-preparation support utilities.
     p-values themselves, so the edges below it carry no error-rate guarantee,
     however small it is.
 
-:func:`~nx_backbone.fraction_filter`
-    Keep a fixed fraction of edges (rounded down), sorted by score. Use ``ascending=True``
-    to keep the smallest scores (p-values) or ``ascending=False`` to keep
-    the largest scores::
-
-        # Keep the 20% most significant edges
-        backbone = nb.fraction_filter(H, "disparity_pvalue", 0.2, ascending=True)
-
-:func:`~nx_backbone.boolean_filter`
-    Keep edges where a boolean attribute is truthy::
-
-        H = nb.global_sparsification(G, s=0.4)
-        backbone = nb.boolean_filter(H, "global_sparsification_keep")
-
 :func:`~nx_backbone.consensus_backbone`
-    Take the intersection of multiple backbones -- only edges present in
-    all input backbones are kept. The backbones must be all directed or all
+    Keeps the edges that several backbones share. They must be all directed or all
     undirected::
 
-        b1 = nb.threshold_filter(nb.disparity_filter(G), "disparity_pvalue", 0.05)
+        b1 = nb.threshold_filter(H, "disparity_pvalue", 0.05)
         b2 = nb.boolean_filter(nb.metric_backbone(G), "metric_keep")
         consensus = nb.consensus_backbone(b1, b2)
 
-Matrices and edge lists
------------------------
+Seeing the result
+-----------------
+
+:func:`~nx_backbone.compare_graphs` draws a backbone over its graph and returns what
+was dropped::
+
+    backbone = nb.threshold_filter(
+        nb.disparity_filter(G), "disparity_pvalue", 0.05, include_all_nodes=False
+    )
+    fig, ax, diff = nb.compare_graphs(G, backbone, return_diff=True)
+    print(f"Removed nodes: {len(diff['removed_nodes'])}")
+
+:doc:`../tutorials/graph_gallery` shows every method this way. To put numbers on the
+difference, see :doc:`evaluation`.
+
+Starting from a matrix or a data frame
+--------------------------------------
 
 Networks held as a NumPy or SciPy sparse adjacency matrix, or as a pandas
 edge-list ``DataFrame``, can be passed straight to
@@ -318,86 +212,19 @@ When no ``method`` is given, :func:`~nx_backbone.backbone` treats a
 any other matrix as a bipartite incidence matrix. Name a weighted or
 unweighted method to read a matrix as an adjacency matrix.
 
-.. _workflow-chosen-nodes:
+A ``MultiGraph`` with parallel edges becomes a weighted graph with
+:func:`~nx_backbone.multigraph_to_weighted`, which counts the edges of each pair, adds
+their weights (``aggregate="sum"``), or counts distinct kinds of tie
+(``edge_type_attr=``). :func:`~nx_backbone.backbone_from_weighted` does this by itself::
 
-A backbone around chosen nodes
-------------------------------
-
-The methods of this package treat all nodes alike. If you start from particular
-nodes (genes, organizations, characters) and ask how they are connected,
-NetworkX has what you need. **Path methods read a weight as a length, so invert
-strengths first**; otherwise they route through the weakest ties::
-
-    chosen = ["Valjean", "Marius", "Fantine", "Gavroche", "Napoleon"]
-
-    H = G.copy()
-    for u, v, data in H.edges(data=True):
-        data["length"] = 1 / data["weight"]  # strong ties are short
-
-**The fewest strong ties that connect them** form a Steiner tree, which adds
-other nodes only as links. :func:`~networkx.algorithms.approximation.steinertree.steiner_tree`
-raises an error when a component holds none of the chosen nodes, so go through
-the components::
-
-    from networkx.algorithms.approximation import steiner_tree
-
-    ties = []
-    for component in nx.connected_components(H):
-        inside = [v for v in chosen if v in component]
-        if len(inside) > 1:
-            ties += steiner_tree(H.subgraph(component), inside, weight="length").edges
-    tree = G.edge_subgraph(ties)
-
-A chosen node that is alone in its component has nothing to connect to and is
-left out. The tree is an approximation, at most twice as long as the shortest
-one. NetworkX 3.4 and 3.5 return longer trees than later releases (by 15% in the
-simulations below); ``method="kou"`` avoids that, but is slow there.
-
-**All shortest routes between them** show the alternatives that a tree hides::
-
-    routes = nx.edge_betweenness_centrality_subset(H, chosen, chosen, weight="length")
-    nx.set_edge_attributes(H, {e: x > 0 for e, x in routes.items()}, "on_route")
-    paths = nb.boolean_filter(H, "on_route")
-
-**Other nodes close to them**, whether or not they lie on a route, are ranked by
-random walks that restart at the chosen nodes. Here the weights stay
-strengths::
-
-    closeness = nx.pagerank(G, personalization=dict.fromkeys(chosen, 1))
-
-The table shows simulated networks of 200 nodes in eight groups that hide a
-connected set of 20 nodes, whose ties are three times as heavy as the others.
-Eight of the 20 are chosen. It gives the percentage of the kept ties that belong
-to the hidden set, and the percentage of the set's ties that are kept (means of
-20 simulations):
-
-.. list-table::
-   :header-rows: 1
-   :widths: 50 25 25
-
-   * - Method
-     - Kept ties in the set
-     - Set's ties kept
-   * - Steiner tree
-     - 89
-     - 29
-   * - All shortest routes
-     - 77
-     - 43
-   * - Steiner tree with strengths used as lengths
-     - 8
-     - 4
-
-The result is not a test: it always connects the chosen nodes, whether or not
-anything special links them. When the hidden ties are no heavier than the others,
-only 49% of the tree's ties belong to the set. To keep noise out of the routes,
-score and filter the network first, and check that the chosen nodes are still
-connected.
+    weighted = nb.multigraph_to_weighted(MG, edge_type_attr="edge_type")
 
 .. _workflow-correlations:
 
-Correlation matrices
---------------------
+Starting from a correlation matrix
+----------------------------------
+
+.. seealso:: :ref:`tutorial-correlation-networks`, a narrative tutorial that tests each step on series with a known answer.
 
 A correlation matrix links every pair of variables, and entries measured from
 few observations are partly noise.
@@ -418,9 +245,9 @@ rather than a p-value cut::
     H = nb.global_sparsification(G, s=0.05)
     backbone = nb.boolean_filter(H, "global_sparsification_keep")
 
-    # Or a planar graph, or a spanning tree:
-    H = nb.planar_maximally_filtered_graph(G)
-    backbone = nb.boolean_filter(H, "pmfg_keep")
+    # Or a planar graph, which gives every variable a place:
+    H = nb.triangulated_maximally_filtered_graph(G)
+    backbone = nb.boolean_filter(H, "tmfg_keep")
 
 The noise bound assumes independent observations and more observations than
 variables. Autocorrelated series produce spurious structure; the function's
@@ -439,18 +266,9 @@ around a strong link in a correlation network are often of this kind.
 :func:`~nx_backbone.partial_correlation_filter` replaces each correlation by
 what is left of it with all other variables held fixed. It returns a dense
 graph whose weights are partial correlations, positive or negative. They are
-not significance scores, so continue with a sparsifier rather than a p-value
-cut::
+not significance scores, so continue with a sparsifier as above::
 
-    import numpy as np
-
-    X = ...                              # one row per variable, one column per time
-    C = np.corrcoef(X)                   # or df.corr(), one column per variable
     G = nb.partial_correlation_filter(C, n_observations=X.shape[1])
-
-    # The strongest positive links, for example 5% of all pairs:
-    H = nb.global_sparsification(G, s=0.05)
-    backbone = nb.boolean_filter(H, "global_sparsification_keep")
 
 The number of observations sets a ridge penalty, which keeps the result stable
 when observations are few; pass ``ridge=`` to choose it yourself. Pass the full
@@ -559,63 +377,78 @@ To ask instead which edges are in the backbone of *every* layer, use
 :func:`~nx_backbone.consensus_backbone`; for layers in time order, see
 :doc:`temporal`.
 
-Visual comparison
------------------
+.. _workflow-chosen-nodes:
 
-Use :mod:`~nx_backbone.visualization` helpers to compare an original
-graph with a backbone and highlight dropped structure::
+A backbone around chosen nodes
+------------------------------
 
-    backbone = nb.threshold_filter(
-        nb.disparity_filter(G), "disparity_pvalue", 0.05, include_all_nodes=False
-    )
-    fig, ax, diff = nb.compare_graphs(G, backbone, return_diff=True)
-    print(f"Removed nodes: {len(diff['removed_nodes'])}")
+The methods of this package treat all nodes alike. If you start from particular
+nodes (genes, organizations, characters) and ask how they are connected,
+NetworkX has what you need. **Path methods read a weight as a length, so invert
+strengths first**; otherwise they route through the weakest ties::
 
-Methods with boolean keep flags
--------------------------------
+    chosen = ["Valjean", "Marius", "Fantine", "Gavroche", "Napoleon"]
 
-Several methods provide built-in boolean edge attributes specifically for
-the filter step. Apply :func:`~nx_backbone.boolean_filter` to extract
-the final backbone:
+    H = G.copy()
+    for u, v, data in H.edges(data=True):
+        data["length"] = 1 / data["weight"]  # strong ties are short
 
-- :func:`~nx_backbone.global_threshold_filter` -> ``global_threshold_keep``
-- :func:`~nx_backbone.strongest_n_ties` -> ``strongest_n_ties_keep``
-- :func:`~nx_backbone.global_sparsification` -> ``global_sparsification_keep``
-- :func:`~nx_backbone.primary_linkage_analysis` -> ``primary_linkage_keep``
-- :func:`~nx_backbone.edge_betweenness_filter` -> ``edge_betweenness_keep``
-- :func:`~nx_backbone.node_degree_filter` -> ``node_degree_keep``
-- :func:`~nx_backbone.s_core_backbone` with ``s=...`` -> ``s_core_keep``
-- :func:`~nx_backbone.metric_backbone` -> ``metric_keep``
-- :func:`~nx_backbone.ultrametric_backbone` -> ``ultrametric_keep``
-- :func:`~nx_backbone.local_scaling_backbone` -> ``local_scale_keep``
-- :func:`~nx_backbone.spanner_backbone` -> ``spanner_keep``
-- :func:`~nx_backbone.effective_resistance_sparsifier` -> ``resistance_keep``
-  (use the kept edges with ``weight="resistance_weight"``)
-- :func:`~nx_backbone.adaptive_flow_backbone` -> ``adaptive_flow_keep``
-- :func:`~nx_backbone.edge_collapse_backbone` -> ``edge_collapse_keep``
-- :func:`~nx_backbone.hodge_decomposition` -> ``hodge_keep``
-- :func:`~nx_backbone.h_backbone` -> ``h_backbone_keep``
-- :func:`~nx_backbone.modularity_backbone` -> ``modularity_keep``
-- :func:`~nx_backbone.planar_maximally_filtered_graph` -> ``pmfg_keep``
-- :func:`~nx_backbone.triangulated_maximally_filtered_graph` -> ``tmfg_keep``
-- :func:`~nx_backbone.maximum_spanning_tree_backbone` -> ``mst_keep``
-- :func:`~nx_backbone.orthogonal_mst_backbone` -> ``omst_keep`` (and
-  ``omst_round``)
-- :func:`~nx_backbone.multiple_linkage_analysis` -> ``mla_keep``
-- :func:`~nx_backbone.mdl_backbone` -> ``mdl_keep``
-- :func:`~nx_backbone.sparsify` / :func:`~nx_backbone.lspar` /
-  :func:`~nx_backbone.local_degree` -> ``sparsify_keep``
+**The fewest strong ties that connect them** form a Steiner tree, which adds
+other nodes only as links. :func:`~networkx.algorithms.approximation.steinertree.steiner_tree`
+raises an error when a component holds none of the chosen nodes, so go through
+the components::
 
-For bipartite projections, :func:`~nx_backbone.sdsm` and
-:func:`~nx_backbone.fdsm` return full projected graphs with p-values
-(``sdsm_pvalue`` / ``fdsm_pvalue``), which you can then filter with
-:func:`~nx_backbone.threshold_filter`. Use ``projection=`` to attach
-``simple``, ``hyper``, ``probs``, or ``ycn`` projection weights.
+    from networkx.algorithms.approximation import steiner_tree
 
-Method gallery
---------------
+    ties = []
+    for component in nx.connected_components(H):
+        inside = [v for v in chosen if v in component]
+        if len(inside) > 1:
+            ties += steiner_tree(H.subgraph(component), inside, weight="length").edges
+    tree = G.edge_subgraph(ties)
 
-Each backbone module's API page has a method gallery: every method's
-backbone drawn over its original graph, regenerated whenever the
-documentation is built. :doc:`../tutorials/graph_gallery` links to them all
-and compares the methods side by side.
+A chosen node that is alone in its component has nothing to connect to and is
+left out. The tree is an approximation, at most twice as long as the shortest
+one. NetworkX 3.4 and 3.5 return longer trees than later releases (by 15% in the
+simulations below); ``method="kou"`` avoids that, but is slow there.
+
+**All shortest routes between them** show the alternatives that a tree hides::
+
+    routes = nx.edge_betweenness_centrality_subset(H, chosen, chosen, weight="length")
+    nx.set_edge_attributes(H, {e: x > 0 for e, x in routes.items()}, "on_route")
+    paths = nb.boolean_filter(H, "on_route")
+
+**Other nodes close to them**, whether or not they lie on a route, are ranked by
+random walks that restart at the chosen nodes. Here the weights stay
+strengths::
+
+    closeness = nx.pagerank(G, personalization=dict.fromkeys(chosen, 1))
+
+The table shows simulated networks of 200 nodes in eight groups that hide a
+connected set of 20 nodes, whose ties are three times as heavy as the others.
+Eight of the 20 are chosen. It gives the percentage of the kept ties that belong
+to the hidden set, and the percentage of the set's ties that are kept (means of
+20 simulations):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 50 25 25
+
+   * - Method
+     - Kept ties in the set
+     - Set's ties kept
+   * - Steiner tree
+     - 89
+     - 29
+   * - All shortest routes
+     - 77
+     - 43
+   * - Steiner tree with strengths used as lengths
+     - 8
+     - 4
+
+The result is not a test: it always connects the chosen nodes, whether or not
+anything special links them. When the hidden ties are no heavier than the others,
+only 49% of the tree's ties belong to the set. To keep noise out of the routes,
+score and filter the network first, and check that the chosen nodes are still
+connected.

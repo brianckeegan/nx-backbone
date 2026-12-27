@@ -478,7 +478,8 @@ figures.show(
 # are in minutes.  The data are the same; only the unit changed.  We run two
 # count models, the noise-corrected filter (Coscia and Neffke, 2017) and the
 # ECM filter (Gemmetto et al., 2017), and, for contrast, the disparity filter,
-# which reads shares.
+# which reads shares.  A plain 0.05 is enough to see what the unit does; for a
+# backbone to use, correct the first two over all pairs (:ref:`sparse-networks`).
 
 RECORDINGS = {
     "chapters, unit=1": (G, 1),

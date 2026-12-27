@@ -170,6 +170,8 @@ sphinx_gallery_conf = {
 html_theme = "pydata_sphinx_theme"
 html_theme_options = {
     "github_url": "https://github.com/brianckeegan/nx-backbone",
+    # The default, "nx-backbone <version> documentation", is wider than a phone.
+    "logo": {"text": "nx-backbone"},
     "use_edit_page_button": True,
     "show_toc_level": 2,
     "navigation_with_keys": True,

@@ -1,28 +1,34 @@
 Hypergraph Backbones
 ====================
 
-This tutorial demonstrates backbone extraction for **hypergraphs** -- networks
-whose edges (hyperedges) join an arbitrary number of nodes, capturing
-higher-order interactions that pairwise graphs cannot. It covers the
-information-theoretic (MDL) backbone, structural reductions, statistical
-validation, and interoperability with the higher-order ecosystem.
+A meeting of five people is one event, not ten pairs. In a **hypergraph** an edge (a
+*hyperedge*) joins any number of nodes, so groups stay groups. Such data are often
+redundant, with small groups inside larger ones. The functions on this page keep a
+subset of the hyperedges.
 
-For the same methods told as one case study, with figures of the
-description-length trade-off, the local aggregation rules and the statistical
-validation, see :doc:`/auto_examples/hypergraphs/plot_hypergraph_backbones`.
+.. list-table::
+   :header-rows: 1
+   :widths: 50 50
 
-What is a hypergraph backbone?
-------------------------------
+   * - You want
+     - Use
+   * - the hyperedges that describe the others
+     - :func:`~nx_backbone.mdl_hypergraph_backbone`
+   * - the same, but no node may lose its own interactions
+     - :func:`~nx_backbone.local_mdl_hypergraph_backbone`
+   * - groups that meet more often than chance
+     - :func:`~nx_backbone.statistically_validated_hypergraph`
+   * - only groups of some size, or not inside another
+     - :func:`~nx_backbone.order_filter`, :func:`~nx_backbone.maximal_hyperedges`
+   * - fewer hyperedges, but the same cuts, to compute faster
+     - :func:`~nx_backbone.hypergraph_resistance_sparsifier`
 
-Real higher-order datasets -- co-authorship teams, group chats, protein
-complexes -- are often dense and redundant, with smaller interactions nested
-inside larger ones. A hypergraph backbone keeps only the essential hyperedges.
-Unlike the :doc:`bipartite_backbone` methods (which project a hypergraph to a
-pairwise graph), these methods return a **sub-hypergraph**: a subset of the
-original hyperedges.
+If your question is about *pairs* (which two people meet more often than chance?), use
+the projection methods of :doc:`bipartite_backbone` instead. For the methods below told
+as one case study, with figures, see
+:doc:`/auto_examples/hypergraphs/plot_hypergraph_backbones`.
 
-A hypergraph is represented as a plain iterable of hyperedges, each an iterable
-of node labels::
+A hypergraph is a plain list of hyperedges, each a collection of nodes::
 
     import nx_backbone as nb
 
@@ -33,15 +39,15 @@ of node labels::
         (8, 9),         # a separate pairwise interaction
     ]
 
-MDL backbone (parameter-free)
------------------------------
+Leave out what is redundant
+---------------------------
 
 :func:`~nx_backbone.mdl_hypergraph_backbone` implements the
 information-theoretic method of Kirkley, Felippe, Malizia & Battiston (2026). It
-keeps a minimal set of "parent" hyperedges from which the remaining "child"
-hyperedges can be reconstructed via overlap and nestedness, by minimizing a
-two-part description length. It is **fully nonparametric** for unweighted
-hypergraphs::
+keeps a small set of "parent" hyperedges from which the other, "child", hyperedges can
+be described cheaply because they overlap. It looks for the set that makes the whole
+description shortest (*minimum description length*, MDL), so there is no cutoff to
+choose::
 
     result = nb.mdl_hypergraph_backbone(H)
 
@@ -52,7 +58,8 @@ hypergraphs::
 The result is a :class:`~nx_backbone.HypergraphBackbone`. The inverse
 compression ratio ``eta`` (also available via
 :func:`~nx_backbone.hypergraph_compression_ratio`) is near 0 for highly
-redundant hypergraphs and equals 1 when no compression is possible.
+redundant hypergraphs and equals 1 when no compression is possible. Few
+overlaps mean that almost everything stays.
 
 On a real dataset, the Davis Southern Women read as a hypergraph (each event
 is a hyperedge on the women who attended it), the method gallery shows which
@@ -64,16 +71,10 @@ events the MDL backbone keeps:
 Choosing the optimizer
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-Exact minimization is combinatorial, so the backbone is found with a greedy
-heuristic over the intersection graph. Two schemes are available (Appendix D of
-the paper):
-
-- ``method="edge"`` adds parent--child links by decreasing gain;
-- ``method="node"`` adds backbone parents by decreasing total gain;
-- ``method="auto"`` (the default) runs **both** and keeps the lower description
-  length, exactly as the paper does.
-
-::
+The exact minimum is out of reach, so the search is greedy. ``method="edge"`` adds
+parent--child links by decreasing gain, and ``method="node"`` adds parents by decreasing
+total gain. The default, ``"auto"``, runs both and keeps the shorter description, as
+the paper does::
 
     edge = nb.mdl_hypergraph_backbone(H, method="edge")
     node = nb.mdl_hypergraph_backbone(H, method="node")
@@ -81,8 +82,7 @@ the paper):
 
     print(edge.description_length, node.description_length, auto.description_length)
 
-``"auto"`` never does worse than either scheme. Use ``"edge"`` for the fastest
-single pass on large hypergraphs.
+Use ``"edge"`` if a large hypergraph takes too long.
 
 Weighted hypergraphs
 ~~~~~~~~~~~~~~~~~~~~~
@@ -95,8 +95,8 @@ high-weight hyperedge out of the backbone::
     weights = [1, 1, 5, 1]   # the {2, 3, 4} interaction is strong
     result = nb.mdl_hypergraph_backbone(H, weights=weights, gamma=0.1)
 
-Local MDL backbone
-~~~~~~~~~~~~~~~~~~
+Keep every node's important interactions
+----------------------------------------
 
 The MDL backbone is *global*: a hyperedge is dropped whenever some
 overlapping hyperedge anywhere in the hypergraph encodes it cheaply. Appendix E
@@ -168,13 +168,28 @@ compression. ``weights``, ``gamma``, ``prior``, and ``method`` work as for
 :func:`~nx_backbone.mdl_hypergraph_backbone` and apply within each
 neighborhood.
 
-Structural reductions
----------------------
+Find groups that meet more often than chance
+--------------------------------------------
 
-Several purely structural backbones have no analog in pairwise graphs:
+:func:`~nx_backbone.statistically_validated_hypergraph` keeps hyperedges
+that **recur** more often than expected if their nodes met at random, each as active
+as it is (Musciotto, Battiston & Mantegna, 2021). The data must therefore contain
+repeated interactions, or integer ``weights`` that count them. If each group appears only
+once, there is little to test::
 
-- :func:`~nx_backbone.maximal_hyperedges` -- inclusion (toplex) reduction:
-  drop every hyperedge contained in another::
+    events = [(1, 2)] * 5 + [(3, 4)] * 100      # {1, 2} co-occurs 5x; {3, 4} is background
+    result = nb.statistically_validated_hypergraph(events, alpha=0.05)
+    print(result.validated)                     # [frozenset({1, 2})]
+    print(result.pvalues[frozenset({1, 2})])
+
+:func:`~nx_backbone.statistically_validated_cores` also finds *parts* of hyperedges:
+three people who are always together, in meetings that others join. Both need SciPy.
+
+Select by size or nesting
+-------------------------
+
+- :func:`~nx_backbone.maximal_hyperedges` -- drop every hyperedge
+  contained in another, however large the difference::
 
     nb.maximal_hyperedges(H)        # [frozenset({1, 2, 3, 4}), frozenset({8, 9})]
 
@@ -187,30 +202,12 @@ Several purely structural backbones have no analog in pairwise graphs:
 
     nb.s_components(H, s=2)
 
-Statistical validation (SVH / SVC)
-----------------------------------
+Make a large hypergraph cheaper to compute with
+-----------------------------------------------
 
-:func:`~nx_backbone.statistically_validated_hypergraph` keeps hyperedges
-that **recur** more often than expected under a null model preserving node
-activity (Musciotto, Battiston & Mantegna, 2021). Repeated hyperedges (or
-integer ``weights``) are treated as interaction counts::
-
-    events = [(1, 2)] * 5 + [(3, 4)] * 100      # {1, 2} co-occurs 5x; {3, 4} is background
-    result = nb.statistically_validated_hypergraph(events, alpha=0.05)
-    print(result.validated)                     # [frozenset({1, 2})]
-    print(result.pvalues[frozenset({1, 2})])
-
-:func:`~nx_backbone.statistically_validated_cores` additionally validates
-significant sub-groups (cores), attributing significance to the largest
-validated group. Both require ``scipy``.
-
-Spectral sparsification
------------------------
-
-:func:`~nx_backbone.hypergraph_resistance_sparsifier` makes a large hypergraph
-cheaper to compute with, rather than picking out its important hyperedges. It
-draws hyperedges at random and gives them new weights, so that the weight of
-every cut is preserved in expectation. Hyperedges that hold parts of the
+:func:`~nx_backbone.hypergraph_resistance_sparsifier` does not pick out the
+important hyperedges. It draws hyperedges at random and gives them new weights, so that
+the weight of every cut is the same on average. Hyperedges that hold parts of the
 hypergraph together are drawn more often, however light they are::
 
     import itertools
@@ -218,12 +215,14 @@ hypergraph together are drawn more often, however light they are::
     dense = list(itertools.combinations(range(20), 3))   # 1,140 hyperedges
     result = nb.hypergraph_resistance_sparsifier(dense, samples=300, seed=1)
     print(len(result))                       # number of hyperedges kept
-    print(result.weights)                    # use these, not the original weights
+    new_weights = result.weights             # use these, not the original ones
 
-It pays off for hypergraphs with many more hyperedges than nodes.
+Use it only for hypergraphs with many more hyperedges than nodes, and never with the
+original weights. If no weak link holds the hypergraph together, keeping the heaviest
+hyperedges works about as well.
 
-Interoperability
-----------------
+Other formats and libraries
+---------------------------
 
 Convert a hypergraph to its incidence bipartite graph to reuse the projection
 backbones (:doc:`bipartite_backbone`) such as SDSM and FDSM::

@@ -51,6 +51,10 @@ suite pins (``tests/test_les_miserables.py``), so the table always matches the
 installed version of the library. Methods marked *unweighted* run on
 ``G_unweighted``; every other method runs on the weighted graph ``G``.
 
+The counts show what the code does, not which backbone to use. The tests are cut at a
+plain 0.05. In a sparse network like this one, the noise-corrected, marginal likelihood,
+hypergeometric and ECM filters then keep many edges by chance (:ref:`sparse-networks`).
+
 .. les-miserables-table::
 
 The same counts as a chart, grouped by method family:

@@ -7,7 +7,7 @@ and the other libraries below are optional.
 From PyPI
 ---------
 
-With NumPy and SciPy, which many methods need (see :ref:`install-optional`)::
+With NumPy and SciPy, which some methods need (see :ref:`install-optional`)::
 
     pip install "nx-backbone[full]"
 
@@ -52,6 +52,8 @@ To change the code, install an editable copy with the test dependencies::
     pip install -e ".[full,test]"
     pytest
 
+See :doc:`contributing` for the documentation and lint tools.
+
 Upgrading from networkx-backbone
 --------------------------------
 
@@ -71,30 +73,68 @@ the other changes in 0.3.0.
 Optional dependencies
 ---------------------
 
-NumPy and SciPy are needed for statistical methods
-(:func:`~nx_backbone.marginal_likelihood_filter`,
-:func:`~nx_backbone.ecm_filter`), bipartite methods
-(:func:`~nx_backbone.sdsm`, :func:`~nx_backbone.fdsm`),
-:func:`~nx_backbone.doubly_stochastic_filter`,
-:func:`~nx_backbone.hodge_decomposition`,
-:func:`~nx_backbone.local_path_index`,
-:func:`~nx_backbone.link_reliability`,
-:func:`~nx_backbone.ricci_curvature_backbone`, KS measures
-(:func:`~nx_backbone.ks_degree`, :func:`~nx_backbone.ks_weight`),
-:func:`~nx_backbone.bootstrap_support`,
-:func:`~nx_backbone.check_null`, :func:`~nx_backbone.qap_test`,
-and statistically validated hypergraphs
-(:func:`~nx_backbone.statistically_validated_hypergraph`)::
+Most methods run with NetworkX alone: the disparity, noise-corrected,
+hypergeometric and LANS filters, the shortest-path, spanning-tree and core
+methods, nearly all neighborhood scores, and every filtering function. The ones
+below raise :class:`ImportError` without NumPy and SciPy, which come with::
 
     pip install "nx-backbone[full]"
+
+**Functions that need NumPy and SciPy**
+
+- Significance tests: :func:`~nx_backbone.marginal_likelihood_filter`,
+  :func:`~nx_backbone.covariate_filter`,
+  :func:`~nx_backbone.ecm_filter`,
+  :func:`~nx_backbone.direction_filter`,
+  :func:`~nx_backbone.polya_filter`,
+  :func:`~nx_backbone.gloss_filter`
+- Structural methods that solve a matrix problem:
+  :func:`~nx_backbone.doubly_stochastic_filter`,
+  :func:`~nx_backbone.effective_resistance_sparsifier`,
+  :func:`~nx_backbone.adaptive_flow_backbone`,
+  :func:`~nx_backbone.hodge_decomposition`
+- Proximity scores: :func:`~nx_backbone.local_path_index`,
+  :func:`~nx_backbone.ricci_curvature_backbone`,
+  :func:`~nx_backbone.link_reliability`
+- Correlation matrices: :func:`~nx_backbone.correlation_filter`,
+  :func:`~nx_backbone.partial_correlation_filter`
+- Two-mode networks, all projections and null models:
+  :func:`~nx_backbone.simple_projection`,
+  :func:`~nx_backbone.hyper_projection`,
+  :func:`~nx_backbone.probs_projection`,
+  :func:`~nx_backbone.ycn_projection`,
+  :func:`~nx_backbone.bipartite_projection`,
+  :func:`~nx_backbone.sdsm`,
+  :func:`~nx_backbone.fdsm`,
+  :func:`~nx_backbone.fixedfill`,
+  :func:`~nx_backbone.fixedrow`,
+  :func:`~nx_backbone.fixedcol`,
+  :func:`~nx_backbone.backbone_from_projection`,
+  :func:`~nx_backbone.bicm`,
+  :func:`~nx_backbone.fastball`
+- Hypergraphs: :func:`~nx_backbone.hypergraph_resistance_sparsifier`,
+  :func:`~nx_backbone.statistically_validated_hypergraph`,
+  :func:`~nx_backbone.statistically_validated_cores`
+- Networks over time: :func:`~nx_backbone.weight_trend`,
+  :func:`~nx_backbone.kalman_backbone`,
+  :func:`~nx_backbone.edge_persistence_hmm`
+- Checks and comparisons: :func:`~nx_backbone.ks_degree`,
+  :func:`~nx_backbone.ks_weight`,
+  :func:`~nx_backbone.bootstrap_support`,
+  :func:`~nx_backbone.check_null`,
+  :func:`~nx_backbone.qap_test`
+
+**Options that need them**
+
+- ``disparity_filter(a=...)`` for any ``a`` other than 1;
+- ``observation_fraction(null="configuration")``;
+- a matrix instead of a graph, in :func:`~nx_backbone.to_graph` and the
+  functions that call it.
 
 The plotting helpers in :mod:`nx_backbone.visualization` need
 Matplotlib::
 
     pip install "nx-backbone[viz]"
-
-Calling a function whose optional dependency is missing raises
-:class:`ImportError`; everything else keeps working with NetworkX alone.
 
 pandas is optional and imported only when used: for data-frame input to
 :func:`~nx_backbone.to_graph` and the bipartite functions, for the event
@@ -223,26 +263,6 @@ These are the latest releases in December 2026. They were tested on Python
 Python 3.12 with the minimum versions listed under Requirements, and in one
 environment with the hypergraph libraries. pandas event tables need no
 adapter: see :func:`~nx_backbone.from_event_table`.
-
-Conda installation
-------------------
-
-Install from anaconda.org::
-
-    conda install -c brianckeegan nx-backbone
-
-Development installation
-------------------------
-
-Clone the repository and install in editable mode::
-
-    git clone https://github.com/brianckeegan/nx-backbone.git
-    cd nx-backbone
-    pip install -e ".[dev]"
-
-Run the test suite (including docstring examples) to verify the installation::
-
-    pytest --doctest-modules nx_backbone tests
 
 Requirements
 ------------

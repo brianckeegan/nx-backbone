@@ -24,7 +24,7 @@ Status key: **done**, **next** (planned for the next release), **planned**,
 Roadmap at a glance
 -------------------
 
-These figures and the table below are generated from this page every time the
+The figure and the table below are generated from this page every time the
 documentation is built, so they always match the lists that follow.
 
 .. figure:: _static/roadmap/status_by_section-light.svg
@@ -44,28 +44,6 @@ documentation is built, so they always match the lists that follow.
          status (idea, planned, next, done).
 
    Roadmap items per section, by status.
-
-.. figure:: _static/roadmap/roadmap_map-light.svg
-   :figclass: only-light
-   :class: only-light
-   :width: 100%
-   :alt: Network diagram: each roadmap section is a gray hub connected to its
-         items, which are colored by status and labeled with their GitHub
-         issue numbers.
-
-   Each section (gray) and its items, colored by status and labeled with their
-   GitHub issue numbers.
-
-.. figure:: _static/roadmap/roadmap_map-dark.svg
-   :figclass: only-dark
-   :class: only-dark
-   :width: 100%
-   :alt: Network diagram: each roadmap section is a gray hub connected to its
-         items, which are colored by status and labeled with their GitHub
-         issue numbers.
-
-   Each section (gray) and its items, colored by status and labeled with their
-   GitHub issue numbers.
 
 .. include:: _static/roadmap/status_table.inc
 
@@ -113,6 +91,88 @@ breaking changes:
   graph, node, and edge attributes through the filters.
 - CI now runs tests on every push and pull request (Python 3.12-3.14 and a
   NetworkX-only job), along with ruff lint and format checks and doctests.
+
+Finished since 0.4.0
+--------------------
+
+New methods for questions that the package could not answer before. Most were first
+tested on simulated networks with a known answer; what we measured, and when not
+to use a method, is in its documentation. The :doc:`changelog` has the changes that can
+affect existing code.
+
+New tests
+~~~~~~~~~
+
+- **done** (`#175 <https://github.com/brianckeegan/nx-backbone/issues/175>`_): ``hypergeometric_filter``: known groups as part of the null model.
+- **done** (`#187 <https://github.com/brianckeegan/nx-backbone/issues/187>`_): ``covariate_filter``: distance and other values of a pair as part of
+  the null model.
+- **done** (`#189 <https://github.com/brianckeegan/nx-backbone/issues/189>`_): ``direction_filter``: flows that are not returned.
+- **done** (`#192 <https://github.com/brianckeegan/nx-backbone/issues/192>`_): ``ecm_filter`` keeps mostly noise on sparse networks: documented, with
+  ``n_tests=`` to correct over all pairs.
+
+New structural methods
+~~~~~~~~~~~~~~~~~~~~~~
+
+- **done** (`#168 <https://github.com/brianckeegan/nx-backbone/issues/168>`_): ``strongest_n_ties(rule="both")``: mutual strongest ties.
+- **done** (`#171 <https://github.com/brianckeegan/nx-backbone/issues/171>`_): ``effective_resistance_sparsifier``: cuts of dense networks.
+- **done** (`#172 <https://github.com/brianckeegan/nx-backbone/issues/172>`_): ``triangulated_maximally_filtered_graph``: fast planar backbones.
+- **done** (`#173 <https://github.com/brianckeegan/nx-backbone/issues/173>`_): ``orthogonal_mst_backbone``: several spanning trees.
+- **done** (`#176 <https://github.com/brianckeegan/nx-backbone/issues/176>`_): ``s_core_backbone``: strongly tied cores.
+- **done** (`#179 <https://github.com/brianckeegan/nx-backbone/issues/179>`_): ``edge_collapse_backbone``: components and holes.
+- **done** (`#181 <https://github.com/brianckeegan/nx-backbone/issues/181>`_): ``adaptive_flow_backbone``: diffusion with few edges.
+- **done** (`#183 <https://github.com/brianckeegan/nx-backbone/issues/183>`_): ``hodge_decomposition``: hierarchy and circulation.
+- **done** (`#194 <https://github.com/brianckeegan/nx-backbone/issues/194>`_): ``hypergraph_resistance_sparsifier``: cuts of large hypergraphs.
+- **done** (`#206 <https://github.com/brianckeegan/nx-backbone/issues/206>`_): ``spanner_backbone``: distances within a chosen factor.
+- **done** (`#208 <https://github.com/brianckeegan/nx-backbone/issues/208>`_): ``local_scaling_backbone``: strongest ties on the scale of both ends.
+
+Groups, bridges and errors
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- **done** (`#180 <https://github.com/brianckeegan/nx-backbone/issues/180>`_): ``ricci_curvature_backbone``: groups and bridges where triangles are
+  few.
+- **done** (`#207 <https://github.com/brianckeegan/nx-backbone/issues/207>`_): ``link_reliability``: links that may be errors.
+
+Size, correlations and checks
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- **done** (`#169 <https://github.com/brianckeegan/nx-backbone/issues/169>`_): ``select_threshold``: a cutoff from connectivity.
+- **done** (`#170 <https://github.com/brianckeegan/nx-backbone/issues/170>`_): ``mdl_backbone``: a size chosen by description length.
+- **done** (`#174 <https://github.com/brianckeegan/nx-backbone/issues/174>`_): ``correlation_filter``: correlation matrices without noise and global
+  mode.
+- **done** (`#184 <https://github.com/brianckeegan/nx-backbone/issues/184>`_): ``partial_correlation_filter``: direct links, also with few
+  observations.
+- **done** (`#188 <https://github.com/brianckeegan/nx-backbone/issues/188>`_): ``check_null``: does the null model resemble the network?
+- **done** (`#190 <https://github.com/brianckeegan/nx-backbone/issues/190>`_): ``qap_test``: association with another network.
+- **done** (`#205 <https://github.com/brianckeegan/nx-backbone/issues/205>`_): ``bootstrap_support``: edges that hang on a few events.
+
+Consistency and guides
+~~~~~~~~~~~~~~~~~~~~~~
+
+- **done** (`#202 <https://github.com/brianckeegan/nx-backbone/issues/202>`_): One treatment of names, missing weights, seeds and impossible values in
+  all functions, with clear errors.
+- **done** (`#209 <https://github.com/brianckeegan/nx-backbone/issues/209>`_): Guide: several networks of the same nodes. No new function was needed.
+- **done** (`#211 <https://github.com/brianckeegan/nx-backbone/issues/211>`_): Guide: how chosen nodes are connected, with NetworkX's own functions.
+- **done** (`#214 <https://github.com/brianckeegan/nx-backbone/issues/214>`_): Installation from PyPI, conda and GitHub.
+- **done** (`#201 <https://github.com/brianckeegan/nx-backbone/issues/201>`_): Guides and tutorials ordered by question, covering all the new methods.
+
+Tried and dropped
+~~~~~~~~~~~~~~~~~
+
+These ideas did not pass the tests. The issues have the measurements.
+
+- A null model for continuous weights (`#177 <https://github.com/brianckeegan/nx-backbone/issues/177>`_). On sparse networks it either kept noise
+  or found nothing; ``disparity_filter`` did better.
+- A backbone of the most persistent holes, the *homological scaffold* (`#182 <https://github.com/brianckeegan/nx-backbone/issues/182>`_). Its scores
+  depend on the software that computes them, and the stable version is slow.
+  ``edge_collapse_backbone`` keeps the holes instead.
+- *b*-matching, which gives every node the same number of links (`#210 <https://github.com/brianckeegan/nx-backbone/issues/210>`_). On real contact
+  networks it found no more true ties than mutual strongest ties at 5 links per node,
+  and it has no good rule for tied weights.
+- A cutoff from decoy edges (`#204 <https://github.com/brianckeegan/nx-backbone/issues/204>`_). It missed its target of 10% false edges in at least
+  half of the simulated settings, and few real networks come close to the null that
+  it needs.
+- Weighted trusses (`#212 <https://github.com/brianckeegan/nx-backbone/issues/212>`_). They ranked edges no better than ``jaccard_backbone``, and
+  for dense cores NetworkX's ``k_truss`` did better.
 
 Released in 0.4.0
 -----------------

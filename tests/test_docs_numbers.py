@@ -20,9 +20,11 @@ parameters of synthetic data), values marked "e.g.", and results quoted from
 the literature.  Printed output in doctests is checked by the doctests.
 """
 
+import csv
 import doctest
 import functools
 import importlib
+import inspect
 import pkgutil
 import re
 from fractions import Fraction
@@ -115,6 +117,42 @@ def _lm():
 @functools.cache
 def _scored(method, **kw):
     return getattr(nb, method)(_lm(), **kw)
+
+
+def _all_pairs(method, attr):
+    """Edges kept at 0.05, Benjamini-Hochberg over all pairs of nodes."""
+    n = _lm().number_of_nodes()
+    pairs = n * (n - 1) // 2
+    H = nb.threshold_filter(_scored(method), attr, ALPHA, mtc="bh", n_tests=pairs)
+    return H.number_of_edges()
+
+
+def _karate_groups():
+    G = nx.karate_club_graph()
+    n = G.number_of_nodes()
+    scored = nb.hypergeometric_filter(G, groups="club")
+    return nb.threshold_filter(
+        scored, "hypergeometric_pvalue", ALPHA, mtc="bh", n_tests=n * (n - 1) // 2
+    ).number_of_edges()
+
+
+def _ecm_plain():
+    """ecm_pvalue < 0.05: edges kept, their share, and the share under the null."""
+    assert _all_pairs("ecm_filter", "ecm_pvalue") == 0  # "This keeps nothing."
+
+    def share(G):
+        p = [p for *_, p in nb.ecm_filter(G).edges(data="ecm_pvalue")]
+        return sum(x < ALPHA for x in p) / len(p)
+
+    null = nb.check_null(_lm(), "ecm_filter", statistics=[share], seed=1)["share"]
+    kept = _kept("ecm_filter", "ecm_pvalue")
+    return kept, round(100 * share(_lm())), round(100 * null["median"])
+
+
+def _bh(method, attr):
+    """Edges kept at 0.05 with the Benjamini-Hochberg correction."""
+    scored = _scored(method)
+    return nb.threshold_filter(scored, attr, ALPHA, mtc="bh").number_of_edges()
 
 
 @functools.cache
@@ -276,17 +314,6 @@ def _accepts_directed(module, name):
     return True
 
 
-def _directed_count(module):
-    names = _methods(module)
-    directed = sum(_accepts_directed(module, name) for name in names)
-    return directed, len(names)
-
-
-def _all_directed(module):
-    directed, total = _directed_count(module)
-    return (total,) if directed == total else (f"{directed} of {total}",)
-
-
 # ---------------------------------------------------------------------------
 # Doctested pages
 # ---------------------------------------------------------------------------
@@ -359,7 +386,6 @@ def _tb_beta_one_percent():
 _SB = "tutorials/statistical_backbone"
 _HB = "tutorials/hypergraph_backbone"
 _WT = "user_guide/weight_transforms"
-_DG = "user_guide/directed_graphs"
 
 NUMBERS = [
     # Statistical backbones on Les Misérables.
@@ -368,7 +394,7 @@ NUMBERS = [
         "the default keeps {} of {} edges at 0.05",
         lambda: (_kept("noise_corrected_filter", "nc_pvalue"), _lm().size()),
     ),
-    (_SB, "the ``delta`` rule keeps {}.", lambda: (_delta_rule_kept(),)),
+    (_SB, "Here the ``delta`` rule keeps {}.", lambda: (_delta_rule_kept(),)),
     (
         _SB,
         r"the fit gives :math:`a \approx {}` and the backbone keeps {} edges",
@@ -437,6 +463,35 @@ NUMBERS = [
         _WT,
         "about {}% of the edges fall below 0.05",
         lambda: (_or_rule_rate(),),
+    ),
+    (
+        "tutorials/statistical_backbone",
+        "Corrected over all pairs, {} are left.",
+        lambda: (_all_pairs("noise_corrected_filter", "nc_pvalue"),),
+    ),
+    (
+        "tutorials/statistical_backbone",
+        "Only {} of the {} ties pass",
+        lambda: (_karate_groups(), nx.karate_club_graph().number_of_edges()),
+    ),
+    (
+        "tutorials/statistical_backbone",
+        "A plain 0.05 keeps {} edges, {}% of them. That is no finding: in networks "
+        "simulated from the model itself, with nothing to find, about {}% pass.",
+        lambda: _ecm_plain(),
+    ),
+    (
+        "quickstart",
+        "the backbone had {} edges, and the correction leaves {}. ",
+        lambda: (
+            _kept("disparity_filter", "disparity_pvalue"),
+            _bh("disparity_filter", "disparity_pvalue"),
+        ),
+    ),
+    (
+        "quickstart",
+        "so every pair counts as a test. It keeps {} edges::",
+        lambda: (_all_pairs("marginal_likelihood_filter", "ml_pvalue"),),
     ),
     # Hypergraphs (code comments that give the output).
     (
@@ -546,23 +601,44 @@ NUMBERS = [
         _tb_others,
     ),
     (_TB, "a correction across the {} edges", lambda: (len(_tb()["pairs"]),)),
-    # API counts.
-    (
-        "user_guide/choosing_method",
-        "Neighborhood similarity methods ({})",
-        # link_reliability and ricci_curvature_backbone have rows of their own.
-        lambda: (len(_methods("proximity")) - 2,),
-    ),
-    (_DG, "**Statistical methods** (all {}):", lambda: _all_directed("statistical")),
-    (_DG, "**Structural ({} of {})**", lambda: _directed_count("structural")),
-    (_DG, "**Proximity methods** ({} of {}):", lambda: _directed_count("proximity")),
-    (_DG, "**Measures** (all {}):", lambda: _all_directed("measures")),
 ]
+
+
+@functools.cache
+def _nothing_planted(mean_degree, n=150):
+    """Shares of links kept in a network whose weights do not depend on the nodes.
+
+    The marginal likelihood and disparity filters, with the correction that
+    ``choosing_method`` recommends for each, at 10%.
+    """
+    import numpy as np
+
+    rng = np.random.default_rng(1)
+    G = nx.gnp_random_graph(n, mean_degree / (n - 1), seed=1)
+    for u, v in G.edges():
+        G[u][v]["weight"] = int(rng.geometric(0.35))
+    kept = []
+    for method, score, tests in [
+        (nb.marginal_likelihood_filter, "ml_pvalue", n * (n - 1) // 2),
+        (nb.disparity_filter, "disparity_pvalue", None),
+    ]:
+        H = nb.threshold_filter(method(G), score, 0.1, mtc="bh", n_tests=tests)
+        kept.append(H.number_of_edges() / G.number_of_edges())
+    return kept
+
 
 FACTS = [
     (
         _SB,
-        "the same edges as the marginal likelihood filter below",
+        "it kept a fifth or more of the links with nothing to find",
+        lambda: all(
+            _nothing_planted(k)[0] >= 0.2 and _nothing_planted(k)[1] < 0.01
+            for k in (5, 25)
+        ),
+    ),
+    (
+        _SB,
+        "the same edges as the marginal likelihood filter, whose null",
         lambda: (
             _edge_set(_backbone("noise_corrected_filter", "nc_pvalue"))
             == _edge_set(_backbone("marginal_likelihood_filter", "ml_pvalue"))
@@ -677,6 +753,142 @@ def test_page_states_a_true_comparison(claim):
         f"docs/{page}.rst says {passage!r}, which the library no longer bears "
         "out.  Update the page."
     )
+
+
+_SCORERS = ("statistical", "structural", "proximity", "hybrid", "unweighted")
+
+
+def _method_rows():
+    """``{method: [other cells]}`` of the tables of ``choosing_method``."""
+    path = DOCS / "user_guide" / "choosing_method.rst"
+    if not path.exists():
+        pytest.skip("docs not available")
+    section = path.read_text(encoding="utf-8").split("Method comparison table\n---", 1)
+    rows = {}
+    for line in section[1].splitlines():
+        if line.startswith("   :func:`"):
+            first, *cells = next(csv.reader([line], skipinitialspace=True))
+            rows[re.search(r"~nx_backbone\.(\w+)", first)[1]] = cells
+    return rows
+
+
+def test_comparison_table_has_every_method():
+    # The neighborhood scores share a row, and the page links to their tutorial.
+    shared = set(_methods("proximity")) - {
+        "link_reliability",
+        "ricci_curvature_backbone",
+    }
+    listed = _method_rows().keys() | shared
+    assert not {n for m in _SCORERS for n in _methods(m)} - listed
+
+
+def test_comparison_table_says_which_methods_take_directed_graphs():
+    undirected = nx.Graph([(0, 1, {"weight": 2}), (1, 2, {"weight": 1})])
+    wrong = {}
+    for module in _SCORERS:
+        for name in _methods(module):
+            row = _method_rows().get(name)
+            if row is None:
+                continue
+            directed = "yes" if _accepts_directed(module, name) else "no"
+            try:
+                getattr(nb, name)(undirected, **_REQUIRED.get(name, {}))
+            except nx.NetworkXNotImplemented:
+                directed = "only"
+            except nx.NetworkXError:
+                pass  # a required argument that does not fit this graph
+            if row[2] != directed:
+                wrong[name] = (row[2], directed)
+    assert not wrong, f"(table, library): {wrong}"
+
+
+def test_comparison_table_says_which_methods_keep_a_network_connected():
+    G = nx.barabasi_albert_graph(30, 3, seed=1)
+    for i, (u, v) in enumerate(sorted(G.edges())):
+        G[u][v]["weight"] = 1 + i % 7
+    for name in [n for n, row in _method_rows().items() if row[-1] == "yes"]:
+        H = getattr(nb, name)(G)
+        (flag,) = {k for *_, d in H.edges(data=True) for k in d if k.endswith("_keep")}
+        assert nx.is_connected(nb.boolean_filter(H, flag)), name
+
+
+def test_every_public_function_is_on_a_page_beyond_the_api():
+    if not DOCS.exists():
+        pytest.skip("docs not available")
+    pages = [DOCS / "concepts.rst", DOCS / "quickstart.rst"]
+    pages += sorted((DOCS / "tutorials").glob("*.rst"))
+    pages += sorted((DOCS / "user_guide").glob("*.rst"))
+    text = "\n".join(p.read_text(encoding="utf-8") for p in pages)
+    functions = {}  # an alias is documented by the function that it stands for
+    for name in nb.__all__:
+        value = getattr(nb, name)
+        if inspect.isfunction(value) or hasattr(value, "orig_func"):
+            functions.setdefault(value, []).append(name)
+    converters = re.compile(r"(from|to)_(xgi|hypernetx|hypergraphx|hat)$")
+    missing = [
+        names
+        for names in functions.values()
+        if not any(re.search(rf"\b{n}\b", text) for n in names)
+        and not converters.match(names[0])  # named by library on one page
+    ]
+    assert not missing
+
+
+def test_directed_page_lists_the_methods_that_take_directed_graphs():
+    path = DOCS / "user_guide" / "directed_graphs.rst"
+    if not path.exists():
+        pytest.skip("docs not available")
+    text = path.read_text(encoding="utf-8")
+    takes = text.split("Methods that take directed graphs\n---", 1)[1]
+    takes, refuses = takes.split("Undirected-only methods\n---", 1)
+    refuses = refuses.split("If direction does not matter", 1)[0]
+    takes, refuses = (
+        set(re.findall(r":func:`~nx_backbone\.(\w+)`", part))
+        for part in (takes, refuses)
+    )
+    accepts = {
+        module: {n for n in _methods(module) if _accepts_directed(module, n)}
+        for module in (*_SCORERS, "measures")
+    }
+    assert takes == accepts["structural"] | {"glab_filter"}
+    assert refuses == {n for m in _SCORERS for n in _methods(m)} - set().union(
+        *accepts.values()
+    )
+    for module in ("statistical", "hybrid", "measures"):  # "all"
+        assert accepts[module] == set(_methods(module)), module
+
+
+def test_workflow_lists_the_attribute_of_every_method():
+    path = DOCS / "user_guide" / "workflow.rst"
+    if not path.exists():
+        pytest.skip("docs not available")
+    K = nx.karate_club_graph()
+    B = nx.davis_southern_women_graph()
+    women = [n for n, d in B.nodes(data=True) if d["bipartite"] == 0]
+    options = _REQUIRED | {
+        "s_core_backbone": {"s": 1},
+        "edge_collapse_backbone": {"persistent": True},
+        "fdsm": {"trials": 20, "seed": 1},
+    }
+    listed, problems = {"sparsify", "local_degree"}, {}  # these two: row of lspar
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("   :func:`~nx_backbone."):
+            continue
+        method, attribute, more = next(csv.reader([line], skipinitialspace=True))
+        name = re.search(r"~nx_backbone\.(\w+)", method)[1]
+        listed.add(name)
+        args = (B, women) if name in _methods("bipartite") else (K,)
+        try:
+            H = getattr(nb, name)(*args, **options.get(name, {}))
+        except nx.NetworkXNotImplemented:  # directed graphs only
+            H = getattr(nb, name)(_DIRECTED)
+        added = set(H.graph).union(*(d for *_, d in H.edges(data=True)))
+        added = added.union(*(d for _, d in H.nodes(data=True)))
+        named = set(re.findall(r"``([a-z][a-z_]*)``", attribute + more))
+        if not named <= added:
+            problems[name] = sorted(named - added)
+    assert not problems, f"attributes that the method does not add: {problems}"
+    assert not {n for m in _SCORERS for n in _methods(m)} - listed
 
 
 def test_words():

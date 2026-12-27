@@ -1,10 +1,12 @@
 Proximity-Based Edge Scoring
 ============================
 
-This tutorial demonstrates the proximity methods, which score edges based on
-how similar the neighborhoods of their endpoints are. High-scoring edges are
-structurally embedded within communities, while low-scoring edges tend to be
-bridges.
+Are the two ends of a link in the same group, or does the link bridge two groups? The
+proximity methods answer from the links around it, not from its weight. High scores mean
+embedded in a group; low scores mean a bridge, or an accidental link.
+
+Two cautions first. The scores are not p-values. And keeping the high scores **removes
+bridges**, so the backbone can fall into pieces: do not study paths or diffusion on it.
 
 .. seealso::
 
@@ -12,136 +14,87 @@ bridges.
    a narrative tutorial with figures comparing what Jaccard, Adamic-Adar and
    resource allocation reward, and how ``fraction_filter`` treats ties.
 
-Setup
------
+Start with Jaccard
+------------------
 
-::
+The Jaccard score is the share of the two nodes' neighbors that they have in common. It
+is fast, easy to explain, and does not favor hubs. No score has a natural cutoff, so keep
+a share of the edges, with ``ascending=False`` because high is good::
 
     import networkx as nx
     import nx_backbone as nb
 
     G = nx.les_miserables_graph()
-    print(f"Original: {G.number_of_nodes()} nodes, {G.number_of_edges()} edges")
-
-Local proximity methods
------------------------
-
-These methods use only the immediate neighborhoods of the edge endpoints.
-
-**Jaccard coefficient**: Ratio of common neighbors to total neighbors::
 
     H = nb.jaccard_backbone(G)
-    # Edges now have a "jaccard" attribute in [0, 1]
-
-**Dice coefficient**: Similar to Jaccard but uses average degree::
-
-    H = nb.dice_backbone(G)
-
-**Cosine similarity**: Geometric mean normalization::
-
-    H = nb.cosine_backbone(G)
-
-**Hub promoted / depressed indices**: Normalize by the minimum or maximum
-degree of the endpoints::
-
-    H_hpi = nb.hub_promoted_index(G)
-    H_hdi = nb.hub_depressed_index(G)
-
-**Leicht-Holme-Newman index**: Normalize by the product of degrees::
-
-    H = nb.lhn_local_index(G)
-
-**Preferential attachment score**: Product of endpoint degrees -- measures
-how expected an edge is under a random attachment model::
-
-    H = nb.preferential_attachment_score(G)
-
-**Adamic-Adar index**: Weights common neighbors by the inverse log of
-their degree, giving more weight to rare shared neighbors::
-
-    H = nb.adamic_adar_index(G)
-
-**Resource allocation index**: Similar to Adamic-Adar but uses inverse degree
-instead of inverse log-degree::
-
-    H = nb.resource_allocation_index(G)
-
-Quasi-local methods
--------------------
-
-These methods consider paths beyond immediate neighborhoods.
-
-**Graph distance proximity**: Reciprocal of shortest-path distance::
-
-    H = nb.graph_distance_proximity(G)
-
-Compute scores for all node pairs (not just existing edges)::
-
-    H_all = nb.graph_distance_proximity(G, all_pairs=True)
-
-**Local path index**: Considers paths of length 2 and 3 using adjacency
-matrix powers::
-
-    H = nb.local_path_index(G, epsilon=0.01)
-
-**Ricci curvature** (Ollivier, 2009; Ni et al., 2019): How far one endpoint's
-neighborhood has to be moved to become the other's. Neighbors that are adjacent
-to each other count as close even if none is shared, so it also works in sparse
-networks with few triangles. High inside groups, negative on bridges. It solves
-one transport problem per edge, so it is much slower than the other scores::
-
-    H = nb.ricci_curvature_backbone(G)
-    bridges = nb.threshold_filter(H, "ricci_curvature", 0, mode="below")
-
-A model of the whole network
-----------------------------
-
-**Link reliability**: The probability of the link under models that divide the
-nodes into groups, averaged over many ways to divide them. Edges with the
-lowest scores are candidates for errors, or bridges between groups::
-
-    H = nb.link_reliability(G, seed=42)
-
-    # Drop the least reliable tenth of the edges
-    backbone = nb.fraction_filter(H, "link_reliability", 0.9, ascending=False)
-
-Filtering by proximity
------------------------
-
-Use :func:`~nx_backbone.fraction_filter` to keep the most structurally
-embedded edges. Since higher proximity scores indicate more embedded edges,
-use ``ascending=False``::
-
-    H = nb.jaccard_backbone(G)
-
-    # Keep the top 30% most embedded edges
     backbone = nb.fraction_filter(H, "jaccard", 0.3, ascending=False)
     print(f"Backbone: {backbone.number_of_edges()} edges")
     print(f"Edge fraction: {nb.edge_fraction(G, backbone):.1%}")
 
 .. page-figure:: gallery:proximity/jaccard_backbone
 
-Comparing proximity methods
+When another score is better
 ----------------------------
 
-::
+**A shared hub should count for less.** Everybody knows a hub, so sharing one says
+little. :func:`~nx_backbone.resource_allocation_index` divides each common neighbor by
+its degree, and :func:`~nx_backbone.adamic_adar_index` by the logarithm of it. Both are
+sums, so they grow with the degrees of the two ends::
 
-    methods = {
-        "jaccard": ("jaccard", nb.jaccard_backbone(G)),
-        "dice": ("dice", nb.dice_backbone(G)),
-        "cosine": ("cosine", nb.cosine_backbone(G)),
-        "adamic_adar": ("adamic_adar", nb.adamic_adar_index(G)),
-        "resource_alloc": ("resource_allocation", nb.resource_allocation_index(G)),
-    }
+    H = nb.resource_allocation_index(G)
+    H = nb.adamic_adar_index(G)
 
-    for name, (attr, H) in methods.items():
-        backbone = nb.fraction_filter(H, attr, 0.3, ascending=False)
-        ef = nb.edge_fraction(G, backbone)
-        print(f"{name:20s}: {backbone.number_of_edges()} edges ({ef:.1%})")
+**Few triangles.** In a sparse network many linked nodes share no neighbor, and all
+these edges tie at 0. :func:`~nx_backbone.ricci_curvature_backbone` (Ollivier, 2009; Ni
+et al., 2019) also counts neighbors that are linked to each other. It asks how far one
+node's neighbors have to be moved to become the other's, and is negative on many
+bridges. It takes up to a few milliseconds per edge, much more than the scores above.
+Where triangles are plentiful it gains little::
 
-Every score keeps the same number of edges here, so the counts alone do not
-tell the methods apart; *which* edges they keep does. Plotting each edge's
-score against the product of its endpoint degrees shows what a score
-rewards:
+    H = nb.ricci_curvature_backbone(G)
+    bridges = nb.threshold_filter(H, "ricci_curvature", 0, mode="below")
+
+**Links that may be errors.** :func:`~nx_backbone.link_reliability` divides the nodes
+into groups in many ways and averages the probability that these models give each link.
+It also works where linked nodes share no neighbors, as in a two-mode network, and is the
+slowest score here. For links between nearby places, as on a map, Jaccard did better.
+Look at the lowest scores before you delete them: the only bridge between two groups
+also gets a low one::
+
+    H = nb.link_reliability(G, seed=42)
+
+    # Drop the least reliable tenth of the edges
+    backbone = nb.fraction_filter(H, "link_reliability", 0.9, ascending=False)
+
+**A share of every node's edges.** One cutoff for the whole network can leave whole
+regions without edges. :func:`~nx_backbone.lspar` keeps each node's most similar
+neighbors instead; see :doc:`unweighted_sparsification`.
+
+The other scores
+----------------
+
+They differ from Jaccard mostly in how they correct for degree. Use them if your field
+does, or to compare with published results.
+
+- :func:`~nx_backbone.dice_backbone` ranks edges exactly as Jaccard does.
+- :func:`~nx_backbone.cosine_backbone` divides by the geometric mean of the two degrees;
+  :func:`~nx_backbone.hub_promoted_index` by the smaller degree, which favors the links
+  of hubs; :func:`~nx_backbone.hub_depressed_index` by the larger one, which does the
+  opposite; :func:`~nx_backbone.lhn_local_index` by their product, which favors small
+  degrees even more.
+- :func:`~nx_backbone.neighborhood_overlap` is the number of common neighbors, without a
+  correction.
+- :func:`~nx_backbone.local_path_index` adds paths of three steps to the common
+  neighbors.
+- :func:`~nx_backbone.preferential_attachment_score` is the product of the degrees. It
+  ignores common neighbors, so it is a baseline and not a measure of similarity.
+- :func:`~nx_backbone.graph_distance_proximity` is 1 for every linked pair, so it is
+  only useful with ``all_pairs=True``, which also scores pairs without a link.
+
+What does a score reward?
+-------------------------
+
+Plot it against the product of the two degrees. Every score below keeps the same number
+of edges, but not the same edges:
 
 .. page-figure:: proximity_scoring/score-vs-degree

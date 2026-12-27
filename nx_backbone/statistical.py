@@ -1248,12 +1248,38 @@ def marginal_likelihood_filter(
     --------
     disparity_filter : Tests each endpoint separately.
     ecm_filter : Maximum-entropy null that also fixes degrees.
+    check_null : Whether the null model fits the network.
 
     Notes
     -----
     The p-values, one-tailed and signed, equal R ``backbone::mlf`` and netbone's
     marginal likelihood filter on Les Misérables and karate
     (``tests/test_reference_implementations.py``).
+
+    **Counts that come in bursts.**  The null takes every unit edge as an
+    independent event.  Most real counts vary more than that, and the filter
+    then keeps noise, whatever the correction.  The table shows simulated
+    networks of 150 nodes with a mean degree of 5 and of 25, filtered at 10%
+    with the Benjamini-Hochberg correction over all pairs (``n_tests=``): the
+    share of false edges among those kept when 25 edges were made six times as
+    heavy, and the share of all edges kept when none was (12 networks per
+    number).  The negative binomial weights have variance
+    :math:`\mu + 2\mu^2`; the geometric ones do not depend on the nodes.
+
+    =========================  =================  =====================
+    Weights                    False among kept   Kept, nothing planted
+    =========================  =================  =====================
+    Poisson, the null is true  2% / 2%            0% / 0%
+    Negative binomial          7% / 67%           0% / 2%
+    Geometric                  85% / 94%          39% / 22%
+    =========================  =================  =====================
+
+    :func:`check_null` shows this misfit where it is large: the network has
+    fewer edges and larger weights than the null expects.
+    :func:`noise_corrected_filter` has the same null.
+    :func:`disparity_filter`, with the same correction over the edges, kept 0%
+    to 9% false edges in these networks, but found 1% to 26% of the heavy ones,
+    against 93% or more here.
 
     **Count unit.**  [1]_ assumes positive integer weights, each a number of
     unit edges.  The counts are ``round(weight / unit)``, so p-values change

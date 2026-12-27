@@ -25,7 +25,7 @@ def _section():
         pytest.skip("docs not available")
     text = PAGE.read_text(encoding="utf-8")
     start = text.index(".. _workflow-layers:")
-    return text[start : text.index("\nVisual comparison\n", start)]
+    return text[start : text.index("\n.. _workflow-chosen-nodes:", start)]
 
 
 def _code_blocks():
