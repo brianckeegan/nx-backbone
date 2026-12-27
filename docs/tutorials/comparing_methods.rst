@@ -1,19 +1,19 @@
 Comparing Multiple Methods
 ==========================
 
-This tutorial demonstrates how to systematically compare multiple backbone
-extraction methods on the same network.
+Would another method have given a different backbone? This tutorial builds several
+backbones of one network and compares them in two ways: what each keeps of the network,
+and whether they keep the same edges.
 
 .. seealso::
 
-   See the narrative tutorial: :ref:`Start here, section 4: comparing
-   methods <hb-compare>`, a worked case study of why backbones from
-   different methods differ and how to read the comparison. For more depth
-   (why agreement is not correctness, robustness, consensus, and checking
-   against a planted truth), see :doc:`/auto_examples/validation/plot_compare_validate_report`.
+   :ref:`Start here, section 4: comparing methods <hb-compare>` explains on one case why
+   methods differ. :doc:`/auto_examples/validation/plot_compare_validate_report` goes
+   deeper: why agreement is not correctness, robustness, consensus, and checking against
+   a planted truth.
 
-Setup
------
+Several backbones of one network
+--------------------------------
 
 ::
 
@@ -21,13 +21,6 @@ Setup
     import nx_backbone as nb
 
     G = nx.les_miserables_graph()
-
-    print(f"Original: {G.number_of_nodes()} nodes, {G.number_of_edges()} edges")
-
-Creating multiple backbones
-----------------------------
-
-Apply several different backbone methods to the same graph::
 
     backbones = {
         "disparity": nb.threshold_filter(
@@ -41,27 +34,11 @@ Apply several different backbone methods to the same graph::
         "strongest_3": nb.boolean_filter(nb.strongest_n_ties(G, n=3), "strongest_n_ties_keep"),
     }
 
-Using compare_backbones
------------------------
+What does each keep?
+--------------------
 
-The :func:`~nx_backbone.compare_backbones` function evaluates each
-backbone using a set of measures. By default, it computes
-:func:`~nx_backbone.node_fraction`,
-:func:`~nx_backbone.edge_fraction`, and
-:func:`~nx_backbone.weight_fraction`::
-
-    results = nb.compare_backbones(G, backbones)
-
-    for name, metrics in results.items():
-        print(f"{name}:")
-        for measure, value in metrics.items():
-            print(f"  {measure}: {value:.3f}")
-
-Custom measures
----------------
-
-Pass a list of callables to evaluate custom measures. Each callable should
-accept the original graph and the backbone as arguments.
+:func:`~nx_backbone.compare_backbones` computes the same measures for every backbone.
+Any function of the original graph and the backbone can be a measure.
 :func:`~nx_backbone.reachability` takes a single graph, so wrap it::
 
     def reachability(original, backbone):
@@ -70,24 +47,41 @@ accept the original graph and the backbone as arguments.
     results = nb.compare_backbones(
         G,
         backbones,
-        measures=[nb.edge_fraction, nb.node_fraction, reachability],
+        measures=[nb.edge_fraction, nb.node_fraction, nb.weight_fraction, reachability],
     )
 
-    # Print as a table
-    print(f"{'Method':25s} {'Edges':>8s} {'Nodes':>8s} {'Reach':>8s}")
-    print("-" * 51)
-    for name, metrics in results.items():
-        ef = metrics["edge_fraction"]
-        nf = metrics["node_fraction"]
-        r = metrics["reachability"]
-        print(f"{name:25s} {ef:8.1%} {nf:8.1%} {r:8.1%}")
+    print(f"{'Method':16s} {'Edges':>8s} {'Nodes':>8s} {'Weight':>8s} {'Reach':>8s}")
+    for name, row in results.items():
+        print(f"{name:16s}", *(f"{value:8.1%}" for value in row.values()))
 
-Agreement between backbones
----------------------------
+Which measure matters depends on what comes next. Paths and diffusion need a high
+**reachability**, the share of node pairs that are still joined. A picture needs few
+**edges**. If every **node** must appear in the result, look at the share of nodes. See
+:doc:`/user_guide/evaluation` for the other measures.
 
-The measures above summarize each backbone on its own. To see whether two
-methods keep the *same* edges, compare their edge sets, for example with the
-Jaccard index: the edges both keep over the edges either keeps::
+Sizes differ here, and most measures grow with size. To compare the *choice* of edges,
+give every method the same number of them. This works for methods with a score::
+
+    same_size = {
+        "disparity": nb.fraction_filter(
+            nb.disparity_filter(G), "disparity_pvalue", 0.3, ascending=True
+        ),
+        "noise_corrected": nb.fraction_filter(
+            nb.noise_corrected_filter(G), "nc_pvalue", 0.3, ascending=True
+        ),
+        "salience": nb.fraction_filter(
+            nb.high_salience_skeleton(G), "salience", 0.3, ascending=False
+        ),
+    }
+
+A share of the edges is not a significance level: do not call these backbones
+significant.
+
+Do they keep the same edges?
+----------------------------
+
+The Jaccard index of two backbones is the number of edges that both keep, divided by the
+number that at least one keeps::
 
     edges = {name: {frozenset(e) for e in B.edges()} for name, B in backbones.items()}
     a, b = edges["metric"], edges["mst"]
@@ -95,38 +89,18 @@ Jaccard index: the edges both keep over the edges either keeps::
 
 .. page-figure:: comparing_methods/agreement
 
-Consensus backbone
-------------------
+Edges that every method keeps
+-----------------------------
 
-The :func:`~nx_backbone.consensus_backbone` function finds edges that
-appear in all provided backbones. This identifies the most robust edges that
-multiple methods agree are important::
+:func:`~nx_backbone.consensus_backbone` keeps the edges that are in all the backbones::
 
-    b1 = nb.threshold_filter(nb.disparity_filter(G), "disparity_pvalue", 0.05)
-    b2 = nb.boolean_filter(nb.metric_backbone(G), "metric_keep")
-    b3 = nb.boolean_filter(nb.maximum_spanning_tree_backbone(G), "mst_keep")
-
-    consensus = nb.consensus_backbone(b1, b2, b3)
+    consensus = nb.consensus_backbone(
+        backbones["disparity"], backbones["metric"], backbones["mst"]
+    )
     print(f"Consensus backbone: {consensus.number_of_edges()} edges")
-    print(f"Edge fraction: {nb.edge_fraction(G, consensus):.1%}")
 
 .. page-figure:: comparing_methods/consensus
 
-Interpreting results
---------------------
-
-When comparing backbones, consider:
-
-- **Edge fraction**: How aggressively the method sparsifies. Lower values
-  indicate more aggressive filtering.
-- **Node fraction**: Whether nodes become isolated. Ideally close to 1.0.
-- **Weight fraction**: How much of the total weight is preserved. Important
-  for weighted analysis.
-- **Reachability**: Whether the backbone preserves connectivity. Critical
-  for path-based analysis.
-- **KS statistics**: How well degree and weight distributions are preserved.
-  Lower is better.
-
-Different applications may prioritize different metrics. For visualization,
-aggressive sparsification (low edge fraction) may be desirable. For
-communication network analysis, high reachability is essential.
+A consensus is a cautious choice, not a proof. It cannot be larger than its smallest
+member, and methods that share an assumption can agree on the same mistake. Combine
+methods that ask different questions, and report which ones you used.
