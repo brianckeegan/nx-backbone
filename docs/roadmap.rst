@@ -92,10 +92,10 @@ breaking changes:
 - CI now runs tests on every push and pull request (Python 3.12-3.14 and a
   NetworkX-only job), along with ruff lint and format checks and doctests.
 
-Finished since 0.4.0
---------------------
+Released in 0.5.0
+-----------------
 
-New methods for questions that the package could not answer before. Most were first
+Released 2026-12-27: new methods for questions that the package could not answer before. Most were first
 tested on simulated networks with a known answer; what we measured, and when not
 to use a method, is in its documentation. The :doc:`changelog` has the changes that can
 affect existing code.
@@ -152,6 +152,8 @@ Consistency and guides
   all functions, with clear errors.
 - **done** (`#209 <https://github.com/brianckeegan/nx-backbone/issues/209>`_): Guide: several networks of the same nodes. No new function was needed.
 - **done** (`#211 <https://github.com/brianckeegan/nx-backbone/issues/211>`_): Guide: how chosen nodes are connected, with NetworkX's own functions.
+- **done** (`#239 <https://github.com/brianckeegan/nx-backbone/pull/239>`_): NumPy and SciPy are requirements, so that every method runs
+  after a plain install.
 - **done** (`#214 <https://github.com/brianckeegan/nx-backbone/issues/214>`_): Installation from PyPI, conda and GitHub.
 - **done** (`#201 <https://github.com/brianckeegan/nx-backbone/issues/201>`_): Guides and tutorials ordered by question, covering all the new methods.
 

@@ -1,8 +1,8 @@
 Changelog
 =========
 
-Unreleased
-----------
+Version 0.5.0 (2026-12-27)
+--------------------------
 
 New methods for questions that the package could not answer before, checks of a
 backbone, and one way for all functions to treat names, weights and seeds. Each
@@ -10,6 +10,9 @@ function's documentation gives the reference, what we measured, and when not to 
 :doc:`user_guide/choosing_method` says which method to try first.
 
 **Changes that can affect existing code**
+
+Version 0.4.0 gave no warning of the new errors. Calls that none of these points describe
+give the same results as before.
 
 - NumPy (2.2 or later) and SciPy (1.15 or later) are now required, and installed with
   the package (#239). They were optional, and many functions failed without them.
