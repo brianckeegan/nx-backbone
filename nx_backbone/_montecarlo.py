@@ -142,7 +142,9 @@ def min_adjusted_pvalue(
 
     method = mtc.lower()
     if method not in _MTC_METHODS:
-        raise ValueError(f"method must be one of {_MTC_METHODS}, got {mtc!r}")
+        raise ValueError(
+            f"unknown multiple-testing correction {mtc!r}; choose one of {_MTC_METHODS}"
+        )
     return min(1.0, max(0.0, _scale(m, method, present) * floor))
 
 

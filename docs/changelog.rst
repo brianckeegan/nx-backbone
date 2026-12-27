@@ -193,6 +193,8 @@ Unreleased
 - The statistical methods and ``glab_filter`` raise
   :class:`~networkx.NetworkXError` for a weight that is not a number, as the
   other methods do (#202). It is also a ``TypeError``, which they raised before.
+- :func:`~nx_backbone.backbone_from_projection` with ``alpha=None`` and a
+  correction raises a ``ValueError`` that says why (#202).
 - The short names ``disparity``, ``mlf`` and ``lans`` are now the same functions
   as ``disparity_filter``, ``marginal_likelihood_filter`` and ``lans_filter``,
   as ``svh`` and ``svc`` already were, so ``help()`` shows their parameters

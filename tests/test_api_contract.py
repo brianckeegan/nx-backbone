@@ -1007,6 +1007,8 @@ def test_impossible_values_raise():
         failures.append(f"{name}{args or kwargs} did not raise")
     assert not failures, "\n".join(failures)
     # Another use of *s* accepts what it did.
+    with pytest.raises(ValueError, match="exponent"):
+        nb.lspar(*_inputs(U), s=math.nan)
     nb.sparsify(*_inputs(U), s=-1, filter="threshold")
     # The projection models have a way to ask for every pair.
     for name in ("fixedfill", "fixedrow", "fixedcol", "backbone_from_projection"):
@@ -1041,3 +1043,13 @@ def test_parameters_without_effect_warn_when_set(dispatch_once):
     # Through a wrapper the warning still points at the caller.
     _, messages = _warned(nb.backbone, bg, method="sdsm", projection_tol=1)
     assert len(messages) == 1
+
+
+def test_seed_record_is_plain():
+    """What a result stores about its seed can be written to a file."""
+    from nx_backbone._typing import seed_record
+
+    records = {kind: seed_record(seed()) for kind, seed in SEED_KINDS.items()}
+    assert records["None"] is None
+    assert type(records["int"]) is type(records["NumPy integer"]) is int
+    assert all(isinstance(r, str) for k, r in records.items() if k[0] in "rRG")
