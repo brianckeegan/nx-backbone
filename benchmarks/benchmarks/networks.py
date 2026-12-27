@@ -13,10 +13,12 @@ Every method runs on, or is reported on, one undirected weighted graph per
 network (:func:`base_graph`), so that all of them choose among the same edges.
 """
 
+import csv
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache, partial
 from itertools import combinations
+from pathlib import Path
 
 import networkx as nx
 
@@ -166,9 +168,13 @@ def _validated(result, network):
     return scores
 
 
+def pairs_in(groups):
+    """The pairs of nodes that are in a group together."""
+    return {frozenset(pair) for group in groups for pair in combinations(group, 2)}
+
+
 def _described(result, network):
-    pairs = (pair for group in result.backbone for pair in combinations(group, 2))
-    return dict.fromkeys(map(frozenset, pairs), True)
+    return dict.fromkeys(pairs_in(result.backbone), True)
 
 
 def _test(name, attribute, family="Statistical", arguments=_graph, kind=""):
@@ -258,11 +264,56 @@ def usual_backbone(network, method, scores):
     return {e for e in edges if e in scores and method.usual(scores[e])}
 
 
-def sized_backbone(network, method, scores, size):
-    """The *size* best edges by *method*; ties go to the larger weight."""
+def stored_salience():
+    """``high_salience_skeleton`` on the power grid, which takes two minutes."""
+    data = Path(__file__).resolve().parents[2] / "docs" / "_data"
+    G = _base("power_grid")
+    with open(data / "power_grid_salience.csv", encoding="utf-8") as handle:
+        trees = [int(row["trees"]) for row in csv.DictReader(handle)]
+    pairs = zip(G.edges(), trees, strict=True)
+    return {frozenset(edge): count / len(G) for edge, count in pairs}
+
+
+def ranking(network, method, scores):
+    """All edges, the best by *method* first; ties go to the larger weight."""
     if not method.order:
         raise ValueError(f"{method.name} has no score to cut")
     weights = edge_weights(network)
     # sorted() is stable, and the edges come in the order of the data.
     edges = sorted(weights, key=weights.get, reverse=True)
-    return set(sorted(edges, key=scores.get, reverse=method.order < 0)[:size])
+    return sorted(edges, key=scores.get, reverse=method.order < 0)
+
+
+def sized_backbone(network, method, scores, size):
+    """The *size* best edges by *method*; ties go to the larger weight."""
+    return set(ranking(network, method, scores)[:size])
+
+
+# -- how a network falls apart ----------------------------------------------------
+def pieces(edges):
+    """The nodes in the largest component, and in all others, edge by edge.
+
+    Returns two lists.  Position *k* describes the network with the first
+    *k + 1* of the *edges*.  Nodes without an edge are in neither.
+    """
+    parent, size = {}, {}
+
+    def root(node):
+        while parent[node] != node:
+            parent[node] = parent[parent[node]]
+            node = parent[node]
+        return node
+
+    largest, others, best = [], [], 0
+    for edge in edges:
+        for node in edge:
+            if node not in parent:
+                parent[node], size[node] = node, 1
+        a, b = sorted(map(root, edge), key=size.get)
+        if a != b:
+            parent[a] = b
+            size[b] += size[a]
+        best = max(best, size[b])
+        largest.append(best)
+        others.append(len(parent) - best)
+    return largest, others

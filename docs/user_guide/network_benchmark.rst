@@ -4,8 +4,8 @@ Benchmark: Methods Across Networks
 What do different kinds of methods keep, and do they agree? This page runs 16 methods
 from five classes on the :doc:`twelve networks <datasets>` that ship with the package. It
 describes; it does not rank. Which method is right depends on what the backbone is for, and
-:doc:`choosing_method` starts from there. :doc:`network_drawings` shows the same networks
-as pictures.
+:doc:`choosing_method` starts from there. :doc:`network_breakup` makes the methods
+stricter step by step, and :doc:`network_drawings` shows the same networks as pictures.
 
 What we found
 -------------

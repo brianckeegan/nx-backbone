@@ -7,7 +7,6 @@ to compute and are stored in ``docs/_data`` by
 
 from __future__ import annotations
 
-import csv
 import functools
 import warnings
 
@@ -19,7 +18,7 @@ from matplotlib.collections import LineCollection
 import nx_backbone as nb
 from _figures import style
 from _figures.pages import figure
-from _figures.pages.network_benchmark import DATA, rows
+from _figures.pages.network_benchmark import rows
 from benchmarks.benchmarks import networks as nw
 
 NETWORKS = tuple(nb.dataset_info())
@@ -67,9 +66,7 @@ def backbones(network):
     for name in panels(network):
         method = nw.BY_NAME[name]
         if (network, name) == ("power_grid", "high_salience_skeleton"):
-            with open(DATA / "power_grid_salience.csv", encoding="utf-8") as handle:
-                trees = [int(row["trees"]) for row in csv.DictReader(handle)]
-            scores = dict(zip(map(frozenset, G.edges()), trees, strict=True))
+            scores = nw.stored_salience()
         else:
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")  # weights that are not counts
@@ -104,7 +101,7 @@ def _caption(network):
     share = size / G.number_of_edges()
     return (
         f"``{network}``: every method keeps {size:,} of the {G.number_of_edges():,} "
-        f"edges ({share:.0%}). Pale dots are nodes without an edge."
+        f"edges ({share:.0%}). Faint dots are nodes without an edge."
     )
 
 

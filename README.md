@@ -223,7 +223,9 @@ nb.dataset_info("us_airports")["citation"]
 The [datasets page](https://www.brianckeegan.com/nx-backbone/user_guide/datasets.html)
 lists them. Each has its own source, citation and license, which the package's license
 does not replace. A [benchmark](https://www.brianckeegan.com/nx-backbone/user_guide/network_benchmark.html)
-compares 16 methods on them, and
+compares 16 methods on them,
+[another](https://www.brianckeegan.com/nx-backbone/user_guide/network_breakup.html) shows how the
+networks fall apart as methods get stricter, and
 [drawings](https://www.brianckeegan.com/nx-backbone/user_guide/network_drawings.html) show what the
 methods keep.
 

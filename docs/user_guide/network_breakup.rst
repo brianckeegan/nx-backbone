@@ -1,0 +1,164 @@
+Benchmark: How Networks Fall Apart
+==================================
+
+The stricter a backbone, the fewer edges it has, until the network breaks. This page makes
+the methods of the :doc:`benchmark <network_benchmark>` stricter step by step, on the same
+:doc:`twelve networks <datasets>`, and follows the *largest component*: the largest set of
+nodes that are all joined by paths. Use it to see how strict you can be before a network
+breaks. It describes; it does not rank.
+
+What we found
+-------------
+
+- **Shortest paths hold a network together the longest, and then it breaks at once.**
+  :func:`~nx_backbone.high_salience_skeleton` needs 9% of the edges, in the median network,
+  to keep 90% of the largest component. At 6%, half of it is gone.
+- **Many methods break a network sooner than chance does.** Edges in random order need 19%
+  for the same, the disparity filter 43%, the largest weights 40%, and shared neighbors 83%
+  or more. Random edges fall everywhere, but these methods prefer some parts of the network.
+  That is a fault only if you need the network in one piece.
+- **Networks break in two ways.** With the largest weights a network *shrinks*: at 10% of
+  the edges, 51% of the nodes in the median network have no edge, and 3% are in smaller
+  pieces. With shortest paths it can *split*: in ``cs_faculty_hiring``, 68% are in smaller
+  pieces and 12% have no edge.
+- **The same level is not equally strict.** At 0.05,
+  :func:`~nx_backbone.disparity_filter` leaves 32% of the largest component in the median
+  network, and :func:`~nx_backbone.noise_corrected_filter` 98%. At 0.0001 they leave 1% and
+  75%.
+- **One method stops getting stricter.** Below 0.001, :func:`~nx_backbone.lans_filter` keeps
+  the same edges at every level, because the strongest edge of a node always passes.
+
+By the number of edges
+----------------------
+
+Each method puts all edges in order and keeps the best ones; between edges with the same
+score, the one with the larger weight comes first. The horizontal axis is the share that is
+kept, so all methods are compared at the same size.
+
+.. page-figure:: network_breakup/edges
+
+A connected network of *n* nodes needs at least *n* - 1 edges, the size of a spanning tree.
+Beyond the dotted line, every method has to lose nodes. Where a network has more than one
+component, as ``network_science`` and ``drug_classes`` do, the largest one alone needs fewer.
+The spanning tree and the metric backbone always keep a component whole.
+
+Where the nodes go
+------------------
+
+A node can leave the largest component with others, as part of a smaller piece, or lose its
+last edge.
+
+.. page-figure:: network_breakup/parts
+
+``network_science`` and ``drug_classes`` are in many pieces from the start.
+
+By the setting
+--------------
+
+You choose a significance level or a cutoff, not a number of edges. These are the same
+backbones against that setting, stricter to the right.
+
+.. page-figure:: network_breakup/settings
+
+The levels are not corrected for the number of tests. If the backbone has to stay in one
+piece, try a few levels on your own network before you choose one. The gray lines show how
+much networks differ.
+
+How many edges it takes
+-----------------------
+
+.. page-figure:: network_breakup/needed
+
+The medians over the networks that each method takes. The last column is the area under the
+curves above, on a linear axis: 1 would mean that the largest component never shrinks.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 16 16 16
+
+   * - Method
+     - Edges for 90%
+     - Edges for 50%
+     - Area
+   * - ``disparity_filter``
+     - 43%
+     - 9%
+     - 0.85
+   * - ``lans_filter``
+     - 11%
+     - 8%
+     - 0.92
+   * - ``noise_corrected_filter``
+     - 28%
+     - 10%
+     - 0.88
+   * - ``marginal_likelihood_filter``
+     - 28%
+     - 10%
+     - 0.88
+   * - ``global_threshold_filter``
+     - 40%
+     - 12%
+     - 0.82
+   * - ``high_salience_skeleton``
+     - 9%
+     - 6%
+     - 0.94
+   * - ``jaccard_backbone``
+     - 83%
+     - 49%
+     - 0.46
+   * - ``adamic_adar_index``
+     - 88%
+     - 52%
+     - 0.56
+   * - ``neighborhood_overlap``
+     - 89%
+     - 51%
+     - 0.56
+   * - ``sdsm``
+     - 21%
+     - 3%
+     - 0.92
+   * - ``fixedrow``
+     - 18%
+     - 3%
+     - 0.92
+   * - ``fixedcol``
+     - 39%
+     - 5%
+     - 0.88
+   * - ``statistically_validated_hypergraph``
+     - 30%
+     - 9%
+     - 0.86
+   * - random order
+     - 19%
+     - 7%
+     - 0.90
+
+The area follows the robustness measure of `Schneider et al. (2011)
+<https://doi.org/10.1073/pnas.1009440108>`__, who remove nodes instead of edges. The methods
+for bipartite networks and hypergraphs run on three networks each, so do not compare their
+medians with those of the others.
+
+Run it yourself
+---------------
+
+From a checkout of the source repository, this repeats everything in about a minute::
+
+    PYTHONPATH=. python scripts/run_network_breakup.py
+
+The results are in the ``breakup_*.csv`` files in `docs/_data
+<https://github.com/brianckeegan/nx-backbone/tree/main/docs/_data>`_. For your own network::
+
+    import networkx as nx
+    import nx_backbone as nb
+
+    G = nb.load_dataset("us_airports")
+    scored = nb.disparity_filter(G)
+    full = len(max(nx.connected_components(G), key=len))
+    for alpha in (0.5, 0.2, 0.1, 0.05, 0.01):
+        H = nb.threshold_filter(scored, "disparity_pvalue", alpha)
+        left = max(map(len, nx.connected_components(H)), default=0)
+        print(alpha, H.number_of_edges(), round(left / full, 2))
