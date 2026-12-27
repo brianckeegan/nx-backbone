@@ -145,6 +145,28 @@ def test_to_graph_rejects_asymmetric_undirected():
             nb.to_graph(M)
 
 
+def test_to_graph_accepts_halves_that_differ_by_rounding():
+    # numpy.corrcoef: the two halves differ in the last digit.
+    C = np.corrcoef(np.random.default_rng(0).normal(size=(30, 200)))
+    A = C.copy()
+    np.fill_diagonal(A, 0)
+    assert not np.array_equal(A, A.T)
+    for M in (A, sp.csr_array(A), A.astype(np.float32)):
+        G = nb.to_graph(M)
+        assert G.number_of_edges() == 30 * 29 / 2
+        for u, v, w in G.edges(data="weight"):
+            assert w == pytest.approx(C[u, v], rel=1e-5)
+
+
+@pytest.mark.parametrize("change", [1e-9, 0.1, np.inf, np.nan])
+def test_to_graph_rejects_more_than_rounding(change):
+    A = np.array([[0.0, 0.5, 0.2], [0.5, 0.0, 0.0], [0.2, 0.0, 0.0]])
+    A[0, 1] += change
+    for M in (A, sp.csr_array(A)):
+        with pytest.raises(ValueError, match="not symmetric"):
+            nb.to_graph(M)
+
+
 def test_to_graph_drops_explicit_sparse_zeros():
     # An explicit zero must not be an edge (and must not overwrite (1, 0)).
     A = sp.csr_array(([0.0, 0.0, 4.0, 4.0], ([0, 1, 1, 2], [1, 0, 2, 1])), (3, 3))
