@@ -445,7 +445,9 @@ def test_simulated_projection_tails_are_the_pvalues():
     observed = nb.simple_projection(B)
     reps, failed = 300, []
     for method in ("sdsm", "fdsm", "fixedfill", "fixedrow", "fixedcol"):
-        kw = {"trials": 2000, "seed": 2} if method == "fdsm" else {"alpha": None}
+        kw = {} if method == "sdsm" else {"alpha": None}
+        if method == "fdsm":
+            kw = {"trials": 2000, "seed": 2}
         H = getattr(nb, method)(B, **kw)
         hits = Counter()
         for S in _simulate(method, B, reps, 1):

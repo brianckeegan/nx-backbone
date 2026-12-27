@@ -136,6 +136,8 @@ markers = [
 filterwarnings = [
     # Methods warn when a filter keeps every edge; tests check for it explicitly.
     "ignore:.*filtered graph has the same number of edges:UserWarning",
+    # Our own tests, doctests and docs must not use what is deprecated.
+    "error:.*has no effect and is deprecated:DeprecationWarning",
 ]
 
 [tool.coverage.run]

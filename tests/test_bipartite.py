@@ -1221,7 +1221,7 @@ class TestFixedModels:
     def test_fixedfill_pvalues(self):
         B, agents, _, R = _random_bipartite(3, 4, 0.5, seed=2)
         pmf = bp._fixedfill_pmf(3, 4, int(R.sum()))
-        H = nb.fixedfill(B, agents, alpha=np.inf, signed=False)
+        H = nb.fixedfill(B, agents, alpha=None, signed=False)
         obs = R @ R.T
         for i, j in itertools.combinations(range(3), 2):
             assert H[agents[i]][agents[j]]["fixedfill_pvalue"] == pytest.approx(
@@ -1240,16 +1240,16 @@ class TestFixedModels:
         for choice in itertools.product(*combos):
             counts[sum(1 for ch in choice if 0 in ch and 1 in ch)] += 1
         pmf = counts / counts.sum()
-        H = nb.fixedcol(B, agents, alpha=np.inf, signed=False)
+        H = nb.fixedcol(B, agents, alpha=None, signed=False)
         assert H["a"]["b"]["fixedcol_pvalue"] == pytest.approx(pmf[2:].sum())
-        Hs = nb.fixedcol(B, agents, alpha=np.inf, signed=True)
+        Hs = nb.fixedcol(B, agents, alpha=None, signed=True)
         assert Hs["a"]["b"]["fixedcol_pvalue"] == pytest.approx(
             min(1.0, 2 * min(pmf[2:].sum(), pmf[:3].sum()))
         )
 
     def test_fixedrow_matches_hypergeometric(self):
         B, agents, _, R = _random_bipartite(6, 8, 0.4, seed=5)
-        H = nb.fixedrow(B, agents, alpha=np.inf)
+        H = nb.fixedrow(B, agents, alpha=None)
         obs = R @ R.T
         d = R.sum(axis=1)
         for i, j in itertools.combinations(range(6), 2):
@@ -1306,9 +1306,7 @@ class TestWrapperThresholding:
                 ):
                     failures.append(f"{case}: sign not in (-1, 1)")
                 # Same set as scoring every pair and thresholding by hand.
-                scored = getattr(nb, method)(
-                    B, women, alpha=np.inf, signed=signed, **kw
-                )
+                scored = _score_all(method, B, women, signed=signed, **kw)
                 expected = {
                     frozenset((u, v))
                     for u, v, p in scored.edges(data=attr)
@@ -1323,9 +1321,7 @@ class TestWrapperThresholding:
     def test_mtc_forwarded(self, davis_southern_women_graph, davis_women_nodes):
         alpha = 0.3
         for method in ("sdsm", "fixedrow"):
-            scored = getattr(nb, method)(
-                davis_southern_women_graph, davis_women_nodes, alpha=np.inf
-            )
+            scored = _score_all(method, davis_southern_women_graph, davis_women_nodes)
             attr = f"{method}_pvalue"
             edges = list(scored.edges(data=attr))
             adjusted = nb.adjust_pvalues([p for *_, p in edges], "bonferroni")
@@ -1627,7 +1623,7 @@ class TestSignedProjections:
         B.add_edges_from([("b", 1), ("b", 2), ("c", 3)])
         for model in ("fixedrow", "fdsm"):
             kw = {"trials": 50, "seed": 1} if model == "fdsm" else {}
-            H = getattr(nb, model)(B, "abc", alpha=np.inf, signed=True, **kw)
+            H = _score_all(model, B, "abc", signed=True, **kw)
             for other in "bc":
                 assert H["a"][other][f"{model}_pvalue"] == 1.0, model
                 assert H["a"][other]["sign"] == -1, model
@@ -1641,10 +1637,10 @@ class TestSignedProjections:
         B.add_nodes_from([1, 2, 3, 4], bipartite=1)
         B.add_edges_from([("b", 1), ("b", 2), ("d", 1), ("d", 3), ("e", 4)])
         B.add_edges_from([("e", 3), ("e", 2)])
-        H = nb.fixedrow(B, "bde", alpha=np.inf, signed=True)
+        H = nb.fixedrow(B, "bde", alpha=None, signed=True)
         assert (H["b"]["d"]["fixedrow_pvalue"], H["b"]["d"]["sign"]) == (1.0, -1)
         # The tails do not depend on the order of the agents.
-        R = nb.fixedrow(B, "edb", alpha=np.inf, signed=True)
+        R = nb.fixedrow(B, "edb", alpha=None, signed=True)
         assert {frozenset(e): d for e, d in H.edges.items()} == {
             frozenset(e): d for e, d in R.edges.items()
         }
@@ -1992,8 +1988,8 @@ def test_sparse_matches_dense_reference_on_davis(
                 expected, sign = np.clip(p_hi, 0, 1), None
             for projection, W in weights.items():
                 case = f"{method}{kw or ''} signed={signed} projection={projection}"
-                H = getattr(nb, method)(
-                    B, women, alpha=np.inf, signed=signed, projection=projection, **kw
+                H = _score_all(
+                    method, B, women, signed=signed, projection=projection, **kw
                 )
                 edges = [H[agents[i]][agents[j]] for i, j in zip(iu, ju)]
                 got = np.array([d[f"{method}_pvalue"] for d in edges])
@@ -2122,6 +2118,13 @@ def _same_graph(G, H):
     assert list(G.edges(data=True)) == list(H.edges(data=True))
 
 
+def _score_all(method, B, agents=None, **kw):
+    """Every pair with its p-value; the fixed models cut at 0.05 by default."""
+    if method.startswith("fixed"):
+        kw["alpha"] = None
+    return getattr(nb, method)(B, agents, **kw)
+
+
 def _is_same_graph(G, H):
     return list(G.nodes) == list(H.nodes) and list(G.edges(data=True)) == list(
         H.edges(data=True)
@@ -2138,15 +2141,13 @@ def test_matrix_input_identical_to_graph(davis_southern_women_graph, davis_women
         kw = {"trials": 30, "seed": 2} if method == "fdsm" else {}
         common = {"method": method, "alpha": 0.3, "projection": "ycn", "signed": True}
         wrapped = backbone_from_projection(B, women, **common, **kw)
-        scored = getattr(nb, method)(B, women, alpha=np.inf, **kw)
+        scored = _score_all(method, B, women, **kw)
         for kind, (M, labels) in matrices.items():
             if not _is_same_graph(
                 backbone_from_projection(M, **labels, **common, **kw), wrapped
             ):
                 failures.append(f"backbone_from_projection({kind}, {method})")
-            if not _is_same_graph(
-                getattr(nb, method)(M, **labels, alpha=np.inf, **kw), scored
-            ):
+            if not _is_same_graph(_score_all(method, M, **labels, **kw), scored):
                 failures.append(f"{method}({kind})")
     assert not failures, "\n".join(failures)
 
@@ -2253,7 +2254,7 @@ def test_missing_as_zero_counts_only_tested_pairs(
     davis_southern_women_graph, davis_women_nodes
 ):
     B, women = davis_southern_women_graph, davis_women_nodes
-    H = nb.fixedfill(B, women, alpha=1.01)
+    H = nb.fixedfill(B, women, alpha=None)
     p = {frozenset(e): d["fixedfill_pvalue"] for *e, d in H.edges(data=True)}
     n_all = len(p)
     n_tested = sum(1 for e in p if _cooccur(B, *e) > 0)

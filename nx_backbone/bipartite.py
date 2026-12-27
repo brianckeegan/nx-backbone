@@ -42,6 +42,7 @@ from typing import TYPE_CHECKING, Any, Literal, NamedTuple, cast, overload
 import networkx as nx
 
 from nx_backbone._docstrings import append_complexity_docstrings
+from nx_backbone._params import check_alpha, check_solver, no_effect
 from nx_backbone._typing import as_generator
 
 if TYPE_CHECKING:
@@ -1087,6 +1088,7 @@ def probs_projection(
     return _projection_graph(inc, "probs", weight=weight, directed=directed)
 
 
+@no_effect("max_iter", "tol")
 @_graph_or_matrix
 def ycn_projection(
     B: GraphInput,
@@ -1136,10 +1138,11 @@ def ycn_projection(
         If ``True`` return the asymmetric flows as a :class:`~networkx.DiGraph`;
         otherwise the two directions are averaged.
     max_iter : int, optional (default=1000)
-        No effect: the stationary distribution is computed in closed form.
-        Accepted for compatibility with earlier versions, which iterated.
+        Deprecated: it has no effect, because the stationary distribution is
+        computed in closed form, and setting it gives a
+        :class:`DeprecationWarning`.
     tol : float, optional (default=1e-12)
-        No effect, as for *max_iter*.
+        Deprecated: no effect, as for *max_iter*.
     agent_labels, artifact_labels : sequence or None, optional
         Row and column labels of a matrix *B*.  Only valid with a matrix *B*.
 
@@ -1184,6 +1187,7 @@ def ycn_projection(
     return _projection_graph(inc, "ycn", weight=weight, directed=directed)
 
 
+@no_effect("max_iter", "tol")
 @_graph_or_matrix
 def bipartite_projection(
     B: GraphInput,
@@ -1220,9 +1224,9 @@ def bipartite_projection(
     directed : bool, optional (default=False)
         Return directed scores; only supported for ``"probs"`` and ``"ycn"``.
     max_iter : int, optional (default=1000)
-        No effect; accepted for compatibility (see :func:`ycn_projection`).
+        Deprecated: no effect (see :func:`ycn_projection`).
     tol : float, optional (default=1e-12)
-        No effect; accepted for compatibility (see :func:`ycn_projection`).
+        Deprecated: no effect (see :func:`ycn_projection`).
     agent_labels, artifact_labels : sequence or None, optional
         Row and column labels of a matrix *B*.  Only valid with a matrix *B*.
 
@@ -1773,7 +1777,8 @@ def bicm(
         If *B* is directed or a multigraph.
     ValueError
         If a matrix *B* is not two-dimensional and binary, or its labels do
-        not match its shape.
+        not match its shape, if *max_iter* is below 1, or if *tol* is
+        negative.
 
     Warns
     -----
@@ -1802,6 +1807,7 @@ def bicm(
     >>> bool(np.allclose(P.sum(axis=1), degrees, atol=1e-6))
     True
     """
+    check_solver(max_iter, tol)
     inc = _incidence(B, agent_nodes, agent_labels, artifact_labels)
     Q, row_class, col_class = _bicm_classes(
         *_degrees(inc.R), tol=tol, max_iter=max_iter
@@ -2166,11 +2172,12 @@ def _null_projections(model, B, rng, weight="weight", agent_nodes=None):
         yield _projection_graph(inc._replace(R=M), "simple", weight=weight)
 
 
+@no_effect("projection_max_iter", "projection_tol")
 @_graph_or_matrix
 def fixedfill(
     B: GraphInput,
     agent_nodes: Iterable[Hashable] | None = None,
-    alpha: float = 0.05,
+    alpha: float | None = 0.05,
     signed: bool = False,
     projection: str = "simple",
     projection_weight: str = "weight",
@@ -2200,8 +2207,9 @@ def fixedfill(
         Nodes in the "agent" partition of a graph *B*.  If ``None`` they are
         inferred as in :func:`backbone_from_projection`.  Must be ``None``
         for a matrix *B*.
-    alpha : float, optional (default=0.05)
+    alpha : float or None, optional (default=0.05)
         Significance level; only pairs with p-value ``< alpha`` are kept.
+        ``None`` keeps every pair.
     signed : bool, optional (default=False)
         If ``True``, run a two-tailed test: the stored p-value becomes
         two-sided and a ``"sign"`` edge attribute marks significantly strong
@@ -2214,9 +2222,9 @@ def fixedfill(
     projection_directed : bool, optional (default=False)
         Not supported for the undirected backbone (raises if ``True``).
     projection_max_iter : int, optional (default=1000)
-        No effect; accepted for compatibility (see :func:`ycn_projection`).
+        Deprecated: no effect (see :func:`ycn_projection`).
     projection_tol : float, optional (default=1e-12)
-        No effect; accepted for compatibility (see :func:`ycn_projection`).
+        Deprecated: no effect (see :func:`ycn_projection`).
     agent_labels, artifact_labels : sequence or None, optional
         Row and column labels of a matrix *B*.  Only valid with a matrix *B*.
 
@@ -2233,8 +2241,8 @@ def fixedfill(
     NetworkXNotImplemented
         If *B* is directed or a multigraph.
     ValueError
-        If *projection* is unknown, ``projection_directed=True``, or a matrix
-        *B* is invalid.
+        If *alpha* is outside [0, 1], *projection* is unknown,
+        ``projection_directed=True``, or a matrix *B* is invalid.
 
     See Also
     --------
@@ -2256,6 +2264,7 @@ def fixedfill(
     >>> all(d["fixedfill_pvalue"] < 0.05 for _, _, d in H.edges(data=True))
     True
     """
+    check_alpha(alpha, optional=True)
     inc = _incidence(B, agent_nodes, agent_labels, artifact_labels)
     return _score_pairs(
         inc,
@@ -2269,11 +2278,12 @@ def fixedfill(
     )
 
 
+@no_effect("projection_max_iter", "projection_tol")
 @_graph_or_matrix
 def fixedrow(
     B: GraphInput,
     agent_nodes: Iterable[Hashable] | None = None,
-    alpha: float = 0.05,
+    alpha: float | None = 0.05,
     signed: bool = False,
     projection: str = "simple",
     projection_weight: str = "weight",
@@ -2301,8 +2311,9 @@ def fixedrow(
         Nodes in the "agent" partition of a graph *B*.  If ``None`` they are
         inferred as in :func:`backbone_from_projection`.  Must be ``None``
         for a matrix *B*.
-    alpha : float, optional (default=0.05)
+    alpha : float or None, optional (default=0.05)
         Significance level; only pairs with p-value ``< alpha`` are kept.
+        ``None`` keeps every pair.
     signed : bool, optional (default=False)
         If ``True``, run a two-tailed test: the stored p-value becomes
         two-sided and a ``"sign"`` edge attribute marks significantly strong
@@ -2315,9 +2326,9 @@ def fixedrow(
     projection_directed : bool, optional (default=False)
         Not supported for the undirected backbone (raises if ``True``).
     projection_max_iter : int, optional (default=1000)
-        No effect; accepted for compatibility (see :func:`ycn_projection`).
+        Deprecated: no effect (see :func:`ycn_projection`).
     projection_tol : float, optional (default=1e-12)
-        No effect; accepted for compatibility (see :func:`ycn_projection`).
+        Deprecated: no effect (see :func:`ycn_projection`).
     agent_labels, artifact_labels : sequence or None, optional
         Row and column labels of a matrix *B*.  Only valid with a matrix *B*.
 
@@ -2334,8 +2345,8 @@ def fixedrow(
     NetworkXNotImplemented
         If *B* is directed or a multigraph.
     ValueError
-        If *projection* is unknown, ``projection_directed=True``, or a matrix
-        *B* is invalid.
+        If *alpha* is outside [0, 1], *projection* is unknown,
+        ``projection_directed=True``, or a matrix *B* is invalid.
 
     See Also
     --------
@@ -2368,6 +2379,7 @@ def fixedrow(
     >>> all(d["fixedrow_pvalue"] < 0.05 for _, _, d in H.edges(data=True))
     True
     """
+    check_alpha(alpha, optional=True)
     inc = _incidence(B, agent_nodes, agent_labels, artifact_labels)
     return _score_pairs(
         inc,
@@ -2381,11 +2393,12 @@ def fixedrow(
     )
 
 
+@no_effect("projection_max_iter", "projection_tol")
 @_graph_or_matrix
 def fixedcol(
     B: GraphInput,
     agent_nodes: Iterable[Hashable] | None = None,
-    alpha: float = 0.05,
+    alpha: float | None = 0.05,
     signed: bool = False,
     projection: str = "simple",
     projection_weight: str = "weight",
@@ -2416,8 +2429,9 @@ def fixedcol(
         Nodes in the "agent" partition of a graph *B*.  If ``None`` they are
         inferred as in :func:`backbone_from_projection`.  Must be ``None``
         for a matrix *B*.
-    alpha : float, optional (default=0.05)
+    alpha : float or None, optional (default=0.05)
         Significance level; only pairs with p-value ``< alpha`` are kept.
+        ``None`` keeps every pair.
     signed : bool, optional (default=False)
         If ``True``, run a two-tailed test: the stored p-value becomes
         two-sided and a ``"sign"`` edge attribute marks significantly strong
@@ -2430,9 +2444,9 @@ def fixedcol(
     projection_directed : bool, optional (default=False)
         Not supported for the undirected backbone (raises if ``True``).
     projection_max_iter : int, optional (default=1000)
-        No effect; accepted for compatibility (see :func:`ycn_projection`).
+        Deprecated: no effect (see :func:`ycn_projection`).
     projection_tol : float, optional (default=1e-12)
-        No effect; accepted for compatibility (see :func:`ycn_projection`).
+        Deprecated: no effect (see :func:`ycn_projection`).
     agent_labels, artifact_labels : sequence or None, optional
         Row and column labels of a matrix *B*.  Only valid with a matrix *B*.
 
@@ -2449,8 +2463,8 @@ def fixedcol(
     NetworkXNotImplemented
         If *B* is directed or a multigraph.
     ValueError
-        If *projection* is unknown, ``projection_directed=True``, or a matrix
-        *B* is invalid.
+        If *alpha* is outside [0, 1], *projection* is unknown,
+        ``projection_directed=True``, or a matrix *B* is invalid.
 
     See Also
     --------
@@ -2478,6 +2492,7 @@ def fixedcol(
     >>> all(d["fixedcol_pvalue"] < 0.05 for _, _, d in H.edges(data=True))
     True
     """
+    check_alpha(alpha, optional=True)
     inc = _incidence(B, agent_nodes, agent_labels, artifact_labels)
     return _score_pairs(
         inc,
@@ -2496,12 +2511,13 @@ def fixedcol(
 # =====================================================================
 
 
+@no_effect("projection_max_iter", "projection_tol")
 @_graph_or_matrix
 def backbone_from_projection(
     B: GraphInput,
     agent_nodes: Iterable[Hashable] | None = None,
     method: str = "sdsm",
-    alpha: float = 0.05,
+    alpha: float | None = 0.05,
     projection: str = "simple",
     projection_weight: str = "weight",
     projection_directed: bool = False,
@@ -2539,8 +2555,9 @@ def backbone_from_projection(
         matrix *B*, whose rows are the agents.
     method : {"sdsm", "fdsm", "fixedfill", "fixedrow", "fixedcol"}, optional
         Null model (default ``"sdsm"``).
-    alpha : float, optional (default=0.05)
-        Significance level for the returned backbone.
+    alpha : float or None, optional (default=0.05)
+        Significance level for the returned backbone.  ``None`` keeps every
+        pair; it needs ``mtc="none"``.
     projection : {"simple", "hyper", "newman", "probs", "ycn"}, optional
         Projection weighting assigned to each returned edge (see
         :func:`bipartite_projection`).
@@ -2549,9 +2566,9 @@ def backbone_from_projection(
     projection_directed : bool, optional (default=False)
         Not supported for the undirected backbone (raises if ``True``).
     projection_max_iter : int, optional (default=1000)
-        No effect; accepted for compatibility (see :func:`ycn_projection`).
+        Deprecated: no effect (see :func:`ycn_projection`).
     projection_tol : float, optional (default=1e-12)
-        No effect; accepted for compatibility (see :func:`ycn_projection`).
+        Deprecated: no effect (see :func:`ycn_projection`).
     mtc : string or None, optional (default="none")
         Multiple-testing correction applied before thresholding, over all
         tested agent pairs (see :func:`~nx_backbone.adjust_pvalues`).  ``None``
@@ -2591,7 +2608,8 @@ def backbone_from_projection(
     Raises
     ------
     ValueError
-        If *method* is unknown or a matrix *B* is invalid.
+        If *method* is unknown, *alpha* is outside [0, 1], or a matrix *B* is
+        invalid.
     NetworkXError
         If *B* is not bipartite or *agent_nodes* is not one side of it, or
         an SDSM-EC constraint names nodes that are not an ``(agent,
@@ -2674,6 +2692,7 @@ def backbone_from_projection(
             "Unknown projection method. Choose one of: "
             "'sdsm', 'fdsm', 'fixedfill', 'fixedrow', 'fixedcol'."
         )
+    check_alpha(alpha, optional=True)
     inc = _incidence(B, agent_nodes, agent_labels, artifact_labels)
     # Score every pair, then threshold uniformly so ``mtc`` sees every test.
     return _score_pairs(
@@ -2793,10 +2812,11 @@ def backbone_from_weighted(
     TypeError
         If *kwargs* holds an argument that *method* does not take.
     ValueError
-        If *method* is unknown, ``method="global"`` lacks ``threshold``,
-        *signed* or *missing_as_zero* is ``True`` for a method that does not
-        have it, an option of the method is invalid, or a non-graph *G* is
-        invalid (see :func:`~nx_backbone.to_graph`).
+        If *method* is unknown, *alpha* is outside [0, 1] for a method with
+        p-values, ``method="global"`` lacks ``threshold``, *signed* or
+        *missing_as_zero* is ``True`` for a method that does not have it, an
+        option of the method is invalid, or a non-graph *G* is invalid (see
+        :func:`~nx_backbone.to_graph`).
 
     Warns
     -----
@@ -2891,6 +2911,8 @@ def backbone_from_weighted(
         elif value and not (flag and option == "signed"):
             raise ValueError(f"method={method!r} does not support {option}=True.")
 
+    if not flag:
+        check_alpha(alpha)
     scored = scorer(G, weight=weight, **kwargs)
     if flag:
         return nb.boolean_filter(scored, key)
@@ -3503,6 +3525,7 @@ def _fdsm_tails(
     return tails
 
 
+@no_effect("alpha", "projection_max_iter", "projection_tol")
 @_graph_or_matrix
 def sdsm(
     B: GraphInput,
@@ -3551,8 +3574,9 @@ def sdsm(
         inferred as in :func:`backbone_from_projection`.  Must be ``None``
         for a matrix *B*.
     alpha : float, optional (default=0.05)
-        Retained for API compatibility. This function returns the full
-        projected graph with p-values on all edges; apply
+        Deprecated: it has no effect, and setting it gives a
+        :class:`DeprecationWarning`.  This function returns the full projected
+        graph with p-values on all edges; apply
         :func:`~nx_backbone.threshold_filter` (or use
         :func:`backbone_from_projection`) to select significant edges.
     weight : None or string, optional (default=None)
@@ -3585,9 +3609,9 @@ def sdsm(
         Whether to use directed projection scores. Not supported for the
         undirected backbone output.
     projection_max_iter : int, optional (default=1000)
-        No effect; accepted for compatibility (see :func:`ycn_projection`).
+        Deprecated: no effect (see :func:`ycn_projection`).
     projection_tol : float, optional (default=1e-12)
-        No effect; accepted for compatibility (see :func:`ycn_projection`).
+        Deprecated: no effect (see :func:`ycn_projection`).
     pvalue_method : {"auto", "exact", "rna"}, optional (default="auto")
         How to evaluate Poisson-binomial tails.  ``"exact"``: convolution,
         truncated at the largest count that can be observed, so
@@ -3733,6 +3757,7 @@ def sdsm(
 # =====================================================================
 
 
+@no_effect("alpha", "projection_max_iter", "projection_tol")
 @_graph_or_matrix
 def fdsm(
     B: GraphInput,
@@ -3787,8 +3812,9 @@ def fdsm(
         inferred as in :func:`backbone_from_projection`.  Must be ``None``
         for a matrix *B*.
     alpha : float, optional (default=0.05)
-        Retained for API compatibility. This function returns the full
-        projected graph with p-values on all edges; apply
+        Deprecated: it has no effect, and setting it gives a
+        :class:`DeprecationWarning`.  This function returns the full projected
+        graph with p-values on all edges; apply
         :func:`~nx_backbone.threshold_filter` (or use
         :func:`backbone_from_projection`) to select significant edges.
     trials : int, optional (default=1000)
@@ -3813,9 +3839,9 @@ def fdsm(
         Whether to use directed projection scores. Not supported for the
         undirected backbone output.
     projection_max_iter : int, optional (default=1000)
-        No effect; accepted for compatibility (see :func:`ycn_projection`).
+        Deprecated: no effect (see :func:`ycn_projection`).
     projection_tol : float, optional (default=1e-12)
-        No effect; accepted for compatibility (see :func:`ycn_projection`).
+        Deprecated: no effect (see :func:`ycn_projection`).
     burn_in : int or None, optional (default=None)
         Curveball trades before the first sample (default ``10 * n_agents``).
     thin : int or None, optional (default=None)

@@ -367,7 +367,7 @@ def pvalues(H, attr):
 r_fixedrow = np.array(R["davis"]["fixedrow"]["upper"], dtype=float)
 r_sdsm = np.array(R["davis"]["sdsm"]["upper"], dtype=float)
 # alpha > 1 keeps every pair, so each one has a p-value to compare.
-ours_fixedrow = pvalues(nb.fixedrow(B, women, alpha=1.01), "fixedrow_pvalue")
+ours_fixedrow = pvalues(nb.fixedrow(B, women, alpha=None), "fixedrow_pvalue")
 ours_rna = pvalues(nb.sdsm(B, women, pvalue_method="rna"), "sdsm_pvalue")
 ours_exact = pvalues(nb.sdsm(B, women), "sdsm_pvalue")
 

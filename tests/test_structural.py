@@ -195,7 +195,7 @@ class TestStrongestNTiesAndPrimaryLinkage:
 
     def test_strongest_n_ties_unweighted_keeps_every_edge(self, karate):
         U = nx.Graph(karate.edges())
-        H = strongest_n_ties(U, n=1)
+        H = strongest_n_ties(U, n=1, weight=None)
         assert all(keep for *_, keep in H.edges(data="strongest_n_ties_keep"))
 
     def test_strongest_n_ties_order_invariant(self, les_miserables_weighted):
@@ -376,7 +376,7 @@ class TestGlobalAndBetweenness:
             G = nx.Graph()
             edges = [("a", "b"), ("b", "c"), ("c", "d"), ("d", "a")]
             G.add_edges_from((v, u) if flip else (u, v) for u, v in edges)
-            H = edge_betweenness_filter(G, s=0.5)
+            H = edge_betweenness_filter(G, s=0.5, weight=None)
             assert _kept(H, "edge_betweenness_keep") == {
                 frozenset(("c", "d")),
                 frozenset(("a", "d")),
@@ -405,7 +405,7 @@ class TestGlobalAndBetweenness:
     ):
         H = edge_betweenness_filter(weighted_triangle, s=0.5)  # ceil(1.5) = 2
         assert len(_kept(H, "edge_betweenness_keep")) == 2
-        H = edge_betweenness_filter(nx.barbell_graph(3, 0), s=0.1)
+        H = edge_betweenness_filter(nx.barbell_graph(3, 0), s=0.1, weight=None)
         assert _kept(H, "edge_betweenness_keep") == {frozenset((2, 3))}
         G = nx.path_graph(3)
         G[0][1]["weight"] = 0.0
@@ -1014,7 +1014,9 @@ class TestModularityBackbone:
         Q = 6 / 7 - 1 / 2
         bridge = Q - (1 - (2**2 + 6**2) / 8**2)
         corner = Q - (4 / 5 - (3**2 + 7**2) / 10**2)
-        H = modularity_backbone(nx.barbell_graph(3, 0), seed=1, fraction=0.3)
+        H = modularity_backbone(
+            nx.barbell_graph(3, 0), seed=1, fraction=0.3, weight=None
+        )
         expected = dict.fromkeys((0, 1, 4, 5), corner) | {2: bridge, 3: bridge}
         assert dict(H.nodes(data="vitality")) == pytest.approx(expected)
         assert bridge < 0 < corner

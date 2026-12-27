@@ -3369,7 +3369,7 @@ def edge_persistence_hmm(
         *min_steps* or *n_classes* is not a positive integer, *n_classes*
         exceeds the number of edges or every parameter that differs between
         classes is fixed, *freq* or *origin* is given with snapshots, or the
-        input has no steps.
+        input has no steps, *max_iter* is below 1, or *tol* is negative.
     NetworkXError
         If a fixed parameter is out of range or unknown, the fixed
         parameters make the observations impossible, a weight is not numeric,

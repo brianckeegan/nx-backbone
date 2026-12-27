@@ -51,6 +51,7 @@ from nx_backbone._covariate import (
 )
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
+from nx_backbone._params import check_alpha, check_solver
 from nx_backbone._typing import not_implemented_for
 from nx_backbone._weights import NonNumericWeightError, python_number, strengths
 
@@ -2363,8 +2364,9 @@ def ecm_filter(
         to within *tol* and ``nonconvergence="raise"`` (the default).  The
         message names a node whose degree or strength is furthest off.
     ValueError
-        If *unit* is not a finite number greater than 0, or *nonconvergence*
-        is not ``"raise"`` or ``"warn"``.
+        If *unit* is not a finite number greater than 0, *nonconvergence* is
+        not ``"raise"`` or ``"warn"``, *max_iter* is below 1, or *tol* is
+        negative.
 
     Warns
     -----
@@ -2492,6 +2494,7 @@ def ecm_filter(
         raise ValueError(
             f"nonconvergence must be 'raise' or 'warn'; got {nonconvergence!r}."
         )
+    check_solver(max_iter, tol)
     H = G.copy()
     _validate_weights(H, weight)
 
@@ -3908,8 +3911,7 @@ def multiple_linkage_analysis(
         raise ValueError(
             f"deviation must be 'cod', 'profile' or 'weaver', got {deviation!r}"
         )
-    if not 0.0 <= alpha <= 1.0:
-        raise ValueError("alpha must be in [0, 1]")
+    check_alpha(alpha)
 
     if method == "lans":
         H = G.copy()

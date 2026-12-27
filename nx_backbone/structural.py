@@ -74,6 +74,7 @@ from networkx.utils import UnionFind
 
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
+from nx_backbone._params import check_solver
 from nx_backbone._typing import not_implemented_for, py_random_state
 from nx_backbone._weights import python_weights
 
@@ -130,31 +131,27 @@ def _str_tie_key(G, u, v):
     return (sv, su)
 
 
-def _check_weights(G, weight, func_name, sign=None, missing_ok=False):
+def _check_weights(G, weight, func_name, sign=None):
     """Validate that every edge carries a finite numeric *weight*.
 
     Parameters
     ----------
     sign : {None, "nonnegative", "positive"}
         Additional constraint on the weight values.
-    missing_ok : bool
-        Skip edges without a *weight* attribute instead of raising, for
-        functions that document a default weight.
 
     Raises
     ------
     NetworkXError
-        If an edge has no *weight* attribute (unless *missing_ok*), a
+        If an edge has no *weight* attribute, a
         non-numeric, NaN or infinite weight, or a weight violating *sign*.
     """
     for u, v, data in G.edges(data=True):
         if weight not in data:
-            if missing_ok:
-                continue
             raise nx.NetworkXError(
                 f"{func_name}: edge ({u!r}, {v!r}) has no {weight!r} attribute; "
-                f"every edge needs a numeric weight (set one, or pass the name "
-                f"of the weight attribute via `weight=`)"
+                f"every edge needs a numeric weight (pass the name of the "
+                f"weight attribute via `weight=`, or for an unweighted graph set "
+                f"one: nx.set_edge_attributes(G, 1, {weight!r}))"
             )
         w = data[weight]
         try:
@@ -244,7 +241,7 @@ def _mark_kept_edges(H, keep_edges, attr):
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
 def global_threshold_filter(
-    G: nx.Graph, threshold: float, weight: str = "weight"
+    G: nx.Graph, threshold: float, weight: str | None = "weight"
 ) -> nx.Graph:
     """Score edges against a global weight threshold.
 
@@ -258,9 +255,11 @@ def global_threshold_filter(
     threshold : float
         Minimum edge weight required.  Edges with
         ``data[weight] >= threshold`` are kept.
-    weight : string, optional (default="weight")
-        Edge attribute key used as the weight.  Edges without it count as
-        weight 0.
+    weight : string or None, optional (default="weight")
+        Edge attribute key used as the weight.  Every edge must have it; for an
+        unweighted graph, set it with
+        ``nx.set_edge_attributes(G, 1, "weight")``.  ``None`` counts every edge
+        as 0.
 
     Returns
     -------
@@ -271,7 +270,8 @@ def global_threshold_filter(
     Raises
     ------
     NetworkXError
-        If a weight is not a finite number.
+        If an edge has no *weight* attribute or a weight that is not a
+        finite number.
     NetworkXNotImplemented
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
@@ -299,10 +299,11 @@ def global_threshold_filter(
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
-    _check_weights(G, weight, "global_threshold_filter", missing_ok=True)
+    if weight is not None:
+        _check_weights(G, weight, "global_threshold_filter")
     H = G.copy()
     for _, _, data in H.edges(data=True):
-        data["global_threshold_keep"] = data.get(weight, 0) >= threshold
+        data["global_threshold_keep"] = data.get(weight, 0) >= threshold  # type: ignore[arg-type]
     return H
 
 
@@ -314,7 +315,7 @@ def global_threshold_filter(
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
 def strongest_n_ties(
-    G: nx.Graph, n: int = 1, weight: str = "weight", rule: str = "either"
+    G: nx.Graph, n: int = 1, weight: str | None = "weight", rule: str = "either"
 ) -> nx.Graph:
     """Score edges by strongest-*n* membership per node.
 
@@ -330,9 +331,11 @@ def strongest_n_ties(
         A NetworkX graph.
     n : int, optional (default=1)
         Number of strongest edges each node selects.  Must be at least 1.
-    weight : string, optional (default="weight")
-        Edge attribute key used as the weight.  Edges without it count as
-        weight 0.
+    weight : string or None, optional (default="weight")
+        Edge attribute key used as the weight.  Every edge must have it; for an
+        unweighted graph, set it with
+        ``nx.set_edge_attributes(G, 1, "weight")``.  ``None`` ignores the
+        weights: every edge ties.
     rule : {"either", "both"}, optional (default="either")
         Which selected edges are kept.
 
@@ -356,7 +359,8 @@ def strongest_n_ties(
     ValueError
         If *n* < 1 or *rule* is unknown.
     NetworkXError
-        If a weight is not a finite number.
+        If an edge has no *weight* attribute or a weight that is not a
+        finite number.
     NetworkXNotImplemented
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
@@ -391,8 +395,8 @@ def strongest_n_ties(
     :func:`~nx_backbone.local_degree` use for ties at their per-node
     cutoff.  On an unweighted graph every edge ties, so every edge is kept.
 
-    Edges without a *weight* attribute count as weight 0.  Self-loops tie a
-    node to no other node, so they are not ranked and are never kept.
+    Self-loops tie a node to no other node, so they are not ranked and are
+    never kept.
 
     Examples
     --------
@@ -418,7 +422,8 @@ def strongest_n_ties(
         raise ValueError("n must be >= 1")
     if rule not in ("either", "both"):
         raise ValueError(f"rule must be 'either' or 'both', got {rule!r}")
-    _check_weights(G, weight, "strongest_n_ties", missing_ok=True)
+    if weight is not None:
+        _check_weights(G, weight, "strongest_n_ties")
 
     def _selected(adj):
         """Pairs ``(u, v)`` where ``v`` is among the top *n* of ``adj[u]``."""
@@ -457,7 +462,7 @@ def strongest_n_ties(
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
 def global_sparsification(
-    G: nx.Graph, s: float = 0.5, weight: str = "weight"
+    G: nx.Graph, s: float = 0.5, weight: str | None = "weight"
 ) -> nx.Graph:
     """Score edges by global top-fraction membership.
 
@@ -472,9 +477,11 @@ def global_sparsification(
     s : float, optional (default=0.5)
         Fraction of edges to retain, in (0, 1].  (In :func:`~nx_backbone.lspar`
         and :func:`~nx_backbone.local_degree`, *s* is an exponent instead.)
-    weight : string, optional (default="weight")
-        Edge attribute key used as the weight.  Edges without it count as
-        weight 0.
+    weight : string or None, optional (default="weight")
+        Edge attribute key used as the weight.  Every edge must have it; for an
+        unweighted graph, set it with
+        ``nx.set_edge_attributes(G, 1, "weight")``.  ``None`` ignores the
+        weights: every edge ties.
 
     Returns
     -------
@@ -487,7 +494,8 @@ def global_sparsification(
     ValueError
         If ``s`` is outside (0, 1].
     NetworkXError
-        If a weight is not a finite number.
+        If an edge has no *weight* attribute or a weight that is not a
+        finite number.
     NetworkXNotImplemented
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
@@ -527,7 +535,8 @@ def global_sparsification(
     """
     if not 0.0 < s <= 1.0:
         raise ValueError("s must be in (0, 1]")
-    _check_weights(G, weight, "global_sparsification", missing_ok=True)
+    if weight is not None:
+        _check_weights(G, weight, "global_sparsification")
 
     H = G.copy()
     m = G.number_of_edges()
@@ -537,7 +546,10 @@ def global_sparsification(
     keep = _ceil_share(s, m)
     ranked_edges = sorted(
         G.edges(data=True),
-        key=lambda x: (x[2].get(weight, 0.0), *_str_tie_key(G, x[0], x[1])),
+        key=lambda x: (
+            x[2].get(weight, 0.0),  # type: ignore[arg-type]
+            *_str_tie_key(G, x[0], x[1]),
+        ),
         reverse=True,
     )
     keep_edges = {_edge_key(G, u, v) for u, v, _ in ranked_edges[:keep]}
@@ -552,7 +564,7 @@ def global_sparsification(
 
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
-def primary_linkage_analysis(G: nx.Graph, weight: str = "weight") -> nx.Graph:
+def primary_linkage_analysis(G: nx.Graph, weight: str | None = "weight") -> nx.Graph:
     """Score edges by primary-linkage membership.
 
     Each node keeps only its strongest outgoing connection (its strongest
@@ -563,9 +575,11 @@ def primary_linkage_analysis(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     ----------
     G : networkx.Graph or networkx.DiGraph
         Input weighted graph.
-    weight : string, optional (default="weight")
-        Edge attribute key used as the weight.  Edges without it count as
-        weight 0.
+    weight : string or None, optional (default="weight")
+        Edge attribute key used as the weight.  Every edge must have it; for an
+        unweighted graph, set it with
+        ``nx.set_edge_attributes(G, 1, "weight")``.  ``None`` ignores the
+        weights: every edge ties.
 
     Returns
     -------
@@ -576,7 +590,8 @@ def primary_linkage_analysis(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     Raises
     ------
     NetworkXError
-        If a weight is not a finite number.
+        If an edge has no *weight* attribute or a weight that is not a
+        finite number.
     NetworkXNotImplemented
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
@@ -609,7 +624,8 @@ def primary_linkage_analysis(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     >>> sorted(boolean_filter(H, "primary_linkage_keep").edges())
     [('a', 'b'), ('b', 'c'), ('c', 'a')]
     """
-    _check_weights(G, weight, "primary_linkage_analysis", missing_ok=True)
+    if weight is not None:
+        _check_weights(G, weight, "primary_linkage_analysis")
     H = G.copy()
     kept_edges = set()
 
@@ -618,7 +634,10 @@ def primary_linkage_analysis(G: nx.Graph, weight: str = "weight") -> nx.Graph:
         neighbors = [(v, data) for v, data in G[u].items() if v != u]
         if not neighbors:
             continue
-        v, _ = max(neighbors, key=lambda x: (x[1].get(weight, 0.0), str(x[0])))
+        v, _ = max(
+            neighbors,
+            key=lambda x: (x[1].get(weight, 0.0), str(x[0])),  # type: ignore[arg-type]
+        )
         kept_edges.add(_edge_key(G, u, v))
 
     _mark_kept_edges(H, kept_edges, "primary_linkage_keep")
@@ -633,7 +652,7 @@ def primary_linkage_analysis(G: nx.Graph, weight: str = "weight") -> nx.Graph:
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
 def edge_betweenness_filter(
-    G: nx.Graph, s: float = 0.5, weight: str = "weight"
+    G: nx.Graph, s: float = 0.5, weight: str | None = "weight"
 ) -> nx.Graph:
     """Score edges by edge betweenness and top-fraction membership.
 
@@ -643,9 +662,11 @@ def edge_betweenness_filter(
         A NetworkX graph.
     s : float, optional (default=0.5)
         Fraction of edges to retain. Must be in (0, 1].
-    weight : string, optional (default="weight")
+    weight : string or None, optional (default="weight")
         Edge attribute key used as the weight; the length of an edge is
-        ``1 / weight``.  Edges without it count as weight 1.
+        ``1/weight``.  Every edge must have it; for an unweighted graph, set it
+        with ``nx.set_edge_attributes(G, 1, "weight")``.  ``None`` ignores the
+        weights: every edge counts as 1.
 
     Returns
     -------
@@ -658,7 +679,8 @@ def edge_betweenness_filter(
     ValueError
         If ``s`` is outside (0, 1].
     NetworkXError
-        If a weight is not a finite number.
+        If an edge has no *weight* attribute or a weight that is not a
+        finite number.
     NetworkXNotImplemented
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
@@ -671,7 +693,7 @@ def edge_betweenness_filter(
 
     Notes
     -----
-    If no edge has a *weight* attribute, shortest paths count hops.  Edges with
+    With ``weight=None``, shortest paths count hops.  Edges with
     non-positive weight are infinitely long, so no shortest path uses them:
     betweenness is computed without them, and they score 0.  The top
     ``ceil(s * m)`` edges are kept; ties in betweenness are broken by the
@@ -688,24 +710,24 @@ def edge_betweenness_filter(
     >>> import networkx as nx
     >>> from nx_backbone import boolean_filter, edge_betweenness_filter
     >>> G = nx.barbell_graph(3, 0)  # two triangles joined by the bridge (2, 3)
-    >>> H = edge_betweenness_filter(G, s=0.1)
+    >>> H = edge_betweenness_filter(G, s=0.1, weight=None)
     >>> sorted(boolean_filter(H, "edge_betweenness_keep").edges())
     [(2, 3)]
     """
     if not 0.0 < s <= 1.0:
         raise ValueError("s must be in (0, 1]")
 
-    _check_weights(G, weight, "edge_betweenness_filter", missing_ok=True)
+    if weight is not None:
+        _check_weights(G, weight, "edge_betweenness_filter")
     scored = G.copy()
-    use_weight = any(weight in data for _, _, data in scored.edges(data=True))
 
-    if use_weight:
+    if weight is not None:
         # Infinitely long edges must be left out rather than given distance
         # inf: Brandes' algorithm would count all paths of length inf as tied.
         paths: nx.Graph = nx.DiGraph() if G.is_directed() else nx.Graph()
         paths.add_nodes_from(G)
         for u, v, data in G.edges(data=True):
-            w = float(data.get(weight, 1.0))
+            w = float(data[weight])
             if w > 0 and math.isfinite(1.0 / w):
                 paths.add_edge(u, v, dist=1.0 / w)
         eb = nx.edge_betweenness_centrality(paths, weight="dist", normalized=True)
@@ -1505,7 +1527,8 @@ def doubly_stochastic_filter(
         If an edge has no *weight* attribute or a weight that is negative or
         not finite.
     ValueError
-        If *smoothing* is negative or not finite.
+        If *smoothing* is negative or not finite, *max_iter* is below 1, or
+        *tol* is negative.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
@@ -1663,6 +1686,7 @@ def doubly_stochastic_filter(
     """
     import numpy as np
 
+    check_solver(max_iter, tol)
     _check_weights(G, weight, "doubly_stochastic_filter", sign="nonnegative")
     if not (0 <= smoothing < math.inf):
         raise ValueError(
@@ -3296,7 +3320,7 @@ def h_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
 @py_random_state("seed")
 @_dispatchable(edge_attrs="weight")
 def modularity_backbone(
-    G: nx.Graph, weight: str = "weight", seed: Seed = None, fraction: float = 0.3
+    G: nx.Graph, weight: str | None = "weight", seed: Seed = None, fraction: float = 0.3
 ) -> nx.Graph:
     r"""Keep the nodes that contribute most to the network's modularity.
 
@@ -3318,9 +3342,11 @@ def modularity_backbone(
     ----------
     G : graph
         An undirected NetworkX graph.
-    weight : string, optional (default="weight")
-        Edge attribute key used as the weight.  Edges without it count as
-        weight 1.
+    weight : string or None, optional (default="weight")
+        Edge attribute key used as the weight.  Every edge must have it; for an
+        unweighted graph, set it with
+        ``nx.set_edge_attributes(G, 1, "weight")``.  ``None`` ignores the
+        weights: every edge counts as 1.
     seed : integer, random_state, or None (default)
         Random state for
         :func:`~networkx.algorithms.community.louvain.louvain_communities`: an
@@ -3342,7 +3368,8 @@ def modularity_backbone(
     ValueError
         If *fraction* is outside (0, 1].
     NetworkXError
-        If a weight is negative or not a finite number.
+        If an edge has no *weight* attribute or a weight that is negative or
+        not a finite number.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
@@ -3410,15 +3437,14 @@ def modularity_backbone(
     Two triangles joined by an edge: the ends of the bridge weaken the
     communities and have negative vitality.
 
-    >>> H = modularity_backbone(nx.barbell_graph(3, 0), seed=1)
+    >>> H = modularity_backbone(nx.barbell_graph(3, 0), seed=1, weight=None)
     >>> [v for v, x in H.nodes(data="vitality") if x < 0]
     [2, 3]
     """
     if not 0.0 < fraction <= 1.0:
         raise ValueError("fraction must be in (0, 1]")
-    _check_weights(
-        G, weight, "modularity_backbone", sign="nonnegative", missing_ok=True
-    )
+    if weight is not None:
+        _check_weights(G, weight, "modularity_backbone", sign="nonnegative")
     H = G.copy()
     if not len(G):
         return H
@@ -3869,16 +3895,20 @@ def triangulated_maximally_filtered_graph(
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
-def maximum_spanning_tree_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
+def maximum_spanning_tree_backbone(
+    G: nx.Graph, weight: str | None = "weight"
+) -> nx.Graph:
     """Extract the maximum spanning tree as a backbone.
 
     Parameters
     ----------
     G : graph
         A NetworkX graph.
-    weight : string, optional (default="weight")
-        Edge attribute key used as the weight.  Edges without it count as
-        weight 1.
+    weight : string or None, optional (default="weight")
+        Edge attribute key used as the weight.  Every edge must have it; for an
+        unweighted graph, set it with
+        ``nx.set_edge_attributes(G, 1, "weight")``.  ``None`` ignores the
+        weights: every edge counts as 1.
 
     Returns
     -------
@@ -3888,7 +3918,8 @@ def maximum_spanning_tree_backbone(G: nx.Graph, weight: str = "weight") -> nx.Gr
     Raises
     ------
     NetworkXError
-        If a weight is not a finite number.
+        If an edge has no *weight* attribute or a weight that is not a
+        finite number.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
@@ -3919,8 +3950,9 @@ def maximum_spanning_tree_backbone(G: nx.Graph, weight: str = "weight") -> nx.Gr
     >>> backbone.number_of_edges() == G.number_of_nodes() - 1
     True
     """
-    _check_weights(G, weight, "maximum_spanning_tree_backbone", missing_ok=True)
-    tree = nx.maximum_spanning_tree(G, weight=weight)
+    if weight is not None:
+        _check_weights(G, weight, "maximum_spanning_tree_backbone")
+    tree = nx.maximum_spanning_tree(G, weight=weight)  # type: ignore[arg-type]
     keep_edges = {_edge_key(tree, u, v) for u, v in tree.edges()}
     H = G.copy()
     _mark_kept_edges(H, keep_edges, "mst_keep")
