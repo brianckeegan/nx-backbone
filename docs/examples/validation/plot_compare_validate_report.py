@@ -15,13 +15,14 @@ asks what each of those checks can and cannot tell you:
    is not correctness <cv-compare>`;
 2. :ref:`validation against a planted ground truth: precision and recall
    <cv-truth>`;
-3. :ref:`robustness to the significance level and the correction
+3. :ref:`whether the null model fits the network at all <cv-null>`;
+4. :ref:`robustness to the significance level and the correction
    <cv-alpha>`;
-4. :ref:`robustness to the order in which the network was built
+5. :ref:`robustness to the order in which the network was built
    <cv-order>`;
-5. :ref:`consensus and vote counts <cv-votes>`;
-6. :ref:`the Les Misérables benchmark, explained <cv-benchmark>`;
-7. :ref:`reporting: the methods paragraph, the citations and a checklist
+6. :ref:`consensus and vote counts <cv-votes>`;
+7. :ref:`the Les Misérables benchmark, explained <cv-benchmark>`;
+8. :ref:`reporting: the methods paragraph, the citations and a checklist
    <cv-report>`.
 
 It assumes you know the score-then-filter workflow and what a p-value and a
@@ -94,14 +95,18 @@ figures = TutorialFigures("validation")
 # every other edge is noise, however heavy.
 
 
-def planted_network(n=120, groups=4, noise=3000, p_tie=0.15, extra=4, seed=7):
+def planted_network(n=120, groups=4, noise=3000, p_tie=0.15, extra=4, seed=7, burst=1):
     """Weighted network with planted ties (edge attribute "planted")."""
     rng = np.random.default_rng(seed)
     activity = rng.lognormal(0.0, 1.0, n)
     group = np.arange(n) % groups
     pairs = np.array(list(itertools.combinations(range(n), 2)))
     chance = activity[pairs[:, 0]] * activity[pairs[:, 1]]
-    background = rng.multinomial(noise, chance / chance.sum())
+    background = rng.multinomial(noise // burst, chance / chance.sum())
+    if burst > 1:  # for section 3: contacts of several interactions each
+        pair_of = np.repeat(np.arange(len(pairs)), background)
+        length = rng.geometric(1 / burst, len(pair_of))
+        background = np.bincount(pair_of, length, len(pairs)).astype(int)
     same_group = group[pairs[:, 0]] == group[pairs[:, 1]]
     tie = same_group & (rng.random(len(pairs)) < p_tie)
     boost = np.where(tie, 1 + rng.poisson(extra, len(pairs)), 0)
@@ -640,9 +645,276 @@ figures.show(
 # one, simulated to resemble your data, is the closest you can get to a
 # precision and recall for a real study.
 #
+# If you have a **second network on the same nodes**, measured separately
+# (who names whom as a friend, say, beside who writes to whom), test whether
+# the backbone is related to it with :func:`~nx_backbone.qap_test`.  It
+# relabels the nodes at random many times, which keeps the hubs and groups of
+# both networks, where an ordinary correlation test would treat pairs that
+# share a node as independent.  Never use it on two backbones of one network,
+# or on a backbone and its original: they agree by construction, so a small
+# p-value says nothing.  That is why it has no place in section 1.
+#
+# .. _cv-null:
+#
+# 3. Does the null fit the network?
+# ---------------------------------
+#
+# The marginal likelihood filter did well above for a reason given at the
+# start: the noise was simulated the way its null model imagines it, one
+# independent interaction at a time.  Real interactions often come in
+# **bursts**.  A conversation is several messages, and a meeting puts the same
+# two names on several documents.  So simulate the same network again with
+# one change: the background is 600 contacts of five interactions on average,
+# instead of 3,000 single ones.  The total weight, the activity of the nodes
+# and the way ties are planted stay the same.  We also make each network a
+# second time with no planted ties at all, where every kept edge is false.
+#
+# Because the p-values of this filter are probabilities over all pairs of
+# nodes, the correction counts every pair as a test, ``n_tests=``, the
+# strictest use of the filter (:ref:`sparse-networks` explains why).
+
+
+def strict_backbone(G):
+    """Marginal likelihood backbone, BH over all pairs of nodes."""
+    n = G.number_of_nodes()
+    scored = nb.marginal_likelihood_filter(G)
+    return nb.threshold_filter(
+        scored, "ml_pvalue", 0.05, mtc="bh", n_tests=n * (n - 1) // 2
+    )
+
+
+SIMULATED = {
+    "single interactions": P,
+    "bursts": planted_network(burst=5),
+    "single, nothing planted": planted_network(p_tie=0),
+    "bursts, nothing planted": planted_network(p_tie=0, burst=5),
+}
+strict = {name: strict_backbone(G) for name, G in SIMULATED.items()}
+print(f"{'':<26}{'edges':>6}{'kept':>6}{'false':>7}")
+for name, G in SIMULATED.items():
+    kept = strict[name].number_of_edges()
+    false = sum(not t for *_, t in strict[name].edges(data="planted"))
+    print(f"{name:<26}{G.number_of_edges():>6}{kept:>6}{false:>7}")
+
+# sphinx_gallery_start_ignore
+_false = {
+    name: sum(not t for *_, t in H.edges(data="planted")) / max(H.number_of_edges(), 1)
+    for name, H in strict.items()
+}
+assert _false["single interactions"] < 0.05
+assert 0.45 < _false["bursts"] < 0.55
+assert strict["single, nothing planted"].number_of_edges() == 0
+_nothing = SIMULATED["bursts, nothing planted"]
+assert (
+    strict["bursts, nothing planted"].number_of_edges()
+    > 0.35 * _nothing.number_of_edges()
+)
+# sphinx_gallery_end_ignore
+
+# %%
+# With single interactions the filter keeps its promise.  With bursts, half of
+# the edges it keeps are false, and it keeps hundreds of edges from a network
+# with nothing in it.  The correction is not at fault: it takes the p-values
+# as given, and they come from a null model in which five interactions between
+# two quiet people are five separate coincidences.
+#
+# With real data there is no column of false edges to warn you.  What you can
+# do is ask whether the null model could have produced your network.
+# :func:`~nx_backbone.check_null` simulates networks from the null model that
+# a filter fits, and shows where yours falls among them.
+
+STATISTICS = ["edges", "max_weight", "max_degree", "transitivity"]
+checks = {
+    name: nb.check_null(
+        SIMULATED[name], "marginal_likelihood_filter", statistics=STATISTICS, seed=1
+    )
+    for name in ["single interactions", "bursts"]
+}
+for name, check in checks.items():
+    print(name)
+    print(f"  {'':<14}{'observed':>9}{'null, 95% of simulations':>27}")
+    for statistic, r in check.items():
+        span = f"{r['low']:.2f} to {r['high']:.2f}"
+        print(f"  {statistic:<14}{r['observed']:>9.2f}{span:>27}")
+
+# sphinx_gallery_start_ignore
+_ratio = {
+    name: {k: r["observed"] / r["median"] for k, r in check.items()}
+    for name, check in checks.items()
+}
+assert _ratio["bursts"]["edges"] < 1 / 3 < 0.7 < _ratio["single interactions"]["edges"]
+assert _ratio["single interactions"]["edges"] < 0.8
+assert _ratio["bursts"]["max_weight"] > 2
+assert (
+    checks["single interactions"]["max_weight"]["low"]
+    <= checks["single interactions"]["max_weight"]["observed"]
+    <= checks["single interactions"]["max_weight"]["high"]
+)
+LABELS = {
+    "edges": "Number of edges",
+    "max_weight": "Largest weight",
+    "max_degree": "Largest degree",
+    "transitivity": "Transitivity",
+}
+
+
+def draw_check(mode):
+    pal = style.palette(mode)
+    fig, axes = plt.subplots(
+        1, 2, figsize=(8.0, 3.2), sharex=True, sharey=True, layout="constrained"
+    )
+    y = np.arange(len(STATISTICS))[::-1]
+    for ax, (name, check) in zip(axes, checks.items()):
+        for yi, statistic in zip(y, STATISTICS):
+            r = check[statistic]
+            low, high = r["low"] / r["median"], r["high"] / r["median"]
+            ax.plot(
+                [low, high],
+                [yi, yi],
+                color=pal.removed,
+                lw=9,
+                solid_capstyle="butt",
+                zorder=2,
+            )
+            x = r["observed"] / r["median"]
+            ax.scatter(
+                x, yi, s=46, color=pal.kept, edgecolors=pal.surface, lw=1, zorder=4
+            )
+        ax.axvline(1, color=pal.muted, lw=0.8, zorder=1)
+        ax.set_title(name.capitalize())
+        ax.grid(True, axis="x")
+        ax.grid(False, axis="y")
+        ax.tick_params(axis="y", length=0)
+    axes[0].set_yticks(y, [LABELS[s] for s in STATISTICS])
+    axes[0].set_ylim(-0.6, len(STATISTICS) - 0.4)
+    axes[0].set_xlim(0, 2.8)
+    fig.supxlabel("Value divided by the median of the simulations", fontsize=9)
+    fig.legend(
+        handles=[
+            Line2D(
+                [],
+                [],
+                marker="o",
+                ls="",
+                color=pal.kept,
+                markeredgecolor=pal.surface,
+                label="The network",
+            ),
+            Line2D(
+                [],
+                [],
+                color=pal.removed,
+                lw=9,
+                solid_capstyle="butt",
+                label="95% of the simulations",
+            ),
+        ],
+        loc="outside upper center",
+        ncols=2,
+    )
+    return fig
+
+
+figures.show(
+    draw_check,
+    "check_null",
+    width=None,
+    alt=(
+        "Two dot charts, each network's statistics divided by the median of its "
+        "null simulations, over a bar for 95% of the simulations. Single "
+        f"interactions: edges at {_ratio['single interactions']['edges']:.2f}, "
+        "the largest weight and degree near 1 and transitivity at "
+        f"{_ratio['single interactions']['transitivity']:.2f}. Bursts: edges at "
+        f"{_ratio['bursts']['edges']:.2f}, the largest weight at "
+        f"{_ratio['bursts']['max_weight']:.2f}, the largest degree at "
+        f"{_ratio['bursts']['max_degree']:.2f} and transitivity at "
+        f"{_ratio['bursts']['transitivity']:.2f}, all far outside their bars."
+    ),
+    caption=(
+        "Each network against simulations of its own marginal likelihood null "
+        "model.  A dot at 1 is what the null model expects."
+    ),
+)
+# sphinx_gallery_end_ignore
+
+# %%
+# Both networks have fewer edges than their null model expects, and that alone
+# is no reason to reject it: a planted tie puts weight on one pair that the
+# null model would spread over many.  A null model is *meant* to differ from
+# the data where the data have structure.  The questions are how much, and
+# whether the kept edges account for it.  So take the backbone out and check
+# what is left, which should now look like noise.  Here it is, with Les
+# Misérables as a real example:
+
+EXAMPLES = {
+    "single interactions": P,
+    "bursts": SIMULATED["bursts"],
+    "Les Misérables": nx.les_miserables_graph(),
+}
+missing = {}
+for name, G in EXAMPLES.items():
+    rest = G.copy()
+    rest.remove_edges_from(list(strict_backbone(G).edges()))
+    r = nb.check_null(rest, statistics=["edges"], seed=1)["edges"]
+    missing[name] = r["observed"] / r["median"] - 1
+    print(
+        f"{name:<20} {r['observed']:>5.0f} edges left, {r['median']:.0f} expected "
+        f"({missing[name]:+.0%})"
+    )
+
+# sphinx_gallery_start_ignore
+assert missing["single interactions"] > -0.1
+assert missing["bursts"] < -0.5
+assert missing["Les Misérables"] < -0.25
+# sphinx_gallery_end_ignore
+
+# %%
+# With single interactions, what is left is close to the null model.  With
+# bursts, half of the expected edges are still missing: the weight is
+# concentrated on few pairs *everywhere*, not only on the ties.  Les
+# Misérables fails in the same way, and it should: characters appear together
+# scene after scene.  Read its marginal likelihood backbone as a ranking of
+# pairs, not as a list with a 5% error rate.
+#
+# (:doc:`/tutorials/validating_backbones` checks two null models on this
+# network with every statistic.)
+#
+# This check is a guide and not a test.  Weak bursts in a sparse network can
+# pass it, and many planted ties can fail it.  When a null model does not fit:
+#
+# - **Count the independent events**, if your data record them:
+#   conversations instead of messages, scenes instead of lines.  This repairs
+#   the cause.
+# - **Use a null model that allows for bursts.**
+#   :func:`~nx_backbone.covariate_filter` estimates how much more than
+#   independent counts the weights vary, and needs no covariate to do it.  On
+#   the two bursty networks it gives an honest answer, that these weights
+#   cannot tell the ties from the bursts:
+
+for name in ["bursts", "bursts, nothing planted"]:
+    G = SIMULATED[name]
+    n = G.number_of_nodes()
+    careful = nb.threshold_filter(
+        nb.covariate_filter(G, {}),
+        "covariate_pvalue",
+        0.05,
+        mtc="bh",
+        n_tests=n * (n - 1) // 2,
+    )
+    print(f"{name}: edges kept: {careful.number_of_edges()} of {G.number_of_edges()}")
+
+# sphinx_gallery_start_ignore
+assert careful.number_of_edges() <= 2
+# sphinx_gallery_end_ignore
+
+# %%
+# - **Or ask a different question.**  Keep a fixed share of the edges, or the
+#   strongest ties of each node, and say that this is what you did.  It is a
+#   choice of size, not a claim of significance.
+#
 # .. _cv-alpha:
 #
-# 3. Robustness to alpha and the correction
+# 4. Robustness to alpha and the correction
 # -----------------------------------------
 #
 # The significance level :math:`\alpha` and the multiple-testing correction
@@ -782,7 +1054,7 @@ figures.show(
 #
 # .. _cv-order:
 #
-# 4. Robustness to input order
+# 5. Robustness to input order
 # ----------------------------
 #
 # A network is a set of nodes and edges, so building it in a different
@@ -984,7 +1256,7 @@ assert all(edge_set(B) <= ultra for B in shuffled_order["Spanning tree"])
 #
 # .. _cv-votes:
 #
-# 5. Consensus and vote counts
+# 6. Consensus and vote counts
 # ----------------------------
 #
 # :func:`~nx_backbone.consensus_backbone` keeps the edges present in every
@@ -1162,7 +1434,7 @@ figures.show(
 #
 # .. _cv-benchmark:
 #
-# 6. The Les Misérables benchmark, explained
+# 7. The Les Misérables benchmark, explained
 # ------------------------------------------
 #
 # :doc:`/tutorials/les_miserables_benchmark` lists how many of the 254
@@ -1382,8 +1654,13 @@ figures.show(
 # - The disparity filter, Pólya filter and GloSS filter keep fewer edges
 #   than chance alone would pass, and almost nothing survives the
 #   correction: on this small network their tests have little power.
-# - The marginal likelihood filter and the GLAB filter keep most of their
-#   edges after correction: their evidence is strong.
+# - The marginal likelihood filter keeps most of its edges after the
+#   correction, but that is not strong evidence.  Its p-values are about all
+#   pairs of characters, and this correction counts only the edges; and its
+#   null model does not fit this network (section 3).
+# - The GLAB filter keeps most of its edges after correction.  Its p-values
+#   judge each edge against its role in the shortest paths, a different
+#   question.
 # - The ECM filter keeps a sizeable backbone uncorrected but nothing after
 #   correction, so its uncorrected count says little about the network.
 #
@@ -1393,7 +1670,7 @@ figures.show(
 #
 # .. _cv-report:
 #
-# 7. Reporting
+# 8. Reporting
 # ------------
 #
 # A reader should be able to rebuild your backbone and judge it.
@@ -1448,21 +1725,23 @@ assert "seed=42" in text and "order" not in text.split("\n\n")[0]
 #    transforms recorded by :func:`~nx_backbone.transform_weights`).
 # #. **The method and why**: its null model or criterion, and why it suits
 #    these weights (:doc:`/user_guide/choosing_method`).
+# #. **Whether the null model fits**: which statistics of the network it
+#    reproduces, from :func:`~nx_backbone.check_null` (section 3).
 # #. **The level and the correction**, chosen in advance, and which error
-#    the correction controls (section 3).
+#    the correction controls (section 4).
 # #. **How much was kept**: edges, nodes and weight, from
 #    :func:`~nx_backbone.describe_backbone`.
 # #. **Sensitivity**: the backbone's size, and ideally your main result, at
 #    a few levels of :math:`\alpha` and with another correction.
 # #. **Input order and seed** for the spanning tree, the PMFG and the
 #    modularity backbone, or the consensus over shuffled rebuilds
-#    (section 4).
+#    (section 5).
 # #. **A comparison** with at least one method built on a different idea,
 #    with its agreement, reported as agreement and not as validation
 #    (section 1).
 # #. **Validation**: a check against a property you know, or a planted
 #    experiment simulated to resemble your data (section 2), and which
-#    conclusions rest on edges that every method keeps (section 5).
+#    conclusions rest on edges that every method keeps (section 6).
 # #. **Citations** for the method, the correction and the software with its
 #    version, from :func:`~nx_backbone.describe_backbone` (or the
 #    ``CITATION.cff`` file in the repository).
