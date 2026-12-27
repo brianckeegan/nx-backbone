@@ -1,0 +1,142 @@
+Drawings: What Each Method Keeps
+================================
+
+Each figure shows one of the :doc:`twelve networks <datasets>` six times, with the nodes in the
+same places: first all edges, then what five methods keep. Each method stands for one idea of what
+matters in a network:
+
+- **Largest weights** (:func:`~nx_backbone.global_threshold_filter`): the strongest edges
+  anywhere.
+- **Statistical test**: edges that are stronger than chance explains
+  (:func:`~nx_backbone.disparity_filter`; :func:`~nx_backbone.sdsm` for bipartite networks and
+  :func:`~nx_backbone.statistically_validated_hypergraph` for hypergraphs).
+- **Shortest paths** (:func:`~nx_backbone.high_salience_skeleton`): edges on the best routes from
+  many nodes.
+- **Spanning tree** (:func:`~nx_backbone.maximum_spanning_tree_backbone`): the strongest edges
+  that join everything without a loop.
+- **Shared neighbors** (:func:`~nx_backbone.jaccard_backbone`): edges between nodes with the same
+  partners.
+
+**All five keep the same number of edges**, as many as the spanning tree has. The drawings
+therefore differ in *which* edges a method picks, not in how many. This is not the size that you
+would get from the usual settings; :doc:`network_benchmark` has both, with numbers.
+
+Positions come from a layout of the full network that puts linked nodes near each other. Only the
+power grid is drawn on a map.
+
+Weighted networks
+-----------------
+
+In the first three, the weights of the two directions are added up.
+
+C. elegans neurons
+~~~~~~~~~~~~~~~~~~
+
+.. page-figure:: network_drawings/c_elegans
+
+One neuron is linked to 134 others. All methods but Jaccard keep most of those links. Jaccard keeps none of them: it divides by the number of partners, and this neuron has too many.
+
+Florida Bay food web, dry season
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. page-figure:: network_drawings/florida_bay
+
+The largest flows run among 41 of the 128 compartments. The paths, the tree and the disparity filter show stars instead: most compartments pass carbon on to respiration or to particles in the water.
+
+Computer science faculty hiring in the United States, 2011-2020
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. page-figure:: network_drawings/cs_faculty_hiring
+
+The largest weights, the disparity filter and Jaccard keep to the big departments in the middle. The paths and the tree reach the small ones. Jaccard is the most extreme: its edges are all among 67 of the 623 universities.
+
+Coauthors in network science
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. page-figure:: network_drawings/network_science
+
+Another network in many pieces. Jaccard and the disparity filter keep groups in which everyone is linked to everyone, often the authors of one paper. They look like filled disks.
+
+The 500 busiest airports in the United States, 2002
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. page-figure:: network_drawings/us_airports
+
+The largest weights are all among 109 airports, nearly all of them among the busiest. The paths and the tree also keep the 75 airports that have a flight to only one other. No other method keeps any of those.
+
+European high-voltage power grid
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. page-figure:: network_drawings/power_grid
+
+The grid has few edges to spare, so the methods differ little at this size. The largest weights and Jaccard leave out the most nodes, above all in Spain, France and Italy.
+
+Bipartite networks
+------------------
+
+Two plants, senators or countries are linked if they share a fungus, a committee or a language.
+The weight is the number they share.
+
+Plants and their root fungi on Iriomote, Japan
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. page-figure:: network_drawings/japanese_plants
+
+The paths and the tree both make a star around *Toxicodendron*, the plant with the most fungi. ``sdsm`` takes the number of fungi into account and keeps other pairs.
+
+US senators and committees, 1993-2017
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. page-figure:: network_drawings/us_senators
+
+The largest weights keep senators with many committees: 37 in the median, against 17 for all. ``sdsm`` and Jaccard compare each pair with what their numbers of committees explain, and cover the network more evenly.
+
+Countries and languages
+~~~~~~~~~~~~~~~~~~~~~~~
+
+.. page-figure:: network_drawings/country_languages
+
+Jaccard finds countries with the same few languages, which form solid groups. The largest weights favor countries with long lists of languages.
+
+Hypergraphs
+-----------
+
+Two nodes are linked if they occur in a group together. The weight is how often.
+
+Enron emails
+~~~~~~~~~~~~
+
+.. page-figure:: network_drawings/enron_emails
+
+The test and Jaccard keep tight groups and drop about half of the people. The paths and the tree keep nearly everyone, but no longer show the groups.
+
+Classes of drugs in the United States
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. page-figure:: network_drawings/drug_classes
+
+The network is in 171 pieces, drawn side by side. Only the tree has to keep an edge in each of them. The paths stay in the largest piece, where an edge can be on many paths.
+
+Contacts between students at a high school in Marseilles, 2013
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. page-figure:: network_drawings/high_school_contacts
+
+The nine groups are the nine classes of the school, which no method was told about. The paths and the tree keep more links between them than the other methods do.
+
+Draw your own
+-------------
+
+.. code-block:: python
+
+   import networkx as nx
+   import nx_backbone as nb
+
+   G = nb.load_dataset("us_airports")
+   scored = nb.high_salience_skeleton(G)
+   backbone = nb.threshold_filter(scored, "salience", 0.5, mode="above")
+
+   pos = nx.spring_layout(G, seed=1)  # from the full network, for every drawing
+   nx.draw(backbone, pos, node_size=5)
+
+:func:`~nx_backbone.compare_graphs` draws a network and its backbone side by side.

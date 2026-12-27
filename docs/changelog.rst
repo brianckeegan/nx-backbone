@@ -149,6 +149,10 @@ give the same results as before.
   citations and licenses (#241, #242). They cover biology, society, infrastructure and
   language, and include directed and bipartite graphs and three hypergraphs. See
   :doc:`user_guide/datasets`.
+- :doc:`user_guide/network_benchmark` compares 16 methods on these networks: what survives,
+  which methods agree, and how long they take. :doc:`user_guide/network_drawings` shows the
+  edges that five methods keep (#243).
+- The test suite runs every scoring function on these networks too (#243).
 
 **One way to do things**
 

@@ -2,7 +2,8 @@ Networks to Practice On
 =======================
 
 Twelve networks ship with the package, so that you can try a method, or compare several,
-on more than *Les Misérables*. They load without an internet connection:
+on more than *Les Misérables*. :doc:`network_benchmark` runs 16 methods on all of them, and
+:doc:`network_drawings` shows what five methods keep. The networks load without an internet connection:
 
 >>> import nx_backbone as nb
 >>> G = nb.load_dataset("us_airports")

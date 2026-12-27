@@ -2502,7 +2502,8 @@ def _adapted_flow(G, nodes, gamma, weight, tol, max_iter):
 
     For the edges of one connected component, without self-loops.
     """
-    index = {v: i for i, v in enumerate(nodes)}
+    # In the order of G: that of a set changes the rounding from run to run.
+    index = {v: i for i, v in enumerate(v for v in G if v in nodes)}
     n = len(index)
     edges = [(u, v) for u, v in G.edges(index) if u != v]
     if not edges:

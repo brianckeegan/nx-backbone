@@ -25,6 +25,10 @@ def build(tmp_path, monkeypatch):
         monkeypatch.syspath_prepend(str(path))
     src = tmp_path / "src"
     (src / "_gallery" / "les_miserables").mkdir(parents=True)
+    # Draw only this page; test_figure_style.py draws the figures of all pages.
+    from _figures import pages
+
+    monkeypatch.setattr(pages, "_page_modules", lambda: ["workflow"])
     (src / "conf.py").write_text('extensions = ["page_figures"]\n')
     # A stand-in for the method gallery's manifest and files.
     gallery = {}

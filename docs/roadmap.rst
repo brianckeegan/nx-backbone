@@ -156,6 +156,8 @@ Consistency and guides
   after a plain install.
 - **done** (`#241 <https://github.com/brianckeegan/nx-backbone/pull/241>`_, `#242 <https://github.com/brianckeegan/nx-backbone/pull/242>`_): Twelve networks ship with the package, with citations and
   licenses: ``load_dataset``, ``load_hypergraph`` and ``dataset_info``.
+- **done** (`#243 <https://github.com/brianckeegan/nx-backbone/pull/243>`_): A benchmark and drawings of the methods on those networks, which the
+  tests also use.
 - **done** (`#214 <https://github.com/brianckeegan/nx-backbone/issues/214>`_): Installation from PyPI, conda and GitHub.
 - **done** (`#201 <https://github.com/brianckeegan/nx-backbone/issues/201>`_): Guides and tutorials ordered by question, covering all the new methods.
 
