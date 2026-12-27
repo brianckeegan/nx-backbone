@@ -715,9 +715,10 @@ def draw_sparse(mode):
     ax.annotate(
         "Disparity",
         (mean_degree[2], sweep["Disparity"][2]),
-        xytext=(0, 5),
+        xytext=(0, -7),
         textcoords="offset points",
         ha="center",
+        va="top",
         color=pal.ink,
     )
     ax.axhline(ALPHA, color=pal.muted, lw=0.9, ls=":")
@@ -725,7 +726,7 @@ def draw_sparse(mode):
     ax.set_xscale("log")
     ax.xaxis.set_minor_locator(NullLocator())
     ax.set_xticks([2, 5, 10, 20, 50], ["2", "5", "10", "20", "50"])
-    ax.set_ylim(-0.02, 1)
+    ax.set_ylim(-0.08, 1)
     ax.yaxis.set_major_formatter(PercentFormatter(1))
     ax.set_xlabel("Mean degree (log scale)")
     ax.set_ylabel("Edges with p < 0.05")
