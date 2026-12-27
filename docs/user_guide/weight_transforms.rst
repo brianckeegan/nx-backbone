@@ -160,6 +160,10 @@ because on Les Misérables it keeps a single tree under every transform.
      - no
      - The trees depend only on the order of the weights, but the number of
        trees kept depends on their shares and on sums of :math:`1/w`.
+   * - :func:`~nx_backbone.adaptive_flow_backbone`
+     - yes
+     - no
+     - Weights are inverse lengths: a factor divides all lengths alike.
    * - :func:`~nx_backbone.high_salience_skeleton`
      - yes
      - no

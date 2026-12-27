@@ -369,6 +369,19 @@ REFERENCES = _refs(
         doi="10.1103/PhysRevE.88.062819",
     ),
     Reference(
+        "katifori2010", "article",
+        ("Katifori, E.", "Szöllősi, G. J.", "Magnasco, M. O."), 2010,
+        "Damage and fluctuations induce loops in optimal transport networks",
+        "Physical Review Letters", "104", pages="048704",
+        doi="10.1103/PhysRevLett.104.048704", eprint="0906.0006",
+    ),
+    Reference(
+        "ghosh2008", "article", ("Ghosh, A.", "Boyd, S.", "Saberi, A."), 2008,
+        "Minimizing effective resistance of a graph",
+        "SIAM Review", "50", "1", "37--66",
+        doi="10.1137/050645452",
+    ),
+    Reference(
         "spielman2011", "article", ("Spielman, D. A.", "Srivastava, N."), 2011,
         "Graph sparsification by effective resistances",
         "SIAM Journal on Computing", "40", "6", "1913--1926",
@@ -873,6 +886,14 @@ METHODS = {
         "expectation",
         ("spielman2011",),
     ),
+    "adaptive_flow_backbone": Method(
+        "the adaptive flow backbone",
+        "which finds the network of edges that carries flow between every "
+        "pair of nodes with the least loss for a given amount of material, "
+        "with edge lengths equal to inverse weights, and keeps the edges that "
+        "it uses",
+        ("katifori2010", "ghosh2008"),
+    ),
     "edge_collapse_backbone": Method(
         "edge collapse",
         "which removes dominated edges, from weakest to strongest, until none is "
@@ -1216,6 +1237,7 @@ SCORE_KEYS = {
     "doubly_stochastic_filter": "ds_keep",
     "local_scaling_backbone": "local_scale_keep",
     "effective_resistance_sparsifier": "resistance_keep",
+    "adaptive_flow_backbone": "adaptive_flow_keep",
     "edge_collapse_backbone": "edge_collapse_keep",
     "hodge_decomposition": "hodge_keep",
     "h_backbone": "h_backbone_keep",

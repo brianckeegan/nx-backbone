@@ -60,7 +60,9 @@ Decision guide
       rather than to pick out its important edges, use
       :func:`~nx_backbone.effective_resistance_sparsifier`, which reweights
       the edges it keeps
-      (:func:`~nx_backbone.hypergraph_resistance_sparsifier` for hypergraphs).
+      (:func:`~nx_backbone.hypergraph_resistance_sparsifier` for hypergraphs),
+      or, to keep few edges and no random choices,
+      :func:`~nx_backbone.adaptive_flow_backbone`.
       To keep the network's components and the holes around its sparse
       regions, and nothing else, use :func:`~nx_backbone.edge_collapse_backbone`;
       it reduces every dense group to almost a tree, so do not use it before
@@ -246,6 +248,12 @@ Method comparison table
      - No
      - Scored graph + new weights
      - No guarantee
+     - Structural
+   * - :func:`~nx_backbone.adaptive_flow_backbone`
+     - Yes
+     - No
+     - Scored graph
+     - Spans each component (``adaptive_flow_keep``)
      - Structural
    * - :func:`~nx_backbone.edge_collapse_backbone`
      - Yes

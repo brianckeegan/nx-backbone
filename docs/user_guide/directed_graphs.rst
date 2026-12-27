@@ -26,7 +26,7 @@ where noted:
     :func:`~nx_backbone.polya_filter`,
     :func:`~nx_backbone.gloss_filter`
 
-**Structural (10 of 22)**:
+**Structural (10 of 23)**:
     :func:`~nx_backbone.global_threshold_filter`,
     :func:`~nx_backbone.strongest_n_ties`,
     :func:`~nx_backbone.global_sparsification`,
@@ -71,6 +71,7 @@ graph:
 - :func:`~nx_backbone.ultrametric_backbone`
 - :func:`~nx_backbone.doubly_stochastic_filter`
 - :func:`~nx_backbone.effective_resistance_sparsifier`
+- :func:`~nx_backbone.adaptive_flow_backbone`
 - :func:`~nx_backbone.edge_collapse_backbone`
 - :func:`~nx_backbone.h_backbone`
 - :func:`~nx_backbone.modularity_backbone`

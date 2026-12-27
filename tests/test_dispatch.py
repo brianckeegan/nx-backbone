@@ -58,6 +58,7 @@ DISPATCHABLE = {
     nb.doubly_stochastic_filter: {},
     nb.local_scaling_backbone: {},
     nb.effective_resistance_sparsifier: {"seed": 1},
+    nb.adaptive_flow_backbone: {},
     nb.edge_collapse_backbone: {"persistent": True},
     nb.hodge_decomposition: {},
     nb.h_backbone: {},

@@ -121,6 +121,11 @@ Unreleased
   method and shows which edges are close calls. It measures sensitivity to
   chance, not whether an edge is real, and is too optimistic for the edges that
   were kept: the Notes give the simulated size of that bias.
+- :func:`~nx_backbone.adaptive_flow_backbone`: the edges of the network that
+  carries flow between all pairs of nodes at the least cost, after the leaf-vein
+  model of Katifori et al. (2010) (#181). By default the solution is unique and
+  chooses its own size. It keeps every component connected, and on 24 networks
+  it preserved diffusion better than the other methods tried at equal size.
 
 **Documentation**
 
