@@ -211,8 +211,8 @@ the [temporal networks guide](https://www.brianckeegan.com/nx-backbone/user_guid
 
 ## Example networks
 
-Ten networks ship with the package: biological, social, infrastructural and information networks;
-directed and bipartite graphs and a hypergraph; none with more than 10,000 edges.
+Twelve networks ship with the package: biological, social, infrastructural and information
+networks; directed and bipartite graphs and three hypergraphs; none with more than 10,000 edges.
 
 ```python
 G = nb.load_dataset("us_airports")  # seats on flights between 500 airports

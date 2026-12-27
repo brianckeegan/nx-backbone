@@ -27,9 +27,12 @@ import zipfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import networkx as nx
+
 DATA = Path(__file__).resolve().parents[1] / "nx_backbone" / "data"
 NETZSCHLEUDER = "https://networks.skewed.de/net/{}/files/{}.csv.zip"
 XGI = "https://zenodo.org/records/{}/files/{}.json"
+PLOS = "https://journals.plos.org/plosone/article/file?type=supplementary&id={}"
 CLDR = "https://www.unicode.org/Public/cldr/27/core.zip"
 
 
@@ -213,21 +216,48 @@ def country_languages(folder):
     return len(rows), write_edges("country_languages", weights)
 
 
-def xgi_groups(folder, name, record, dataset):
+def write_groups(name, groups):
     """Count how often each group of two or more nodes occurs."""
-    with open(download(XGI.format(record, dataset), folder)) as handle:
-        hif = json.load(handle)
-    groups = defaultdict(set)
-    for i in hif["incidences"]:
-        groups[i["edge"]].add(int(i["node"]))
-    counts = Counter(tuple(sorted(g)) for g in groups.values() if len(g) > 1)
+    counts = Counter(tuple(sorted(g)) for g in groups if len(g) > 1)
     rows = [(" ".join(map(str, g)), n) for g, n in sorted(counts.items())]
     write(f"{name}_edges", ("members", "weight"), rows)
     return len(set().union(*counts)), len(rows)
 
 
+def xgi_groups(folder, record, dataset):
+    """The groups of a hypergraph and the names of its nodes, if any."""
+    with open(download(XGI.format(record, dataset), folder)) as handle:
+        hif = json.load(handle)
+    groups = defaultdict(set)
+    for i in hif["incidences"]:
+        groups[i["edge"]].add(int(i["node"]))
+    names = {int(n["node"]): n["attrs"].get("name") for n in hif.get("nodes", ())}
+    return groups.values(), names
+
+
 def enron_emails(folder):
-    return xgi_groups(folder, "enron_emails", 21909507, "email-enron")
+    groups, _ = xgi_groups(folder, 21909507, "email-enron")
+    return write_groups("enron_emails", groups)
+
+
+def drug_classes(folder):
+    groups, names = xgi_groups(folder, 21937180, "ndc-classes")
+    groups = [g for g in groups if len(g) > 1]
+    used = sorted(set().union(*groups), key=names.get)
+    ids = {node: i for i, node in enumerate(used)}
+    rows = [(i, names[node]) for node, i in ids.items()]
+    write("drug_classes_nodes", ("id", "name"), rows)
+    return write_groups("drug_classes", [{ids[node] for node in g} for g in groups])
+
+
+def high_school_contacts(folder):
+    path = download(PLOS.format("10.1371/journal.pone.0136497.s002"), folder)
+    contacts = defaultdict(nx.Graph)
+    for line in path.read_text(encoding="utf-8").splitlines():
+        time, u, v = line.split()[:3]
+        contacts[time].add_edge(int(u), int(v))
+    groups = [clique for G in contacts.values() for clique in nx.find_cliques(G)]
+    return write_groups("high_school_contacts", groups)
 
 
 def main():
