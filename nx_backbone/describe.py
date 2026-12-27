@@ -1878,7 +1878,7 @@ def describe_backbone(
     method: str | Callable[..., Any],
     *,
     alpha: float | None = None,
-    mtc: str = "none",
+    mtc: str | None = "none",
     signed: bool = False,
     original: nx.Graph | Hyperedges | None = None,
     backbone: nx.Graph
@@ -1910,10 +1910,10 @@ def describe_backbone(
     alpha : float or None, optional (default=None)
         Significance level the p-values were compared with.  Only valid for
         methods that produce p-values.
-    mtc : string, optional (default="none")
+    mtc : string or None, optional (default="none")
         Multiple-testing correction applied before thresholding, as passed
         to :func:`~nx_backbone.threshold_filter` (see
-        :func:`~nx_backbone.adjust_pvalues`).
+        :func:`~nx_backbone.adjust_pvalues`); ``None`` also means none.
     signed : bool, optional (default=False)
         Whether a two-tailed (signed) test was run.  Only valid for methods
         that take a ``signed`` argument.

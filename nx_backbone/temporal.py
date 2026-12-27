@@ -137,7 +137,7 @@ if TYPE_CHECKING:
 
     import pandas as pd
 
-    from nx_backbone._typing import Frequency, Snapshots, TemporalNetwork
+    from nx_backbone._typing import Frequency, Seed, Snapshots, TemporalNetwork
 
 __all__ = [
     "temporal_form",
@@ -2785,7 +2785,7 @@ def _kept_edges(G, scored, name, key, cut):
     if flag:
         kept = boolean_filter(scored, key)
     else:
-        kept = threshold_filter(scored, key, threshold, mode=mode, mtc=mtc or "none")
+        kept = threshold_filter(scored, key, threshold, mode=mode, mtc=mtc)
     return [
         (u, v)
         for u, v, d in kept.edges(data=True)
@@ -3191,7 +3191,7 @@ def edge_persistence_hmm(
     max_iter: int = 2000,
     tol: float = 1e-6,
     n_init: int = 1,
-    seed: Any = None,
+    seed: Seed = None,
     freq: Frequency | None = None,
     origin: Any = None,
     time: str = "time",
@@ -3584,7 +3584,7 @@ def edge_persistence_hmm(
     parameters: dict[str, Any] = {"observe": observe}
     if observe == "presence":
         options = {"method": method, "key": key, "threshold": threshold}
-        options.update(mode=mode, mtc=mtc)
+        options.update(mode=mode, mtc=None if mtc == "none" else mtc)
         given = [k for k, v in options.items() if v is not None]
         given += sorted(method_kwargs)
         if given:
@@ -3614,7 +3614,7 @@ def edge_persistence_hmm(
         else:
             if not key.endswith("_pvalue"):
                 raise ValueError(f"observe='pvalue' needs a p-value key; got {key!r}.")
-            if threshold is not None or mode is not None or mtc is not None:
+            if threshold is not None or mode is not None or mtc not in (None, "none"):
                 raise ValueError(
                     "threshold=, mode= and mtc= do not apply with observe='pvalue'."
                 )
@@ -3869,7 +3869,7 @@ def kalman_backbone(
     q: float | None = None,
     half_life: float | None = None,
     n_sim: int = 9999,
-    seed: Any = None,
+    seed: Seed = None,
     sidak: bool = True,
     discrete: Literal["raise", "raw"] = "raise",
     freq: Frequency | None = None,

@@ -33,6 +33,7 @@ fixedfill, fixedrow, fixedcol
 
 from __future__ import annotations
 
+import inspect
 import itertools
 import sys
 import warnings
@@ -41,6 +42,7 @@ from typing import TYPE_CHECKING, Any, Literal, NamedTuple, cast, overload
 import networkx as nx
 
 from nx_backbone._docstrings import append_complexity_docstrings
+from nx_backbone._typing import as_generator
 
 if TYPE_CHECKING:
     from collections.abc import Hashable, Iterable, Sequence
@@ -84,6 +86,29 @@ _FDSM_TRIALS = 1000
 _REFINE_PARTICLES = 1000
 _REFINE_LEVEL_FRAC = 0.1
 _REFINE_MAX_COUNT = 2
+
+# Method names of backbone_from_weighted: every weighted scorer with p-values
+# that needs no further input, by its function name, and two without p-values.
+_WEIGHTED_METHODS = {
+    "disparity": "disparity_filter",
+    "disparity_filter": "disparity_filter",
+    "mlf": "marginal_likelihood_filter",
+    "marginal_likelihood": "marginal_likelihood_filter",
+    "marginal_likelihood_filter": "marginal_likelihood_filter",
+    "lans": "lans_filter",
+    "lans_filter": "lans_filter",
+    "noise_corrected_filter": "noise_corrected_filter",
+    "hypergeometric_filter": "hypergeometric_filter",
+    "ecm_filter": "ecm_filter",
+    "polya_filter": "polya_filter",
+    "gloss_filter": "gloss_filter",
+    "glab_filter": "glab_filter",
+    "direction_filter": "direction_filter",
+    "global": "global_threshold_filter",
+    "global_threshold": "global_threshold_filter",
+    "global_threshold_filter": "global_threshold_filter",
+    "strongest_n_ties": "strongest_n_ties",
+}
 
 _PROJECTIONS = ("simple", "hyper", "newman", "probs", "ycn")
 _PROJECTION_ALIASES = {"hyperbolic": "hyper", "collaboration": "newman"}
@@ -302,15 +327,6 @@ def _degrees(R: Any) -> tuple[np.ndarray, np.ndarray]:
     return row_deg, col_deg
 
 
-def _as_generator(seed):
-    """Return a :class:`numpy.random.Generator` for int/Generator/RandomState/None."""
-    import numpy as np
-
-    if isinstance(seed, np.random.RandomState):
-        return np.random.Generator(seed._bit_generator)
-    return np.random.default_rng(seed)
-
-
 # =====================================================================
 # Agent-pair blocks, p-values and multiple-testing correction
 # =====================================================================
@@ -363,7 +379,7 @@ def _adjust_array(p, method):
 
     from nx_backbone.filters import _MTC_METHODS
 
-    method_l = method.lower()
+    method_l = "none" if method is None else method.lower()
     if method_l not in _MTC_METHODS:
         raise ValueError(f"method must be one of {_MTC_METHODS}, got {method!r}")
     p = np.asarray(p, dtype=float)
@@ -1298,6 +1314,8 @@ def _score_pairs(
             "projection_directed=True is not supported for undirected backbones"
         )
     weights = _ProjectionWeights(inc.R, projection)
+    if mtc is None:
+        mtc = "none"
     use_mtc = mtc.lower() != "none"
     if use_mtc:
         _adjust_array([], mtc)  # validate the method name early
@@ -1897,7 +1915,7 @@ def fastball(
     if n_swaps < 0:
         raise ValueError("n_swaps must be >= 0")
 
-    rng = _as_generator(seed)
+    rng = as_generator(seed)
     row_sets = [set(np.flatnonzero(R[i]).tolist()) for i in range(n_rows)]
     _curveball_trades(row_sets, n_swaps, rng)
     return _rows_to_matrix(row_sets, n_cols)
@@ -2484,7 +2502,7 @@ def backbone_from_projection(
     projection_directed: bool = False,
     projection_max_iter: int = 1000,
     projection_tol: float = 1e-12,
-    mtc: str = "none",
+    mtc: str | None = "none",
     *,
     missing_as_zero: bool = True,
     agent_labels: Sequence[Hashable] | None = None,
@@ -2529,10 +2547,11 @@ def backbone_from_projection(
         No effect; accepted for compatibility (see :func:`ycn_projection`).
     projection_tol : float, optional (default=1e-12)
         No effect; accepted for compatibility (see :func:`ycn_projection`).
-    mtc : string, optional (default="none")
+    mtc : string or None, optional (default="none")
         Multiple-testing correction (see
         :func:`~nx_backbone.adjust_pvalues`) applied to the p-values
-        of all tested agent pairs before thresholding.
+        of all tested agent pairs before thresholding; ``None`` also means
+        none.
     missing_as_zero : bool, optional (default=True)
         If ``True``, every agent pair is tested, including pairs that never
         co-occur (co-occurrence 0).  If ``False``, as with R
@@ -2671,7 +2690,7 @@ def backbone_from_weighted(
     weight: str = "weight",
     alpha: float = 0.05,
     signed: bool = False,
-    mtc: str = "none",
+    mtc: str | None = "none",
     collapse_multiedges: bool = True,
     edge_type_attr: str | None = None,
     missing_as_zero: bool = False,
@@ -2693,8 +2712,14 @@ def backbone_from_weighted(
         or SciPy sparse array or matrix), or a pandas edge-list
         ``DataFrame``; non-graph input is converted with
         :func:`~nx_backbone.to_graph`.
-    method : {"disparity", "mlf", "lans", "global", "strongest_n_ties"}, optional
-        Backbone method (aliases such as ``"disparity_filter"`` accepted).
+    method : string, optional (default="disparity")
+        Backbone method.  With p-values: ``"disparity"``, ``"mlf"``,
+        ``"lans"`` and, by function name, ``"noise_corrected_filter"``,
+        ``"hypergeometric_filter"``, ``"ecm_filter"``, ``"polya_filter"``,
+        ``"gloss_filter"``, ``"glab_filter"`` and ``"direction_filter"``
+        (directed graphs only).  Without: ``"global"`` and
+        ``"strongest_n_ties"``.  The function names of the first three and of
+        ``"global"``, such as ``"disparity_filter"``, are accepted too.
     weight : string, optional (default="weight")
         Edge weight attribute (and the edge-list column or attribute that
         holds the matrix entries for non-graph *G*).
@@ -2703,12 +2728,13 @@ def backbone_from_weighted(
         ``"strongest_n_ties"`` compute no p-values and ignore *alpha*,
         *signed* and *mtc*.
     signed : bool, optional (default=False)
-        If ``True``, use a two-tailed test (for ``disparity``/``mlf``/``lans``)
-        so the backbone retains significantly strong and significantly weak
-        edges, each annotated with a ``"sign"`` attribute.
-    mtc : string, optional (default="none")
+        If ``True``, use a two-tailed test so the backbone retains
+        significantly strong and significantly weak edges, each annotated with
+        a ``"sign"`` attribute.  Not available for ``"polya_filter"``,
+        ``"gloss_filter"``, ``"glab_filter"`` and ``"direction_filter"``.
+    mtc : string or None, optional (default="none")
         Multiple-testing correction applied before thresholding (see
-        :func:`~nx_backbone.adjust_pvalues`).
+        :func:`~nx_backbone.adjust_pvalues`); ``None`` also means none.
     collapse_multiedges : bool, optional (default=True)
         If ``True`` and ``G`` is a ``MultiGraph`` or ``MultiDiGraph``,
         collapse parallel edges using
@@ -2731,8 +2757,8 @@ def backbone_from_weighted(
         :func:`~nx_backbone.disparity_filter`,
         :func:`~nx_backbone.marginal_likelihood_filter` and
         :func:`~nx_backbone.lans_filter` for how each model scores
-        them.  Not supported for ``method="global"`` or
-        ``method="strongest_n_ties"``.
+        them.  Not available for the methods without *signed*, ``"global"``
+        and ``"strongest_n_ties"``.
     nodelist : sequence or None, optional (default=None)
         Node labels for the rows and columns of an adjacency matrix *G*.
     directed : bool, optional (default=False)
@@ -2741,11 +2767,13 @@ def backbone_from_weighted(
     source, target : str, optional (default="source", "target")
         Columns of an edge-list *G* holding the endpoints of each edge.
     **kwargs
-        Options of a single method, accepted by no other:
-        ``threshold=...``, required for ``method="global"``; and ``n=...``
-        and ``rule=...`` for ``method="strongest_n_ties"``, with the defaults
-        of :func:`~nx_backbone.strongest_n_ties` (``n=1``,
-        ``rule="either"``).
+        The other parameters of the method's own function, such as ``a`` of
+        :func:`~nx_backbone.disparity_filter`, ``unit`` of
+        :func:`~nx_backbone.ecm_filter`, or ``n`` and ``rule`` of
+        :func:`~nx_backbone.strongest_n_ties`.  ``method="global"`` requires
+        ``threshold=...``.  The one exception is ``method="zscore"`` of
+        :func:`~nx_backbone.noise_corrected_filter`, whose name is taken here:
+        call that function itself.
 
     Returns
     -------
@@ -2758,9 +2786,9 @@ def backbone_from_weighted(
         If *kwargs* holds an argument that *method* does not take.
     ValueError
         If *method* is unknown, ``method="global"`` lacks ``threshold``,
-        ``missing_as_zero=True`` is combined with ``method="global"`` or
-        ``method="strongest_n_ties"``, *n* or *rule* is invalid, or a
-        non-graph *G* is invalid (see :func:`~nx_backbone.to_graph`).
+        *signed* or *missing_as_zero* is ``True`` for a method that does not
+        have it, an option of the method is invalid, or a non-graph *G* is
+        invalid (see :func:`~nx_backbone.to_graph`).
 
     Warns
     -----
@@ -2776,6 +2804,12 @@ def backbone_from_weighted(
     -----
     *nodelist*, *directed*, *source* and *target* only apply to non-graph
     input; a NetworkX graph is used as given.
+
+    *mtc* corrects for the edges of *G* (with ``missing_as_zero=True``, for all
+    pairs of nodes).  The p-values of :func:`~nx_backbone.ecm_filter` are
+    probabilities over all pairs, so correct them with *missing_as_zero*, or
+    call the function and :func:`~nx_backbone.threshold_filter` with
+    ``n_tests``.
 
     Examples
     --------
@@ -2809,20 +2843,10 @@ def backbone_from_weighted(
     >>> sorted((u, v, d["sign"]) for u, v, d in S.edges(data=True) if d["weight"] == 0)
     [('a', 'd', -1), ('b', 'c', -1), ('b', 'd', -1)]
     """
-    from nx_backbone.convert import to_graph
-    from nx_backbone.filters import (
-        boolean_filter,
-        multigraph_to_weighted,
-        threshold_filter,
-    )
-    from nx_backbone.statistical import (
-        disparity_filter,
-        lans_filter,
-        marginal_likelihood_filter,
-    )
-    from nx_backbone.structural import global_threshold_filter, strongest_n_ties
+    import nx_backbone as nb
+    from nx_backbone.describe import SCORE_KEYS
 
-    G = to_graph(
+    G = nb.to_graph(
         G,
         nodelist=nodelist,
         directed=directed,
@@ -2831,58 +2855,38 @@ def backbone_from_weighted(
         weight=weight,
     )
     if collapse_multiedges and G.is_multigraph():
-        G = multigraph_to_weighted(G, weight=weight, edge_type_attr=edge_type_attr)
+        G = nb.multigraph_to_weighted(G, weight=weight, edge_type_attr=edge_type_attr)
 
-    method_l = method.lower()
-    is_global = method_l in ("global", "global_threshold", "global_threshold_filter")
-    is_strongest = method_l == "strongest_n_ties"
-    accepted = ("threshold",) if is_global else ("n", "rule") if is_strongest else ()
-    options = {name: kwargs.pop(name) for name in accepted if name in kwargs}
-    if kwargs:
+    name = _WEIGHTED_METHODS.get(method.lower())
+    if name is None:
+        raise ValueError(
+            "Unknown weighted method. Choose one of: 'disparity', 'mlf', 'lans', "
+            "'global', "
+            + ", ".join(repr(k) for k, v in _WEIGHTED_METHODS.items() if k == v)
+            + "."
+        )
+    scorer, key = getattr(nb, name), SCORE_KEYS[name]
+    options = set(inspect.signature(scorer).parameters)
+    own = {"G", "weight", "signed", "missing_as_zero", "backend", "backend_kwargs"}
+    if unknown := [k for k in kwargs if k not in options - own]:
         raise TypeError(
             f"backbone_from_weighted() with method={method!r} got unexpected "
-            f"keyword argument(s) {', '.join(map(repr, kwargs))}"
+            f"keyword argument(s) {', '.join(map(repr, unknown))}"
         )
+    if name == "global_threshold_filter" and kwargs.get("threshold") is None:
+        raise ValueError("global threshold method requires `threshold=...`")
 
-    if missing_as_zero and (is_global or is_strongest):
-        raise ValueError(
-            "missing_as_zero=True is only supported for the statistical "
-            "methods 'disparity', 'mlf' and 'lans'."
-        )
-    score_kw: dict[str, Any] = {
-        "weight": weight,
-        "signed": signed,
-        "missing_as_zero": missing_as_zero,
-    }
+    flag = key.endswith("_keep")  # no p-values: alpha, signed and mtc do nothing
+    for option, value in (("signed", signed), ("missing_as_zero", missing_as_zero)):
+        if option in options:
+            kwargs[option] = value
+        elif value and not (flag and option == "signed"):
+            raise ValueError(f"method={method!r} does not support {option}=True.")
 
-    if method_l in ("disparity", "disparity_filter"):
-        scored = disparity_filter(G, **score_kw)
-        return threshold_filter(
-            scored, "disparity_pvalue", alpha, mode="below", mtc=mtc
-        )
-
-    if method_l in ("mlf", "marginal_likelihood", "marginal_likelihood_filter"):
-        scored = marginal_likelihood_filter(G, **score_kw)
-        return threshold_filter(scored, "ml_pvalue", alpha, mode="below", mtc=mtc)
-
-    if method_l in ("lans", "lans_filter"):
-        scored = lans_filter(G, **score_kw)
-        return threshold_filter(scored, "lans_pvalue", alpha, mode="below", mtc=mtc)
-
-    if is_global:
-        if options.get("threshold") is None:
-            raise ValueError("global threshold method requires `threshold=...`")
-        scored = global_threshold_filter(G, weight=weight, **options)
-        return boolean_filter(scored, "global_threshold_keep")
-
-    if is_strongest:
-        scored = strongest_n_ties(G, weight=weight, **options)
-        return boolean_filter(scored, "strongest_n_ties_keep")
-
-    raise ValueError(
-        "Unknown weighted method. Choose one of: 'disparity', 'mlf', 'lans', "
-        "'global', 'strongest_n_ties'."
-    )
+    scored = scorer(G, weight=weight, **kwargs)
+    if flag:
+        return nb.boolean_filter(scored, key)
+    return nb.threshold_filter(scored, key, alpha, mode="below", mtc=mtc)
 
 
 def backbone_from_unweighted(
@@ -3067,24 +3071,11 @@ def backbone(G: GraphInput, method: str | None = None, **kwargs: Any) -> nx.Grap
         return backbone_from_projection(G, **kwargs)
 
     projection_methods = {"sdsm", "fdsm", "fixedfill", "fixedrow", "fixedcol"}
-    weighted_methods = {
-        "disparity",
-        "disparity_filter",
-        "mlf",
-        "marginal_likelihood",
-        "marginal_likelihood_filter",
-        "lans",
-        "lans_filter",
-        "global",
-        "global_threshold",
-        "global_threshold_filter",
-        "strongest_n_ties",
-    }
     unweighted_methods = {"sparsify", "lspar", "local_degree", "localdegree"}
 
     if method_l in projection_methods:
         return backbone_from_projection(G, method=method_l, **kwargs)
-    if method_l in weighted_methods:
+    if method_l in _WEIGHTED_METHODS:
         return backbone_from_weighted(G, method=method_l, **kwargs)
     if method_l in unweighted_methods:
         return backbone_from_unweighted(G, method=method_l, **kwargs)
@@ -3428,7 +3419,7 @@ def _fdsm_tails(
     )
     R = inc.R
     na, nf = R.shape
-    rng = _as_generator(seed)
+    rng = as_generator(seed)
     obs_keys, obs_vals = _sorted_upper_keys(R @ R.T, na)
     exceed = np.zeros(len(obs_keys), dtype=np.int64)
     below = np.zeros(len(obs_keys), dtype=np.int64)
@@ -4161,9 +4152,9 @@ _COMPLEXITY = {
         "notes": "Pairs are thresholded block by block; only significant ones become edges.",
     },
     "backbone_from_weighted": {
-        "time": "O(m log n)",
-        "space": "O(n + m)",
-        "notes": "Worst-case over {disparity, mlf, lans, global_threshold, strongest_n_ties}.",
+        "time": "O(m) + cost of the selected method",
+        "space": "O(n + m) + space of the selected method",
+        "notes": "O(m log n) time for disparity, mlf, lans, global, strongest_n_ties.",
     },
     "backbone_from_unweighted": {
         "time": "O(mn)",

@@ -1,4 +1,4 @@
-"""Type aliases and typed decorator shims for the public API (private).
+"""Type aliases, typed decorator shims and seeds for the public API (private).
 
 Everything here is cheap to import: numpy, scipy and pandas are imported only
 under :data:`typing.TYPE_CHECKING`, and the aliases are :pep:`695` ``type``
@@ -8,22 +8,30 @@ imports with only NetworkX installed (``tests/test_minimal_deps.py``).
 NetworkX's decorators (``not_implemented_for``, ``py_random_state`` and
 ``argmap`` from :mod:`networkx.utils`) are typed by ``types-networkx`` as
 returning ``Callable[..., Any]``, which would erase the signature of every
-function they decorate.  The ``not_implemented_for`` and ``py_random_state``
-below are NetworkX's own functions at runtime; only the type checker sees the
-signature-preserving :class:`IdentityDecorator` types.  (``bipartite.py``
-casts its ``argmap`` instance to :class:`IdentityDecorator` the same way.)
+function they decorate.  The ``not_implemented_for`` below is NetworkX's own
+function at runtime; only the type checker sees the signature-preserving
+:class:`IdentityDecorator` type.  (``bipartite.py`` casts its ``argmap``
+instance to :class:`IdentityDecorator` the same way.)
+
+Every public ``seed`` accepts the same types (:data:`Seed`) through one of the
+three converters below: :func:`py_random_state` for functions that draw from a
+:class:`random.Random`, :func:`as_generator` for those that draw from a
+:class:`numpy.random.Generator`, and :func:`as_random_state` for a seed handed
+to a NetworkX function that wants a :class:`numpy.random.RandomState`.
 """
 
 from __future__ import annotations
 
+import random
 from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
-from typing import TYPE_CHECKING, Any, Protocol, overload
+from numbers import Integral
+from typing import TYPE_CHECKING, Any, Protocol, cast, overload
+
+import networkx as nx
 
 if TYPE_CHECKING:
     import datetime
-    import random
 
-    import networkx as nx
     import numpy as np
     import numpy.typing as npt
     import pandas as pd
@@ -37,10 +45,11 @@ __all__ = [
     "Dispatchable",
     "DispatchDecorator",
     "IdentityDecorator",
-    "PySeed",
     "Seed",
     "Snapshots",
     "TemporalNetwork",
+    "as_generator",
+    "as_random_state",
     "not_implemented_for",
     "py_random_state",
 ]
@@ -52,12 +61,15 @@ type Hyperedge = frozenset[Hashable]
 #: iterables of node labels, e.g. ``[(1, 2, 3), (2, 4)]``.
 type Hyperedges = Iterable[Iterable[Hashable]]
 
-#: Seeds accepted by functions that draw from :func:`numpy.random.default_rng`
-#: (or NetworkX's ``np_random_state``).
-type Seed = int | np.random.Generator | np.random.RandomState | None
-
-#: Seeds accepted by functions decorated with NetworkX's ``py_random_state``.
-type PySeed = int | random.Random | np.random.Generator | np.random.RandomState | None
+#: Seeds accepted by every function with a ``seed`` parameter.
+type Seed = (
+    int
+    | np.integer[Any]
+    | random.Random
+    | np.random.RandomState
+    | np.random.Generator
+    | None
+)
 
 #: A graph, or a matrix (NumPy array-like, SciPy sparse array or matrix, pandas
 #: ``DataFrame``): an adjacency matrix or edge list for :func:`to_graph`, an
@@ -109,7 +121,49 @@ if TYPE_CHECKING:
 
     def not_implemented_for(*graph_types: str) -> IdentityDecorator: ...
 
-    def py_random_state(random_state_argument: str | int) -> IdentityDecorator: ...
-
 else:
-    from networkx.utils import not_implemented_for, py_random_state
+    from networkx.utils import not_implemented_for
+
+
+def _python_int(seed):
+    """*seed* as an ``int`` if it is an integer of another type (NumPy's)."""
+    return int(seed) if isinstance(seed, Integral) else seed
+
+
+def py_random_state(argument: str | int) -> IdentityDecorator:
+    """NetworkX's ``py_random_state``, for NumPy integers too."""
+
+    def convert(seed):
+        return nx.utils.create_py_random_state(_python_int(seed))
+
+    return cast("IdentityDecorator", nx.utils.argmap(convert, argument))
+
+
+def as_generator(seed: Any) -> np.random.Generator:
+    """The :class:`numpy.random.Generator` of any :data:`Seed`.
+
+    A ``RandomState`` shares its stream with the result; a
+    :class:`random.Random` gives a seed, so it moves on with every call.
+    """
+    import numpy as np
+
+    if isinstance(seed, np.random.RandomState):
+        return np.random.Generator(seed._bit_generator)
+    if isinstance(seed, random.Random):
+        seed = seed.getrandbits(128)
+    return np.random.default_rng(seed)
+
+
+def as_random_state(seed: Any) -> Any:
+    """Any :data:`Seed` as one that NetworkX's layouts can draw from.
+
+    They take an integer, a ``RandomState`` or ``None``, but fail on the methods
+    that a ``Generator`` lacks.
+    """
+    import numpy as np
+
+    if isinstance(seed, np.random.Generator):
+        return np.random.RandomState(seed.bit_generator)
+    if isinstance(seed, random.Random):
+        return seed.getrandbits(32)
+    return _python_int(seed)

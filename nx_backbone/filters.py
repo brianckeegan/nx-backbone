@@ -40,7 +40,7 @@ _MTC_METHODS = ("none", "bonferroni", "holm", "hochberg", "bh", "fdr", "by")
 
 
 def adjust_pvalues(
-    pvalues: Iterable[float], method: str = "bh", n_tests: int | None = None
+    pvalues: Iterable[float], method: str | None = "bh", n_tests: int | None = None
 ) -> list[float]:
     """Apply a multiple-testing correction to a collection of p-values.
 
@@ -52,8 +52,8 @@ def adjust_pvalues(
     ----------
     pvalues : iterable of float
         The raw p-values.
-    method : string, optional (default="bh")
-        One of ``"none"``, ``"bonferroni"``, ``"holm"`` (step-down),
+    method : string or None, optional (default="bh")
+        One of ``"none"`` (or ``None``), ``"bonferroni"``, ``"holm"`` (step-down),
         ``"hochberg"`` (step-up), ``"bh"``/``"fdr"`` (Benjamini-Hochberg), or
         ``"by"`` (Benjamini-Yekutieli).
     n_tests : int or None, optional (default=None)
@@ -94,7 +94,7 @@ def adjust_pvalues(
     >>> adjust_pvalues([0.01, 0.02, 0.5], method="bonferroni", n_tests=10)
     [0.1, 0.2, 1.0]
     """
-    method_l = method.lower()
+    method_l = "none" if method is None else method.lower()
     if method_l not in _MTC_METHODS:
         raise ValueError(f"method must be one of {_MTC_METHODS}, got {method!r}")
 
@@ -602,7 +602,7 @@ def threshold_filter(
     mode: str = "below",
     filter_on: str = "edges",
     include_all_nodes: bool = True,
-    mtc: str = "none",
+    mtc: str | None = "none",
     n_tests: int | None = None,
 ) -> nx.Graph:
     """Retain edges or nodes whose score passes a threshold test.
@@ -629,10 +629,11 @@ def threshold_filter(
         - If ``filter_on="nodes"`` and ``True``, all retained nodes are kept
           even if isolated in the induced subgraph. If ``False``, retained
           nodes with degree 0 are removed.
-    mtc : string, optional (default="none")
+    mtc : string or None, optional (default="none")
         Multiple-testing correction applied to *score* values before
         thresholding (see :func:`adjust_pvalues`).  Only valid with
-        ``mode="below"`` (p-values).  Default ``"none"`` leaves scores unchanged.
+        ``mode="below"`` (p-values).  ``"none"`` and ``None`` leave scores
+        unchanged.
     n_tests : int or None, optional (default=None)
         Number of tests that *mtc* corrects for.  ``None`` counts the scored
         elements.  For p-values that are probabilities over all node pairs,
@@ -687,6 +688,8 @@ def threshold_filter(
     """
     if mode not in ("below", "above"):
         raise ValueError(f"mode must be 'below' or 'above', got {mode!r}")
+    if mtc is None:
+        mtc = "none"
     if mtc != "none" and mode != "below":
         raise ValueError("mtc correction requires mode='below' (p-values)")
     if n_tests is not None and mtc == "none":

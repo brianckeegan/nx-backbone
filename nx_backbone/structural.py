@@ -78,7 +78,7 @@ from nx_backbone._typing import not_implemented_for, py_random_state
 from nx_backbone._weights import python_weights
 
 if TYPE_CHECKING:
-    from nx_backbone._typing import PySeed
+    from nx_backbone._typing import Seed
 
 __all__ = [
     "global_threshold_filter",
@@ -1919,7 +1919,7 @@ def effective_resistance_sparsifier(
     G: nx.Graph,
     samples: int | None = None,
     weight: str = "weight",
-    seed: PySeed = None,
+    seed: Seed = None,
 ) -> nx.Graph:
     r"""Sample and reweight edges so that the graph Laplacian is preserved.
 
@@ -2216,8 +2216,8 @@ def adaptive_flow_backbone(
     G: nx.Graph,
     gamma: float = 1.0,
     weight: str = "weight",
-    tol: float = 1e-4,
     max_iter: int = 20_000,
+    tol: float = 1e-4,
 ) -> nx.Graph:
     r"""Keep the edges of the network that carries flow between all nodes best.
 
@@ -2253,12 +2253,12 @@ def adaptive_flow_backbone(
     weight : string, optional (default="weight")
         Edge attribute key used as the weight: larger means closer.  All
         weights must be positive.
+    max_iter : int, optional (default=20_000)
+        Largest number of iterations for each component.
     tol : float, optional (default=1e-4)
         Stop when the lost energy is within this relative distance of the
         minimum (``gamma=1``), or when no kept conductivity is further than
         this share of the largest one from its own update (``gamma < 1``).
-    max_iter : int, optional (default=20_000)
-        Largest number of iterations for each component.
 
     Returns
     -------
@@ -3240,9 +3240,10 @@ def h_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
 
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
+@py_random_state("seed")
 @_dispatchable(edge_attrs="weight")
 def modularity_backbone(
-    G: nx.Graph, weight: str = "weight", seed: PySeed = None, fraction: float = 0.3
+    G: nx.Graph, weight: str = "weight", seed: Seed = None, fraction: float = 0.3
 ) -> nx.Graph:
     r"""Keep the nodes that contribute most to the network's modularity.
 

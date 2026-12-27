@@ -11,7 +11,11 @@ Method-specific behavior (known answers, paper equations, reference
 implementations) lives in the per-module test files.
 """
 
+import importlib.util
+import inspect
+import itertools
 import math
+import random
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -36,7 +40,10 @@ MISSING = _Missing()
 
 # Bad edge weights each validating scorer must reject, with the error message
 # pattern where the function documents one.
-STATISTICAL_BAD = dict.fromkeys([math.nan, math.inf, 0, -1.0, MISSING])
+STATISTICAL_BAD = {
+    **dict.fromkeys([math.nan, math.inf, 0, -1.0, MISSING, None]),
+    "heavy": "non-numeric",
+}
 _NO_WEIGHT = "no 'weight' attribute"
 _NON_NUMERIC = {
     MISSING: _NO_WEIGHT,
@@ -213,7 +220,7 @@ REGISTRY = [
          keep=("omst_keep",), order_invariant=False, bad_weights=POSITIVE_BAD),
     # --- hybrid ------------------------------------------------------------
     Spec(nb.glab_filter, W, {"glab_pvalue": P}, directed=True,
-         bad_weights={**STATISTICAL_BAD, None: None}),
+         bad_weights=STATISTICAL_BAD),
     # --- measures ----------------------------------------------------------
     Spec(nb.bootstrap_support, W, {"bootstrap_support": P, "disparity_pvalue": P},
          kwargs={"method": "disparity_filter", "n_resamples": 10, "seed": 0},
@@ -577,3 +584,221 @@ def test_rejects_invalid_weights():
     validating = [spec for spec in REGISTRY if spec.bad_weights]
     failures = _failures(validating, _check_rejects_invalid_weights)
     assert not failures, "\n".join(failures)
+
+
+# ---------------------------------------------------------------------------
+# Rules for parameters that several functions share (#202)
+# ---------------------------------------------------------------------------
+
+
+def _with_parameter(name):
+    """Every public function with a parameter called *name*."""
+    functions = {n: getattr(nb, n) for n in nb.__all__}
+    return {
+        n
+        for n, f in functions.items()
+        if inspect.isfunction(inspect.unwrap(getattr(f, "orig_func", f)))
+        and name in inspect.signature(f).parameters
+    }
+
+
+def test_text_weight_is_rejected_everywhere():
+    """Every scorer that reads weights by default refuses a weight that is text."""
+    tested = {spec.name for spec in REGISTRY if "heavy" in spec.bad_weights}
+    modules = (nb.statistical, nb.structural, nb.hybrid)
+    scorers = {n for module in modules for n in module.__all__}
+    aliases = {"disparity", "mlf", "lans"}
+    assert (_with_parameter("weight") & scorers) - aliases <= tested
+
+    def check(spec):
+        G = nx.DiGraph([(0, 1), (1, 2), (2, 0)])
+        nx.set_edge_attributes(G, "heavy", "weight")
+        with pytest.raises(nx.NetworkXError) as err:
+            spec(G)
+        # They raised TypeError up to v0.4.0, which code may still catch.
+        assert isinstance(err.value, TypeError)
+
+    modules = ("nx_backbone.statistical", "nx_backbone.hybrid")
+    specs = [s for s in REGISTRY if inspect.unwrap(s.func).__module__ in modules]
+    assert len(specs) > 15
+    failures = _failures(specs, check)
+    assert not failures, "\n".join(failures)
+
+
+def _edge_data(H):
+    return sorted((str({u, v}), str(d)) for u, v, d in H.edges(data=True))
+
+
+def _snapshots():
+    G = nx.les_miserables_graph()
+    edges = list(G.edges(data=True))
+    return [nx.Graph(e for i, e in enumerate(edges) if i % 4 != k) for k in range(4)]
+
+
+def _layout(seed):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    G = nx.karate_club_graph()
+    fig, ax = nb.compare_graphs(G, G, seed=seed)
+    plt.close(fig)
+    return [c.get_offsets().tolist() for c in ax.collections]
+
+
+# {function: result for a seed}.  A new function with a ``seed`` needs a row.
+SEEDED = {
+    "effective_resistance_sparsifier": lambda s: _edge_data(
+        nb.effective_resistance_sparsifier(nx.les_miserables_graph(), 100, seed=s)
+    ),
+    "modularity_backbone": lambda s: _edge_data(
+        nb.modularity_backbone(nx.les_miserables_graph(), seed=s)
+    ),
+    "link_reliability": lambda s: _edge_data(
+        nb.link_reliability(nx.karate_club_graph(), 5, 5, seed=s)
+    ),
+    "sparsify": lambda s: _edge_data(
+        nb.sparsify(nx.karate_club_graph(), escore="random", seed=s)
+    ),
+    "hypergraph_resistance_sparsifier": lambda s: repr(
+        nb.hypergraph_resistance_sparsifier(
+            [(i, i + 1, i % 3 + 20) for i in range(15)], 10, seed=s
+        )
+    ),
+    "fdsm": lambda s: _edge_data(nb.fdsm(*_inputs(B), trials=20, seed=s)),
+    "fastball": lambda s: nb.fastball(
+        np.random.default_rng(0).integers(0, 2, (12, 12)), seed=s
+    ).tolist(),
+    "bootstrap_support": lambda s: _edge_data(
+        nb.bootstrap_support(
+            nx.les_miserables_graph(), "disparity_filter", n_resamples=10, seed=s
+        )
+    ),
+    "check_null": lambda s: str(
+        nb.check_null(
+            nx.les_miserables_graph(), n_simulations=3, statistics=["edges"], seed=s
+        )
+    ),
+    "qap_test": lambda s: nb.qap_test(
+        nx.karate_club_graph(), nx.path_graph(34), n_permutations=20, seed=s
+    ).null_distribution.tolist(),
+    "compare_graphs": _layout,
+    "edge_persistence_hmm": lambda s: _edge_data(
+        nb.edge_persistence_hmm(_snapshots(), n_init=2, seed=s)
+    ),
+    "kalman_backbone": lambda s: _edge_data(
+        nb.kalman_backbone(_snapshots(), "disparity_filter", q=0.5, n_sim=99, seed=s)
+    ),
+}
+
+SEED_KINDS = {
+    "None": lambda: None,
+    "int": lambda: 5,
+    "NumPy integer": lambda: np.int64(5),
+    "random.Random": lambda: random.Random(5),
+    "RandomState": lambda: np.random.RandomState(5),
+    "Generator": lambda: np.random.default_rng(5),
+}
+
+
+def test_every_seed_accepts_every_kind(monkeypatch):
+    """An integer, a NumPy integer, ``random.Random``, NumPy's two and ``None``."""
+    assert SEEDED.keys() == _with_parameter("seed")
+    names = set(SEEDED)
+    if importlib.util.find_spec("matplotlib") is None:
+        names.remove("compare_graphs")
+    results, failures = {}, []
+    for name, (kind, seed) in itertools.product(sorted(names), SEED_KINDS.items()):
+        with monkeypatch.context() as patch:
+            if kind in ("RandomState", "Generator"):
+                # NetworkX's test harness (NETWORKX_TEST_BACKEND) runs a function
+                # twice and compares, but does not copy these two in between
+                # (gnp_random_graph fails too).  Dispatch once, as for a user.
+                patch.setattr(nx.utils.backends._dispatchable, "_is_testing", False)
+            try:
+                results[name, kind] = SEEDED[name](seed())
+                again = SEEDED[name](seed())
+            except Exception as err:
+                failures.append(f"{name}: {kind}: {err!r}")
+                continue
+        if kind != "None" and again != results[name, kind]:
+            failures.append(f"{name}: {kind} is not reproducible")
+        if kind == "NumPy integer" and again != results.get((name, "int")):
+            failures.append(f"{name}: a NumPy integer is not the same as an int")
+    assert not failures, "\n".join(failures)
+
+
+def test_a_generator_object_moves_on():
+    """The same ``random.Random`` gives new draws in the next call."""
+    seed = random.Random(5)
+    for name in ("fastball", "fdsm", "sparsify"):
+        assert SEEDED[name](seed) != SEEDED[name](seed), name
+
+
+def _with_disparity():
+    return nb.disparity_filter(nx.les_miserables_graph())
+
+
+# {function: result for an mtc}.  A new function with an ``mtc`` needs a row.
+CORRECTED = {
+    "threshold_filter": lambda mtc: _edge_data(
+        nb.threshold_filter(_with_disparity(), "disparity_pvalue", 0.05, mtc=mtc)
+    ),
+    "backbone_from_weighted": lambda mtc: _edge_data(
+        nb.backbone_from_weighted(nx.les_miserables_graph(), "mlf", mtc=mtc)
+    ),
+    "backbone_from_projection": lambda mtc: _edge_data(
+        nb.backbone_from_projection(*_inputs(B), alpha=0.2, mtc=mtc)
+    ),
+    "describe_backbone": lambda mtc: nb.describe_backbone(
+        "disparity_filter", alpha=0.05, mtc=mtc
+    ),
+    "bootstrap_support": lambda mtc: _edge_data(
+        nb.bootstrap_support(
+            nx.les_miserables_graph(), "mlf", n_resamples=5, seed=1, mtc=mtc
+        )
+    ),
+    "backbone_stability": lambda mtc: _edge_data(
+        nb.backbone_stability(_snapshots(), "mlf", mtc=mtc)
+    ),
+    "edge_persistence_hmm": lambda mtc: _edge_data(
+        nb.edge_persistence_hmm(_snapshots(), observe="keep", method="mlf", mtc=mtc)
+    ),
+}
+
+
+def test_none_means_no_correction_everywhere():
+    """``mtc=None`` and ``mtc="none"`` are the same, and a correction is not."""
+    assert CORRECTED.keys() == _with_parameter("mtc")
+    corrected = {
+        **CORRECTED,
+        "adjust_pvalues": lambda mtc: nb.adjust_pvalues([0.01, 0.5, math.nan], mtc),
+    }
+    failures = []
+    for name, call in corrected.items():
+        try:
+            none = str(call("none"))
+            if str(call(None)) != none:
+                failures.append(f"{name}: None differs from 'none'")
+            if str(call("bonferroni")) == none:
+                failures.append(f"{name}: the correction has no effect")
+        except Exception as err:
+            failures.append(f"{name}: {err!r}")
+    assert not failures, "\n".join(failures)
+    # Where a correction does not apply, neither spelling of "none" is one.
+    for mtc in (None, "none"):
+        nb.edge_persistence_hmm(_snapshots(), mtc=mtc)
+        nb.edge_persistence_hmm(_snapshots(), observe="pvalue", method="mlf", mtc=mtc)
+        H = nb.high_salience_skeleton(nx.les_miserables_graph())
+        nb.threshold_filter(H, "salience", 0.5, mode="above", mtc=mtc)
+
+
+def test_solver_limits_come_in_one_order():
+    """``max_iter`` right before ``tol``, so that positional calls look alike."""
+    for name in _with_parameter("max_iter") & _with_parameter("tol"):
+        params = inspect.signature(getattr(nb, name)).parameters
+        if params["tol"].kind is inspect.Parameter.KEYWORD_ONLY:
+            continue
+        order = list(params)
+        assert order.index("tol") == order.index("max_iter") + 1, name

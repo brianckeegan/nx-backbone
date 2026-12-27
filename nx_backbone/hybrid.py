@@ -21,6 +21,7 @@ from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._typing import not_implemented_for
 from nx_backbone._weights import python_number
+from nx_backbone.statistical import _validate_weights
 
 __all__ = ["glab_filter"]
 
@@ -154,13 +155,7 @@ def glab_filter(G: nx.Graph, weight: str | None = "weight", c: float = 0.5) -> n
 
     H = G.copy()
     if weight is not None:
-        for u, v, data in G.edges(data=True):
-            w = data.get(weight)
-            if w is None or not (0 < w < math.inf):
-                raise nx.NetworkXError(
-                    f"Edge ({u}, {v}) has a missing, non-positive, or non-finite "
-                    f"{weight!r} attribute."
-                )
+        _validate_weights(G, weight)
 
         def length(u, v, data):
             return 1.0 / python_number(data[weight])

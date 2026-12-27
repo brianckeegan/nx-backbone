@@ -43,7 +43,7 @@ from nx_backbone.structural import _draws, _edge_key, _effective_resistances
 if TYPE_CHECKING:
     from collections.abc import Hashable, Iterable, Iterator
 
-    from nx_backbone._typing import Hyperedge, Hyperedges, PySeed
+    from nx_backbone._typing import Hyperedge, Hyperedges, Seed
 
 __all__ = [
     "intersection_graph",
@@ -1270,7 +1270,7 @@ def hypergraph_resistance_sparsifier(
     hyperedges: Hyperedges,
     samples: int | None = None,
     weights: Iterable[float] | None = None,
-    seed: PySeed = None,
+    seed: Seed = None,
 ) -> HypergraphSparsifier:
     r"""Sample and reweight hyperedges so that the hypergraph's energy is preserved.
 

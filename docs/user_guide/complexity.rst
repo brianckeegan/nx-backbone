@@ -293,9 +293,9 @@ Bipartite
      - ``O(n + m)``
      - Worst-case over {sparsify, lspar, local_degree}.
    * - ``backbone_from_weighted``
-     - ``O(m log n)``
-     - ``O(n + m)``
-     - Worst-case over {disparity, mlf, lans, global_threshold, strongest_n_ties}.
+     - ``O(m) + cost of the selected method``
+     - ``O(n + m) + space of the selected method``
+     - O(m log n) time for disparity, mlf, lans, global, strongest_n_ties.
    * - ``bicm``
      - ``O(I c_a c_f + n_a n_f + e_b)``
      - ``O(n_a n_f)``

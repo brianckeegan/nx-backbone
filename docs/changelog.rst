@@ -136,6 +136,28 @@ Unreleased
   negative on bridges (#180). Unlike the other proximity scores it sees neighbors
   that are adjacent without being shared, which helps most on sparse networks and
   networks with hubs. It is much slower: a few milliseconds per edge.
+- :func:`~nx_backbone.backbone_from_weighted` and
+  :func:`~nx_backbone.backbone` take every weighted method with p-values that
+  needs no other input, by function name: ``"noise_corrected_filter"``,
+  ``"hypergeometric_filter"``, ``"ecm_filter"``, ``"polya_filter"``,
+  ``"gloss_filter"``, ``"glab_filter"`` and ``"direction_filter"`` (#202). The
+  method's own options pass through, which now includes ``a`` for
+  ``"disparity"`` and ``unit`` for ``"mlf"``. ``signed=True`` or
+  ``missing_as_zero=True`` raises ``ValueError`` for a method without it.
+- Every ``seed`` takes an integer, a NumPy integer, ``random.Random``, a NumPy
+  ``RandomState`` or ``Generator``, or ``None`` (#202). Each function used to
+  refuse at least one of them. Results for the seeds that worked are the same.
+- :func:`~nx_backbone.check_null` takes the method as a function too, or as a
+  ``functools.partial`` of one (#202).
+
+**Changes in behavior**
+
+- ``None`` and ``"none"`` both mean no correction wherever there is an ``mtc``,
+  and as the ``method`` of :func:`~nx_backbone.adjust_pvalues` (#202). ``None``
+  raised ``AttributeError`` in some functions.
+- The statistical methods and ``glab_filter`` raise
+  :class:`~networkx.NetworkXError` for a weight that is not a number, as the
+  other methods do (#202). It is also a ``TypeError``, which they raised before.
 
 **Documentation**
 

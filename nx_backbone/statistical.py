@@ -52,7 +52,7 @@ from nx_backbone._covariate import (
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._typing import not_implemented_for
-from nx_backbone._weights import python_number, strengths
+from nx_backbone._weights import NonNumericWeightError, python_number, strengths
 
 if TYPE_CHECKING:
     from collections.abc import Hashable
@@ -86,8 +86,14 @@ def _validate_weights(G, weight):
     """Check that all edges have a positive, finite weight attribute."""
     for u, v, data in G.edges(data=True):
         w = data.get(weight)
-        # ``not (0 < w < inf)`` also rejects NaN, which fails every comparison.
-        if w is None or not (0 < w < math.inf):
+        try:
+            # ``0 < w < inf`` also rejects NaN, which fails every comparison.
+            ok = w is not None and 0 < w < math.inf
+        except TypeError:
+            raise NonNumericWeightError(
+                f"Edge ({u}, {v}) has a non-numeric {weight!r} attribute: {w!r}."
+            ) from None
+        if not ok:
             raise nx.NetworkXError(
                 f"Edge ({u}, {v}) has a non-positive, non-finite, or missing "
                 f"{weight!r} attribute."

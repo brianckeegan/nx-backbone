@@ -352,8 +352,9 @@ stack:
   reads edge weights), innermost, below ``not_implemented_for`` and
   ``py_random_state`` as in NetworkX, and add it to ``tests/test_dispatch.py``.
 - Name edge-weight parameters ``weight`` and random-state parameters ``seed``;
-  accept ``None``, an ``int``, or a NumPy ``Generator``/``RandomState``, as
-  NetworkX does.
+  convert a seed with ``py_random_state``, ``as_generator`` or
+  ``as_random_state`` from ``nx_backbone._typing``, so that every function
+  accepts the same types (``Seed``).
 - Raise :class:`networkx.NetworkXError` for invalid graph input and
   :class:`networkx.NetworkXNotImplemented` (via
   :func:`networkx.utils.decorators.not_implemented_for`) for unsupported graph types;
@@ -368,7 +369,7 @@ stack:
   package still imports with only NetworkX installed. Shared aliases (``Seed``,
   ``GraphInput``, ``Hyperedges``, ...) live in ``nx_backbone._typing``;
   import ``not_implemented_for`` and ``py_random_state`` from there too. They
-  are NetworkX's own decorators, typed so that they keep the decorated
+  are NetworkX's decorators, typed so that they keep the decorated
   function's signature (``_dispatchable`` is typed the same way, and also
   accepts ``backend=...``). Check with mypy (non-strict, configured in
   ``pyproject.toml``; the ``typing`` extra pins mypy and ``types-networkx``)::
