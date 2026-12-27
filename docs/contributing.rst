@@ -20,6 +20,8 @@ Run the test suite and the docstring examples with pytest::
 
     pytest --doctest-modules nx_backbone tests
 
+Add ``-n auto`` to use all cores.
+
 Measure coverage::
 
     pytest --cov=nx_backbone --cov-report=term-missing
