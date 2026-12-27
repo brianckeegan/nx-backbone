@@ -1,4 +1,9 @@
-# nx-backbone
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/logo-dark.svg">
+    <img alt="nx-backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/logo-light.svg" width="100%">
+  </picture>
+</h1>
 
 [![PyPI version](https://img.shields.io/pypi/v/nx-backbone)](https://pypi.org/project/nx-backbone/)
 [![Conda version](https://img.shields.io/conda/vn/brianckeegan/nx-backbone?label=conda)](https://anaconda.org/brianckeegan/nx-backbone)
