@@ -265,7 +265,7 @@ def usual_backbone(network, method, scores):
 
 
 def stored_salience():
-    """``high_salience_skeleton`` on the power grid, which takes two minutes."""
+    """``high_salience_skeleton`` on the power grid, for the drawings."""
     data = Path(__file__).resolve().parents[2] / "docs" / "_data"
     G = _base("power_grid")
     with open(data / "power_grid_salience.csv", encoding="utf-8") as handle:

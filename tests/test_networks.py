@@ -20,8 +20,8 @@ from tests import test_api_contract as contract
 INFO = nb.dataset_info()
 
 # The largest nodes x edges that a slow scorer gets, so that a call takes about a
-# second.  The power grid has 61 million; scripts/run_network_benchmark.py runs
-# two of these scorers on it.
+# second.  The power grid has 61 million; test_network_benchmark.py runs two
+# of these scorers on it.
 LARGEST = {
     "planar_maximally_filtered_graph": 1e5,
     "adaptive_flow_backbone": 3e5,

@@ -26,7 +26,8 @@ Which methods are slow
        :func:`~nx_backbone.edge_betweenness_filter`,
        :func:`~nx_backbone.h_backbone`, :func:`~nx_backbone.glab_filter`,
        :func:`~nx_backbone.orthogonal_mst_backbone`
-     - They search shortest paths from every node.
+     - They search shortest paths from every node. The first two do it with SciPy: about 5
+       seconds each for 7,000 nodes and 9,000 edges.
        :func:`~nx_backbone.spanner_backbone` stops its searches early: 20 seconds for
        20,000 nodes and 100,000 edges.
    * - :func:`~nx_backbone.ricci_curvature_backbone`,
@@ -185,8 +186,8 @@ Structural
      -
    * - ``metric_backbone``
      - ``O(nm + n^2 log n)``
-     - ``O(n^2 + m)``
-     - All-pairs weighted shortest paths.
+     - ``O(n + m)``
+     - Shortest paths from every node, in blocks.
    * - ``modularity_backbone``
      - ``O(n log n + m)``
      - ``O(n + m)``

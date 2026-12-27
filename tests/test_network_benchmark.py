@@ -14,7 +14,6 @@ import nx_backbone as nb
 from benchmarks.benchmarks import networks as nw
 
 DATA = Path(__file__).resolve().parents[1] / "docs" / "_data"
-SLOW = {("power_grid", "high_salience_skeleton"), ("power_grid", "metric_backbone")}
 
 
 def _rows(name):
@@ -38,8 +37,6 @@ def test_stored_results(network):
             continue
         sizes = ("usual", "equal") if method.order else ("usual",)
         expected |= {(method.name, s) for s in sizes}
-        if (network, method.name) in SLOW:
-            continue
         scores = method.scores(network)
         for s in sizes:
             if s == "usual":
@@ -69,12 +66,8 @@ def test_layouts_and_salience_fit_the_networks():
         n = sum(row["network"] == network for row in layouts)
         assert n == (0 if network == "power_grid" else len(nw.base_graph(network)))
     trees = [int(row["trees"]) for row in _rows("power_grid_salience.csv")]
-    G = nw.base_graph("power_grid")
-    assert len(trees) == G.number_of_edges() and max(trees) <= len(G)
-    # A bridge is in the shortest-path tree of every node.
-    bridges = {frozenset(e) for e in nx.bridges(G)}
-    for edge, count in zip(G.edges(), trees, strict=True):
-        assert frozenset(edge) not in bridges or count == len(G)
+    H = nb.high_salience_skeleton(nw.base_graph("power_grid"))
+    assert trees == [round(s * len(H)) for *_, s in H.edges(data="salience")]
 
 
 def test_methods_are_unique_and_public():
@@ -169,6 +162,8 @@ def test_findings_follow_from_the_results(page):
         (r["network"], r["method"]): float(r["seconds"])
         for r in _rows("network_times.csv")
     }
-    assert f"took {seconds['power_grid', 'metric_backbone']:.0f} seconds" in text
-    assert round(seconds["power_grid", "high_salience_skeleton"] / 60) == 2
-    assert max(s for pair, s in seconds.items() if pair not in SLOW) < 3
+    slowest = ["high_salience_skeleton", "metric_backbone"]
+    a, b = (f"{seconds['power_grid', m]:.0f} seconds" for m in slowest)
+    assert f"{slowest[0]}` took {a} and :func:`~nx_backbone.{slowest[1]}` {b}" in text
+    others = [s for (_, method), s in seconds.items() if method not in slowest]
+    assert max(others) < 4

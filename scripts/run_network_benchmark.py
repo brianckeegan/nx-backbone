@@ -1,7 +1,7 @@
 """Run the comparison in ``benchmarks/benchmarks/networks.py`` and store it.
 
 Writes these files to ``docs/_data``, which the documentation reads, because
-the slowest methods take minutes on the largest network:
+the positions and the largest network take a while:
 
 - ``network_benchmark.csv``: per network, method and size, what survives;
 - ``network_times.csv``: the run time of each method;
@@ -11,7 +11,7 @@ the slowest methods take minutes on the largest network:
   power grid is, in the order of the edges.
 
 Run it from the repository root, on a machine that does nothing else.  It takes
-six minutes; with ``layouts`` it only computes the positions, in one::
+about three minutes; with ``layouts`` it only computes the positions, in one::
 
     PYTHONPATH=. python scripts/run_network_benchmark.py [layouts]
 """
