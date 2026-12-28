@@ -89,17 +89,13 @@ Do two nodes interact more than their activity explains?
 --------------------------------------------------------
 
 These tests read weights as counts of events and give the probability of a weight
-over **all pairs of nodes**. In a sparse network such as this one, a link is rare in
-itself, so many links have a small p-value whatever their weight
-(:ref:`sparse-networks` shows how many). So count every pair as a test, not only the
-links::
+over all pairs of nodes. So the correction must count every pair as a test, not only the
+links (:ref:`choosing-sparse` explains why)::
 
     n = G.number_of_nodes()
     pairs = n * (n - 1) // 2
 
-The calls below do so. In a dense network it makes little difference. In a sparse one
-it can leave nothing; then use a test of one node's links instead
-(:ref:`choosing-sparse`).
+The calls below do so. If that leaves nothing, use a test of one node's links instead.
 
 Marginal likelihood filter
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
