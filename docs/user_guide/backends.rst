@@ -87,7 +87,7 @@ if the graph has not been modified in place since; see
 Measured timings
 ----------------
 
-Since version 0.5.1, the methods that search shortest paths from every node do it with
+Since version 0.6.0, the methods that search shortest paths from every node do it with
 SciPy, on one CPU. ``scripts/benchmark_backends.py`` times three of them on a
 Barabási-Albert graph with 1,000 nodes and 2,991 integer-weighted edges (the
 seeded graph in ``benchmarks/benchmarks/_data.py``), with and without

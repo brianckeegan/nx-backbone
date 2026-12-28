@@ -1,86 +1,105 @@
 Changelog
 =========
 
-Version 0.5.1 (unreleased)
+Version 0.6.0 (2026-12-28)
 --------------------------
 
-- **Changed data:** the example network ``us_airports`` now has the flights of 2025, from
-  the Bureau of Transportation Statistics, with 4,140 routes between the 500 busiest
-  airports. Its nodes are airport codes such as ``"ATL"`` and have a name, a state and
-  coordinates, and the drawings show it on a map. The network of 2002 that it replaces did
-  not say which airport is which. *What to do:* if your code uses it, expect other results,
-  and codes instead of numbers as nodes. To keep the old network, stay on version 0.5.0
-  or read it from https://networks.skewed.de/net/us_airports.
-- **Changed data:** the example network ``us_senators`` now has the committees and
-  subcommittees of six Congresses, 2015-2026, with their names (#264, #271). The network of
-  1993 to 2017 that it replaces did not name them. *What to do:* if your code uses it,
-  expect other senators and results. To keep the old network, stay on version 0.5.0 or read
-  it from https://zenodo.org/records/21938419.
-- **Changed data:** the example network ``c_elegans`` is now the complete map of Cook et al.
-  (2019), with 446 cells and 4,841 connections, corrected in 2020 (#264). Its nodes have
-  names and types, and include muscles and other organs. It replaces the map of 1986, which
-  had 297 neurons without names. *What to do:* if your code uses it, expect other results,
-  and names instead of numbers as nodes. To keep the old network, stay on version 0.5.0 or
-  read it from https://networks.skewed.de/net/celegansneural.
-- **Changed data:** the new example network ``social_networks_journal`` has the authors and
-  papers of the journal *Social Networks* from 1978 to 2025, from OpenAlex (#264). It is
-  bipartite and replaces ``network_science``, a coauthorship network of 2006. *What to do:*
-  if your code loads ``network_science``, it now raises a ``ValueError``. Use the new
-  network, stay on version 0.5.0, or read the old one from
-  https://networks.skewed.de/net/netscience.
-- **Changed data:** the example network ``country_languages`` now comes from version 49.1 of
-  the Unicode CLDR (2026) instead of version 27 (2015), with 254 places, 771 languages and
-  1,579 links (#264). Languages that used to appear as a bare code now have a name, and
-  some places have new names, such as Türkiye. *What to do:* if your code uses it, expect
-  other results and look up nodes by their ``code``. To keep the old network, stay on
-  version 0.5.0.
-- **Changed data:** the example hypergraph ``drug_classes`` now comes straight from the
-  National Drug Code Directory of the FDA, as of December 25, 2026, with 1,370 classes in
-  1,797 groups (#264). The names of the classes keep their capital letters. *What to do:* if
-  your code uses it, expect other results, and names such as ``"Opioid Agonist [EPC]"``
-  instead of ``"opioid agonist [epc]"``. To keep the old hypergraph, stay on version 0.5.0 or
-  read it from https://zenodo.org/records/21937180.
-- **Changed data:** the example network ``power_grid`` is version 0.8 of its source
-  (November 2026) instead of 0.7, with 7,017 nodes and 9,011 edges (#264). *What to do:* if
-  your code uses it, expect slightly different results. To keep the old network, stay on
-  version 0.5.0 or read it from https://networks.skewed.de/net/pypsa_eur_grid.
-- **Changed data:** the new example network ``wikipedia_editors`` has 236 Wikipedia articles on
-  network theory and the 6,391 people who edited them from 2001 to 2026. It is bipartite and
-  replaces ``japanese_plants``. *What to do:* if your code loads ``japanese_plants``, it now
-  raises a ``ValueError``. Stay on version 0.5.0, or read the old network from
+Example networks with recent data, a first one with the time of each event, and eight
+methods that are at least 5 times as fast on large networks. There was no version 0.5.1.
+
+**Changes that can affect existing code**
+
+Nine example networks changed. The methods give the same results as before, up to rounding,
+except that :func:`~nx_backbone.edge_betweenness_filter` can keep other edges among tied
+ones (see *Faster*).
+
+Three networks are gone, and loading them raises a ``ValueError``:
+
+- The new example network ``social_networks_journal`` has the authors and papers of the
+  journal *Social Networks* from 1978 to 2025, from OpenAlex (#264). It is bipartite and
+  replaces ``network_science``, a coauthorship network of 2006. *What to do:* if your code
+  loads ``network_science``, use the new network, stay on version 0.5.0, or read the old
+  one from https://networks.skewed.de/net/netscience.
+- The new example network ``wikipedia_editors`` has 236 Wikipedia articles on network
+  theory and the 6,391 people who edited them from 2001 to 2026 (#276). It is bipartite
+  and replaces ``japanese_plants``. *What to do:* if your code loads ``japanese_plants``,
+  stay on version 0.5.0, or read the old network from
   https://networks.skewed.de/net/plant_fungus_japan.
-- The new function :func:`~nx_backbone.load_events` gives the date of each of these edits, for
-  the temporal functions. The :ref:`temporal guide <temporal-wikipedia>` finds the articles that
-  share editors year after year.
-- **Changed data:** the new example network ``sp500_boards`` has the 500 companies of the S&P
-  500 and their 4,536 directors on December 31, 2025, from filings with the U.S. Securities
-  and Exchange Commission (#274). It is bipartite and replaces ``high_school_contacts``, the
-  hypergraph of contacts between students. *What to do:* if your code loads
-  ``high_school_contacts``, it now raises a ``ValueError``. Stay on version 0.5.0, or build
-  the hypergraph from https://doi.org/10.1371/journal.pone.0136497.s002.
+- The new example network ``sp500_boards`` has the 500 companies of the S&P 500 and their
+  4,536 directors on December 31, 2025, from filings with the U.S. Securities and Exchange
+  Commission (#274). It is bipartite and replaces ``high_school_contacts``, the hypergraph
+  of contacts between students. *What to do:* if your code loads ``high_school_contacts``,
+  stay on version 0.5.0, or build the hypergraph from
+  https://doi.org/10.1371/journal.pone.0136497.s002.
+
+These have the same names, but other data:
+
+- The example network ``us_airports`` now has the flights of 2025, from the Bureau of
+  Transportation Statistics, with 4,140 routes between the 500 busiest airports. Its nodes
+  are airport codes such as ``"ATL"`` and have a name, a state and coordinates, and the
+  drawings show it on a map. The network of 2002 that it replaces did not say which
+  airport is which. *What to do:* if your code uses it, expect other results, and codes
+  instead of numbers as nodes. To keep the old network, stay on version 0.5.0 or read it
+  from https://networks.skewed.de/net/us_airports.
+- The example network ``us_senators`` now has the committees and subcommittees of six
+  Congresses, 2015-2026, with their names (#264, #271). The network of 1993 to 2017 that
+  it replaces did not name them. *What to do:* if your code uses it, expect other senators
+  and results. To keep the old network, stay on version 0.5.0 or read it from
+  https://zenodo.org/records/21938419.
+- The example network ``c_elegans`` is now the complete map of Cook et al. (2019), with
+  446 cells and 4,841 connections, corrected in 2020 (#264). Its nodes have names and
+  types, and include muscles and other organs. It replaces the map of 1986, which had 297
+  neurons without names. *What to do:* if your code uses it, expect other results, and
+  names instead of numbers as nodes. To keep the old network, stay on version 0.5.0 or
+  read it from https://networks.skewed.de/net/celegansneural.
+- The example network ``country_languages`` now comes from version 49.1 of the Unicode
+  CLDR (2026) instead of version 27 (2015), with 254 places, 771 languages and 1,579 links
+  (#264). Languages that used to appear as a bare code now have a name, and some places
+  have new names, such as Türkiye. *What to do:* if your code uses it, expect other
+  results and look up nodes by their ``code``. To keep the old network, stay on version
+  0.5.0.
+- The example hypergraph ``drug_classes`` now comes straight from the National Drug Code
+  Directory of the FDA, as of December 25, 2026, with 1,370 classes in 1,797 groups
+  (#264). The names of the classes keep their capital letters. *What to do:* if your code
+  uses it, expect other results, and names such as ``"Opioid Agonist [EPC]"`` instead of
+  ``"opioid agonist [epc]"``. To keep the old hypergraph, stay on version 0.5.0 or read it
+  from https://zenodo.org/records/21937180.
+- The example network ``power_grid`` is version 0.8 of its source (November 2026) instead
+  of 0.7, with 7,017 nodes and 9,011 edges (#264). *What to do:* if your code uses it,
+  expect slightly different results. To keep the old network, stay on version 0.5.0 or
+  read it from https://networks.skewed.de/net/pypsa_eur_grid.
+
+**New**
+
+- The new function :func:`~nx_backbone.load_events` gives the date of each edit in
+  ``wikipedia_editors``, for the temporal functions (#276). The :ref:`temporal guide
+  <temporal-wikipedia>` finds the articles that share editors year after year.
 - The new example network ``shakespeare_sonnets`` has the similarity of each pair of
-  Shakespeare's 154 sonnets, from text embeddings (#272). It is the only one in which every
-  pair of nodes is linked, and the first with more than 10,000 edges.
-- :func:`~nx_backbone.doubly_stochastic_filter` works on the edges instead of a full matrix
-  of all pairs of nodes, with the same results up to rounding (#256). On the power grid it
-  takes half a second instead of about 6 minutes. With ``smoothing``, which fills the
-  matrix, nothing changes.
+  Shakespeare's 154 sonnets, from text embeddings (#272). It is the only one in which
+  every pair of nodes is linked, and the first with more than 10,000 edges.
+- ``nx_backbone.__version__`` gives the installed version (#248).
+
+**Faster**
+
+- :func:`~nx_backbone.doubly_stochastic_filter` works on the edges instead of a full
+  matrix of all pairs of nodes, with the same results up to rounding (#256). On the power
+  grid it takes half a second instead of about 6 minutes. With ``smoothing``, which fills
+  the matrix, nothing changes.
 - :func:`~nx_backbone.high_salience_skeleton` and :func:`~nx_backbone.metric_backbone`
   search shortest paths with SciPy, with the same results (#246). On a power grid of 6,863
-  nodes they take 6 and 5 seconds instead of 120 and 49, and the metric backbone no
-  longer needs memory for all pairs of nodes. A NetworkX backend no longer changes how
-  they search.
+  nodes they take 6 and 5 seconds instead of 120 and 49, and the metric backbone no longer
+  needs memory for all pairs of nodes. A NetworkX backend no longer changes how they
+  search.
 - :func:`~nx_backbone.graph_distance_proximity` no longer searches all pairs of nodes for
   the edges of a graph, which are always 1 step long (#257). On the power grid it takes
   0.02 seconds instead of 15, with the same result. With ``all_pairs=True`` it no longer
   keeps all distances in memory.
 - :func:`~nx_backbone.edge_betweenness_filter`, :func:`~nx_backbone.h_backbone` and
-  :func:`~nx_backbone.glab_filter` count shortest paths with SciPy, too (#255). On the power
-  grid they take 14 to 20 seconds instead of 100 to 190, with the same scores up to
+  :func:`~nx_backbone.glab_filter` count shortest paths with SciPy, too (#255). On the
+  power grid they take 14 to 20 seconds instead of 100 to 190, with the same scores up to
   rounding. The first two still use a NetworkX backend if you set one up. In
-  ``edge_betweenness_filter``, rounding errors no longer decide which of several tied edges
-  is kept, so it can keep other ones among them, and a self-loop always scores 0.
-- ``nx_backbone.__version__`` gives the installed version (#248).
+  ``edge_betweenness_filter``, rounding errors no longer decide which of several tied
+  edges is kept, so it can keep other ones among them, and a self-loop always scores 0.
 - :func:`~nx_backbone.marginal_likelihood_filter` computes all p-values together, about 15
   times as fast, with the same results (#258).
 
