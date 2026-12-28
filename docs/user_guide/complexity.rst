@@ -141,9 +141,9 @@ Structural
      - ``O(n^2 + m)``
      - I=iterations (typically hundreds); n and m per connected component, each iteration inverts a dense matrix.
    * - ``doubly_stochastic_filter``
-     - ``O(I * n^2 + m log m)``
-     - ``O(n^2 + m)``
-     - I=max_iter for Sinkhorn-Knopp normalization; the connectivity stage sorts the edges once.
+     - ``O(I * (n + m) + m log m)``
+     - ``O(n + m)``
+     - I=max_iter for Sinkhorn-Knopp normalization; the connectivity stage sorts the edges once. smoothing > 0 fills the matrix: O(I * n^2 + m log m) time, O(n^2) space.
    * - ``edge_betweenness_filter``
      - ``O(nm + n^2 log n)``
      - ``O(n + m)``
