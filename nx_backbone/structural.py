@@ -895,6 +895,8 @@ def s_core_backbone(
         scores.
     weight : string, optional (default="weight")
         Edge attribute key used as the weight.  Weights must be non-negative.
+        They are read as 64-bit floats, so whole numbers above ``2**53``
+        (about 9e15) are rounded.
 
     Returns
     -------
@@ -4228,8 +4230,8 @@ def orthogonal_mst_backbone(
     shortest path computations at ``n = 100``, 20 to 38 at ``n = 400`` and 50
     to 76 at ``n = 1000`` (1 and 5 factors only), in 0.1 to 0.2 s, 2 to 4 s
     and 30 to 70 s on a shared machine.  Of 51 to 643 trees it kept 2 to 22.
-    SciPy is used when it is installed; without it, ``n = 100`` took 0.5 s and
-    ``n = 200`` took 13 s.
+
+    Self-loops are in no tree and do not count toward the cost.
 
     A whole tree is a large share of the weight of a sparse network, so there
     the backbone is often the first tree alone, as on Les Misérables and the

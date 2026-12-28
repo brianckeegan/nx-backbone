@@ -270,7 +270,8 @@ class HypergraphBackbone:
     compression_ratio : float
         Inverse compression ratio ``eta = L(G, B*) / L(G, G)`` in ``[0, 1]``.
         Smaller means more redundant structure was removed.  For a local
-        backbone this is ``eta^(local)`` (Eq. (E4)).
+        backbone this is ``eta^(local)`` (Eq. (E4)), which can exceed 1:
+        a union of neighborhood backbones need not compress the hypergraph.
     n_hyperedges : int or None
         Number of distinct (deduplicated, non-empty) input hyperedges, or
         ``None`` if unknown (then derived from *backbone* and *assignment*).
