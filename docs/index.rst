@@ -19,14 +19,15 @@ unweighted, directed, bipartite, temporal and higher-order (hypergraph) networks
 work the same way: a method scores every link of a NetworkX graph, and a filter keeps
 the links that pass.
 
-.. tip::
+**New here?** Read these four, in this order:
 
-   **New here?** After the :doc:`quickstart`, start with
-   :doc:`auto_examples/start_here/plot_hairball_to_backbone`, a worked case study of the
-   whole workflow: why a backbone, scoring and filtering, choosing alpha and
-   corrections, comparing and validating backbones, and reporting them. If you know what
-   you need, :doc:`user_guide/choosing_method` leads to one method. To start from a file
-   of your own, see :ref:`own-network`.
+1. :doc:`install`
+2. :doc:`quickstart`: a first backbone, and one from your own file
+3. :doc:`user_guide/choosing_method`: which method fits your data and your question
+4. :doc:`auto_examples/start_here/plot_hairball_to_backbone`: a case study of the whole
+   way, from a tangled drawing to a reported backbone
+
+After that, go by your question:
 
 .. list-table::
    :header-rows: 1
