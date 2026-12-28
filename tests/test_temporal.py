@@ -736,6 +736,19 @@ def test_event_table_columns_named_key_or_by_number():
     assert [d for *_, d in M.edges(data=True)] == [{2: t, 3: 7} for t in range(3)]
 
 
+def test_event_table_names():
+    pytest.importorskip("pandas")
+    M = nx.MultiGraph([("a", "b", {"time": 0, "w": 5, "weight": 7})])
+    for clash in ({"time": "source"}, {"source": "time"}, {"target": "source"}):
+        M.edges["a", "b", 0]["source"] = 1
+        with pytest.raises(ValueError, match="Two columns would be named"):
+            nb.to_event_table(M, edge_attrs=False, **clash)
+    df = nb.to_event_table(M, edge_attrs="weight")
+    assert list(df.columns) == ["source", "target", "time", "weight"]
+    back = nb.from_event_table(df, edge_attrs="weight")
+    assert list(back.edges(data=True)) == [("a", "b", {"time": 0, "weight": 7})]
+
+
 def test_event_table_validation():
     pd = pytest.importorskip("pandas")
     df = pd.DataFrame({"u": [0, 1], "v": [1, 2], "time": [0, None], "end": [1, 0]})

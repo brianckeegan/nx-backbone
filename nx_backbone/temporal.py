@@ -1697,7 +1697,7 @@ def from_event_table(
     end: str | None = None,
     weight: str | None = None,
     directed: bool = False,
-    edge_attrs: bool | Sequence[str] | None = None,
+    edge_attrs: bool | str | Sequence[str] | None = None,
 ) -> nx.MultiGraph:
     """Return events (or spans) from a pandas table with one row per event.
 
@@ -1718,7 +1718,7 @@ def from_event_table(
     directed : bool, optional (default=False)
         Return a :class:`~networkx.MultiDiGraph` (``source`` to ``target``)
         instead of a :class:`~networkx.MultiGraph`.
-    edge_attrs : bool, sequence of str or None, optional (default=None)
+    edge_attrs : bool, str, sequence of str or None, optional (default=None)
         Further columns to copy as edge attributes; ``True`` copies every
         other column.
 
@@ -1764,6 +1764,8 @@ def from_event_table(
             f"from_event_table expects a pandas DataFrame; got {type(df).__name__}."
         )
     required = [source, target, time] + ([end] if end is not None else [])
+    if isinstance(edge_attrs, str):
+        edge_attrs = [edge_attrs]
     if edge_attrs is True:
         extra = [c for c in df.columns if c not in required and c != weight]
     elif not edge_attrs:
@@ -1808,7 +1810,7 @@ def to_event_table(
     time: str = "time",
     start: str = "start",
     end: str = "end",
-    edge_attrs: bool | Sequence[str] = True,
+    edge_attrs: bool | str | Sequence[str] = True,
 ) -> pd.DataFrame:
     """Return events or spans as a pandas table with one row per edge.
 
@@ -1823,9 +1825,9 @@ def to_event_table(
         Edge attribute (and column) holding an event's time.
     start, end : str, optional (default="start", "end")
         Edge attributes (and columns) holding a span's start and end.
-    edge_attrs : bool or sequence of str, optional (default=True)
+    edge_attrs : bool, str or sequence of str, optional (default=True)
         Edge attributes to write as further columns: ``True`` for all,
-        ``False`` for none, or a list of names.
+        ``False`` for none, or one or more names.
 
     Returns
     -------
@@ -1839,7 +1841,8 @@ def to_event_table(
     ImportError
         If pandas is not installed.
     ValueError
-        If an edge attribute is named like the *source* or *target* column.
+        If an edge attribute, such as the time, is named like the *source* or
+        *target* column.
 
     See Also
     --------
@@ -1867,6 +1870,14 @@ def to_event_table(
     form = temporal_form(T, time=time, start=start, end=end)
     M = T if isinstance(T, nx.Graph) else events_from_snapshots(T, time=time)
     fixed = [start, end] if form == "spans" else [time]
+    names = [source, target, *fixed]
+    if clash := sorted({c for c in names if names.count(c) > 1}):
+        raise ValueError(
+            f"Two columns would be named {clash[0]!r}; rename the columns with "
+            "source= and target=."
+        )
+    if isinstance(edge_attrs, str):
+        edge_attrs = [edge_attrs]
     rows = []
     order: dict[str, None] = {}
     for u, v, d in M.edges(data=True):
