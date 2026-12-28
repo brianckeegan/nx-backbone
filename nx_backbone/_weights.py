@@ -56,18 +56,21 @@ def strengths(G, weight):
 def python_weights(G, weight):
     """*G* with Python-number weights, for NetworkX functions that sum them.
 
-    Returns *G* itself if no weight is a NumPy scalar or a Decimal.  Otherwise returns a
-    copy with the same node, edge and neighbor order, so that algorithms that
-    depend on the order (Louvain) behave as on *G*.  Edges without the weight
-    stay without it.
+    Numbers stored as text are converted too.  Returns *G* itself if every weight is
+    a Python number already.  Otherwise returns a copy with the same node, edge and
+    neighbor order, so that algorithms that depend on the order (Louvain) behave as
+    on *G*.  Edges without the weight stay without it.
     """
     from nx_backbone.filters import _copy_keep_order
 
+    def number(w):
+        return float(w) if isinstance(w, str | bytes) else python_number(w)
+
     values = (d.get(weight) for _, _, d in G.edges(data=True))
-    if all(python_number(w) is w for w in values):
+    if all(number(w) is w for w in values):
         return G
     H = _copy_keep_order(G)
     for _, _, d in H.edges(data=True):
         if weight in d:
-            d[weight] = python_number(d[weight])
+            d[weight] = number(d[weight])
     return H

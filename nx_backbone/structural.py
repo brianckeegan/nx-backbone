@@ -315,7 +315,7 @@ def global_threshold_filter(
         _check_weights(G, weight, "global_threshold_filter")
     H = G.copy()
     for _, _, data in H.edges(data=True):
-        data["global_threshold_keep"] = data.get(weight, 0) >= threshold  # type: ignore[arg-type]
+        data["global_threshold_keep"] = _number(data.get(weight, 0)) >= threshold  # type: ignore[arg-type]
     return H
 
 
@@ -4104,7 +4104,7 @@ def maximum_spanning_tree_backbone(
     """
     if weight is not None:
         _check_weights(G, weight, "maximum_spanning_tree_backbone")
-    tree = nx.maximum_spanning_tree(G, weight=weight)  # type: ignore[arg-type]
+    tree = nx.maximum_spanning_tree(python_weights(G, weight), weight=weight)  # type: ignore[arg-type]
     keep_edges = {_edge_key(tree, u, v) for u, v in tree.edges()}
     H = G.copy()
     _mark_kept_edges(H, keep_edges, "mst_keep")

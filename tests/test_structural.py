@@ -452,9 +452,14 @@ def test_weights_stored_as_text_are_compared_as_numbers():
         (nb.strongest_n_ties, "strongest_n_ties_keep"),
         (nb.global_sparsification, "global_sparsification_keep"),
         (nb.primary_linkage_analysis, "primary_linkage_keep"),
+        (partial(nb.global_threshold_filter, threshold=9), "global_threshold_keep"),
+        (nb.maximum_spanning_tree_backbone, "mst_keep"),
+        (partial(nb.modularity_backbone, seed=1), "modularity_keep"),
     ):
         expected = list(method(G).edges(data=key))
-        assert list(method(text).edges(data=key)) == expected, method.__name__
+        scored = method(text)
+        assert list(scored.edges(data=key)) == expected, key
+        assert scored["a"]["b"]["weight"] == "10", key  # the input is not changed
 
 
 class TestHighSalienceSkeleton:
