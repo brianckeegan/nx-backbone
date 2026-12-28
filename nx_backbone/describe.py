@@ -1627,6 +1627,12 @@ def _model_sentences(name, params, backbone, md):
                 "posterior standard deviation (the paper's delta rule), which "
                 "is not calibrated on low-count graphs."
             )
+    if name == "statistically_validated_cores" and "pvalue_method" in params:
+        if params.pop("pvalue_method") == "exact":
+            sentences.append(
+                "Instead of the binomial approximation, the p-values were computed "
+                "with the exact distribution of the number of shared hyperedges."
+            )
     if name == "hypergeometric_filter" and "groups" in params:
         groups = params.pop("groups")
         if groups is not None:

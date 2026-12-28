@@ -1625,6 +1625,20 @@ def _intersection_pvalue(observed, n_instances, degrees):
         drop = 1e-10 * pvalue / (3 * len(degrees))
 
 
+def _intersection_pvalues(observed, n_instances, degree_lists):
+    """:func:`_intersection_pvalue` over parallel lists of counts and degrees.
+
+    Groups with the same counts have the same p-value, and a single node is always
+    in all of its own instances.
+    """
+    tests = [(n, tuple(sorted(d))) for n, d in zip(observed, degree_lists)]
+    table = {
+        (n, d): _intersection_pvalue(n, n_instances, d) if len(d) > 1 else 1.0
+        for n, d in set(tests)
+    }
+    return [table[t] for t in tests]
+
+
 # The largest array of transition probabilities made at once.
 _MAX_CELLS = 2_000_000
 
@@ -1771,10 +1785,11 @@ def statistically_validated_hypergraph(
             for node in e:
                 degree[node] = degree.get(node, 0) + w
 
-        # Groups with the same counts have the same p-value.
-        tests = [(w, tuple(sorted(degree[v] for v in e))) for e, w in members]
-        table = {t: _intersection_pvalue(t[0], n_instances, t[1]) for t in set(tests)}
-        pvals = [table[t] for t in tests]
+        pvals = _intersection_pvalues(
+            [w for _, w in members],
+            n_instances,
+            [[degree[v] for v in e] for e, _ in members],
+        )
         n_possible = math.comb(len(order_nodes), order)
         threshold = _bh_threshold(pvals, alpha, n_possible)
 
@@ -1797,6 +1812,7 @@ def statistically_validated_cores(
     max_order: int | None = None,
     alpha: float = 0.01,
     max_groups: int | None = _SVC_MAX_GROUPS,
+    pvalue_method: str = "binomial",
 ) -> ValidatedHypergraph:
     """Extract the Statistically Validated Cores (SVC).
 
@@ -1806,9 +1822,10 @@ def statistically_validated_cores(
     Hypergraphx, built on [1]_).  Orders are processed from high to low; once a
     core is validated, its sub-combinations are not re-tested at lower orders, so
     significance is attributed to the largest validated group.  The co-occurrence
-    of a group is the number of hyperedge instances (of any order) containing it,
-    tested against ``Binomial(N, prod_i d_i / N)`` with global node activities,
-    and validated with the same Benjamini-Hochberg FDR as SVH.
+    of a group is the number of the ``N`` hyperedge instances (of any order)
+    containing it.  It is tested against the number expected if each node's ``d_i``
+    instances were drawn at random (see *pvalue_method*), and validated with the
+    same Benjamini-Hochberg FDR as SVH.
 
     Parameters
     ----------
@@ -1832,6 +1849,14 @@ def statistically_validated_cores(
         exceeds this, a :class:`ValueError` is raised *before* any work is done
         instead of running for an impractically long time.  ``None`` disables
         the guard.
+    pvalue_method : {"binomial", "exact"}, optional (default="binomial")
+        ``"binomial"`` tests a co-occurrence against
+        ``Binomial(N, prod_i d_i / N)``, as Hypergraphx does.  ``"exact"`` uses
+        the exact distribution of [1]_ (Eqs. 1-3), as
+        :func:`statistically_validated_hypergraph` does.  The two are close
+        unless some nodes take part in a large share of the instances; then the
+        binomial p-values are too large and miss groups.  The exact test is
+        slower.
 
     Returns
     -------
@@ -1842,7 +1867,7 @@ def statistically_validated_cores(
     ------
     ValueError
         If *alpha* is not in ``(0, 1]``, *min_order* is less than 1, *weights*
-        is invalid, or the enumeration would exceed *max_groups* (lower
+        is invalid, *pvalue_method* is not one of the two, or the enumeration would exceed *max_groups* (lower
         *max_order*, or raise / disable *max_groups*).
 
     See Also
@@ -1873,6 +1898,10 @@ def statistically_validated_cores(
     _check_alpha(alpha)
     if min_order < 1:
         raise ValueError(f"min_order must be >= 1, got {min_order}")
+    if pvalue_method not in ("binomial", "exact"):
+        raise ValueError(
+            f"pvalue_method must be 'binomial' or 'exact', got {pvalue_method!r}"
+        )
     edges, mult = _normalize_multiplicities(hyperedges, weights)
     result = ValidatedHypergraph(alpha=alpha, method="svc")
     if not edges:
@@ -1919,12 +1948,12 @@ def statistically_validated_cores(
             continue
 
         groups = list(counts)
-        pvals = _svh_pvalues(
-            [counts[g] for g in groups],
-            n_instances,
-            [[degree[n] for n in g] for g in groups],
-            binom,
-        )
+        observed = [counts[g] for g in groups]
+        degrees = [[degree[n] for n in g] for g in groups]
+        if pvalue_method == "exact":
+            pvals = _intersection_pvalues(observed, n_instances, degrees)
+        else:
+            pvals = _svh_pvalues(observed, n_instances, degrees, binom)
         n_possible = math.comb(len(all_nodes), order)
         threshold = _bh_threshold(pvals, alpha, n_possible)
 

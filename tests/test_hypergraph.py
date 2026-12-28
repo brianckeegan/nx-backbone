@@ -649,6 +649,37 @@ def test_svc_vectorized_pvalues_match_scalar():
         assert p == hg._svh_pvalue(result.counts[g], n, [degree[v] for v in g], binom)
 
 
+def test_svc_exact_pvalues():
+    from scipy.stats import hypergeom
+
+    rng = random.Random(3)
+    edges = [tuple(rng.sample(range(12), rng.randint(2, 4))) for _ in range(60)]
+    exact = svc(edges, alpha=0.5, min_order=1, pvalue_method="exact")
+    degree = {v: sum(v in e for e in edges) for v in range(12)}
+    for g, p in exact.pvalues.items():
+        if len(g) == 1:
+            assert p == 1.0
+        elif len(g) == 2:  # the hypergeometric distribution
+            a, b = (degree[v] for v in g)
+            assert p == pytest.approx(
+                hypergeom.sf(exact.counts[g] - 1, len(edges), a, b), rel=1e-9
+            )
+        else:
+            degrees = [degree[v] for v in g]
+            assert p == hg._intersection_pvalue(exact.counts[g], len(edges), degrees)
+    assert svc(edges).pvalues == svc(edges, pvalue_method="binomial").pvalues
+    with pytest.raises(ValueError, match="pvalue_method"):
+        svc(edges, pvalue_method="normal")
+
+
+def test_svc_exact_finds_a_pair_that_the_approximation_misses():
+    # Two busy nodes that always meet: with activity this high the binomial
+    # test expects too much variation.
+    edges = [(1, 2)] * 30 + [(3, 4), (4, 5), (5, 3)] * 5
+    assert frozenset({1, 2}) not in svc(edges, alpha=1e-8).validated
+    assert frozenset({1, 2}) in svc(edges, alpha=1e-8, pvalue_method="exact").validated
+
+
 def _reference_greedy_node(n_edges, edges, neighbors, wterm):
     """The original O(rounds * (m + P)) node greedy, kept as an oracle.
 
