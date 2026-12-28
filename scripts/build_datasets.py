@@ -124,10 +124,20 @@ def total_weights(edges, weight, directed, label=int):
 
 
 def c_elegans(folder):
-    nodes, edges = netzschleuder(folder, "celegansneural")
-    labels = {n["index"]: int(n["label"]) for n in nodes}
-    weights = total_weights(edges, "value", True, labels.get)
-    return len(nodes), write_edges("c_elegans", weights)
+    version = "hermaphrodite_chemical_corrected"
+    nodes, edges = netzschleuder(folder, "celegans_2019", version)
+    weights = total_weights(edges, "connectivity", True)
+    linked = {i for pair in weights for i in pair}
+    nodes = [n for n in nodes if int(n["index"]) in linked]
+    ids = {int(n["index"]): i for i, n in enumerate(nodes)}
+    rows = []
+    for i, n in enumerate(nodes):
+        kind, part = n["node_type"].lower(), n["node_subtype"].lower()
+        # The source repeats the last subtype for the muscles and organs below it.
+        rows.append((i, n["name"], kind, part if kind == "motor neurons" else ""))
+    write("c_elegans_nodes", ("id", "name", "type", "subtype"), rows)
+    weights = {(ids[u], ids[v]): w for (u, v), w in weights.items()}
+    return len(rows), write_edges("c_elegans", weights)
 
 
 def florida_bay(folder):

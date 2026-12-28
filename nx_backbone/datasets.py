@@ -117,7 +117,7 @@ def dataset_info(name: str | None = None) -> dict[str, Any]:
     >>> import nx_backbone as nb
     >>> for name, info in nb.dataset_info().items():
     ...     print(f"{name}: {info['kind']}, {info['edges']} edges")
-    c_elegans: directed graph, 2345 edges
+    c_elegans: directed graph, 4841 edges
     florida_bay: directed graph, 2137 edges
     cs_faculty_hiring: directed graph, 5113 edges
     enron_emails: hypergraph, 1459 edges

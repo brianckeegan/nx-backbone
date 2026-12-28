@@ -16,11 +16,11 @@ What we found
   :func:`~nx_backbone.fixedcol` puts the pairs in the same order as the number of shared
   neighbors, so at equal size it keeps what a plain cutoff keeps.
 - **Shared neighbors pick other edges than the tests.** The scores from shared neighbors
-  (:func:`~nx_backbone.jaccard_backbone` and the like) have at most 20% of their edges in
+  (:func:`~nx_backbone.jaccard_backbone` and the like) have at most 19% of their edges in
   common with the statistical tests, on average.
 - **Shortest paths hold a network together.** With 10% of the edges,
-  :func:`~nx_backbone.high_salience_skeleton` keeps 82% of the connections in the median
-  network, the largest weights keep 19%, and shared neighbors about 5%.
+  :func:`~nx_backbone.high_salience_skeleton` keeps 88% of the connections in the median
+  network, the largest weights keep 18%, and shared neighbors about 5%.
 - **Some methods never lose a node.** :func:`~nx_backbone.lans_filter`,
   :func:`~nx_backbone.metric_backbone` and
   :func:`~nx_backbone.maximum_spanning_tree_backbone` kept every node of every network.
@@ -138,31 +138,31 @@ The median over the networks that each method takes:
      - Connections
      - Clusters
    * - ``disparity_filter``
-     - 6%
+     - 7%
      - 38%
-     - 26%
-     - 6%
+     - 28%
+     - 11%
      - 11%
    * - ``lans_filter``
-     - 17%
+     - 15%
      - 100%
      - 64%
      - 100%
      - 46%
    * - ``noise_corrected_filter``
      - 32%
+     - 100%
+     - 82%
      - 99%
-     - 81%
-     - 96%
      - 53%
    * - ``marginal_likelihood_filter``
      - 32%
+     - 100%
+     - 82%
      - 99%
-     - 81%
-     - 96%
      - 53%
    * - ``global_threshold_filter``
-     - 25%
+     - 26%
      - 64%
      - 77%
      - 31%
@@ -171,20 +171,20 @@ The median over the networks that each method takes:
      - 5%
      - 96%
      - 14%
-     - 35%
-     - 17%
+     - 32%
+     - 13%
    * - ``metric_backbone``
-     - 42%
+     - 41%
      - 100%
      - 74%
      - 100%
-     - 72%
+     - 67%
    * - ``maximum_spanning_tree_backbone``
-     - 9%
+     - 8%
      - 100%
-     - 38%
+     - 37%
      - 100%
-     - 36%
+     - 32%
    * - ``jaccard_backbone``
      - 30%
      - 63%
@@ -194,13 +194,13 @@ The median over the networks that each method takes:
    * - ``adamic_adar_index``
      - 30%
      - 50%
-     - 45%
+     - 43%
      - 16%
      - 17%
    * - ``neighborhood_overlap``
      - 30%
      - 48%
-     - 46%
+     - 44%
      - 15%
      - 16%
    * - ``sdsm``
@@ -255,48 +255,48 @@ to join all nodes, so hardly any connections are left, whatever the method.
      - Connections
      - Clusters
    * - ``disparity_filter``
-     - 73%
+     - 77%
      - 35%
-     - 41%
-     - 20%
+     - 45%
+     - 18%
    * - ``lans_filter``
-     - 91%
+     - 96%
      - 32%
      - 59%
      - 27%
    * - ``noise_corrected_filter``
-     - 71%
-     - 33%
-     - 29%
-     - 15%
+     - 72%
+     - 37%
+     - 27%
+     - 16%
    * - ``marginal_likelihood_filter``
-     - 71%
-     - 33%
-     - 29%
+     - 72%
+     - 37%
+     - 27%
      - 14%
    * - ``global_threshold_filter``
      - 49%
      - 40%
-     - 19%
+     - 18%
      - 12%
    * - ``high_salience_skeleton``
-     - 95%
+     - 97%
      - 23%
-     - 82%
-     - 28%
+     - 88%
+     - 24%
    * - ``jaccard_backbone``
      - 35%
-     - 16%
+     - 17%
      - 4%
-     - 6%
+     - 8%
    * - ``adamic_adar_index``
      - 31%
-     - 18%
+     - 16%
      - 5%
      - 5%
    * - ``neighborhood_overlap``
      - 29%
-     - 18%
+     - 17%
      - 5%
      - 5%
    * - ``sdsm``

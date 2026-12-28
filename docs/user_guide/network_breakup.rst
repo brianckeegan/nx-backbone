@@ -14,7 +14,7 @@ What we found
   :func:`~nx_backbone.high_salience_skeleton` needs 9% of the edges, in the median network,
   to keep 90% of the largest component. At 6%, half of it is gone.
 - **Many methods break a network sooner than chance does.** Edges in random order need 19%
-  for the same, the disparity filter 43%, the largest weights 40%, and shared neighbors 83%
+  for the same, the disparity filter 45%, the largest weights 39%, and shared neighbors 88%
   or more. Random edges fall everywhere, but these methods prefer some parts of the network.
   That is a fault only if you need the network in one piece.
 - **Networks break in two ways.** With the largest weights a network *shrinks*: at 10% of
@@ -22,8 +22,8 @@ What we found
   pieces. With shortest paths it can *split*: in ``cs_faculty_hiring``, 68% are in smaller
   pieces and 12% have no edge.
 - **The same level is not equally strict.** At 0.05,
-  :func:`~nx_backbone.disparity_filter` leaves 20% of the largest component in the median
-  network, and :func:`~nx_backbone.noise_corrected_filter` 98%. At 0.0001 they leave 1% and
+  :func:`~nx_backbone.disparity_filter` leaves 29% of the largest component in the median
+  network, and :func:`~nx_backbone.noise_corrected_filter` 99%. At 0.0001 they leave 1% and
   46%.
 - **One method stops getting stricter.** Below 0.001, :func:`~nx_backbone.lans_filter` keeps
   the same edges at every level, because the strongest edge of a node always passes.
@@ -81,9 +81,9 @@ curves above, on a linear axis: 1 would mean that the largest component never sh
      - Edges for 50%
      - Area
    * - ``disparity_filter``
-     - 43%
-     - 9%
-     - 0.85
+     - 45%
+     - 8%
+     - 0.86
    * - ``lans_filter``
      - 9%
      - 8%
@@ -91,21 +91,21 @@ curves above, on a linear axis: 1 would mean that the largest component never sh
    * - ``noise_corrected_filter``
      - 28%
      - 10%
-     - 0.88
+     - 0.89
    * - ``marginal_likelihood_filter``
      - 28%
      - 10%
-     - 0.88
+     - 0.89
    * - ``global_threshold_filter``
-     - 40%
+     - 39%
      - 12%
-     - 0.82
+     - 0.83
    * - ``high_salience_skeleton``
      - 9%
      - 6%
      - 0.94
    * - ``jaccard_backbone``
-     - 83%
+     - 89%
      - 49%
      - 0.46
    * - ``adamic_adar_index``
@@ -113,7 +113,7 @@ curves above, on a linear axis: 1 would mean that the largest component never sh
      - 52%
      - 0.56
    * - ``neighborhood_overlap``
-     - 89%
+     - 91%
      - 51%
      - 0.56
    * - ``sdsm``
@@ -134,8 +134,8 @@ curves above, on a linear axis: 1 would mean that the largest component never sh
      - 0.86
    * - random order
      - 19%
-     - 7%
-     - 0.90
+     - 6%
+     - 0.91
 
 The area follows the robustness measure of `Schneider et al. (2011)
 <https://doi.org/10.1073/pnas.1009440108>`__, who remove nodes instead of edges. The methods
