@@ -244,6 +244,48 @@ True
 Bins start at ``origin``, here midnight; by default they would start at the
 earliest event, 9:00. Duplicate rows are kept as separate events.
 
+.. _temporal-wikipedia:
+
+A real example: 25 years of Wikipedia
+-------------------------------------
+
+:func:`~nx_backbone.load_events` has the 24,744 edits that registered people made to 236
+articles on network theory. Which articles share editors year after year? First, cut the edits
+into calendar years:
+
+>>> edits = nb.load_events("wikipedia_editors")
+>>> years = nb.snapshots_from_events(edits, freq="YS", origin=pd.Timestamp("2001-01-01"))
+>>> len(years)
+26
+
+Then link two articles in each year in which someone edited both. An article counts from the year
+in which it was created, even in years without an edit; a pair is not blamed for the years before
+that:
+
+>>> created = {a: pd.Timestamp(day) for a, day in edits.nodes(data="created") if day}
+>>> shared = {}
+>>> for year, B in years.items():
+...     shared[year] = nb.simple_projection(B, [a for a in created if a in B])
+...     shared[year].add_nodes_from(a for a, day in created.items() if day.year <= year.year)
+
+:func:`~nx_backbone.observation_fraction` counts the years of each pair. With
+``null="configuration"``, it tests them against years in which every article shares editors with as
+many others, but not with the same ones:
+
+>>> H = nb.observation_fraction(shared, null="configuration")
+>>> lasting = nb.threshold_filter(H, "obs_pvalue", 0.05, mtc="bh")
+>>> H.number_of_edges(), lasting.number_of_edges()
+(8144, 50)
+>>> best = sorted(lasting.edges(data=True), key=lambda e: e[2]["obs_pvalue"])
+>>> for u, v, d in best[:2]:
+...     print(f"{u} - {v}: {d['n_obs']} of {d['n_eligible']} years")
+Critical path method - Program evaluation and review technique: 15 of 24 years
+Metcalfe's law - Reed's law: 11 of 25 years
+
+The dates make the difference. Tested over all years at once, only 6 pairs share more editors than
+chance explains (:doc:`datasets`), and neither of these two is among them. The test counts years,
+not people: one person who edits both articles every year is enough.
+
 Other temporal network libraries
 --------------------------------
 

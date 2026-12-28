@@ -79,7 +79,7 @@ def test_methods_are_unique_and_public():
 def test_an_unknown_order_is_refused():
     method = nw.BY_NAME["metric_backbone"]
     with warnings.catch_warnings(), pytest.raises(ValueError, match="no score"):
-        nw.sized_backbone("japanese_plants", method, {}, 5)
+        nw.sized_backbone("wikipedia_editors", method, {}, 5)
 
 
 # -- the page --------------------------------------------------------------------

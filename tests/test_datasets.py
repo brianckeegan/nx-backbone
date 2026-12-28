@@ -3,6 +3,7 @@
 import csv
 import math
 import re
+from collections import Counter
 from importlib import resources
 from pathlib import Path
 
@@ -30,6 +31,23 @@ def test_graphs_match_the_catalog():
         if record["kind"] == "bipartite graph":
             side = dict(G.nodes(data="bipartite"))
             assert all({side[u], side[v]} == {0, 1} for u, v in G.edges()), name
+
+
+def test_events_add_up_to_the_weights():
+    M, B = nb.load_events("wikipedia_editors"), nb.load_dataset("wikipedia_editors")
+    assert M.graph == B.graph and dict(M.nodes(data=True)) == dict(B.nodes(data=True))
+    assert Counter(frozenset(e) for e in M.edges()) == {
+        frozenset((u, v)): w for u, v, w in B.edges(data="weight")
+    }
+    created = {n: day for n, day in B.nodes(data="created") if day}
+    assert len(created) == 236
+    first = {n: min(d["time"] for *_, d in M.edges(n, data=True)) for n in created}
+    # Someone without an account can have made the first edit.
+    assert all(f"{first[n]:%Y-%m-%d}" >= day for n, day in created.items())
+    assert not any(re.search(r"(?i)bot\b", str(n)) for n in B)
+    for name in ("us_airports", "enron_emails"):
+        with pytest.raises(ValueError, match=r"has no times.*wikipedia_editors"):
+            nb.load_events(name)
 
 
 def test_hypergraphs_match_the_catalog():
@@ -135,7 +153,7 @@ def test_each_call_returns_a_new_object():
 
 
 def test_errors_say_what_to_use():
-    for load in (nb.load_dataset, nb.load_hypergraph, nb.dataset_info):
+    for load in (nb.load_dataset, nb.load_events, nb.load_hypergraph, nb.dataset_info):
         with pytest.raises(ValueError, match=r"unknown dataset 'karate'.*'c_elegans'"):
             load("karate")
     with pytest.raises(ValueError, match="use load_hypergraph"):
@@ -206,7 +224,8 @@ def test_files_are_plain_csv():
     for name in INFO:
         header = (data / f"{name}_edges.csv").read_text(encoding="utf-8").split("\n")[0]
         members = INFO[name]["kind"] == "hypergraph"
-        assert header == ("members,weight" if members else "source,target,weight")
+        columns = "members,weight" if members else "source,target,weight"
+        assert header == columns + ",times" * (name == "wikipedia_editors")
         nodes = data / f"{name}_nodes.csv"
         if nodes.is_file():
             with nodes.open(encoding="utf-8", newline="") as handle:

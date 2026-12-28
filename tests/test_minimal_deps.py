@@ -93,6 +93,7 @@ CALLS = {
     "correlation_filter": lambda f: f(C, 10),
     "partial_correlation_filter": lambda f: f(C, 10),
     "load_dataset": lambda f: f("c_elegans"),
+    "load_events": lambda f: f("wikipedia_editors"),
     "load_hypergraph": lambda f: f("enron_emails"),
     "bicm": lambda f: f(M),
     "fastball": lambda f: f(M),

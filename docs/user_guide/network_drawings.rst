@@ -76,7 +76,7 @@ The sonnets stand in a circle by their number, clockwise from the top. Every pai
 Bipartite networks
 ------------------
 
-Two authors, plants, senators, companies or countries are linked if they share a paper, a fungus, a
+Two authors, articles, senators, companies or countries are linked if they share a paper, an editor, a
 committee, a director or a language. The weight is the number they share.
 
 Authors and papers of the journal Social Networks, 1978-2025
@@ -86,12 +86,12 @@ Authors and papers of the journal Social Networks, 1978-2025
 
 The network is in 361 pieces, drawn side by side. Of the 3,980 pairs of authors, 3,690 wrote only one paper together, so all the methods have to choose among many equal weights. The paths favor the largest piece, where an edge can be on many of them. Jaccard keeps groups in which everyone is linked to everyone, often the authors of one paper.
 
-Plants and their root fungi on Iriomote, Japan
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Wikipedia articles on network theory and their editors, 2001-2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-.. page-figure:: network_drawings/japanese_plants
+.. page-figure:: network_drawings/wikipedia_editors
 
-The paths and the tree both make a star around *Toxicodendron*, the plant with the most fungi. ``sdsm`` takes the number of fungi into account and keeps other pairs.
+With 65% of all pairs linked, the full network shows nothing. The largest weights join only 53 articles, the ones with the most editors: 108 in the median, against 22.5 for all. ``sdsm`` takes the number of editors into account and joins 116. Most of the paths run through *Travelling salesman problem*, which is part of 130 of the 235 edges.
 
 US senators and committees, 2015-2026
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

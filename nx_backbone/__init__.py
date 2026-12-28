@@ -205,6 +205,7 @@ __all__ = [
     # Datasets
     "dataset_info",
     "load_dataset",
+    "load_events",
     "load_hypergraph",
     # Temporal networks
     "temporal_form",

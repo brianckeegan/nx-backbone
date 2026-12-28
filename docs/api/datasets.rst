@@ -11,6 +11,8 @@ with its citation and license.
 
 .. autofunction:: load_dataset
 
+.. autofunction:: load_events
+
 .. autofunction:: load_hypergraph
 
 .. autofunction:: dataset_info
