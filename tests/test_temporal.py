@@ -2,6 +2,7 @@
 
 import copy
 import doctest
+import math
 import warnings
 from collections import Counter
 from datetime import datetime, timedelta
@@ -695,6 +696,26 @@ def test_pandas_frequencies():
     S = {ts("2024-01-01"): nx.Graph([(0, 1)]), ts("2024-03-01"): nx.Graph([(0, 1)])}
     ends = nb.spans_from_snapshots(S, freq="MS").edges(data="end")
     assert [e for *_, e in ends] == [ts("2024-04-01")]
+
+
+def test_negative_and_nan_steps_raise():
+    M = nx.MultiGraph([("a", "b", {"time": 1})])
+    for bad in (
+        {"duration": -1},
+        {"duration": math.nan},
+        {"duration": 1, "gap": math.nan},
+    ):
+        with pytest.raises(ValueError, match="must be positive"):
+            nb.spans_from_events(M, **bad)
+    with pytest.raises(ValueError, match="must be positive"):
+        nb.snapshots_from_events(M, freq=math.nan)
+    pd = pytest.importorskip("pandas")
+    M = nx.MultiGraph([("a", "b", {"time": pd.Timestamp("2024-03-15")})])
+    for back in ("-1MS", "-1D", pd.DateOffset(months=-1)):
+        with pytest.raises(ValueError, match="must be positive"):
+            nb.spans_from_events(M, duration=back)
+    (span,) = nb.spans_from_events(M, duration="1MS").edges(data="end")
+    assert span[2] == pd.Timestamp("2024-04-01")
 
 
 def test_event_table_round_trips():

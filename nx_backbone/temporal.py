@@ -244,7 +244,11 @@ def _width(freq, name="freq", allow_zero=False):
         try:
             nanos = offset.nanos
         except (ValueError, TypeError, AttributeError):
-            return offset  # a calendar offset: months, anchored weeks, ...
+            # A calendar offset: months, anchored weeks, ...
+            day = pd.Timestamp(2001, 6, 13)  # not the start or end of a period
+            if day + offset < day:
+                raise ValueError(f"{name} must be positive; got {freq!r}.") from None
+            return offset
         if nanos < 0 or (nanos == 0 and not allow_zero):
             raise ValueError(f"{name} must be positive; got {freq!r}.")
         if nanos % 1000:
@@ -256,7 +260,8 @@ def _width(freq, name="freq", allow_zero=False):
             f"frequency string such as '1D'; got {freq!r}."
         )
     zero = timedelta(0) if isinstance(freq, timedelta) else 0
-    if freq < zero or (freq == zero and not allow_zero):
+    # ``not freq >= zero`` also refuses NaN.
+    if not freq >= zero or (freq == zero and not allow_zero):
         raise ValueError(f"{name} must be positive; got {freq!r}.")
     return freq
 
