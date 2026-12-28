@@ -359,6 +359,42 @@ class TestMarginalLikelihood:
         p = nx.get_edge_attributes(H, "ml_pvalue")
         assert min(p, key=p.get) == ("a", "b")  # strongest edge most significant
 
+    def test_each_edge_gets_its_own_tails(self):
+        # Computed together: a self-loop, a huge count and ordinary ones.
+        G = nx.path_graph(5)
+        G.add_edge(2, 2)
+        for i, (*_, data) in enumerate(G.edges(data=True)):
+            data["weight"] = i + 1
+        big = 10**17
+        G.add_weighted_edges_from([(8, 9, big), (9, 10, big), (8, 10, 3 * big)])
+        for D in (G, nx.DiGraph(G)):
+            H = nb.marginal_likelihood_filter(D, signed=True, missing_as_zero=True)
+            k_out = {v: sum(w for *_, w in D.edges(v, data="weight")) for v in D}
+            if D.is_directed():
+                k_in = {v: sum(w for *_, w in D.in_edges(v, data="weight")) for v in D}
+                total = sum(k_out.values())
+                chance = {(u, v): k_out[u] * k_in[v] / total**2 for u, v in H.edges()}
+            else:
+                k_out[2] += D[2][2]["weight"]  # a loop has two ends
+                total = sum(k_out.values()) / 2
+                chance = {
+                    (u, v): k_out[u] * k_out[v] / (2 * total**2) for u, v in H.edges()
+                }
+            for u, v, data in H.edges(data=True):
+                low, high = 1.0, 1.0
+                if u != v:
+                    k, p = data["weight"], min(chance[u, v], 1.0)
+                    high = stats.norm.sf(
+                        (k - total * p) / math.sqrt(total * p * (1 - p))
+                    )
+                    low = 1 - high
+                    if total * p < 1e6:
+                        high = stats.binom.sf(k - 1.0, float(total), p)
+                        low = stats.binom.cdf(float(k), float(total), p)
+                assert data["ml_pvalue"] == pytest.approx(
+                    min(1, 2 * min(low, high)), abs=1e-6
+                )
+
     def test_weights_beyond_64_bits(self):
         # #153: SciPy rejects Python integers this large.  All margins are
         # equal, so every expected weight is the mean weight.

@@ -1265,6 +1265,7 @@ def marginal_likelihood_filter(
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
+    import numpy as np
     from scipy import stats as sp_stats
 
     _validate_unit(unit)
@@ -1285,22 +1286,31 @@ def marginal_likelihood_filter(
     s_out, s_in, T = _unit_strengths(G, weight, unit)
     norm = T * T if G.is_directed() else 2 * T * T
 
-    def tails(u, v, k):
-        if T > 0 and u != v:
-            p_param = min(s_out[u] * s_in[v] / norm, 1.0)
-            # Floats: SciPy rejects Python integers beyond 64 bits.
-            k, n = float(k), float(T)
-            if n * p_param * (1.0 - p_param) >= _BINOMIAL_NORMAL_VARIANCE:
-                return _binomial_normal_tails(k, n, p_param)
-            p_hi = float(sp_stats.binom.sf(k - 1.0, n, p_param))
-            p_lo = float(sp_stats.binom.cdf(k, n, p_param))
-            if math.isnan(p_hi) or math.isnan(p_lo):
-                return _binomial_normal_tails(k, n, p_param)
-            return p_hi, p_lo
-        return 1.0, 1.0
+    def tails(pairs, counts):
+        """Yield the upper and lower tail of each pair, computed together."""
+        # Floats: SciPy rejects Python integers beyond 64 bits.
+        n, ks = float(T), np.array([float(k) for k in counts])
+        ps = [
+            min(s_out[u] * s_in[v] / norm, 1.0) if T > 0 and u != v else math.nan
+            for u, v in pairs
+        ]
+        his = sp_stats.binom.sf(ks - 1.0, n, ps).tolist()
+        los = sp_stats.binom.cdf(ks, n, ps).tolist()
+        for k, p, p_hi, p_lo in zip(ks.tolist(), ps, his, los, strict=True):
+            if math.isnan(p):  # a self-loop, or no weight in the whole graph
+                yield 1.0, 1.0
+            elif (
+                n * p * (1.0 - p) >= _BINOMIAL_NORMAL_VARIANCE
+                or math.isnan(p_hi)
+                or math.isnan(p_lo)
+            ):
+                yield _binomial_normal_tails(k, n, p)
+            else:
+                yield p_hi, p_lo
 
-    for u, v, data in H.edges(data=True):
-        p_hi, p_lo = tails(u, v, round(_as_count(data[weight], unit)))
+    counts = [round(_as_count(d[weight], unit)) for *_, d in H.edges(data=True)]
+    scored = zip(H.edges(data=True), tails(H.edges(), counts), strict=True)
+    for (*_, data), (p_hi, p_lo) in scored:
         if signed:
             data["ml_pvalue"], data["sign"] = _combine_tails(p_hi, p_lo)
         else:
@@ -1308,8 +1318,9 @@ def marginal_likelihood_filter(
 
     if missing_as_zero and T > 0:
         dyads = _absent_dyads(G, "marginal_likelihood_filter")
+        absent = tails(dyads, [0] * len(dyads))
         _add_zero_edges(
-            H, dyads, weight, lambda u, v: (*tails(u, v, 0), {}), "ml_pvalue", signed
+            H, dyads, weight, lambda u, v: (*next(absent), {}), "ml_pvalue", signed
         )
     return H
 

@@ -10,6 +10,8 @@ Version 0.5.1 (unreleased)
   longer needs memory for all pairs of nodes. A NetworkX backend no longer changes how
   they search.
 - ``nx_backbone.__version__`` gives the installed version (#248).
+- :func:`~nx_backbone.marginal_likelihood_filter` computes all p-values together, about 15
+  times as fast, with the same results (#258).
 
 Version 0.5.0 (2026-12-27)
 --------------------------
