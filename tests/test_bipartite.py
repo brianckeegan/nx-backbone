@@ -2181,6 +2181,21 @@ def test_matrix_input_projections_and_bicm(
         assert (agents, artifacts) == (agents0, artifacts0), kind
 
 
+def test_bicm_keeps_the_order_of_an_unlabeled_matrix():
+    M = np.triu(np.ones((12, 13), dtype=int))
+    M[2, :2] = 1
+    P, agents, artifacts = nb.bicm(M, return_labels=True)
+    assert (agents, artifacts) == (list(range(12)), list(range(13)))
+    np.testing.assert_allclose(P.sum(axis=1), M.sum(axis=1), atol=1e-6)
+    np.testing.assert_allclose(P.sum(axis=0), M.sum(axis=0), atol=1e-6)
+    np.testing.assert_array_equal(nb.bicm(M), P)
+    # One labeled side is sorted by its labels, the other keeps its order.
+    names = [f"a{i}" for i in range(12)]
+    Q, agents, _ = nb.bicm(M, return_labels=True, agent_labels=names)
+    assert agents == sorted(names)
+    np.testing.assert_allclose(Q, P[[names.index(a) for a in agents]], atol=1e-9)
+
+
 def test_matrix_default_labels_and_constraints():
     M = np.array([[1, 1, 0, 0], [1, 0, 1, 0], [0, 1, 1, 1], [1, 1, 1, 0]])
     B = nx.Graph()

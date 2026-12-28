@@ -1770,7 +1770,8 @@ def bicm(
         Probability matrix of shape ``(n_agents, n_artifacts)`` where
         ``P[i, k]`` is the estimated probability of an edge between
         agent ``i`` and artifact ``k``.  Rows and columns are ordered by
-        ``str`` of their labels.
+        ``str`` of their labels, or as in *B* if *B* is an array without
+        labels.
     (P, agents, artifacts) : tuple
         Returned when ``return_labels=True``.
 
@@ -1812,14 +1813,25 @@ def bicm(
     >>> bool(np.allclose(P.sum(axis=1), degrees, atol=1e-6))
     True
     """
+    import numpy as np
+
     check_solver(max_iter, tol)
     inc = _incidence(B, agent_nodes, agent_labels, artifact_labels)
     Q, row_class, col_class = _bicm_classes(
         *_degrees(inc.R), tol=tol, max_iter=max_iter
     )
     P = Q[row_class][:, col_class]
+    agents, artifacts = inc.agents, inc.artifacts
+    if not isinstance(B, nx.Graph) and not hasattr(B, "columns"):
+        # Without labels the result has the order of the matrix.
+        if agent_labels is None:
+            P = P[np.argsort(agents)]
+            agents = sorted(agents)
+        if artifact_labels is None:
+            P = P[:, np.argsort(artifacts)]
+            artifacts = sorted(artifacts)
     if return_labels:
-        return P, inc.agents, inc.artifacts
+        return P, agents, artifacts
     return P
 
 
