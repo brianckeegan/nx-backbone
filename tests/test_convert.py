@@ -1,5 +1,9 @@
 """Tests for to_graph and matrix / edge-list input to the dispatch wrappers."""
 
+import re
+import textwrap
+from pathlib import Path
+
 import networkx as nx
 import numpy as np
 import pytest
@@ -368,3 +372,16 @@ def test_wrappers_ignore_conversion_options_for_graphs(les_mis):
     expected = nb.backbone_from_weighted(les_mis)
     got = nb.backbone_from_weighted(les_mis, source="x", target="y")
     assert _same(got, expected)
+
+
+def test_the_code_on_the_page_about_your_data():
+    pytest.importorskip("pandas")
+    path = Path(__file__).resolve().parents[1] / "docs" / "user_guide" / "your_data.rst"
+    if not path.exists():
+        pytest.skip("docs not available")
+    text = path.read_text(encoding="utf-8").split("\nRepeated edges in", 1)[0]
+    result = {}
+    for block in re.findall(r"::\n\n((?: {4}.*\n|\n)+)", text):
+        exec(textwrap.dedent(block), result)
+    assert result["counts"].values.tolist() == [["a", "b", 2], ["a", "c", 1]]
+    assert set(result["backbone"].edges) == {("a", "b"), ("b", "c")}

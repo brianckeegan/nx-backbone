@@ -6,6 +6,7 @@ These guides explain how to use ``nx-backbone`` effectively.
 .. toctree::
    :maxdepth: 2
 
+   your_data
    workflow
    choosing_method
    directed_graphs

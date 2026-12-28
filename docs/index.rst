@@ -54,7 +54,7 @@ the links that pass.
      - :doc:`tutorials/temporal_backbones`, for example
        :func:`~nx_backbone.flatten_temporal`
    * - What if I have a table or a correlation matrix?
-     - :doc:`user_guide/workflow`, for example :func:`~nx_backbone.to_graph` and
+     - :doc:`user_guide/your_data`, for example :func:`~nx_backbone.to_graph` and
        :func:`~nx_backbone.correlation_filter`
    * - Can I trust the backbone, and how do I report it?
      - :doc:`tutorials/validating_backbones`, for example
