@@ -161,6 +161,11 @@ def _check_weights(G, weight, func_name, sign=None):
             raise nx.NetworkXError(
                 f"{func_name}: edge ({u!r}, {v!r}) has non-numeric weight {w!r}"
             ) from None
+        except OverflowError:
+            raise nx.NetworkXError(
+                f"{func_name}: the weight of edge ({u!r}, {v!r}) is too large "
+                "for a float"
+            ) from None
         if math.isnan(w):
             raise nx.NetworkXError(f"{func_name}: edge ({u!r}, {v!r}) has NaN weight")
         if math.isinf(w):

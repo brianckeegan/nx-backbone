@@ -88,6 +88,13 @@ def test_invalid_parameter_raises(weighted_triangle):
             func(weighted_triangle, **kwargs)
 
 
+def test_weight_beyond_the_float_range_raises():
+    G = nx.Graph([(0, 1, {"weight": 10**400}), (1, 2, {"weight": 1})])
+    for method in (nb.strongest_n_ties, nb.metric_backbone, nb.h_backbone):
+        with pytest.raises(nx.NetworkXError, match="too large for a float"):
+            method(G)
+
+
 def test_custom_weight_name():
     G = nx.Graph()
     G.add_edge(0, 1, strength=2.0)
