@@ -253,6 +253,25 @@ def _airports_break_up():
     return values
 
 
+def _senators():
+    B = nb.load_dataset("us_senators")
+    side = [n for n, s in B.nodes(data="bipartite") if s == 0]
+    kept = nb.backbone_from_projection(B, side, method="sdsm", mtc="holm")
+    return f"{nb.simple_projection(B, side).size():,}", kept.size()
+
+
+def _davis_fdsm():
+    B = nx.davis_southern_women_graph()
+    women = [n for n, s in B.nodes(data="bipartite") if s == 0]
+    S = nb.sdsm(B, agent_nodes=women)
+    assert nb.threshold_filter(S, "sdsm_pvalue", ALPHA).size() == 0
+    H = nb.fdsm(B, agent_nodes=women, trials=1000, seed=42)
+    kept = nb.threshold_filter(H, "fdsm_pvalue", ALPHA)
+    assert nb.threshold_filter(H, "fdsm_pvalue", ALPHA, mtc="bh").size() == 0
+    p = [S.edges[e]["sdsm_pvalue"] for e in kept.edges]
+    return _words(kept.size(), True), H.size(), f"{min(p):.2f}", f"{max(p):.2f}"
+
+
 def _flagged(method, flag="mla_keep", **kw):
     return nb.boolean_filter(_scored(method, **kw), flag).number_of_edges()
 
@@ -635,6 +654,21 @@ NUMBERS = [
         "user_guide/network_breakup",
         "none 0.5 {} {} 0.2 {} {} 0.1 {} {} 0.05 {} {} 0.01 {} {} Each row",
         lambda: _airports_break_up(),
+    ),
+    (
+        "tutorials/bipartite_backbone",
+        "Of the {} pairs of senators who shared a committee, {} are left.",
+        lambda: _senators(),
+    ),
+    (
+        "tutorials/bipartite_backbone",
+        "{} of the {} pairs pass, without a correction",
+        lambda: _davis_fdsm()[:2],
+    ),
+    (
+        "tutorials/bipartite_backbone",
+        "The five have SDSM p-values from {} to {}. Degrees",
+        lambda: _davis_fdsm()[2:],
     ),
     # Hypergraphs (code comments that give the output).
     (
