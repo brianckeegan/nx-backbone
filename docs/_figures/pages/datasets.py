@@ -51,7 +51,7 @@ def _caption() -> str:
         "How uneven the weights are. Thin line: all edges. Thick line: the middle "
         f"90%. The weights span {_orders(rows[0][1]):.0f} orders of magnitude in "
         f"``{rows[0][0]}`` and {_orders(rows[-1][1]):.1f} in ``{rows[-1][0]}``. "
-        "``us_senators`` is left out, because all its weights are 1."
+        "Networks whose weights are all 1 are left out."
     )
 
 

@@ -22,6 +22,12 @@ Version 0.5.1 (unreleased)
   had 297 neurons without names. *What to do:* if your code uses it, expect other results,
   and names instead of numbers as nodes. To keep the old network, stay on version 0.5.0 or
   read it from https://networks.skewed.de/net/celegansneural.
+- **Changed data:** the new example network ``social_networks_journal`` has the authors and
+  papers of the journal *Social Networks* from 1978 to 2025, from OpenAlex (#264). It is
+  bipartite and replaces ``network_science``, a coauthorship network of 2006. *What to do:*
+  if your code loads ``network_science``, it now raises a ``ValueError``. Use the new
+  network, stay on version 0.5.0, or read the old one from
+  https://networks.skewed.de/net/netscience.
 - :func:`~nx_backbone.doubly_stochastic_filter` works on the edges instead of a full matrix
   of all pairs of nodes, with the same results up to rounding (#256). On the power grid it
   takes half a second instead of about 6 minutes. With ``smoothing``, which fills the

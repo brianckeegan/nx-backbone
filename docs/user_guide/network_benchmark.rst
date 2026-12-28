@@ -12,11 +12,11 @@ What we found
 
 - **Two pairs of methods are nearly the same choice.**
   :func:`~nx_backbone.noise_corrected_filter` and
-  :func:`~nx_backbone.marginal_likelihood_filter` share 98% of their edges at equal size.
+  :func:`~nx_backbone.marginal_likelihood_filter` share 99% of their edges at equal size.
   :func:`~nx_backbone.fixedcol` puts the pairs in the same order as the number of shared
   neighbors, so at equal size it keeps what a plain cutoff keeps.
 - **Shared neighbors pick other edges than the tests.** The scores from shared neighbors
-  (:func:`~nx_backbone.jaccard_backbone` and the like) have at most 19% of their edges in
+  (:func:`~nx_backbone.jaccard_backbone` and the like) have at most 20% of their edges in
   common with the statistical tests, on average.
 - **Shortest paths hold a network together.** With 10% of the edges,
   :func:`~nx_backbone.high_salience_skeleton` keeps 88% of the connections in the median
@@ -25,10 +25,10 @@ What we found
   :func:`~nx_backbone.metric_backbone` and
   :func:`~nx_backbone.maximum_spanning_tree_backbone` kept every node of every network.
   :func:`~nx_backbone.disparity_filter` at 0.05 kept 38% of them in the median network, and
-  5% in ``network_science``.
+  1% in ``social_networks_journal``.
 - **A cutoff can fail on a network in many pieces.** Salience is a share of *all* nodes, so
-  in ``network_science``, where the largest piece has 379 of the 1,461 linked scientists, no
-  edge reaches the usual 0.5.
+  in ``social_networks_journal``, where the largest piece has 839 of the 2,232 linked authors,
+  no edge reaches the usual 0.5.
 - **Speed rarely matters at this size.** The two methods that search shortest paths from
   every node are the slowest: on the power grid, :func:`~nx_backbone.high_salience_skeleton`
   took 6 seconds and :func:`~nx_backbone.metric_backbone` 5 seconds. Every other method took
@@ -150,23 +150,23 @@ The median over the networks that each method takes:
      - 100%
      - 46%
    * - ``noise_corrected_filter``
-     - 32%
+     - 37%
      - 100%
-     - 82%
-     - 99%
-     - 53%
+     - 86%
+     - 100%
+     - 71%
    * - ``marginal_likelihood_filter``
-     - 32%
+     - 37%
      - 100%
-     - 82%
-     - 99%
-     - 53%
+     - 86%
+     - 100%
+     - 71%
    * - ``global_threshold_filter``
-     - 26%
-     - 64%
+     - 22%
+     - 52%
      - 77%
-     - 31%
-     - 30%
+     - 26%
+     - 18%
    * - ``high_salience_skeleton``
      - 5%
      - 96%
@@ -202,25 +202,25 @@ The median over the networks that each method takes:
      - 48%
      - 44%
      - 15%
-     - 16%
+     - 15%
    * - ``sdsm``
-     - 11%
-     - 80%
+     - 12%
+     - 89%
      - 22%
-     - 64%
-     - 11%
+     - 79%
+     - 28%
    * - ``fixedrow``
-     - 77%
+     - 78%
      - 100%
-     - 81%
-     - 98%
-     - 69%
+     - 88%
+     - 99%
+     - 75%
    * - ``fixedcol``
-     - 16%
-     - 65%
-     - 33%
-     - 42%
-     - 27%
+     - 22%
+     - 82%
+     - 49%
+     - 69%
+     - 37%
    * - ``statistically_validated_hypergraph``
      - 33%
      - 97%
@@ -240,8 +240,8 @@ With the same number of edges
 Here each method keeps its best 10% of the edges; between edges with the same score, the one
 with the larger weight. Methods that choose their own size are left out.
 
-In ``network_science``, ``power_grid`` and ``drug_classes``, 10% is fewer edges than it takes
-to join all nodes, so hardly any connections are left, whatever the method.
+In ``social_networks_journal``, ``power_grid`` and ``drug_classes``, 10% is fewer edges than it
+takes to join all nodes, so hardly any connections are left, whatever the method.
 
 .. page-figure:: network_benchmark/equal
 
@@ -261,7 +261,7 @@ to join all nodes, so hardly any connections are left, whatever the method.
      - 18%
    * - ``lans_filter``
      - 96%
-     - 32%
+     - 30%
      - 59%
      - 27%
    * - ``noise_corrected_filter``
@@ -283,7 +283,7 @@ to join all nodes, so hardly any connections are left, whatever the method.
      - 97%
      - 23%
      - 88%
-     - 24%
+     - 19%
    * - ``jaccard_backbone``
      - 35%
      - 17%
@@ -300,20 +300,20 @@ to join all nodes, so hardly any connections are left, whatever the method.
      - 5%
      - 5%
    * - ``sdsm``
-     - 86%
+     - 80%
      - 18%
-     - 66%
-     - 27%
+     - 58%
+     - 18%
    * - ``fixedrow``
-     - 86%
-     - 21%
-     - 67%
-     - 28%
+     - 70%
+     - 20%
+     - 47%
+     - 18%
    * - ``fixedcol``
-     - 84%
-     - 22%
-     - 71%
-     - 28%
+     - 70%
+     - 21%
+     - 51%
+     - 18%
    * - ``statistically_validated_hypergraph``
      - 64%
      - 70%

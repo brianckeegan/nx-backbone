@@ -2,8 +2,8 @@
 Networks to try the methods on, and to compare them with.
 
 Twelve networks from biology, society, infrastructure and language ship with the
-package as CSV files, so that they load without an internet connection: six
-weighted graphs, three bipartite graphs and three hypergraphs.  Their weights are
+package as CSV files, so that they load without an internet connection: five
+weighted graphs, four bipartite graphs and three hypergraphs.  Their weights are
 counts, flows, capacities and shares.  None has more than 10,000 edges.
 
 - :func:`~nx_backbone.load_dataset` returns a graph;
@@ -123,9 +123,9 @@ def dataset_info(name: str | None = None) -> dict[str, Any]:
     enron_emails: hypergraph, 1459 edges
     drug_classes: hypergraph, 1049 edges
     high_school_contacts: hypergraph, 7818 edges
-    network_science: graph, 2742 edges
     us_airports: graph, 4140 edges
     power_grid: graph, 8848 edges
+    social_networks_journal: bipartite graph, 3833 edges
     japanese_plants: bipartite graph, 6528 edges
     us_senators: bipartite graph, 1223 edges
     country_languages: bipartite graph, 1291 edges
@@ -144,7 +144,7 @@ def load_dataset(name: str) -> nx.Graph:
     ----------
     name : str
         ``"c_elegans"``, ``"florida_bay"``, ``"cs_faculty_hiring"``,
-        ``"network_science"``, ``"us_airports"``, ``"power_grid"``,
+        ``"us_airports"``, ``"power_grid"``, ``"social_networks_journal"``,
         ``"japanese_plants"``, ``"us_senators"`` or ``"country_languages"``.
         :func:`dataset_info` describes them.
 
@@ -157,8 +157,8 @@ def load_dataset(name: str) -> nx.Graph:
         :func:`dataset_info`, with the citation and the license.
 
         In a bipartite graph, the node attribute ``"bipartite"`` is 0 for the
-        plants, senators and countries, and 1 for the fungi, committees and
-        languages, as in ``networkx.davis_southern_women_graph``.
+        authors, plants, senators and countries, and 1 for the papers, fungi,
+        committees and languages, as in ``networkx.davis_southern_women_graph``.
 
     Raises
     ------

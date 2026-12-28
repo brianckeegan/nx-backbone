@@ -155,9 +155,14 @@ def test_findings_follow_from_the_results(page):
         assert min(_shares(m, "usual", "nodes").values()) == 1
     nodes = _shares("disparity_filter", "usual", "nodes")
     assert f"kept {median(nodes.values()):.0%} of them in the median network" in text
-    assert min(nodes, key=nodes.get) == "network_science"
-    assert f"{nodes['network_science']:.0%} in ``network_science``" in text
-    assert _shares("high_salience_skeleton", "usual", "edges")["network_science"] == 0
+    assert min(nodes, key=nodes.get) == "social_networks_journal"
+    assert (
+        f"{nodes['social_networks_journal']:.0%} in ``social_networks_journal``" in text
+    )
+    assert (
+        _shares("high_salience_skeleton", "usual", "edges")["social_networks_journal"]
+        == 0
+    )
 
     seconds = {
         (r["network"], r["method"]): float(r["seconds"])

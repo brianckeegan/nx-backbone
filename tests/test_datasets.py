@@ -63,6 +63,12 @@ def test_known_values():
     pharynx = {n for n, kind in G.nodes(data="type") if kind == "pharynx"}
     outside = {n for edge in nx.edge_boundary(G.to_undirected(), pharynx) for n in edge}
     assert len(pharynx) == 50 and outside - pharynx == {"RIPL", "RIPR"}
+    B = nb.load_dataset("social_networks_journal")
+    side = nx.get_node_attributes(B, "bipartite")
+    papers = nb.simple_projection(B, [n for n in B if side[n] == 0])
+    assert papers["Martin G. Everett"]["Stephen P. Borgatti"]["weight"] == 24
+    years = {d["year"] for _, d in B.nodes(data=True) if "year" in d}
+    assert years == set(range(1978, 2026))
     G = nb.load_dataset("us_airports")
     assert next(iter(G)) == "ATL" and G["JFK"]["LAX"]["weight"] == 3_368_335
     assert G.nodes["HNL"]["state"] == "HI" and nx.degree(G, "DEN") == 194
