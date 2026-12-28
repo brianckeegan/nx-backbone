@@ -22,8 +22,9 @@ Misérables*, linked by the number of chapters in which they appear together::
     G = nx.les_miserables_graph()
 
 **1. Score every edge.** The disparity filter asks which edges take an unusually large
-share of a character's appearances. It returns a copy of the graph with a p-value on
-each edge::
+share of a character's appearances. It returns a copy of the graph with a
+:term:`p-value` on each edge: how often a share this large would come up if each
+character's appearances were divided at random::
 
     scored = nb.disparity_filter(G)
 
@@ -130,8 +131,8 @@ to keep::
     scored = nb.jaccard_backbone(G)
     backbone = nb.fraction_filter(scored, "jaccard", 0.2, ascending=False)
 
-**Who shares more events than expected?** Start from two kinds of nodes, here United
-States senators and their committees. The result links the senators::
+**Who shares more events than expected?** Start from a :term:`two-mode network`, here
+United States senators and their committees. The result links the senators::
 
     B = nb.load_dataset("us_senators")
     senators = [n for n, side in B.nodes(data="bipartite") if side == 0]
@@ -150,6 +151,7 @@ Next steps
 
 - :doc:`user_guide/choosing_method`: from your data and your question to one method
 - :doc:`concepts`: what the kinds of methods have in common, and how to read a p-value
+- :doc:`glossary`: the words in one or two sentences each
 - :doc:`user_guide/evaluation`: how to check a backbone
 - :doc:`tutorials/index`: each kind of method in depth
 - :doc:`auto_examples/r_and_scale/plot_coming_from_r`: if you know R ``backbone`` or

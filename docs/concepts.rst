@@ -42,8 +42,8 @@ The kinds of methods
 Is this weight more than chance?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.statistical` methods compare each weight with a null model: a
-random version of the network that keeps some of its features. An edge with a small
+The :mod:`~nx_backbone.statistical` methods compare each weight with a
+:term:`null model`: a random version of the network that keeps some of its features. An edge with a small
 p-value is hard to explain by those features alone. What the null keeps decides what
 the p-value means:
 
@@ -55,8 +55,8 @@ the p-value means:
 - **How active the two nodes are.** In
   :func:`~nx_backbone.marginal_likelihood_filter` (Dianati, 2016) and
   :func:`~nx_backbone.noise_corrected_filter` (Coscia & Neffke, 2017), events pick
-  their nodes at random, in proportion to the strengths.
-  :func:`~nx_backbone.ecm_filter` (Gemmetto et al., 2017) also keeps the degrees.
+  their nodes at random, in proportion to their :term:`strengths <strength>`.
+  :func:`~nx_backbone.ecm_filter` (Gemmetto et al., 2017) also keeps the :term:`degrees <degree>`.
 - **What else you know about the pair**: its groups, in
   :func:`~nx_backbone.hypergeometric_filter` (Casiraghi et al., 2017), or facts such
   as distance, in :func:`~nx_backbone.covariate_filter`, whose null is a construction
@@ -98,8 +98,8 @@ of the network, whatever the noise in it:
   :func:`~nx_backbone.orthogonal_mst_backbone`), if wanted in a planar graph
   (:func:`~nx_backbone.planar_maximally_filtered_graph`,
   :func:`~nx_backbone.triangulated_maximally_filtered_graph`);
-- diffusion (:func:`~nx_backbone.adaptive_flow_backbone`) or cuts
-  (:func:`~nx_backbone.effective_resistance_sparsifier`, which gives the kept edges
+- diffusion (:func:`~nx_backbone.adaptive_flow_backbone`) or
+  :term:`cuts <cut>` (:func:`~nx_backbone.effective_resistance_sparsifier`, which gives the kept edges
   new weights);
 - components and holes (:func:`~nx_backbone.edge_collapse_backbone`);
 - important nodes and the edges among them (:func:`~nx_backbone.s_core_backbone`,
@@ -114,7 +114,7 @@ Does the network around an edge support it?
 
 The :mod:`~nx_backbone.proximity` methods look at links, not weights. Most, such as
 :func:`~nx_backbone.jaccard_backbone` and :func:`~nx_backbone.adamic_adar_index`, count
-the neighbors that two linked nodes share: many inside a group, few on a bridge.
+the neighbors that two linked nodes share: many inside a group, few on a :term:`bridge`.
 :func:`~nx_backbone.ricci_curvature_backbone` also sees neighbors that are linked to
 each other. :func:`~nx_backbone.link_reliability` (Guimerà & Sales-Pardo, 2009) asks how
 likely the link is under models that divide the whole network into groups, so it also
@@ -128,7 +128,7 @@ links to hubs, and :func:`~nx_backbone.sparsify` is the framework behind both.
 Networks of people and events, and of groups
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-In a **two-mode** network, people attend events or authors write papers. Projecting
+In a :term:`two-mode network`, people attend events or authors write papers. Projecting
 it onto the people links everyone who shared an event, which makes a dense network
 in which active people are linked to nearly all. The :mod:`~nx_backbone.bipartite`
 methods test each pair against random two-mode networks.
@@ -165,7 +165,8 @@ one null and not under another without contradiction.
 chance. Correct with the ``mtc`` argument of :func:`~nx_backbone.threshold_filter` or
 with :func:`~nx_backbone.adjust_pvalues`.
 
-**In a sparse network, some p-values are small because the edge exists.** The null
+**In a sparse network, some p-values are small because the edge exists.** Most real
+networks are :term:`sparse <sparse network>`. The null
 models of ``marginal_likelihood_filter``, ``noise_corrected_filter``,
 ``hypergeometric_filter``, ``covariate_filter`` and ``ecm_filter`` spread weight over
 all pairs of nodes, most of which have no edge. Count every pair as a test with
