@@ -24,7 +24,7 @@ What we found
 - **Some methods never lose a node.** :func:`~nx_backbone.lans_filter`,
   :func:`~nx_backbone.metric_backbone` and
   :func:`~nx_backbone.maximum_spanning_tree_backbone` kept every node of every network.
-  :func:`~nx_backbone.disparity_filter` at 0.05 kept 38% of them in the median network, and
+  :func:`~nx_backbone.disparity_filter` at 0.05 kept 41% of them in the median network, and
   1% in ``social_networks_journal``.
 - **A cutoff can fail on a network in many pieces.** Salience is a share of *all* nodes, so
   in ``social_networks_journal``, where the largest piece has 839 of the 2,232 linked authors,
@@ -139,16 +139,16 @@ The median over the networks that each method takes:
      - Clusters
    * - ``disparity_filter``
      - 7%
-     - 38%
+     - 41%
      - 28%
      - 12%
-     - 11%
+     - 12%
    * - ``lans_filter``
      - 15%
      - 100%
      - 64%
      - 100%
-     - 46%
+     - 45%
    * - ``noise_corrected_filter``
      - 37%
      - 100%
@@ -166,15 +166,15 @@ The median over the networks that each method takes:
      - 55%
      - 77%
      - 29%
-     - 18%
+     - 15%
    * - ``high_salience_skeleton``
      - 5%
      - 96%
      - 14%
      - 32%
-     - 13%
+     - 20%
    * - ``metric_backbone``
-     - 41%
+     - 34%
      - 100%
      - 74%
      - 100%
@@ -182,7 +182,7 @@ The median over the networks that each method takes:
    * - ``maximum_spanning_tree_backbone``
      - 8%
      - 100%
-     - 37%
+     - 34%
      - 100%
      - 32%
    * - ``jaccard_backbone``
@@ -190,7 +190,7 @@ The median over the networks that each method takes:
      - 69%
      - 45%
      - 12%
-     - 20%
+     - 16%
    * - ``adamic_adar_index``
      - 30%
      - 50%
@@ -226,11 +226,11 @@ The median over the networks that each method takes:
      - 97%
      - 92%
      - 94%
-     - 91%
+     - 81%
    * - ``mdl_hypergraph_backbone``
      - 42%
      - 96%
-     - 89%
+     - 90%
      - 92%
      - 80%
 
@@ -240,8 +240,8 @@ With the same number of edges
 Here each method keeps its best 10% of the edges; between edges with the same score, the one
 with the larger weight. Methods that choose their own size are left out.
 
-In ``social_networks_journal``, ``power_grid`` and ``drug_classes``, 10% is fewer edges than it
-takes to join all nodes, so hardly any connections are left, whatever the method.
+In ``social_networks_journal`` and ``power_grid``, 10% is far fewer edges than it takes to join
+all nodes, so hardly any connections are left, whatever the method.
 
 .. page-figure:: network_benchmark/equal
 
@@ -258,7 +258,7 @@ takes to join all nodes, so hardly any connections are left, whatever the method
      - 71%
      - 35%
      - 36%
-     - 15%
+     - 18%
    * - ``lans_filter``
      - 97%
      - 30%
@@ -278,17 +278,17 @@ takes to join all nodes, so hardly any connections are left, whatever the method
      - 49%
      - 40%
      - 18%
-     - 10%
+     - 9%
    * - ``high_salience_skeleton``
      - 97%
-     - 23%
+     - 25%
      - 88%
      - 19%
    * - ``jaccard_backbone``
-     - 36%
+     - 41%
      - 17%
      - 4%
-     - 8%
+     - 7%
    * - ``adamic_adar_index``
      - 32%
      - 17%
@@ -316,7 +316,7 @@ takes to join all nodes, so hardly any connections are left, whatever the method
      - 8%
    * - ``statistically_validated_hypergraph``
      - 64%
-     - 70%
+     - 77%
      - 34%
      - 22%
 

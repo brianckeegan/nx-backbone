@@ -85,8 +85,13 @@ def test_known_values():
     ]
     # Opioids are listed by their effect and by their established class.
     drugs, products = nb.load_hypergraph("drug_classes")
-    opioids = frozenset({"full opioid agonists [moa]", "opioid agonist [epc]"})
-    assert products[drugs.index(opioids)] == 1556
+    opioids = frozenset({"Full Opioid Agonists [MoA]", "Opioid Agonist [EPC]"})
+    assert products[drugs.index(opioids)] == 913
+    # The source splits names at commas; the end of each has a kind in brackets.
+    names = frozenset().union(*drugs)
+    assert all(name.endswith("]") and name.count("[") == 1 for name in names)
+    assert "Vaccines, Live, Unattenuated [CS]" in names
+    assert names.isdisjoint({"Unattenuated [CS]", "Antisense [CS]"})
     assert sum(nb.load_hypergraph("high_school_contacts")[1]) == 172_035
     B = nb.load_dataset("us_senators")
     assert B.nodes["Bernard Sanders"] == {

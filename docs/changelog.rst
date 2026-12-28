@@ -34,6 +34,12 @@ Version 0.5.1 (unreleased)
   some places have new names, such as Türkiye. *What to do:* if your code uses it, expect
   other results and look up nodes by their ``code``. To keep the old network, stay on
   version 0.5.0.
+- **Changed data:** the example hypergraph ``drug_classes`` now comes straight from the
+  National Drug Code Directory of the FDA, as of December 25, 2026, with 1,370 classes in
+  1,797 groups (#264). The names of the classes keep their capital letters. *What to do:* if
+  your code uses it, expect other results, and names such as ``"Opioid Agonist [EPC]"``
+  instead of ``"opioid agonist [epc]"``. To keep the old hypergraph, stay on version 0.5.0 or
+  read it from https://zenodo.org/records/21937180.
 - :func:`~nx_backbone.doubly_stochastic_filter` works on the edges instead of a full matrix
   of all pairs of nodes, with the same results up to rounding (#256). On the power grid it
   takes half a second instead of about 6 minutes. With ``smoothing``, which fills the

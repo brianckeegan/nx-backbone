@@ -52,6 +52,7 @@ CONGRESS = (
     "https://raw.githubusercontent.com/unitedstates/congress-legislators/"
     "e8dfb02567d57572de695f6b400740139d6deeb2/{}.json"
 )
+NDC = "https://download.open.fda.gov/drug/ndc/drug-ndc-0001-of-0001.json.zip"
 CLDR = "https://www.unicode.org/Public/cldr/49.1/core.zip"
 LANGUAGES = (  # names of the languages that CLDR lists only by their code
     "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
@@ -367,30 +368,33 @@ def write_groups(name, groups):
     return len(set().union(*counts)), len(rows)
 
 
-def xgi_groups(folder, record, dataset):
-    """The groups of a hypergraph and the names of its nodes, if any."""
-    with open(download(XGI.format(record, dataset), folder)) as handle:
+def enron_emails(folder):
+    with open(download(XGI.format(21909507, "email-enron"), folder)) as handle:
         hif = json.load(handle)
     groups = defaultdict(set)
     for i in hif["incidences"]:
         groups[i["edge"]].add(int(i["node"]))
-    names = {int(n["node"]): n["attrs"].get("name") for n in hif.get("nodes", ())}
-    return groups.values(), names
-
-
-def enron_emails(folder):
-    groups, _ = xgi_groups(folder, 21909507, "email-enron")
-    return write_groups("enron_emails", groups)
+    return write_groups("enron_emails", groups.values())
 
 
 def drug_classes(folder):
-    groups, names = xgi_groups(folder, 21937180, "ndc-classes")
+    with zipfile.ZipFile(download(NDC, folder)) as archive:
+        products = json.loads(archive.read(archive.namelist()[0]))["results"]
+    groups = []
+    for product in products:
+        # The source splits names at commas: "Vaccines", "Live", "Unattenuated [CS]".
+        # Only the end of a name has a kind in brackets.
+        names = re.findall(r".+?\](?=, |$)", ", ".join(product.get("pharm_class", ())))
+        names = {name.removeprefix(", ") for name in names}
+        if "Antisense [CS]" in names:  # two products lack the first word
+            names.remove("Antisense [CS]")
+            names.add("Oligonucleotides, Antisense [CS]")
+        groups.append(names)
     groups = [g for g in groups if len(g) > 1]
-    used = sorted(set().union(*groups), key=names.get)
-    ids = {node: i for i, node in enumerate(used)}
-    rows = [(i, names[node]) for node, i in ids.items()]
-    write("drug_classes_nodes", ("id", "name"), rows)
-    return write_groups("drug_classes", [{ids[node] for node in g} for g in groups])
+    used = sorted(set().union(*groups))
+    ids = {name: i for i, name in enumerate(used)}
+    write("drug_classes_nodes", ("id", "name"), [(i, n) for n, i in ids.items()])
+    return write_groups("drug_classes", [{ids[name] for name in g} for g in groups])
 
 
 def high_school_contacts(folder):

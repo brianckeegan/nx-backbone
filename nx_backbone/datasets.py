@@ -121,7 +121,7 @@ def dataset_info(name: str | None = None) -> dict[str, Any]:
     florida_bay: directed graph, 2137 edges
     cs_faculty_hiring: directed graph, 5113 edges
     enron_emails: hypergraph, 1459 edges
-    drug_classes: hypergraph, 1049 edges
+    drug_classes: hypergraph, 1797 edges
     high_school_contacts: hypergraph, 7818 edges
     us_airports: graph, 4140 edges
     power_grid: graph, 8848 edges

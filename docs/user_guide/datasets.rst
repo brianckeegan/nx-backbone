@@ -57,8 +57,8 @@ The networks
    * - ``drug_classes``
      - biological
      - hypergraph
-     - 1,149
-     - 1,049
+     - 1,370
+     - 1,797
    * - ``high_school_contacts``
      - social
      - hypergraph
@@ -180,8 +180,8 @@ For the hypergraphs, this is how many groups are left with
      - 154
      - 335
    * - ``drug_classes``
-     - 319
-     - 816
+     - 408
+     - 1,114
    * - ``high_school_contacts``
      - 858
      - 1,797
@@ -263,23 +263,25 @@ once.
 - Changes: Groups of one person, the times of the emails and the email addresses are
   left out. Equal groups are counted.
 
-``drug_classes``: Classes of drugs in the United States
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+``drug_classes``: Classes of drugs in the United States, 2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-The largest group has 39 classes, and three quarters of the groups occur more than
-once, up to 2,083 times. The nodes are the names of the classes.
+The largest group has 42 classes. The classes describe how a drug works, what it
+consists of and what it is approved for: 63% of the groups occur more than once, up to
+2,482 times. The nodes are the names of the classes.
+
+Up to version 0.5.0, this was an older version of the directory, compiled by Benson et
+al. (2018).
 
 - Weight: number of products in the National Drug Code Directory with exactly these
   classes.
-- License: `CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>`__
-- Citation: Benson, A. R., Abebe, R., Schaub, M. T., Jadbabaie, A., & Kleinberg, J.
-  (2018). Simplicial closure and higher-order link prediction. Proceedings of the
-  National Academy of Sciences, 115(48), E11221-E11230. Compiled from the National
-  Drug Code Directory of the US Food and Drug Administration.
-- DOI: `10.1073/pnas.1800683115 <https://doi.org/10.1073/pnas.1800683115>`__
-- Source: https://zenodo.org/records/21937180
-- Changes: Drugs with fewer than two classes, the names of the drugs and their dates
-  are left out. Equal groups are counted.
+- License: `CC0 1.0 <https://creativecommons.org/publicdomain/zero/1.0/>`__
+- Citation: U.S. Food and Drug Administration (2026). National Drug Code Directory,
+  export of December 25, 2026 [Data set]. openFDA.
+- Source: https://open.fda.gov/data/ndc/
+- Changes: Products with fewer than two classes and the names of the products are left
+  out. Names of classes that the source splits at commas are put together again. Equal
+  groups are counted.
 
 ``high_school_contacts``: Contacts between students at a high school in Marseilles, 2013
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
