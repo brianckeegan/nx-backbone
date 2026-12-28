@@ -1563,6 +1563,12 @@ def test_backbone_from_weighted_multidigraph_auto_collapse():
     assert list(backbone_graph.edges()) == [(0, 1)]
 
 
+def test_backbone_refuses_a_method_that_is_not_text():
+    for data in (nx.path_graph(3), np.eye(3)):
+        with pytest.raises(ValueError, match="Unknown method 123"):
+            nb.backbone(data, method=123)
+
+
 def test_backbone_from_unweighted_dispatch(karate):
     backbone_graph = backbone_from_unweighted(karate, method="lspar", s=0.5)
     assert backbone_graph.number_of_nodes() == karate.number_of_nodes()

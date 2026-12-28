@@ -3099,7 +3099,9 @@ def backbone(G: GraphInput, method: str | None = None, **kwargs: Any) -> nx.Grap
     """
     from nx_backbone.convert import _is_dataframe, to_graph
 
-    method_l = method.lower() if isinstance(method, str) else None
+    if method is not None and not isinstance(method, str):
+        raise ValueError(f"Unknown method {method!r}")
+    method_l = None if method is None else method.lower()
     weight = kwargs.get("weight", "weight")
     if method_l is None and _is_dataframe(G):
         source = kwargs.get("source", "source")
