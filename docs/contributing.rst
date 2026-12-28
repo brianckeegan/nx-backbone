@@ -37,12 +37,25 @@ the result against plain NetworkX (see :doc:`user_guide/backends`)::
 
     NETWORKX_TEST_BACKEND=nx_loopback pytest --doctest-modules nx_backbone tests
 
-Continuous integration (``.github/workflows/tests.yml``) runs lint, mypy, the test
-suite on Python 3.12-3.14 (with doctests and coverage on 3.13), a job pinned to
-the oldest supported versions, the dispatch tests (``tests/test_dispatch.py``
-and ``tests/test_api_contract.py``, which call every dispatchable function)
-under ``nx_loopback``, and the minimal-dependency smoke tests on every push and
-pull request.
+Continuous integration (``.github/workflows/tests.yml``) has two sizes:
+
+- **The quick run**, on every pull request: lint, mypy, the tests with doctests on
+  Python 3.13 and on the oldest supported versions, the dispatch tests
+  (``tests/test_dispatch.py`` and ``tests/test_api_contract.py``, which call every
+  dispatchable function) under ``nx_loopback``, and the minimal-dependency smoke tests.
+  It leaves out the tests marked as ``slow``: most of the example networks, and the
+  drawing of all page figures. The same locally is
+  ``pytest -m "not slow" --doctest-modules nx_backbone tests``.
+- **The full run** adds the slow tests, and Python 3.12 and 3.14. It runs every week, by
+  hand (Actions, *Tests*, *Run workflow*), and before each release as a part of *Publish
+  to PyPI*.
+
+Give a pull request the label ``full-ci`` to get the full run on it. Use it if you change
+the scores of a method, the example networks, the stored results in ``docs/_data`` or
+the required versions.
+
+Mark a test as ``slow`` if it takes more than about 10 seconds and a quicker one covers
+the same code.
 
 A test that sweeps a registry (every method, style, scorer or dispatchable
 function) loops over it inside one test and collects the failures, so that a
@@ -441,12 +454,14 @@ For each release:
 
 1. Merge everything for the release into ``main`` with green CI, and set the
    release date in the changelog heading (``Version X.Y.Z (YYYY-MM-DD)``).
+   Then run *Publish to PyPI* by hand on ``main`` (Actions, *Run workflow*): it does the
+   full run of the tests and builds the package, but uploads nothing.
 2. Draft a GitHub Release whose tag is ``vX.Y.Z`` (the tag can be new; GitHub
    creates it on ``main`` when the release is published) and paste the
    release notes. Curated notes for each release live in
    ``docs/release-notes/``.
 3. Publish the release. The PyPI workflow checks out the tag with its full
-   history, runs the tests, builds the wheel and sdist, checks them with
+   history, does the full run of the tests, builds the wheel and sdist, checks them with
    ``twine check --strict``, and **fails before uploading unless both carry
    version X.Y.Z**. The conda workflow checks the same thing before building.
 4. Check https://pypi.org/project/nx-backbone/,

@@ -10,6 +10,7 @@ import pytest
 
 import nx_backbone as nb
 from benchmarks.benchmarks import networks as nw
+from tests.slow import NETWORKS
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "docs" / "_data"
@@ -36,7 +37,7 @@ def test_pieces_counts_components():
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
-@pytest.mark.parametrize("network", nb.dataset_info())
+@pytest.mark.parametrize("network", NETWORKS)
 def test_stored_results(network):
     G = nw.base_graph(network)
     n, m = len(G), G.number_of_edges()
