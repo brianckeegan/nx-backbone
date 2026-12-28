@@ -98,7 +98,7 @@ Countries and languages
 
 .. page-figure:: network_drawings/country_languages
 
-Jaccard finds countries with the same few languages, which form solid groups. The largest weights favor countries with long lists of languages.
+Jaccard finds countries with the same few languages, which form solid groups. The largest weights favor countries with long lists of languages: 7 in the median, against 3 for all. The paths and the tree both make a star around Canada, which has 60 languages.
 
 Hypergraphs
 -----------

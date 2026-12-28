@@ -128,7 +128,7 @@ def dataset_info(name: str | None = None) -> dict[str, Any]:
     social_networks_journal: bipartite graph, 3833 edges
     japanese_plants: bipartite graph, 6528 edges
     us_senators: bipartite graph, 1223 edges
-    country_languages: bipartite graph, 1291 edges
+    country_languages: bipartite graph, 1579 edges
     >>> nb.dataset_info("us_airports")["weight"]
     'Seats on scheduled flights between two airports, both directions'
     """

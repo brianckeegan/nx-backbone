@@ -28,6 +28,12 @@ Version 0.5.1 (unreleased)
   if your code loads ``network_science``, it now raises a ``ValueError``. Use the new
   network, stay on version 0.5.0, or read the old one from
   https://networks.skewed.de/net/netscience.
+- **Changed data:** the example network ``country_languages`` now comes from version 49.1 of
+  the Unicode CLDR (2026) instead of version 27 (2015), with 254 places, 771 languages and
+  1,579 links (#264). Languages that used to appear as a bare code now have a name, and
+  some places have new names, such as Türkiye. *What to do:* if your code uses it, expect
+  other results and look up nodes by their ``code``. To keep the old network, stay on
+  version 0.5.0.
 - :func:`~nx_backbone.doubly_stochastic_filter` works on the edges instead of a full matrix
   of all pairs of nodes, with the same results up to rounding (#256). On the power grid it
   takes half a second instead of about 6 minutes. With ``smoothing``, which fills the

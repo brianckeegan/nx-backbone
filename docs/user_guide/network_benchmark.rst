@@ -16,7 +16,7 @@ What we found
   :func:`~nx_backbone.fixedcol` puts the pairs in the same order as the number of shared
   neighbors, so at equal size it keeps what a plain cutoff keeps.
 - **Shared neighbors pick other edges than the tests.** The scores from shared neighbors
-  (:func:`~nx_backbone.jaccard_backbone` and the like) have at most 20% of their edges in
+  (:func:`~nx_backbone.jaccard_backbone` and the like) have at most 21% of their edges in
   common with the statistical tests, on average.
 - **Shortest paths hold a network together.** With 10% of the edges,
   :func:`~nx_backbone.high_salience_skeleton` keeps 88% of the connections in the median
@@ -141,7 +141,7 @@ The median over the networks that each method takes:
      - 7%
      - 38%
      - 28%
-     - 11%
+     - 12%
      - 11%
    * - ``lans_filter``
      - 15%
@@ -163,9 +163,9 @@ The median over the networks that each method takes:
      - 71%
    * - ``global_threshold_filter``
      - 22%
-     - 52%
+     - 55%
      - 77%
-     - 26%
+     - 29%
      - 18%
    * - ``high_salience_skeleton``
      - 5%
@@ -178,7 +178,7 @@ The median over the networks that each method takes:
      - 100%
      - 74%
      - 100%
-     - 67%
+     - 60%
    * - ``maximum_spanning_tree_backbone``
      - 8%
      - 100%
@@ -187,7 +187,7 @@ The median over the networks that each method takes:
      - 32%
    * - ``jaccard_backbone``
      - 30%
-     - 63%
+     - 69%
      - 45%
      - 12%
      - 20%
@@ -210,11 +210,11 @@ The median over the networks that each method takes:
      - 79%
      - 28%
    * - ``fixedrow``
-     - 78%
+     - 77%
      - 100%
      - 88%
-     - 99%
-     - 75%
+     - 100%
+     - 70%
    * - ``fixedcol``
      - 22%
      - 82%
@@ -255,22 +255,22 @@ takes to join all nodes, so hardly any connections are left, whatever the method
      - Connections
      - Clusters
    * - ``disparity_filter``
-     - 77%
+     - 71%
      - 35%
-     - 45%
-     - 18%
+     - 36%
+     - 15%
    * - ``lans_filter``
-     - 96%
+     - 97%
      - 30%
      - 59%
-     - 27%
+     - 24%
    * - ``noise_corrected_filter``
-     - 72%
+     - 75%
      - 37%
      - 27%
-     - 16%
+     - 15%
    * - ``marginal_likelihood_filter``
-     - 72%
+     - 75%
      - 37%
      - 27%
      - 14%
@@ -278,42 +278,42 @@ takes to join all nodes, so hardly any connections are left, whatever the method
      - 49%
      - 40%
      - 18%
-     - 12%
+     - 10%
    * - ``high_salience_skeleton``
      - 97%
      - 23%
      - 88%
      - 19%
    * - ``jaccard_backbone``
-     - 35%
+     - 36%
      - 17%
      - 4%
      - 8%
    * - ``adamic_adar_index``
-     - 31%
-     - 16%
-     - 5%
-     - 5%
-   * - ``neighborhood_overlap``
-     - 29%
+     - 32%
      - 17%
      - 5%
      - 5%
+   * - ``neighborhood_overlap``
+     - 31%
+     - 18%
+     - 5%
+     - 4%
    * - ``sdsm``
-     - 80%
+     - 82%
      - 18%
-     - 58%
-     - 18%
+     - 57%
+     - 16%
    * - ``fixedrow``
-     - 70%
+     - 69%
      - 20%
-     - 47%
-     - 18%
+     - 34%
+     - 11%
    * - ``fixedcol``
-     - 70%
-     - 21%
-     - 51%
-     - 18%
+     - 62%
+     - 22%
+     - 37%
+     - 8%
    * - ``statistically_validated_hypergraph``
      - 64%
      - 70%
