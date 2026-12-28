@@ -32,7 +32,7 @@ POS = {0: (0.0, 1.0), 1: (1.0, 1.0), 2: (1.0, 0.0), 3: (0.0, 0.0)}
 
 
 def _side_pvalue(w: float, s: float, k: int) -> float:
-    """Disparity p-value from one node's links: ``(1 - w/s)^(k-1)``; 1 if k <= 1."""
+    """Disparity p-value from one node's edges: ``(1 - w/s)^(k-1)``; 1 if k <= 1."""
     return 1.0 if k <= 1 else (1.0 - w / s) ** (k - 1)
 
 
@@ -88,7 +88,7 @@ def _caption() -> str:
         f"Edge {u} → {v} (weight {w:g}) is node {u}'s only out-link, so its "
         f"out-test gives {p_out:g}; it carries {w:g} of the {s_in:g} units "
         f"reaching node {v}, so its in-test gives {p_in:.2f}. "
-        f"{n_one} of the {len(rows)} edges have a side with a single link, "
+        f"{n_one} of the {len(rows)} edges have a side with a single edge, "
         "whose test always gives 1."
     )
 

@@ -61,7 +61,7 @@ A method's name for its score decides the second step.
    :func:`~nx_backbone.primary_linkage_analysis`, "``primary_linkage_keep``", 
    :func:`~nx_backbone.local_scaling_backbone`, "``local_scale_keep``", "``local_scale``: the flag means a score of at least 1"
    :func:`~nx_backbone.doubly_stochastic_filter`, "``ds_keep``", "``ds_weight``, the normalized weight"
-   :func:`~nx_backbone.multiple_linkage_analysis`, "``mla_keep``", "node attribute ``mla_rank``, the number of dominant links"
+   :func:`~nx_backbone.multiple_linkage_analysis`, "``mla_keep``", "node attribute ``mla_rank``, the number of dominant edges"
    :func:`~nx_backbone.mdl_backbone`, "``mdl_keep``", "graph attribute ``mdl_compression_ratio``"
    :func:`~nx_backbone.node_degree_filter`, "``node_degree_keep``", "the same flag on nodes"
    :func:`~nx_backbone.s_core_backbone`, "``s_core_keep``, if ``s=`` is given", "``s_core`` on nodes and edges, the threshold at which each drops out"
@@ -97,7 +97,7 @@ A method's name for its score decides the second step.
    :func:`~nx_backbone.resource_allocation_index`, "``resource_allocation``", 
    :func:`~nx_backbone.local_path_index`, "``lp``", 
    :func:`~nx_backbone.graph_distance_proximity`, "``dist``", "inverse distance"
-   :func:`~nx_backbone.preferential_attachment_score`, "``pa``", "high for links between hubs, not for embedded ones"
+   :func:`~nx_backbone.preferential_attachment_score`, "``pa``", "high for edges between hubs, not for embedded ones"
    :func:`~nx_backbone.ricci_curvature_backbone`, "``ricci_curvature``", "in [-2, 1], negative on bridges"
    :func:`~nx_backbone.link_reliability`, "``link_reliability``", "a probability; read it as a ranking"
 
@@ -180,27 +180,27 @@ A backbone around chosen nodes
 The methods of this package treat all nodes alike. If you start from particular
 nodes (genes, organizations, characters) and ask how they are connected,
 NetworkX has what you need. **Path methods read a weight as a length, so invert
-strengths first**; otherwise they route through the weakest ties::
+strengths first**; otherwise they route through the weakest edges::
 
     chosen = ["Valjean", "Marius", "Fantine", "Gavroche", "Napoleon"]
 
     H = G.copy()
     for u, v, data in H.edges(data=True):
-        data["length"] = 1 / data["weight"]  # strong ties are short
+        data["length"] = 1 / data["weight"]  # strong edges are short
 
-**The fewest strong ties that connect them** form a Steiner tree, which adds
-other nodes only as links. :func:`~networkx.algorithms.approximation.steinertree.steiner_tree`
+**The fewest strong edges that connect them** form a Steiner tree, which adds
+other nodes only to connect them. :func:`~networkx.algorithms.approximation.steinertree.steiner_tree`
 raises an error when a component holds none of the chosen nodes, so go through
 the components::
 
     from networkx.algorithms.approximation import steiner_tree
 
-    ties = []
+    edges = []
     for component in nx.connected_components(H):
         inside = [v for v in chosen if v in component]
         if len(inside) > 1:
-            ties += steiner_tree(H.subgraph(component), inside, weight="length").edges
-    tree = G.edge_subgraph(ties)
+            edges += steiner_tree(H.subgraph(component), inside, weight="length").edges
+    tree = G.edge_subgraph(edges)
 
 A chosen node that is alone in its component has nothing to connect to and is
 left out. The tree is an approximation, at most twice as long as the shortest
@@ -220,9 +220,9 @@ strengths::
     closeness = nx.pagerank(G, personalization=dict.fromkeys(chosen, 1))
 
 The table shows simulated networks of 200 nodes in eight groups that hide a
-connected set of 20 nodes, whose ties are three times as heavy as the others.
-Eight of the 20 are chosen. It gives the percentage of the kept ties that belong
-to the hidden set, and the percentage of the set's ties that are kept (means of
+connected set of 20 nodes, whose edges are three times as heavy as the others.
+Eight of the 20 are chosen. It gives the percentage of the kept edges that belong
+to the hidden set, and the percentage of the set's edges that are kept (means of
 20 simulations):
 
 .. list-table::
@@ -230,8 +230,8 @@ to the hidden set, and the percentage of the set's ties that are kept (means of
    :widths: 50 25 25
 
    * - Method
-     - Kept ties in the set
-     - Set's ties kept
+     - Kept edges in the set
+     - Set's edges kept
    * - Steiner tree
      - 89
      - 29
@@ -243,7 +243,7 @@ to the hidden set, and the percentage of the set's ties that are kept (means of
      - 4
 
 The result is not a test: it always connects the chosen nodes, whether or not
-anything special links them. When the hidden ties are no heavier than the others,
-only 49% of the tree's ties belong to the set. To keep noise out of the routes,
+anything special links them. When the hidden edges are no heavier than the others,
+only 49% of the tree's edges belong to the set. To keep noise out of the routes,
 score and filter the network first, and check that the chosen nodes are still
 connected.

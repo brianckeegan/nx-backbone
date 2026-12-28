@@ -23,18 +23,18 @@ PAGE = Path(__file__).resolve().parents[2] / "user_guide" / "choosing_method.rst
 #: guide's row)]
 GUIDE = {
     "A weighted network: what do you want?": [
-        ("Links heavier than chance", "disparity_filter", "The links that are heavier"),
+        ("Edges heavier than chance", "disparity_filter", "The edges that are heavier"),
         ("The same distances", "metric_backbone", "Every shortest-path"),
         ("The same diffusion", "adaptive_flow_backbone", "Diffusion and"),
         ("A readable picture", "spanner_backbone", "A picture that"),
-        ("Links that may be errors", "link_reliability", "The links that may"),
-        ("Links inside groups", "jaccard_backbone", "The links inside"),
+        ("Edges that may be errors", "link_reliability", "The edges that may"),
+        ("Edges inside groups", "jaccard_backbone", "The edges inside"),
     ],
     "Other data": [
         ("Two kinds of nodes", "sdsm", "Two kinds of nodes"),
         ("Groups that must stay groups", "mdl_hypergraph_backbone", "Groups of any"),
         ("A correlation matrix", "correlation_filter", "A correlation matrix"),
-        ("Links without weights", "lspar", "Links without weights"),
+        ("Edges without weights", "lspar", "Edges without weights"),
     ],
 }
 

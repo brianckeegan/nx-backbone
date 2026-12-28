@@ -61,7 +61,7 @@ would produce, and no correction keeps any. The smallest p-values show why:
 Even the strongest evidence does not survive 254 tests. On this small
 network, the disparity filter's null model leaves too little power for any
 edge to be significant, so the 9-edge backbone should not be reported as a
-set of significant ties.
+set of significant edges.
 
 Correction matters less for a method with more power. The marginal
 likelihood filter tests each edge against both endpoints' strengths at
@@ -157,7 +157,7 @@ ecm_filter: 102, observed 126
 
 If the filter's own null held, about 41 edges would pass. In networks that
 only share the degrees and strengths of this one, 102 do: most of the 126
-edges say that characters have few and strong ties, not that these ties
+edges say that characters have few and strong edges, not that these edges
 are special.
 
 3. Comparing methods
@@ -285,7 +285,7 @@ null models ``sdsm``, ``fdsm``, ``fixedfill``, ``fixedrow`` and ``fixedcol``) ru
 two-tailed test. An edge can then be significantly strong *or* significantly weak, and
 each scored edge gets a ``sign`` attribute: ``+1`` for stronger than
 expected, ``-1`` for weaker. An edge whose upper and lower tails are exactly
-equal (for example the only link of a degree-1 node under LANS) is signed
+equal (for example the only edge of a degree-1 node under LANS) is signed
 ``-1``, as in R ``backbone``.
 
 >>> signed = nb.marginal_likelihood_filter(G, signed=True)

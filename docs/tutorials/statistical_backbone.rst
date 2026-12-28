@@ -29,17 +29,17 @@ Setup
 
     print(f"Original: {G.number_of_nodes()} nodes, {G.number_of_edges()} edges")
 
-Is a link a large share of a node's weight?
--------------------------------------------
+Is an edge a large share of a node's weight?
+--------------------------------------------
 
-These tests look at the links of one node at a time, so they work on sparse
-networks as they are. Each link is tested from both ends, and the smaller p-value
+These tests look at the edges of one node at a time, so they work on sparse
+networks as they are. Each edge is tested from both ends, and the smaller p-value
 counts.
 
 Disparity filter
 ~~~~~~~~~~~~~~~~
 
-The disparity filter (Serrano et al., 2009) asks whether a link takes a larger
+The disparity filter (Serrano et al., 2009) asks whether an edge takes a larger
 share of a node's strength than a random split of that strength would give it::
 
     H = nb.disparity_filter(G)
@@ -60,9 +60,9 @@ Pólya filter
 ~~~~~~~~~~~~
 
 The Pólya filter (Marcaccioli & Livan, 2019) is the version for counts. Every unit
-of weight placed on a link makes the next unit more likely to land there too, and
-the parameter ``a`` sets how strongly, so how uneven the weights may be before a
-link stands out. With the default ``a=None`` it is fitted to the network and
+of weight placed on an edge makes the next unit more likely to land there too, and
+the parameter ``a`` sets how strongly, so how uneven the weights may be before an
+edge stands out. With the default ``a=None`` it is fitted to the network and
 stored in ``H.graph["polya_a"]``::
 
     H = nb.polya_filter(G)
@@ -79,7 +79,7 @@ LANS filter
 
 Locally Adaptive Network Sparsification (Foti et al., 2011) uses only the order of
 each node's weights, so it assumes no distribution. The price: every node's
-heaviest link has a p-value of 0 and is kept, whether or not it means anything::
+heaviest edge has a p-value of 0 and is kept, whether or not it means anything::
 
     H = nb.lans_filter(G)
     backbone = nb.threshold_filter(H, "lans_pvalue", 0.05)
@@ -90,12 +90,12 @@ Do two nodes interact more than their activity explains?
 
 These tests read weights as counts of events and give the probability of a weight
 over all pairs of nodes. So the correction must count every pair as a test, not only the
-links (:ref:`choosing-sparse` explains why)::
+edges (:ref:`choosing-sparse` explains why)::
 
     n = G.number_of_nodes()
     pairs = n * (n - 1) // 2
 
-The calls below do so. If that leaves nothing, use a test of one node's links instead.
+The calls below do so. If that leaves nothing, use a test of one node's edges instead.
 
 Marginal likelihood filter
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -112,7 +112,7 @@ at random, in proportion to their strengths::
    Events that come in bursts break this null model, and then the filter keeps
    noise, even after a correction over all pairs. In simulated networks whose
    weights had nothing to do with their nodes, it kept a fifth or more of the
-   links with nothing to find (:ref:`choosing-null-fits`). Compare the network
+   edges with nothing to find (:ref:`choosing-null-fits`). Compare the network
    with the null first (:ref:`check-null`)::
 
        check = nb.check_null(G, "marginal_likelihood_filter", seed=1)
@@ -165,18 +165,18 @@ its endpoints' strengths *and* the total weight between their groups explain::
     )
     print(f"Hypergeometric (karate club): {backbone.number_of_edges()} edges")
 
-Only 3 of the 78 ties pass: strength and the two clubs explain the rest well enough.
+Only 3 of the 78 edges pass: strength and the two clubs explain the rest well enough.
 Without groups the filter is close to the marginal likelihood filter, and there is no
 reason to prefer it.
 
 Covariate filter
 ~~~~~~~~~~~~~~~~
 
-Ties can also be expected for reasons that you can measure: two towns trade
+Edges can also be expected for reasons that you can measure: two towns trade
 because they are close.  :func:`~nx_backbone.covariate_filter` adds such
 covariates to the null model.  Each needs a value for **every** pair of nodes,
 not only for the edges, so pass a function of two nodes or a complete table. In this
-example every pair is linked, so correcting over the links corrects over all pairs::
+example every pair is linked, so correcting over the edges corrects over all pairs::
 
     towns = nx.random_geometric_graph(30, radius=2, seed=1)  # every pair
     pos = nx.get_node_attributes(towns, "pos")
@@ -197,7 +197,7 @@ ECM filter
 ~~~~~~~~~~
 
 The Enhanced Configuration Model (Gemmetto et al., 2017) keeps the degrees as well
-as the strengths, so it does not mistake few but heavy links for an effect. It
+as the strengths, so it does not mistake few but heavy edges for an effect. It
 takes the longest to compute, and its p-values suffer most from sparsity::
 
     H = nb.ecm_filter(G)
@@ -210,7 +210,7 @@ networks simulated from the model itself, with nothing to find, about 23% pass.
 Is a weight extreme for this network?
 -------------------------------------
 
-The GloSS filter (Radicchi, Ramasco & Fortunato, 2011) keeps the links as they are
+The GloSS filter (Radicchi, Ramasco & Fortunato, 2011) keeps the edges as they are
 and draws every weight from all the weights in the network, given the degrees and
 strengths of the two nodes::
 
@@ -239,10 +239,10 @@ A heavy flow that is returned in proportion does not pass. The narrative tutoria
 :doc:`/auto_examples/directed_signed/plot_directed_signed` applies it to the messages
 of a small group.
 
-How many links does each node need?
+How many edges does each node need?
 -----------------------------------
 
-The next two methods have no significance level. They choose the number of links
+The next two methods have no significance level. They choose the number of edges
 from the weights. :doc:`/auto_examples/backbone_size/plot_backbone_size` compares
 this with a significance level, a fixed share and a connectivity cutoff.
 
@@ -250,38 +250,38 @@ Multiple linkage analysis
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Multiple linkage analysis (Van Nuffel, 2007) decides how many of each
-node's links are *dominant*.  It sorts the node's link weights in decreasing
+node's edges are *dominant*.  It sorts the node's edge weights in decreasing
 order, normalizes them to shares, and compares that profile with ideal
-distributions: one link with all the weight, two equal links, three equal
-links, and so on.  The fit is the coefficient of determination (the squared
-correlation), with zero shares for the nodes it has no link to, as in Van
-Nuffel, Derudder & Witlox (2010).  The node keeps the links of the
+distributions: one edge with all the weight, two equal edges, three equal
+edges, and so on.  The fit is the coefficient of determination (the squared
+correlation), with zero shares for the nodes it has no edge to, as in Van
+Nuffel, Derudder & Witlox (2010).  The node keeps the edges of the
 best-fitting ideal distribution, and ``mla_rank`` records how many that is.  A
-node with one overwhelming link keeps one; a node whose weight is spread
+node with one overwhelming edge keeps one; a node whose weight is spread
 evenly keeps all of them::
 
     H = nb.multiple_linkage_analysis(G)
     backbone = nb.boolean_filter(H, "mla_keep")
     print(f"MLA backbone: {backbone.number_of_edges()} edges")
-    print("Dominant links of Valjean:", H.nodes["Valjean"]["mla_rank"])
+    print("Dominant edges of Valjean:", H.nodes["Valjean"]["mla_rank"])
 
 Directed graphs use each node's out-links.  In an undirected graph an edge is
 kept when it is dominant for *either* endpoint, so every node keeps at least
-its strongest link.  ``deviation="profile"`` (squared deviation over the whole
+its strongest edge.  ``deviation="profile"`` (squared deviation over the whole
 profile) and ``deviation="weaver"`` (Weaver's variance over the candidate
-links) are alternative fit measures; on this graph Weaver's keeps the most
-links::
+edges) are alternative fit measures; on this graph Weaver's keeps the most
+edges::
 
     H = nb.multiple_linkage_analysis(G, deviation="weaver")
 
-``method="lans"`` keeps the links whose LANS p-value is at most ``alpha`` instead,
+``method="lans"`` keeps the edges whose LANS p-value is at most ``alpha`` instead,
 as networkx-backbone 0.2 and earlier did.
 
 MDL backbone
 ~~~~~~~~~~~~
 
 The minimum description length (MDL) backbone (Kirkley, 2025) splits
-each node's links into a backbone and the rest, describes the weights of the two
+each node's edges into a backbone and the rest, describes the weights of the two
 parts by separate geometric distributions, and keeps the split that takes the
 fewest bits to write down::
 
@@ -290,10 +290,10 @@ fewest bits to write down::
     print(f"MDL backbone: {backbone.number_of_edges()} edges")
     print(f"Compression ratio: {H.graph['mdl_compression_ratio']:.3f}")
 
-A node whose link weights look like draws from one distribution keeps nothing.
+A node whose edge weights look like draws from one distribution keeps nothing.
 On this graph the backbone has 16 edges and the description is only 1.4%
 shorter than without a backbone, so the weights hold little evidence of two
-kinds of links.  ``scope="global"`` splits all edges at once.  The paper's own
+kinds of edges.  ``scope="global"`` splits all edges at once.  The paper's own
 experiments use ``model="microcanonical"``, which keeps an edge at most nodes
 even when the weights are random; see the Notes of
 :func:`~nx_backbone.mdl_backbone`.
@@ -308,7 +308,7 @@ because the questions do.
 
    This comparison uses a plain 0.05 for every test, to show how the methods differ.
    Do not copy it for an analysis. The noise-corrected, marginal likelihood and ECM
-   filters then keep many links by chance (:ref:`sparse-networks`).
+   filters then keep many edges by chance (:ref:`sparse-networks`).
 
 ::
 
@@ -369,7 +369,7 @@ A statistical backbone tests every edge, so some pass by chance. Pass ``mtc`` to
 Signed backbones
 ----------------
 
-By default the tests are one-tailed and find links that are significantly
+By default the tests are one-tailed and find edges that are significantly
 *strong*. With ``signed=True`` the disparity, noise-corrected, marginal likelihood,
 hypergeometric, covariate, ECM and LANS filters test both tails, and each edge
 gets a ``"sign"`` attribute: ``+1`` if it is stronger than expected, ``-1`` if it is

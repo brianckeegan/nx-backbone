@@ -35,7 +35,7 @@ What the tests compare
 ----------------------
 
 An edge can be a large share of what its source sends, or of what its target
-receives. The tests of one node's links (:func:`~nx_backbone.disparity_filter`,
+receives. The tests of one node's edges (:func:`~nx_backbone.disparity_filter`,
 :func:`~nx_backbone.lans_filter`, :func:`~nx_backbone.polya_filter`) look from both
 ends and keep the smaller p-value, so an edge can be significant from either end::
 
@@ -139,7 +139,7 @@ These raise ``NetworkXNotImplemented`` for a directed graph:
   :func:`~nx_backbone.edge_collapse_backbone`;
 - strength and communities: :func:`~nx_backbone.doubly_stochastic_filter`,
   :func:`~nx_backbone.h_backbone`, :func:`~nx_backbone.modularity_backbone`;
-- links alone: :func:`~nx_backbone.link_reliability`,
+- edges alone: :func:`~nx_backbone.link_reliability`,
   :func:`~nx_backbone.ricci_curvature_backbone`, :func:`~nx_backbone.sparsify`,
   :func:`~nx_backbone.lspar`, :func:`~nx_backbone.local_degree`.
 
