@@ -369,11 +369,9 @@ A statistical backbone tests every edge, so some pass by chance. Pass ``mtc`` to
 Signed backbones
 ----------------
 
-By default the tests are one-tailed and find edges that are significantly
-*strong*. With ``signed=True`` the disparity, noise-corrected, marginal likelihood,
-hypergeometric, covariate, ECM and LANS filters test both tails, and each edge
-gets a ``"sign"`` attribute: ``+1`` if it is stronger than expected, ``-1`` if it is
-weaker::
+Pass ``signed=True`` to find the edges that are weaker than expected as well, marked ``-1``
+in the attribute ``"sign"``. :doc:`/auto_examples/directed_signed/plot_directed_signed` says which methods take it and what
+"weaker" means for each::
 
     signed = nb.disparity_filter(G, signed=True)
     backbone = nb.threshold_filter(signed, "disparity_pvalue", 0.05, mtc="bh")
