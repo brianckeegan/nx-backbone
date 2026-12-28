@@ -2590,6 +2590,11 @@ def persistence(
     return _scored_graph(table, n, attrs, "persistence", parameters, weight or "weight")
 
 
+def _is_whole(n):
+    """Whether *n* is a Python or NumPy integer, not a truth value."""
+    return hasattr(n, "__index__") and type(n).__name__ not in ("bool", "bool_")
+
+
 def _resolve_scorer(method, key, caller="backbone_stability"):
     """``(name, function, score key)`` for a static backbone method."""
     import nx_backbone as nb
@@ -3495,9 +3500,9 @@ def edge_persistence_hmm(
 
     if observe not in _OBSERVE:
         raise ValueError(f"observe must be one of {_OBSERVE}; got {observe!r}.")
-    if isinstance(min_steps, bool) or not isinstance(min_steps, int) or min_steps < 1:
+    if not _is_whole(min_steps) or min_steps < 1:
         raise ValueError(f"min_steps must be a positive integer; got {min_steps!r}.")
-    if isinstance(n_classes, bool) or not isinstance(n_classes, int) or n_classes < 1:
+    if not _is_whole(n_classes) or n_classes < 1:
         raise ValueError(f"n_classes must be a positive integer; got {n_classes!r}.")
     if n_classes > 1 and {"a01", "a10"} <= set(params or ()):
         raise ValueError(
@@ -3510,12 +3515,15 @@ def edge_persistence_hmm(
     if observe == "presence":
         options = {"method": method, "key": key, "threshold": threshold}
         options.update(mode=mode, mtc=None if mtc == "none" else mtc)
+        options["sign"] = None if sign == 1 else sign
         given = [k for k, v in options.items() if v is not None]
         given += sorted(method_kwargs)
         if given:
             raise ValueError(
                 f"{', '.join(given)} only apply with observe='keep' or 'pvalue'."
             )
+        if weight is None and min_weight != 0:
+            raise ValueError("min_weight only applies with weight=.")
         parameters.update(weight=weight, min_weight=min_weight)
         bin_weight = weight or "weight"
     else:
@@ -3525,7 +3533,7 @@ def edge_persistence_hmm(
             raise ValueError("min_weight only applies with observe='presence'.")
         if weight is not None:
             method_kwargs["weight"] = weight
-        name, func, key = _resolve_scorer(method, key)
+        name, func, key = _resolve_scorer(method, key, "edge_persistence_hmm")
         if observe == "keep":
             flag, cut, side = _cut_settings(key, threshold, mode, mtc, sign)
             parameters.update(
