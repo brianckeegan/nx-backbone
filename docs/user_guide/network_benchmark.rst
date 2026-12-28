@@ -24,7 +24,7 @@ What we found
 - **Some methods never lose a node.** :func:`~nx_backbone.lans_filter`,
   :func:`~nx_backbone.metric_backbone` and
   :func:`~nx_backbone.maximum_spanning_tree_backbone` kept every node of every network.
-  :func:`~nx_backbone.disparity_filter` at 0.05 kept 41% of them in the median network, and
+  :func:`~nx_backbone.disparity_filter` at 0.05 kept 51% of them in the median network, and
   1% in ``social_networks_journal``.
 - **A cutoff can fail on a network in many pieces.** Salience is a share of *all* nodes, so
   in ``social_networks_journal``, where the largest piece has 839 of the 2,232 linked authors,
@@ -139,10 +139,10 @@ The median over the networks that each method takes:
      - Clusters
    * - ``disparity_filter``
      - 6%
-     - 41%
+     - 51%
      - 27%
-     - 12%
-     - 12%
+     - 21%
+     - 15%
    * - ``lans_filter``
      - 15%
      - 100%
@@ -154,17 +154,17 @@ The median over the networks that each method takes:
      - 100%
      - 86%
      - 100%
-     - 71%
+     - 76%
    * - ``marginal_likelihood_filter``
      - 37%
      - 100%
      - 86%
      - 100%
-     - 71%
+     - 76%
    * - ``global_threshold_filter``
      - 22%
      - 56%
-     - 77%
+     - 73%
      - 29%
      - 15%
    * - ``high_salience_skeleton``
@@ -174,9 +174,9 @@ The median over the networks that each method takes:
      - 32%
      - 20%
    * - ``metric_backbone``
-     - 34%
+     - 30%
      - 100%
-     - 74%
+     - 73%
      - 100%
      - 60%
    * - ``maximum_spanning_tree_backbone``
@@ -188,39 +188,39 @@ The median over the networks that each method takes:
    * - ``jaccard_backbone``
      - 30%
      - 69%
-     - 45%
+     - 49%
      - 12%
      - 16%
    * - ``adamic_adar_index``
      - 30%
      - 50%
-     - 43%
+     - 48%
      - 16%
      - 17%
    * - ``neighborhood_overlap``
      - 30%
      - 48%
-     - 44%
+     - 49%
      - 15%
      - 15%
    * - ``sdsm``
-     - 12%
-     - 89%
-     - 22%
+     - 19%
+     - 90%
+     - 35%
      - 79%
-     - 28%
+     - 42%
    * - ``fixedrow``
      - 77%
      - 100%
      - 88%
      - 100%
-     - 70%
+     - 81%
    * - ``fixedcol``
-     - 22%
-     - 82%
-     - 49%
-     - 69%
-     - 37%
+     - 29%
+     - 73%
+     - 66%
+     - 53%
+     - 38%
    * - ``statistically_validated_hypergraph``
      - 33%
      - 97%
@@ -281,22 +281,22 @@ all nodes, so hardly any connections are left, whatever the method.
      - 9%
    * - ``high_salience_skeleton``
      - 97%
-     - 25%
+     - 26%
      - 88%
-     - 19%
+     - 22%
    * - ``jaccard_backbone``
      - 41%
-     - 17%
+     - 19%
      - 4%
      - 7%
    * - ``adamic_adar_index``
      - 32%
-     - 17%
+     - 19%
      - 5%
      - 5%
    * - ``neighborhood_overlap``
      - 31%
-     - 18%
+     - 19%
      - 5%
      - 4%
    * - ``sdsm``
@@ -306,13 +306,13 @@ all nodes, so hardly any connections are left, whatever the method.
      - 16%
    * - ``fixedrow``
      - 69%
-     - 20%
+     - 23%
      - 34%
      - 11%
    * - ``fixedcol``
-     - 62%
-     - 22%
-     - 37%
+     - 60%
+     - 27%
+     - 36%
      - 8%
    * - ``statistically_validated_hypergraph``
      - 64%

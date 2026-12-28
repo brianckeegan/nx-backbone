@@ -1,190 +1,694 @@
-id,name,bipartite,party,state,part_of
-0,Adam B. Schiff,0,Democrat,CA,
-1,Alex Padilla,0,Democrat,CA,
-2,Amy Klobuchar,0,Democrat,MN,
-3,Andy Kim,0,Democrat,NJ,
-4,Angela D. Alsobrooks,0,Democrat,MD,
-5,"Angus S. King, Jr.",0,Independent,ME,
-6,Ashley Moody,0,Republican,FL,
-7,Ben Ray Luján,0,Democrat,NM,
-8,Bernard Sanders,0,Independent,VT,
-9,Bernie Moreno,0,Republican,OH,
-10,Bill Cassidy,0,Republican,LA,
-11,Bill Hagerty,0,Republican,TN,
-12,Brian Schatz,0,Democrat,HI,
-13,Catherine Cortez Masto,0,Democrat,NV,
-14,Charles E. Schumer,0,Democrat,NY,
-15,Chris Van Hollen,0,Democrat,MD,
-16,Christopher A. Coons,0,Democrat,DE,
-17,Christopher Murphy,0,Democrat,CT,
-18,Chuck Grassley,0,Republican,IA,
-19,Cindy Hyde-Smith,0,Republican,MS,
-20,Cory A. Booker,0,Democrat,NJ,
-21,Cynthia M. Lummis,0,Republican,WY,
-22,Dan Sullivan,0,Republican,AK,
-23,Darline Graham,0,Republican,SC,
-24,David McCormick,0,Republican,PA,
-25,Deb Fischer,0,Republican,NE,
-26,Edward J. Markey,0,Democrat,MA,
-27,Elissa Slotkin,0,Democrat,MI,
-28,Elizabeth Warren,0,Democrat,MA,
-29,Eric Schmitt,0,Republican,MO,
-30,Gary C. Peters,0,Democrat,MI,
-31,Jack Reed,0,Democrat,RI,
-32,Jacky Rosen,0,Democrat,NV,
-33,James C. Justice,0,Republican,WV,
-34,James E. Risch,0,Republican,ID,
-35,James Lankford,0,Republican,OK,
-36,Jeanne Shaheen,0,Democrat,NH,
-37,Jeff Merkley,0,Democrat,OR,
-38,Jerry Moran,0,Republican,KS,
-39,Jim Banks,0,Republican,IN,
-40,John Barrasso,0,Republican,WY,
-41,John Boozman,0,Republican,AR,
-42,John Cornyn,0,Republican,TX,
-43,John Fetterman,0,Democrat,PA,
-44,John Hoeven,0,Republican,ND,
-45,John Kennedy,0,Republican,LA,
-46,John R. Curtis,0,Republican,UT,
-47,John Thune,0,Republican,SD,
-48,John W. Hickenlooper,0,Democrat,CO,
-49,Jon Ossoff,0,Democrat,GA,
-50,Joni Ernst,0,Republican,IA,
-51,Josh Hawley,0,Republican,MO,
-52,Katie Boyd Britt,0,Republican,AL,
-53,Kevin Cramer,0,Republican,ND,
-54,Kirsten E. Gillibrand,0,Democrat,NY,
-55,Lisa Blunt Rochester,0,Democrat,DE,
-56,Lisa Murkowski,0,Republican,AK,
-57,Margaret Wood Hassan,0,Democrat,NH,
-58,Maria Cantwell,0,Democrat,WA,
-59,Mark Kelly,0,Democrat,AZ,
-60,Mark R. Warner,0,Democrat,VA,
-61,Marsha Blackburn,0,Republican,TN,
-62,Martin Heinrich,0,Democrat,NM,
-63,Mazie K. Hirono,0,Democrat,HI,
-64,Michael F. Bennet,0,Democrat,CO,
-65,Mike Crapo,0,Republican,ID,
-66,Mike Lee,0,Republican,UT,
-67,Mike Rounds,0,Republican,SD,
-68,Mitch McConnell,0,Republican,KY,
-69,Patty Murray,0,Democrat,WA,
-70,Pete Ricketts,0,Republican,NE,
-71,Peter Welch,0,Democrat,VT,
-72,Rand Paul,0,Republican,KY,
-73,Raphael G. Warnock,0,Democrat,GA,
-74,Richard Blumenthal,0,Democrat,CT,
-75,Richard J. Durbin,0,Democrat,IL,
-76,Rick Scott,0,Republican,FL,
-77,Roger F. Wicker,0,Republican,MS,
-78,Roger Marshall,0,Republican,KS,
-79,Ron Johnson,0,Republican,WI,
-80,Ron Wyden,0,Democrat,OR,
-81,Ruben Gallego,0,Democrat,AZ,
-82,Sheldon Whitehouse,0,Democrat,RI,
-83,Shelley Moore Capito,0,Republican,WV,
-84,Steve Daines,0,Republican,MT,
-85,Susan M. Collins,0,Republican,ME,
-86,Tammy Baldwin,0,Democrat,WI,
-87,Tammy Duckworth,0,Democrat,IL,
-88,Ted Budd,0,Republican,NC,
-89,Ted Cruz,0,Republican,TX,
-90,Thom Tillis,0,Republican,NC,
-91,Tim Kaine,0,Democrat,VA,
-92,Tim Scott,0,Republican,SC,
-93,Tim Sheehy,0,Republican,MT,
-94,Tina Smith,0,Democrat,MN,
-95,Todd Young,0,Republican,IN,
-96,Tom Cotton,0,Republican,AR,
-97,Tommy Tuberville,0,Republican,AL,
-98,United States Senate Caucus on International Narcotics Control,1,,,
-99,Senate Select Committee on Ethics,1,,,
-100,Senate Committee on Indian Affairs,1,,,
-101,Senate Select Committee on Intelligence,1,,,
-102,Senate Special Committee on Aging,1,,,
-103,"Senate Committee on Agriculture, Nutrition, and Forestry",1,,,
-104,"Commodities, Derivatives, Risk Management, and Trade",1,,,"Senate Committee on Agriculture, Nutrition, and Forestry"
-105,"Conservation, Forestry, Natural Resources, and Biotechnology",1,,,"Senate Committee on Agriculture, Nutrition, and Forestry"
-106,"Rural Development, Energy, and Credit",1,,,"Senate Committee on Agriculture, Nutrition, and Forestry"
-107,"Food and Nutrition, Specialty Crops, Organics, and Research",1,,,"Senate Committee on Agriculture, Nutrition, and Forestry"
-108,"Livestock, Dairy, Poultry, and Food Safety",1,,,"Senate Committee on Agriculture, Nutrition, and Forestry"
-109,Senate Committee on Appropriations,1,,,
-110,"Agriculture, Rural Development, Food and Drug Administration, and Related Agencies",1,,,Senate Committee on Appropriations
-111,Department of Defense,1,,,Senate Committee on Appropriations
-112,Legislative Branch,1,,,Senate Committee on Appropriations
-113,Department of Homeland Security,1,,,Senate Committee on Appropriations
-114,"Commerce, Justice, Science, and Related Agencies",1,,,Senate Committee on Appropriations
-115,"Department of Interior, Environment, and Related Agencies",1,,,Senate Committee on Appropriations
-116,"Departments of Labor, Health and Human Services, and Education, and Related Agencies",1,,,Senate Committee on Appropriations
-117,"Military Construction, Veterans Affairs, and Related Agencies",1,,,Senate Committee on Appropriations
-118,"State, Foreign Operations, and Related Programs",1,,,Senate Committee on Appropriations
-119,Energy and Water Development,1,,,Senate Committee on Appropriations
-120,Financial Services and General Government,1,,,Senate Committee on Appropriations
-121,"Transportation, Housing and Urban Development, and Related Agencies",1,,,Senate Committee on Appropriations
-122,Senate Committee on Armed Services,1,,,
-123,Seapower,1,,,Senate Committee on Armed Services
-124,Airland,1,,,Senate Committee on Armed Services
-125,Readiness and Management Support,1,,,Senate Committee on Armed Services
-126,Strategic Forces,1,,,Senate Committee on Armed Services
-127,Personnel,1,,,Senate Committee on Armed Services
-128,Emerging Threats and Capabilities,1,,,Senate Committee on Armed Services
-129,Cybersecurity,1,,,Senate Committee on Armed Services
-130,"Senate Committee on Banking, Housing, and Urban Affairs",1,,,
-131,"Securities, Insurance, and Investment",1,,,"Senate Committee on Banking, Housing, and Urban Affairs"
-132,National Security and International Trade and Finance,1,,,"Senate Committee on Banking, Housing, and Urban Affairs"
-133,Financial Institutions and Consumer Protection,1,,,"Senate Committee on Banking, Housing, and Urban Affairs"
-134,"Housing, Transportation, and Community Development",1,,,"Senate Committee on Banking, Housing, and Urban Affairs"
-135,Economic Policy,1,,,"Senate Committee on Banking, Housing, and Urban Affairs"
-136,Digital Assets,1,,,"Senate Committee on Banking, Housing, and Urban Affairs"
-137,Senate Committee on the Budget,1,,,
-138,"Senate Committee on Commerce, Science, and Transportation",1,,,
-139,"Aviation, Space, and Innovation",1,,,"Senate Committee on Commerce, Science, and Transportation"
-140,Telecommunications and Media,1,,,"Senate Committee on Commerce, Science, and Transportation"
-141,"Consumer Protection, Technology, and Data Privacy",1,,,"Senate Committee on Commerce, Science, and Transportation"
-142,"Coast Guard, Maritime, and Fisheries",1,,,"Senate Committee on Commerce, Science, and Transportation"
-143,"Science, Manufacturing, and Competitiveness",1,,,"Senate Committee on Commerce, Science, and Transportation"
-144,"Surface Transportation, Freight, Pipelines, and Safety",1,,,"Senate Committee on Commerce, Science, and Transportation"
-145,Senate Committee on Energy and Natural Resources,1,,,
-146,Energy,1,,,Senate Committee on Energy and Natural Resources
-147,"Public Lands, Forests, and Mining",1,,,Senate Committee on Energy and Natural Resources
-148,National Parks,1,,,Senate Committee on Energy and Natural Resources
-149,Water and Power,1,,,Senate Committee on Energy and Natural Resources
-150,Senate Committee on Environment and Public Works,1,,,
-151,Transportation and Infrastructure,1,,,Senate Committee on Environment and Public Works
-152,"Chemical Safety, Waste Management, Environmental Justice, and Regulatory Oversight",1,,,Senate Committee on Environment and Public Works
-153,"Clean Air, Climate, and Nuclear Innovation and Safety",1,,,Senate Committee on Environment and Public Works
-154,"Fisheries, Water, and Wildlife",1,,,Senate Committee on Environment and Public Works
-155,Senate Committee on Finance,1,,,
-156,"Social Security, Pensions, and Family Policy",1,,,Senate Committee on Finance
-157,Health Care,1,,,Senate Committee on Finance
-158,Taxation and IRS Oversight,1,,,Senate Committee on Finance
-159,"Energy, Natural Resources, and Infrastructure",1,,,Senate Committee on Finance
-160,"International Trade, Customs, and Global Competitiveness",1,,,Senate Committee on Finance
-161,Fiscal Responsibility and Economic Growth,1,,,Senate Committee on Finance
-162,Senate Committee on Foreign Relations,1,,,
-163,Europe and Regional Security Cooperation,1,,,Senate Committee on Foreign Relations
-164,"East Asia, the Pacific, and International Cybersecurity Policy",1,,,Senate Committee on Foreign Relations
-165,"Western Hemisphere, Transnational Crime, Civilian Security, Democracy, Human Rights, and Global Women's Issues",1,,,Senate Committee on Foreign Relations
-166,"Near East, South Asia, Central Asia, and Counterterrorism",1,,,Senate Committee on Foreign Relations
-167,Africa and Global Health Policy,1,,,Senate Committee on Foreign Relations
-168,"State Department and USAID Management, International Operations, and Bilateral International Development",1,,,Senate Committee on Foreign Relations
-169,"Multilateral International Development, Multilateral Institutions, and International Economic, Energy, and Environmental Policy",1,,,Senate Committee on Foreign Relations
-170,Senate Committee on Homeland Security and Governmental Affairs,1,,,
-171,Permanent Subcommittee on Investigations,1,,,Senate Committee on Homeland Security and Governmental Affairs
-172,"Disaster Management, District of Columbia, and Census",1,,,Senate Committee on Homeland Security and Governmental Affairs
-173,"Border Management, Federal Workforce, and Regulatory Affairs",1,,,Senate Committee on Homeland Security and Governmental Affairs
-174,"Senate Committee on Health, Education, Labor, and Pensions",1,,,
-175,Education and the American Family,1,,,"Senate Committee on Health, Education, Labor, and Pensions"
-176,Employment and Workplace Safety,1,,,"Senate Committee on Health, Education, Labor, and Pensions"
-177,Primary Health and Retirement Security,1,,,"Senate Committee on Health, Education, Labor, and Pensions"
-178,Senate Committee on the Judiciary,1,,,
-179,"Antitrust, Competition Policy, and Consumer Rights",1,,,Senate Committee on the Judiciary
-180,Border Security and Immigration,1,,,Senate Committee on the Judiciary
-181,The Constitution,1,,,Senate Committee on the Judiciary
-182,Crime and Counterterrorism,1,,,Senate Committee on the Judiciary
-183,"Federal Courts, Oversight, Agency Action, and Federal Rights",1,,,Senate Committee on the Judiciary
-184,Intellectual Property,1,,,Senate Committee on the Judiciary
-185,"Privacy, Technology, and the Law",1,,,Senate Committee on the Judiciary
-186,Senate Committee on Rules and Administration,1,,,
-187,Senate Committee on Small Business and Entrepreneurship,1,,,
-188,Senate Committee on Veterans' Affairs,1,,,
+id,name,bipartite,party,state,congress,code,part_of
+0,Adam B. Schiff,0,Democrat,CA,,,
+1,Al Franken,0,Democrat,MN,,,
+2,Alex Padilla,0,Democrat,CA,,,
+3,Amy Klobuchar,0,Democrat,MN,,,
+4,Andy Kim,0,Democrat,NJ,,,
+5,Angela D. Alsobrooks,0,Democrat,MD,,,
+6,"Angus S. King, Jr.",0,Independent,ME,,,
+7,Ashley Moody,0,Republican,FL,,,
+8,Barbara A. Mikulski,0,Democrat,MD,,,
+9,Barbara Boxer,0,Democrat,CA,,,
+10,Ben Ray Luján,0,Democrat,NM,,,
+11,Ben Sasse,0,Republican,NE,,,
+12,Benjamin L. Cardin,0,Democrat,MD,,,
+13,Bernard Sanders,0,Independent,VT,,,
+14,Bernie Moreno,0,Republican,OH,,,
+15,Bill Cassidy,0,Republican,LA,,,
+16,Bill Hagerty,0,Republican,TN,,,
+17,Bill Nelson,0,Democrat,FL,,,
+18,Bob Corker,0,Republican,TN,,,
+19,Brian Schatz,0,Democrat,HI,,,
+20,Catherine Cortez Masto,0,Democrat,NV,,,
+21,Charles E. Schumer,0,Democrat,NY,,,
+22,Chris Van Hollen,0,Democrat,MD,,,
+23,Christopher A. Coons,0,Democrat,DE,,,
+24,Christopher Murphy,0,Democrat,CT,,,
+25,Chuck Grassley,0,Republican,IA,,,
+26,Cindy Hyde-Smith,0,Republican,MS,,,
+27,Claire McCaskill,0,Democrat,MO,,,
+28,Cory A. Booker,0,Democrat,NJ,,,
+29,Cory Gardner,0,Republican,CO,,,
+30,Cynthia M. Lummis,0,Republican,WY,,,
+31,Dan Sullivan,0,Republican,AK,,,
+32,Daniel Coats,0,Republican,IN,,,
+33,Darline Graham,0,Republican,SC,,,
+34,David McCormick,0,Republican,PA,,,
+35,David Perdue,0,Republican,GA,,,
+36,David Vitter,0,Republican,LA,,,
+37,Dean Heller,0,Republican,NV,,,
+38,Deb Fischer,0,Republican,NE,,,
+39,Debbie Stabenow,0,Democrat,MI,,,
+40,Dianne Feinstein,0,Democrat,CA,,,
+41,Doug Jones,0,Democrat,AL,,,
+42,Edward J. Markey,0,Democrat,MA,,,
+43,Elissa Slotkin,0,Democrat,MI,,,
+44,Elizabeth Warren,0,Democrat,MA,,,
+45,Eric Schmitt,0,Republican,MO,,,
+46,Gary C. Peters,0,Democrat,MI,,,
+47,Heidi Heitkamp,0,Democrat,ND,,,
+48,J.D. Vance,0,Republican,OH,,,
+49,Jack Reed,0,Democrat,RI,,,
+50,Jacky Rosen,0,Democrat,NV,,,
+51,James C. Justice,0,Republican,WV,,,
+52,James E. Risch,0,Republican,ID,,,
+53,James Lankford,0,Republican,OK,,,
+54,James M. Inhofe,0,Republican,OK,,,
+55,Jeanne Shaheen,0,Democrat,NH,,,
+56,Jeff Flake,0,Republican,AZ,,,
+57,Jeff Merkley,0,Democrat,OR,,,
+58,Jeff Sessions,0,Republican,AL,,,
+59,Jerry Moran,0,Republican,KS,,,
+60,Jim Banks,0,Republican,IN,,,
+61,Joe Donnelly,0,Democrat,IN,,,
+62,"Joe Manchin, III",0,Democrat,WV,,,
+63,John Barrasso,0,Republican,WY,,,
+64,John Boozman,0,Republican,AR,,,
+65,John Cornyn,0,Republican,TX,,,
+66,John Fetterman,0,Democrat,PA,,,
+67,John Hoeven,0,Republican,ND,,,
+68,John Kennedy,0,Republican,LA,,,
+69,John McCain,0,Republican,AZ,,,
+70,John R. Curtis,0,Republican,UT,,,
+71,John Thune,0,Republican,SD,,,
+72,John W. Hickenlooper,0,Democrat,CO,,,
+73,Johnny Isakson,0,Republican,GA,,,
+74,Jon Ossoff,0,Democrat,GA,,,
+75,Jon Tester,0,Democrat,MT,,,
+76,Joni Ernst,0,Republican,IA,,,
+77,Josh Hawley,0,Republican,MO,,,
+78,Kamala D. Harris,0,Democrat,CA,,,
+79,Katie Boyd Britt,0,Republican,AL,,,
+80,Kelly Ayotte,0,Republican,NH,,,
+81,Kelly Loeffler,0,Republican,GA,,,
+82,Kevin Cramer,0,Republican,ND,,,
+83,Kirsten E. Gillibrand,0,Democrat,NY,,,
+84,Kyrsten Sinema,0,Democrat,AZ,,,
+85,Lamar Alexander,0,Republican,TN,,,
+86,Laphonza R. Butler,0,Democrat,CA,,,
+87,Lindsey Graham,0,Republican,SC,,,
+88,Lisa Blunt Rochester,0,Democrat,DE,,,
+89,Lisa Murkowski,0,Republican,AK,,,
+90,Marco Rubio,0,Republican,FL,,,
+91,Margaret Wood Hassan,0,Democrat,NH,,,
+92,Maria Cantwell,0,Democrat,WA,,,
+93,Mark Kelly,0,Democrat,AZ,,,
+94,Mark Kirk,0,Republican,IL,,,
+95,Mark R. Warner,0,Democrat,VA,,,
+96,Markwayne Mullin,0,Republican,OK,,,
+97,Marsha Blackburn,0,Republican,TN,,,
+98,Martha McSally,0,Republican,AZ,,,
+99,Martin Heinrich,0,Democrat,NM,,,
+100,Mazie K. Hirono,0,Democrat,HI,,,
+101,Michael B. Enzi,0,Republican,WY,,,
+102,Michael F. Bennet,0,Democrat,CO,,,
+103,Mike Braun,0,Republican,IN,,,
+104,Mike Crapo,0,Republican,ID,,,
+105,Mike Lee,0,Republican,UT,,,
+106,Mike Rounds,0,Republican,SD,,,
+107,Mitch McConnell,0,Republican,KY,,,
+108,Mitt Romney,0,Republican,UT,,,
+109,Orrin G. Hatch,0,Republican,UT,,,
+110,Pat Roberts,0,Republican,KS,,,
+111,Patrick J. Leahy,0,Democrat,VT,,,
+112,Patrick J. Toomey,0,Republican,PA,,,
+113,Patty Murray,0,Democrat,WA,,,
+114,Pete Ricketts,0,Republican,NE,,,
+115,Peter Welch,0,Democrat,VT,,,
+116,Rand Paul,0,Republican,KY,,,
+117,Raphael G. Warnock,0,Democrat,GA,,,
+118,Richard Blumenthal,0,Democrat,CT,,,
+119,Richard Burr,0,Republican,NC,,,
+120,Richard C. Shelby,0,Republican,AL,,,
+121,Richard J. Durbin,0,Democrat,IL,,,
+122,Rick Scott,0,Republican,FL,,,
+123,Rob Portman,0,Republican,OH,,,
+124,Robert Menendez,0,Democrat,NJ,,,
+125,"Robert P. Casey, Jr.",0,Democrat,PA,,,
+126,Roger F. Wicker,0,Republican,MS,,,
+127,Roger Marshall,0,Republican,KS,,,
+128,Ron Johnson,0,Republican,WI,,,
+129,Ron Wyden,0,Democrat,OR,,,
+130,Roy Blunt,0,Republican,MO,,,
+131,Ruben Gallego,0,Democrat,AZ,,,
+132,Sheldon Whitehouse,0,Democrat,RI,,,
+133,Shelley Moore Capito,0,Republican,WV,,,
+134,Sherrod Brown,0,Democrat,OH,,,
+135,Steve Daines,0,Republican,MT,,,
+136,Susan M. Collins,0,Republican,ME,,,
+137,Tammy Baldwin,0,Democrat,WI,,,
+138,Tammy Duckworth,0,Democrat,IL,,,
+139,Ted Budd,0,Republican,NC,,,
+140,Ted Cruz,0,Republican,TX,,,
+141,Thad Cochran,0,Republican,MS,,,
+142,Thom Tillis,0,Republican,NC,,,
+143,Thomas R. Carper,0,Democrat,DE,,,
+144,Tim Kaine,0,Democrat,VA,,,
+145,Tim Scott,0,Republican,SC,,,
+146,Tim Sheehy,0,Republican,MT,,,
+147,Tina Smith,0,Democrat,MN,,,
+148,Todd Young,0,Republican,IN,,,
+149,Tom Cotton,0,Republican,AR,,,
+150,Tom Udall,0,Democrat,NM,,,
+151,Tommy Tuberville,0,Republican,AL,,,
+152,United States Senate Caucus on International Narcotics Control (114th Congress),1,,,114,SCNC,
+153,Senate Select Committee on Ethics (114th Congress),1,,,114,SLET,
+154,Senate Committee on Indian Affairs (114th Congress),1,,,114,SLIA,
+155,Senate Select Committee on Intelligence (114th Congress),1,,,114,SLIN,
+156,Senate Special Committee on Aging (114th Congress),1,,,114,SPAG,
+157,"Senate Committee on Agriculture, Nutrition, and Forestry (114th Congress)",1,,,114,SSAF,
+158,"Commodities, Risk Management and Trade (114th Congress)",1,,,114,SSAF13,"Senate Committee on Agriculture, Nutrition, and Forestry (114th Congress)"
+159,"Conservation, Forestry and Natural Resources (114th Congress)",1,,,114,SSAF14,"Senate Committee on Agriculture, Nutrition, and Forestry (114th Congress)"
+160,Rural Development and Energy (114th Congress),1,,,114,SSAF15,"Senate Committee on Agriculture, Nutrition, and Forestry (114th Congress)"
+161,"Nutrition, Specialty Crops, and Agricultural Research (114th Congress)",1,,,114,SSAF16,"Senate Committee on Agriculture, Nutrition, and Forestry (114th Congress)"
+162,"Livestock, Marketing and Agriculture Security (114th Congress)",1,,,114,SSAF17,"Senate Committee on Agriculture, Nutrition, and Forestry (114th Congress)"
+163,Senate Committee on Appropriations (114th Congress),1,,,114,SSAP,
+164,"Agriculture, Rural Development, Food and Drug Administration, and Related Agencies (114th Congress)",1,,,114,SSAP01,Senate Committee on Appropriations (114th Congress)
+165,Department of Defense (114th Congress),1,,,114,SSAP02,Senate Committee on Appropriations (114th Congress)
+166,Legislative Branch (114th Congress),1,,,114,SSAP08,Senate Committee on Appropriations (114th Congress)
+167,Department of Homeland Security (114th Congress),1,,,114,SSAP14,Senate Committee on Appropriations (114th Congress)
+168,"Commerce, Justice, Science, and Related Agencies (114th Congress)",1,,,114,SSAP16,Senate Committee on Appropriations (114th Congress)
+169,"Department of the Interior, Environment, and Related Agencies (114th Congress)",1,,,114,SSAP17,Senate Committee on Appropriations (114th Congress)
+170,"Departments of Labor, Health and Human Services, and Education, and Related Agencies (114th Congress)",1,,,114,SSAP18,Senate Committee on Appropriations (114th Congress)
+171,"Military Construction and Veterans Affairs, and Related Agencies (114th Congress)",1,,,114,SSAP19,Senate Committee on Appropriations (114th Congress)
+172,"State, Foreign Operations, and Related Programs (114th Congress)",1,,,114,SSAP20,Senate Committee on Appropriations (114th Congress)
+173,Energy and Water Development (114th Congress),1,,,114,SSAP22,Senate Committee on Appropriations (114th Congress)
+174,Financial Services and General Government (114th Congress),1,,,114,SSAP23,Senate Committee on Appropriations (114th Congress)
+175,"Transportation, Housing and Urban Development, and Related Agencies (114th Congress)",1,,,114,SSAP24,Senate Committee on Appropriations (114th Congress)
+176,Senate Committee on Armed Services (114th Congress),1,,,114,SSAS,
+177,SeaPower (114th Congress),1,,,114,SSAS13,Senate Committee on Armed Services (114th Congress)
+178,Airland (114th Congress),1,,,114,SSAS14,Senate Committee on Armed Services (114th Congress)
+179,Readiness and Management Support (114th Congress),1,,,114,SSAS15,Senate Committee on Armed Services (114th Congress)
+180,Strategic Forces (114th Congress),1,,,114,SSAS16,Senate Committee on Armed Services (114th Congress)
+181,Personnel (114th Congress),1,,,114,SSAS17,Senate Committee on Armed Services (114th Congress)
+182,Emerging Threats and Capabilities (114th Congress),1,,,114,SSAS20,Senate Committee on Armed Services (114th Congress)
+183,"Senate Committee on Banking, Housing, and Urban Affairs (114th Congress)",1,,,114,SSBK,
+184,"Securities, Insurance, and Investment (114th Congress)",1,,,114,SSBK04,"Senate Committee on Banking, Housing, and Urban Affairs (114th Congress)"
+185,National Security and International Trade and Finance (114th Congress),1,,,114,SSBK05,"Senate Committee on Banking, Housing, and Urban Affairs (114th Congress)"
+186,Financial Institutions and Consumer Protection (114th Congress),1,,,114,SSBK08,"Senate Committee on Banking, Housing, and Urban Affairs (114th Congress)"
+187,"Housing, Transportation, and Community Development (114th Congress)",1,,,114,SSBK09,"Senate Committee on Banking, Housing, and Urban Affairs (114th Congress)"
+188,Economic Policy (114th Congress),1,,,114,SSBK12,"Senate Committee on Banking, Housing, and Urban Affairs (114th Congress)"
+189,Senate Committee on the Budget (114th Congress),1,,,114,SSBU,
+190,"Senate Committee on Commerce, Science, and Transportation (114th Congress)",1,,,114,SSCM,
+191,"Aviation Operations, Safety, and Security (114th Congress)",1,,,114,SSCM01,"Senate Committee on Commerce, Science, and Transportation (114th Congress)"
+192,"Consumer Protection, Product Safety, Insurance, and Data Security (114th Congress)",1,,,114,SSCM20,"Senate Committee on Commerce, Science, and Transportation (114th Congress)"
+193,"Oceans, Atmosphere, Fisheries, and Coast Guard (114th Congress)",1,,,114,SSCM22,"Senate Committee on Commerce, Science, and Transportation (114th Congress)"
+194,"Space, Science, and Competitiveness (114th Congress)",1,,,114,SSCM24,"Senate Committee on Commerce, Science, and Transportation (114th Congress)"
+195,"Surface Transportation and Merchant Marine Infrastructure, Safety and Security (114th Congress)",1,,,114,SSCM25,"Senate Committee on Commerce, Science, and Transportation (114th Congress)"
+196,"Communications, Technology, Innovation, and the Internet (114th Congress)",1,,,114,SSCM26,"Senate Committee on Commerce, Science, and Transportation (114th Congress)"
+197,Senate Committee on Energy and Natural Resources (114th Congress),1,,,114,SSEG,
+198,Energy (114th Congress),1,,,114,SSEG01,Senate Committee on Energy and Natural Resources (114th Congress)
+199,"Public Lands, Forests, and Mining (114th Congress)",1,,,114,SSEG03,Senate Committee on Energy and Natural Resources (114th Congress)
+200,National Parks (114th Congress),1,,,114,SSEG04,Senate Committee on Energy and Natural Resources (114th Congress)
+201,Water and Power (114th Congress),1,,,114,SSEG07,Senate Committee on Energy and Natural Resources (114th Congress)
+202,Senate Committee on Environment and Public Works (114th Congress),1,,,114,SSEV,
+203,Transportation and Infrastructure (114th Congress),1,,,114,SSEV08,Senate Committee on Environment and Public Works (114th Congress)
+204,"Superfund, Waste Management, and Regulatory Oversight (114th Congress)",1,,,114,SSEV09,Senate Committee on Environment and Public Works (114th Congress)
+205,Clean Air and Nuclear Safety (114th Congress),1,,,114,SSEV10,Senate Committee on Environment and Public Works (114th Congress)
+206,"Fisheries, Water, and Wildlife (114th Congress)",1,,,114,SSEV15,Senate Committee on Environment and Public Works (114th Congress)
+207,Senate Committee on Finance (114th Congress),1,,,114,SSFI,
+208,"Social Security, Pensions, and Family Policy (114th Congress)",1,,,114,SSFI02,Senate Committee on Finance (114th Congress)
+209,Health Care (114th Congress),1,,,114,SSFI10,Senate Committee on Finance (114th Congress)
+210,Taxation and IRS Oversight (114th Congress),1,,,114,SSFI11,Senate Committee on Finance (114th Congress)
+211,"Energy, Natural Resources, and Infrastructure (114th Congress)",1,,,114,SSFI12,Senate Committee on Finance (114th Congress)
+212,"International Trade, Customs, and Global Competitiveness (114th Congress)",1,,,114,SSFI13,Senate Committee on Finance (114th Congress)
+213,Fiscal Responsibility and Economic Growth (114th Congress),1,,,114,SSFI14,Senate Committee on Finance (114th Congress)
+214,Senate Committee on Foreign Relations (114th Congress),1,,,114,SSFR,
+215,Europe and Regional Security Cooperation (114th Congress),1,,,114,SSFR01,Senate Committee on Foreign Relations (114th Congress)
+216,"East Asia, the Pacific, and International Cybersecurity Policy (114th Congress)",1,,,114,SSFR02,Senate Committee on Foreign Relations (114th Congress)
+217,"Western Hemisphere, Transnational Crime, Civilian Security, Democracy, Human Rights, and Global Women's Issues (114th Congress)",1,,,114,SSFR06,Senate Committee on Foreign Relations (114th Congress)
+218,"Near East, South Asia, Central Asia, and Counterterrorism (114th Congress)",1,,,114,SSFR07,Senate Committee on Foreign Relations (114th Congress)
+219,Africa and Global Health Policy (114th Congress),1,,,114,SSFR09,Senate Committee on Foreign Relations (114th Congress)
+220,"State Department and USAID Management, International Operations, and Bilateral International Development (114th Congress)",1,,,114,SSFR14,Senate Committee on Foreign Relations (114th Congress)
+221,"Multilateral International Development, Multilateral Institutions, and International Economic, Energy, and Environmental Policy (114th Congress)",1,,,114,SSFR15,Senate Committee on Foreign Relations (114th Congress)
+222,Senate Committee on Homeland Security and Governmental Affairs (114th Congress),1,,,114,SSGA,
+223,Permanent Subcommittee on Investigations (114th Congress),1,,,114,SSGA01,Senate Committee on Homeland Security and Governmental Affairs (114th Congress)
+224,Federal Spending Oversight and Emergency Management (114th Congress),1,,,114,SSGA18,Senate Committee on Homeland Security and Governmental Affairs (114th Congress)
+225,Regulatory Affairs and Federal Management (114th Congress),1,,,114,SSGA19,Senate Committee on Homeland Security and Governmental Affairs (114th Congress)
+226,"Senate Committee on Health, Education, Labor, and Pensions (114th Congress)",1,,,114,SSHR,
+227,Children and Families (114th Congress),1,,,114,SSHR09,"Senate Committee on Health, Education, Labor, and Pensions (114th Congress)"
+228,Employment and Workplace Safety (114th Congress),1,,,114,SSHR11,"Senate Committee on Health, Education, Labor, and Pensions (114th Congress)"
+229,Primary Health and Retirement Security (114th Congress),1,,,114,SSHR12,"Senate Committee on Health, Education, Labor, and Pensions (114th Congress)"
+230,Senate Committee on the Judiciary (114th Congress),1,,,114,SSJU,
+231,"Antitrust, Competition Policy and Consumer Rights (114th Congress)",1,,,114,SSJU01,Senate Committee on the Judiciary (114th Congress)
+232,Immigration and the National Interest (114th Congress),1,,,114,SSJU04,Senate Committee on the Judiciary (114th Congress)
+233,The Constitution (114th Congress),1,,,114,SSJU21,Senate Committee on the Judiciary (114th Congress)
+234,Crime and Terrorism (114th Congress),1,,,114,SSJU22,Senate Committee on the Judiciary (114th Congress)
+235,"Privacy, Technology and the Law (114th Congress)",1,,,114,SSJU23,Senate Committee on the Judiciary (114th Congress)
+236,"Oversight, Agency Action, Federal Rights and Federal Courts (114th Congress)",1,,,114,SSJU25,Senate Committee on the Judiciary (114th Congress)
+237,Senate Committee on Rules and Administration (114th Congress),1,,,114,SSRA,
+238,Senate Committee on Small Business and Entrepreneurship (114th Congress),1,,,114,SSSB,
+239,Senate Committee on Veterans' Affairs (114th Congress),1,,,114,SSVA,
+240,United States Senate Caucus on International Narcotics Control (115th Congress),1,,,115,SCNC,
+241,Senate Select Committee on Ethics (115th Congress),1,,,115,SLET,
+242,Senate Committee on Indian Affairs (115th Congress),1,,,115,SLIA,
+243,Senate Select Committee on Intelligence (115th Congress),1,,,115,SLIN,
+244,Senate Special Committee on Aging (115th Congress),1,,,115,SPAG,
+245,"Senate Committee on Agriculture, Nutrition, and Forestry (115th Congress)",1,,,115,SSAF,
+246,"Commodities, Risk Management, and Trade (115th Congress)",1,,,115,SSAF13,"Senate Committee on Agriculture, Nutrition, and Forestry (115th Congress)"
+247,"Conservation, Forestry, and Natural Resources (115th Congress)",1,,,115,SSAF14,"Senate Committee on Agriculture, Nutrition, and Forestry (115th Congress)"
+248,Rural Development and Energy (115th Congress),1,,,115,SSAF15,"Senate Committee on Agriculture, Nutrition, and Forestry (115th Congress)"
+249,"Nutrition, Agricultural Research, and Specialty Crops (115th Congress)",1,,,115,SSAF16,"Senate Committee on Agriculture, Nutrition, and Forestry (115th Congress)"
+250,"Livestock, Marketing, and Agriculture Security (115th Congress)",1,,,115,SSAF17,"Senate Committee on Agriculture, Nutrition, and Forestry (115th Congress)"
+251,Senate Committee on Appropriations (115th Congress),1,,,115,SSAP,
+252,"Agriculture, Rural Development, Food and Drug Administration, and Related Agencies (115th Congress)",1,,,115,SSAP01,Senate Committee on Appropriations (115th Congress)
+253,Department of Defense (115th Congress),1,,,115,SSAP02,Senate Committee on Appropriations (115th Congress)
+254,Legislative Branch (115th Congress),1,,,115,SSAP08,Senate Committee on Appropriations (115th Congress)
+255,Department of Homeland Security (115th Congress),1,,,115,SSAP14,Senate Committee on Appropriations (115th Congress)
+256,"Commerce, Justice, Science, and Related Agencies (115th Congress)",1,,,115,SSAP16,Senate Committee on Appropriations (115th Congress)
+257,"Department of the Interior, Environment, and Related Agencies (115th Congress)",1,,,115,SSAP17,Senate Committee on Appropriations (115th Congress)
+258,"Departments of Labor, Health and Human Services, and Education, and Related Agencies (115th Congress)",1,,,115,SSAP18,Senate Committee on Appropriations (115th Congress)
+259,"Military Construction and Veterans Affairs, and Related Agencies (115th Congress)",1,,,115,SSAP19,Senate Committee on Appropriations (115th Congress)
+260,"State, Foreign Operations, and Related Programs (115th Congress)",1,,,115,SSAP20,Senate Committee on Appropriations (115th Congress)
+261,Energy and Water Development (115th Congress),1,,,115,SSAP22,Senate Committee on Appropriations (115th Congress)
+262,Financial Services and General Government (115th Congress),1,,,115,SSAP23,Senate Committee on Appropriations (115th Congress)
+263,"Transportation, Housing and Urban Development, and Related Agencies (115th Congress)",1,,,115,SSAP24,Senate Committee on Appropriations (115th Congress)
+264,Senate Committee on Armed Services (115th Congress),1,,,115,SSAS,
+265,SeaPower (115th Congress),1,,,115,SSAS13,Senate Committee on Armed Services (115th Congress)
+266,Airland (115th Congress),1,,,115,SSAS14,Senate Committee on Armed Services (115th Congress)
+267,Readiness and Management Support (115th Congress),1,,,115,SSAS15,Senate Committee on Armed Services (115th Congress)
+268,Strategic Forces (115th Congress),1,,,115,SSAS16,Senate Committee on Armed Services (115th Congress)
+269,Personnel (115th Congress),1,,,115,SSAS17,Senate Committee on Armed Services (115th Congress)
+270,Emerging Threats and Capabilities (115th Congress),1,,,115,SSAS20,Senate Committee on Armed Services (115th Congress)
+271,Cybersecurity (115th Congress),1,,,115,SSAS21,Senate Committee on Armed Services (115th Congress)
+272,"Senate Committee on Banking, Housing, and Urban Affairs (115th Congress)",1,,,115,SSBK,
+273,"Securities, Insurance, and Investment (115th Congress)",1,,,115,SSBK04,"Senate Committee on Banking, Housing, and Urban Affairs (115th Congress)"
+274,National Security and International Trade and Finance (115th Congress),1,,,115,SSBK05,"Senate Committee on Banking, Housing, and Urban Affairs (115th Congress)"
+275,Financial Institutions and Consumer Protection (115th Congress),1,,,115,SSBK08,"Senate Committee on Banking, Housing, and Urban Affairs (115th Congress)"
+276,"Housing, Transportation, and Community Development (115th Congress)",1,,,115,SSBK09,"Senate Committee on Banking, Housing, and Urban Affairs (115th Congress)"
+277,Economic Policy (115th Congress),1,,,115,SSBK12,"Senate Committee on Banking, Housing, and Urban Affairs (115th Congress)"
+278,Senate Committee on the Budget (115th Congress),1,,,115,SSBU,
+279,"Senate Committee on Commerce, Science, and Transportation (115th Congress)",1,,,115,SSCM,
+280,"Aviation Operations, Safety, and Security (115th Congress)",1,,,115,SSCM01,"Senate Committee on Commerce, Science, and Transportation (115th Congress)"
+281,"Consumer Protection, Product Safety, Insurance, and Data Security (115th Congress)",1,,,115,SSCM20,"Senate Committee on Commerce, Science, and Transportation (115th Congress)"
+282,"Oceans, Atmosphere, Fisheries, and Coast Guard (115th Congress)",1,,,115,SSCM22,"Senate Committee on Commerce, Science, and Transportation (115th Congress)"
+283,"Space, Science, and Competitiveness (115th Congress)",1,,,115,SSCM24,"Senate Committee on Commerce, Science, and Transportation (115th Congress)"
+284,"Surface Transportation and Merchant Marine Infrastructure, Safety and Security (115th Congress)",1,,,115,SSCM25,"Senate Committee on Commerce, Science, and Transportation (115th Congress)"
+285,"Communications, Technology, Innovation, and the Internet (115th Congress)",1,,,115,SSCM26,"Senate Committee on Commerce, Science, and Transportation (115th Congress)"
+286,Senate Committee on Energy and Natural Resources (115th Congress),1,,,115,SSEG,
+287,Energy (115th Congress),1,,,115,SSEG01,Senate Committee on Energy and Natural Resources (115th Congress)
+288,"Public Lands, Forests, and Mining (115th Congress)",1,,,115,SSEG03,Senate Committee on Energy and Natural Resources (115th Congress)
+289,National Parks (115th Congress),1,,,115,SSEG04,Senate Committee on Energy and Natural Resources (115th Congress)
+290,Water and Power (115th Congress),1,,,115,SSEG07,Senate Committee on Energy and Natural Resources (115th Congress)
+291,Senate Committee on Environment and Public Works (115th Congress),1,,,115,SSEV,
+292,Transportation and Infrastructure (115th Congress),1,,,115,SSEV08,Senate Committee on Environment and Public Works (115th Congress)
+293,"Superfund, Waste Management, and Regulatory Oversight (115th Congress)",1,,,115,SSEV09,Senate Committee on Environment and Public Works (115th Congress)
+294,Clean Air and Nuclear Safety (115th Congress),1,,,115,SSEV10,Senate Committee on Environment and Public Works (115th Congress)
+295,"Fisheries, Water, and Wildlife (115th Congress)",1,,,115,SSEV15,Senate Committee on Environment and Public Works (115th Congress)
+296,Senate Committee on Finance (115th Congress),1,,,115,SSFI,
+297,"Social Security, Pensions, and Family Policy (115th Congress)",1,,,115,SSFI02,Senate Committee on Finance (115th Congress)
+298,Health Care (115th Congress),1,,,115,SSFI10,Senate Committee on Finance (115th Congress)
+299,Taxation and IRS Oversight (115th Congress),1,,,115,SSFI11,Senate Committee on Finance (115th Congress)
+300,"Energy, Natural Resources, and Infrastructure (115th Congress)",1,,,115,SSFI12,Senate Committee on Finance (115th Congress)
+301,"International Trade, Customs, and Global Competitiveness (115th Congress)",1,,,115,SSFI13,Senate Committee on Finance (115th Congress)
+302,Fiscal Responsibility and Economic Growth (115th Congress),1,,,115,SSFI14,Senate Committee on Finance (115th Congress)
+303,Senate Committee on Foreign Relations (115th Congress),1,,,115,SSFR,
+304,Europe and Regional Security Cooperation (115th Congress),1,,,115,SSFR01,Senate Committee on Foreign Relations (115th Congress)
+305,"East Asia, the Pacific, and International Cybersecurity Policy (115th Congress)",1,,,115,SSFR02,Senate Committee on Foreign Relations (115th Congress)
+306,"Western Hemisphere, Transnational Crime, Civilian Security, Democracy, Human Rights, and Global Women's Issues (115th Congress)",1,,,115,SSFR06,Senate Committee on Foreign Relations (115th Congress)
+307,"Near East, South Asia, Central Asia, and Counterterrorism (115th Congress)",1,,,115,SSFR07,Senate Committee on Foreign Relations (115th Congress)
+308,Africa and Global Health Policy (115th Congress),1,,,115,SSFR09,Senate Committee on Foreign Relations (115th Congress)
+309,"State Department and USAID Management, International Operations, and Bilateral International Development (115th Congress)",1,,,115,SSFR14,Senate Committee on Foreign Relations (115th Congress)
+310,"Multilateral International Development, Multilateral Institutions, and International Economic, Energy, and Environmental Policy (115th Congress)",1,,,115,SSFR15,Senate Committee on Foreign Relations (115th Congress)
+311,Senate Committee on Homeland Security and Governmental Affairs (115th Congress),1,,,115,SSGA,
+312,Permanent Subcommittee on Investigations (115th Congress),1,,,115,SSGA01,Senate Committee on Homeland Security and Governmental Affairs (115th Congress)
+313,Federal Spending Oversight and Emergency Management (115th Congress),1,,,115,SSGA18,Senate Committee on Homeland Security and Governmental Affairs (115th Congress)
+314,Regulatory Affairs and Federal Management (115th Congress),1,,,115,SSGA19,Senate Committee on Homeland Security and Governmental Affairs (115th Congress)
+315,"Senate Committee on Health, Education, Labor, and Pensions (115th Congress)",1,,,115,SSHR,
+316,Children and Families (115th Congress),1,,,115,SSHR09,"Senate Committee on Health, Education, Labor, and Pensions (115th Congress)"
+317,Employment and Workplace Safety (115th Congress),1,,,115,SSHR11,"Senate Committee on Health, Education, Labor, and Pensions (115th Congress)"
+318,Primary Health and Retirement Security (115th Congress),1,,,115,SSHR12,"Senate Committee on Health, Education, Labor, and Pensions (115th Congress)"
+319,Senate Committee on the Judiciary (115th Congress),1,,,115,SSJU,
+320,"Antitrust, Competition Policy and Consumer Rights (115th Congress)",1,,,115,SSJU01,Senate Committee on the Judiciary (115th Congress)
+321,Border Security and Immigration (115th Congress),1,,,115,SSJU04,Senate Committee on the Judiciary (115th Congress)
+322,The Constitution (115th Congress),1,,,115,SSJU21,Senate Committee on the Judiciary (115th Congress)
+323,Crime and Terrorism (115th Congress),1,,,115,SSJU22,Senate Committee on the Judiciary (115th Congress)
+324,"Privacy, Technology and the Law (115th Congress)",1,,,115,SSJU23,Senate Committee on the Judiciary (115th Congress)
+325,"Oversight, Agency Action, Federal Rights and Federal Courts (115th Congress)",1,,,115,SSJU25,Senate Committee on the Judiciary (115th Congress)
+326,Senate Committee on Rules and Administration (115th Congress),1,,,115,SSRA,
+327,Senate Committee on Small Business and Entrepreneurship (115th Congress),1,,,115,SSSB,
+328,Senate Committee on Veterans' Affairs (115th Congress),1,,,115,SSVA,
+329,United States Senate Caucus on International Narcotics Control (116th Congress),1,,,116,SCNC,
+330,Senate Select Committee on Ethics (116th Congress),1,,,116,SLET,
+331,Senate Committee on Indian Affairs (116th Congress),1,,,116,SLIA,
+332,Senate Select Committee on Intelligence (116th Congress),1,,,116,SLIN,
+333,Senate Special Committee on Aging (116th Congress),1,,,116,SPAG,
+334,"Senate Committee on Agriculture, Nutrition, and Forestry (116th Congress)",1,,,116,SSAF,
+335,"Commodities, Risk Management, and Trade (116th Congress)",1,,,116,SSAF13,"Senate Committee on Agriculture, Nutrition, and Forestry (116th Congress)"
+336,"Conservation, Forestry, and Natural Resources (116th Congress)",1,,,116,SSAF14,"Senate Committee on Agriculture, Nutrition, and Forestry (116th Congress)"
+337,Rural Development and Energy (116th Congress),1,,,116,SSAF15,"Senate Committee on Agriculture, Nutrition, and Forestry (116th Congress)"
+338,"Nutrition, Agricultural Research, and Specialty Crops (116th Congress)",1,,,116,SSAF16,"Senate Committee on Agriculture, Nutrition, and Forestry (116th Congress)"
+339,"Livestock, Marketing, and Agriculture Security (116th Congress)",1,,,116,SSAF17,"Senate Committee on Agriculture, Nutrition, and Forestry (116th Congress)"
+340,Senate Committee on Appropriations (116th Congress),1,,,116,SSAP,
+341,"Agriculture, Rural Development, Food and Drug Administration, and Related Agencies (116th Congress)",1,,,116,SSAP01,Senate Committee on Appropriations (116th Congress)
+342,Department of Defense (116th Congress),1,,,116,SSAP02,Senate Committee on Appropriations (116th Congress)
+343,Legislative Branch (116th Congress),1,,,116,SSAP08,Senate Committee on Appropriations (116th Congress)
+344,Department of Homeland Security (116th Congress),1,,,116,SSAP14,Senate Committee on Appropriations (116th Congress)
+345,"Commerce, Justice, Science, and Related Agencies (116th Congress)",1,,,116,SSAP16,Senate Committee on Appropriations (116th Congress)
+346,"Department of the Interior, Environment, and Related Agencies (116th Congress)",1,,,116,SSAP17,Senate Committee on Appropriations (116th Congress)
+347,"Departments of Labor, Health and Human Services, and Education, and Related Agencies (116th Congress)",1,,,116,SSAP18,Senate Committee on Appropriations (116th Congress)
+348,"Military Construction and Veterans Affairs, and Related Agencies (116th Congress)",1,,,116,SSAP19,Senate Committee on Appropriations (116th Congress)
+349,"State, Foreign Operations, and Related Programs (116th Congress)",1,,,116,SSAP20,Senate Committee on Appropriations (116th Congress)
+350,Energy and Water Development (116th Congress),1,,,116,SSAP22,Senate Committee on Appropriations (116th Congress)
+351,Financial Services and General Government (116th Congress),1,,,116,SSAP23,Senate Committee on Appropriations (116th Congress)
+352,"Transportation, Housing and Urban Development, and Related Agencies (116th Congress)",1,,,116,SSAP24,Senate Committee on Appropriations (116th Congress)
+353,Senate Committee on Armed Services (116th Congress),1,,,116,SSAS,
+354,SeaPower (116th Congress),1,,,116,SSAS13,Senate Committee on Armed Services (116th Congress)
+355,Airland (116th Congress),1,,,116,SSAS14,Senate Committee on Armed Services (116th Congress)
+356,Readiness and Management Support (116th Congress),1,,,116,SSAS15,Senate Committee on Armed Services (116th Congress)
+357,Strategic Forces (116th Congress),1,,,116,SSAS16,Senate Committee on Armed Services (116th Congress)
+358,Personnel (116th Congress),1,,,116,SSAS17,Senate Committee on Armed Services (116th Congress)
+359,Emerging Threats and Capabilities (116th Congress),1,,,116,SSAS20,Senate Committee on Armed Services (116th Congress)
+360,Cybersecurity (116th Congress),1,,,116,SSAS21,Senate Committee on Armed Services (116th Congress)
+361,"Senate Committee on Banking, Housing, and Urban Affairs (116th Congress)",1,,,116,SSBK,
+362,"Securities, Insurance, and Investment (116th Congress)",1,,,116,SSBK04,"Senate Committee on Banking, Housing, and Urban Affairs (116th Congress)"
+363,National Security and International Trade and Finance (116th Congress),1,,,116,SSBK05,"Senate Committee on Banking, Housing, and Urban Affairs (116th Congress)"
+364,Financial Institutions and Consumer Protection (116th Congress),1,,,116,SSBK08,"Senate Committee on Banking, Housing, and Urban Affairs (116th Congress)"
+365,"Housing, Transportation, and Community Development (116th Congress)",1,,,116,SSBK09,"Senate Committee on Banking, Housing, and Urban Affairs (116th Congress)"
+366,Economic Policy (116th Congress),1,,,116,SSBK12,"Senate Committee on Banking, Housing, and Urban Affairs (116th Congress)"
+367,Senate Committee on the Budget (116th Congress),1,,,116,SSBU,
+368,"Senate Committee on Commerce, Science, and Transportation (116th Congress)",1,,,116,SSCM,
+369,"Communications, Technology, Innovation, and the Internet (116th Congress)",1,,,116,SSCM26,"Senate Committee on Commerce, Science, and Transportation (116th Congress)"
+370,Aviation and Space (116th Congress),1,,,116,SSCM28,"Senate Committee on Commerce, Science, and Transportation (116th Congress)"
+371,"Manufacturing, Trade, and Consumer Protection (116th Congress)",1,,,116,SSCM29,"Senate Committee on Commerce, Science, and Transportation (116th Congress)"
+372,"Science, Oceans, Fisheries, and Weather (116th Congress)",1,,,116,SSCM30,"Senate Committee on Commerce, Science, and Transportation (116th Congress)"
+373,Security (116th Congress),1,,,116,SSCM31,"Senate Committee on Commerce, Science, and Transportation (116th Congress)"
+374,Transportation and Safety (116th Congress),1,,,116,SSCM32,"Senate Committee on Commerce, Science, and Transportation (116th Congress)"
+375,Senate Committee on Energy and Natural Resources (116th Congress),1,,,116,SSEG,
+376,Energy (116th Congress),1,,,116,SSEG01,Senate Committee on Energy and Natural Resources (116th Congress)
+377,"Public Lands, Forests, and Mining (116th Congress)",1,,,116,SSEG03,Senate Committee on Energy and Natural Resources (116th Congress)
+378,National Parks (116th Congress),1,,,116,SSEG04,Senate Committee on Energy and Natural Resources (116th Congress)
+379,Water and Power (116th Congress),1,,,116,SSEG07,Senate Committee on Energy and Natural Resources (116th Congress)
+380,Senate Committee on Environment and Public Works (116th Congress),1,,,116,SSEV,
+381,Transportation and Infrastructure (116th Congress),1,,,116,SSEV08,Senate Committee on Environment and Public Works (116th Congress)
+382,"Superfund, Waste Management, and Regulatory Oversight (116th Congress)",1,,,116,SSEV09,Senate Committee on Environment and Public Works (116th Congress)
+383,Clean Air and Nuclear Safety (116th Congress),1,,,116,SSEV10,Senate Committee on Environment and Public Works (116th Congress)
+384,"Fisheries, Water, and Wildlife (116th Congress)",1,,,116,SSEV15,Senate Committee on Environment and Public Works (116th Congress)
+385,Senate Committee on Finance (116th Congress),1,,,116,SSFI,
+386,"Social Security, Pensions, and Family Policy (116th Congress)",1,,,116,SSFI02,Senate Committee on Finance (116th Congress)
+387,Health Care (116th Congress),1,,,116,SSFI10,Senate Committee on Finance (116th Congress)
+388,Taxation and IRS Oversight (116th Congress),1,,,116,SSFI11,Senate Committee on Finance (116th Congress)
+389,"Energy, Natural Resources, and Infrastructure (116th Congress)",1,,,116,SSFI12,Senate Committee on Finance (116th Congress)
+390,"International Trade, Customs, and Global Competitiveness (116th Congress)",1,,,116,SSFI13,Senate Committee on Finance (116th Congress)
+391,Fiscal Responsibility and Economic Growth (116th Congress),1,,,116,SSFI14,Senate Committee on Finance (116th Congress)
+392,Senate Committee on Foreign Relations (116th Congress),1,,,116,SSFR,
+393,Europe and Regional Security Cooperation (116th Congress),1,,,116,SSFR01,Senate Committee on Foreign Relations (116th Congress)
+394,"East Asia, the Pacific, and International Cybersecurity Policy (116th Congress)",1,,,116,SSFR02,Senate Committee on Foreign Relations (116th Congress)
+395,"Western Hemisphere, Transnational Crime, Civilian Security, Democracy, Human Rights, and Global Women's Issues (116th Congress)",1,,,116,SSFR06,Senate Committee on Foreign Relations (116th Congress)
+396,"Near East, South Asia, Central Asia, and Counterterrorism (116th Congress)",1,,,116,SSFR07,Senate Committee on Foreign Relations (116th Congress)
+397,Africa and Global Health Policy (116th Congress),1,,,116,SSFR09,Senate Committee on Foreign Relations (116th Congress)
+398,"State Department and USAID Management, International Operations, and Bilateral International Development (116th Congress)",1,,,116,SSFR14,Senate Committee on Foreign Relations (116th Congress)
+399,"Multilateral International Development, Multilateral Institutions, and International Economic, Energy, and Environmental Policy (116th Congress)",1,,,116,SSFR15,Senate Committee on Foreign Relations (116th Congress)
+400,Senate Committee on Homeland Security and Governmental Affairs (116th Congress),1,,,116,SSGA,
+401,Permanent Subcommittee on Investigations (116th Congress),1,,,116,SSGA01,Senate Committee on Homeland Security and Governmental Affairs (116th Congress)
+402,Federal Spending Oversight and Emergency Management (116th Congress),1,,,116,SSGA18,Senate Committee on Homeland Security and Governmental Affairs (116th Congress)
+403,Regulatory Affairs and Federal Management (116th Congress),1,,,116,SSGA19,Senate Committee on Homeland Security and Governmental Affairs (116th Congress)
+404,"Senate Committee on Health, Education, Labor, and Pensions (116th Congress)",1,,,116,SSHR,
+405,Children and Families (116th Congress),1,,,116,SSHR09,"Senate Committee on Health, Education, Labor, and Pensions (116th Congress)"
+406,Employment and Workplace Safety (116th Congress),1,,,116,SSHR11,"Senate Committee on Health, Education, Labor, and Pensions (116th Congress)"
+407,Primary Health and Retirement Security (116th Congress),1,,,116,SSHR12,"Senate Committee on Health, Education, Labor, and Pensions (116th Congress)"
+408,Senate Committee on the Judiciary (116th Congress),1,,,116,SSJU,
+409,"Antitrust, Competition Policy and Consumer Rights (116th Congress)",1,,,116,SSJU01,Senate Committee on the Judiciary (116th Congress)
+410,Border Security and Immigration (116th Congress),1,,,116,SSJU04,Senate Committee on the Judiciary (116th Congress)
+411,The Constitution (116th Congress),1,,,116,SSJU21,Senate Committee on the Judiciary (116th Congress)
+412,Crime and Terrorism (116th Congress),1,,,116,SSJU22,Senate Committee on the Judiciary (116th Congress)
+413,"Oversight, Agency Action, Federal Rights and Federal Courts (116th Congress)",1,,,116,SSJU25,Senate Committee on the Judiciary (116th Congress)
+414,Intellectual Property (116th Congress),1,,,116,SSJU26,Senate Committee on the Judiciary (116th Congress)
+415,Senate Committee on Rules and Administration (116th Congress),1,,,116,SSRA,
+416,Senate Committee on Small Business and Entrepreneurship (116th Congress),1,,,116,SSSB,
+417,Senate Committee on Veterans' Affairs (116th Congress),1,,,116,SSVA,
+418,United States Senate Caucus on International Narcotics Control (117th Congress),1,,,117,SCNC,
+419,Senate Select Committee on Ethics (117th Congress),1,,,117,SLET,
+420,Senate Committee on Indian Affairs (117th Congress),1,,,117,SLIA,
+421,Senate Select Committee on Intelligence (117th Congress),1,,,117,SLIN,
+422,Senate Special Committee on Aging (117th Congress),1,,,117,SPAG,
+423,"Senate Committee on Agriculture, Nutrition, and Forestry (117th Congress)",1,,,117,SSAF,
+424,"Commodities, Risk Management, and Trade (117th Congress)",1,,,117,SSAF13,"Senate Committee on Agriculture, Nutrition, and Forestry (117th Congress)"
+425,"Conservation, Climate, Forestry, and Natural Resources (117th Congress)",1,,,117,SSAF14,"Senate Committee on Agriculture, Nutrition, and Forestry (117th Congress)"
+426,Rural Development and Energy (117th Congress),1,,,117,SSAF15,"Senate Committee on Agriculture, Nutrition, and Forestry (117th Congress)"
+427,"Food and Nutrition, Specialty Crops, Organics, and Research (117th Congress)",1,,,117,SSAF16,"Senate Committee on Agriculture, Nutrition, and Forestry (117th Congress)"
+428,"Livestock, Dairy, Poultry, Local Food Systems, and Food Safety and Security (117th Congress)",1,,,117,SSAF17,"Senate Committee on Agriculture, Nutrition, and Forestry (117th Congress)"
+429,Senate Committee on Appropriations (117th Congress),1,,,117,SSAP,
+430,"Agriculture, Rural Development, Food and Drug Administration, and Related Agencies (117th Congress)",1,,,117,SSAP01,Senate Committee on Appropriations (117th Congress)
+431,Defense (117th Congress),1,,,117,SSAP02,Senate Committee on Appropriations (117th Congress)
+432,Legislative Branch (117th Congress),1,,,117,SSAP08,Senate Committee on Appropriations (117th Congress)
+433,Homeland Security (117th Congress),1,,,117,SSAP14,Senate Committee on Appropriations (117th Congress)
+434,"Commerce, Justice, Science, and Related Agencies (117th Congress)",1,,,117,SSAP16,Senate Committee on Appropriations (117th Congress)
+435,"Interior, Environment, and Related Agencies (117th Congress)",1,,,117,SSAP17,Senate Committee on Appropriations (117th Congress)
+436,"Labor, Health and Human Services, and Education, and Related Agencies (117th Congress)",1,,,117,SSAP18,Senate Committee on Appropriations (117th Congress)
+437,"Military Construction, Veterans Affairs, and Related Agencies (117th Congress)",1,,,117,SSAP19,Senate Committee on Appropriations (117th Congress)
+438,"State, Foreign Operations, and Related Programs (117th Congress)",1,,,117,SSAP20,Senate Committee on Appropriations (117th Congress)
+439,Energy and Water Development (117th Congress),1,,,117,SSAP22,Senate Committee on Appropriations (117th Congress)
+440,Financial Services and General Government (117th Congress),1,,,117,SSAP23,Senate Committee on Appropriations (117th Congress)
+441,"Transportation, Housing and Urban Development, and Related Agencies (117th Congress)",1,,,117,SSAP24,Senate Committee on Appropriations (117th Congress)
+442,Senate Committee on Armed Services (117th Congress),1,,,117,SSAS,
+443,Seapower (117th Congress),1,,,117,SSAS13,Senate Committee on Armed Services (117th Congress)
+444,Airland (117th Congress),1,,,117,SSAS14,Senate Committee on Armed Services (117th Congress)
+445,Readiness and Management Support (117th Congress),1,,,117,SSAS15,Senate Committee on Armed Services (117th Congress)
+446,Strategic Forces (117th Congress),1,,,117,SSAS16,Senate Committee on Armed Services (117th Congress)
+447,Personnel (117th Congress),1,,,117,SSAS17,Senate Committee on Armed Services (117th Congress)
+448,Emerging Threats and Capabilities (117th Congress),1,,,117,SSAS20,Senate Committee on Armed Services (117th Congress)
+449,Cybersecurity (117th Congress),1,,,117,SSAS21,Senate Committee on Armed Services (117th Congress)
+450,"Senate Committee on Banking, Housing, and Urban Affairs (117th Congress)",1,,,117,SSBK,
+451,"Securities, Insurance, and Investment (117th Congress)",1,,,117,SSBK04,"Senate Committee on Banking, Housing, and Urban Affairs (117th Congress)"
+452,National Security and International Trade and Finance (117th Congress),1,,,117,SSBK05,"Senate Committee on Banking, Housing, and Urban Affairs (117th Congress)"
+453,Financial Institutions and Consumer Protection (117th Congress),1,,,117,SSBK08,"Senate Committee on Banking, Housing, and Urban Affairs (117th Congress)"
+454,"Housing, Transportation, and Community Development (117th Congress)",1,,,117,SSBK09,"Senate Committee on Banking, Housing, and Urban Affairs (117th Congress)"
+455,Economic Policy (117th Congress),1,,,117,SSBK12,"Senate Committee on Banking, Housing, and Urban Affairs (117th Congress)"
+456,Senate Committee on the Budget (117th Congress),1,,,117,SSBU,
+457,"Senate Committee on Commerce, Science, and Transportation (117th Congress)",1,,,117,SSCM,
+458,"Aviation Safety, Operations, and Innovation (117th Congress)",1,,,117,SSCM33,"Senate Committee on Commerce, Science, and Transportation (117th Congress)"
+459,"Communications, Media, and Broadband (117th Congress)",1,,,117,SSCM34,"Senate Committee on Commerce, Science, and Transportation (117th Congress)"
+460,"Consumer Protection, Product Safety, and Data Security (117th Congress)",1,,,117,SSCM35,"Senate Committee on Commerce, Science, and Transportation (117th Congress)"
+461,"Oceans, Fisheries, Climate Change, and Manufacturing (117th Congress)",1,,,117,SSCM36,"Senate Committee on Commerce, Science, and Transportation (117th Congress)"
+462,Space and Science (117th Congress),1,,,117,SSCM37,"Senate Committee on Commerce, Science, and Transportation (117th Congress)"
+463,"Surface Transportation, Maritime, Freight, and Ports (117th Congress)",1,,,117,SSCM38,"Senate Committee on Commerce, Science, and Transportation (117th Congress)"
+464,"Tourism, Trade, and Export Promotion (117th Congress)",1,,,117,SSCM39,"Senate Committee on Commerce, Science, and Transportation (117th Congress)"
+465,Senate Committee on Energy and Natural Resources (117th Congress),1,,,117,SSEG,
+466,Energy (117th Congress),1,,,117,SSEG01,Senate Committee on Energy and Natural Resources (117th Congress)
+467,"Public Lands, Forests, and Mining (117th Congress)",1,,,117,SSEG03,Senate Committee on Energy and Natural Resources (117th Congress)
+468,National Parks (117th Congress),1,,,117,SSEG04,Senate Committee on Energy and Natural Resources (117th Congress)
+469,Water and Power (117th Congress),1,,,117,SSEG07,Senate Committee on Energy and Natural Resources (117th Congress)
+470,Senate Committee on Environment and Public Works (117th Congress),1,,,117,SSEV,
+471,Transportation and Infrastructure (117th Congress),1,,,117,SSEV08,Senate Committee on Environment and Public Works (117th Congress)
+472,"Chemical Safety, Waste Management, Environmental Justice, and Regulatory Oversight (117th Congress)",1,,,117,SSEV09,Senate Committee on Environment and Public Works (117th Congress)
+473,"Clean Air, Climate, and Nuclear Safety (117th Congress)",1,,,117,SSEV10,Senate Committee on Environment and Public Works (117th Congress)
+474,"Fisheries, Wildlife, and Water (117th Congress)",1,,,117,SSEV15,Senate Committee on Environment and Public Works (117th Congress)
+475,Senate Committee on Finance (117th Congress),1,,,117,SSFI,
+476,"Social Security, Pensions, and Family Policy (117th Congress)",1,,,117,SSFI02,Senate Committee on Finance (117th Congress)
+477,Health Care (117th Congress),1,,,117,SSFI10,Senate Committee on Finance (117th Congress)
+478,Taxation and IRS Oversight (117th Congress),1,,,117,SSFI11,Senate Committee on Finance (117th Congress)
+479,"Energy, Natural Resources, and Infrastructure (117th Congress)",1,,,117,SSFI12,Senate Committee on Finance (117th Congress)
+480,"International Trade, Customs, and Global Competitiveness (117th Congress)",1,,,117,SSFI13,Senate Committee on Finance (117th Congress)
+481,Fiscal Responsibility and Economic Growth (117th Congress),1,,,117,SSFI14,Senate Committee on Finance (117th Congress)
+482,Senate Committee on Foreign Relations (117th Congress),1,,,117,SSFR,
+483,Europe and Regional Security Cooperation (117th Congress),1,,,117,SSFR01,Senate Committee on Foreign Relations (117th Congress)
+484,"East Asia, the Pacific, and International Cybersecurity Policy (117th Congress)",1,,,117,SSFR02,Senate Committee on Foreign Relations (117th Congress)
+485,"Western Hemisphere, Transnational Crime, Civilian Security, Democracy, Human Rights, and Global Women's Issues (117th Congress)",1,,,117,SSFR06,Senate Committee on Foreign Relations (117th Congress)
+486,"Near East, South Asia, Central Asia, and Counterterrorism (117th Congress)",1,,,117,SSFR07,Senate Committee on Foreign Relations (117th Congress)
+487,Africa and Global Health Policy (117th Congress),1,,,117,SSFR09,Senate Committee on Foreign Relations (117th Congress)
+488,"State Department and USAID Management, International Operations, and Bilateral International Development (117th Congress)",1,,,117,SSFR14,Senate Committee on Foreign Relations (117th Congress)
+489,"Multilateral International Development, Multilateral Institutions, and International Economic, Energy, and Environmental Policy (117th Congress)",1,,,117,SSFR15,Senate Committee on Foreign Relations (117th Congress)
+490,Senate Committee on Homeland Security and Governmental Affairs (117th Congress),1,,,117,SSGA,
+491,Permanent Subcommittee on Investigations (117th Congress),1,,,117,SSGA01,Senate Committee on Homeland Security and Governmental Affairs (117th Congress)
+492,Emerging Threats and Spending Oversight (117th Congress),1,,,117,SSGA20,Senate Committee on Homeland Security and Governmental Affairs (117th Congress)
+493,Government Operations and Border Management (117th Congress),1,,,117,SSGA22,Senate Committee on Homeland Security and Governmental Affairs (117th Congress)
+494,"Senate Committee on Health, Education, Labor, and Pensions (117th Congress)",1,,,117,SSHR,
+495,Children and Families (117th Congress),1,,,117,SSHR09,"Senate Committee on Health, Education, Labor, and Pensions (117th Congress)"
+496,Employment and Workplace Safety (117th Congress),1,,,117,SSHR11,"Senate Committee on Health, Education, Labor, and Pensions (117th Congress)"
+497,Primary Health and Retirement Security (117th Congress),1,,,117,SSHR12,"Senate Committee on Health, Education, Labor, and Pensions (117th Congress)"
+498,Senate Committee on the Judiciary (117th Congress),1,,,117,SSJU,
+499,"Competition Policy, Antitrust, and Consumer Rights (117th Congress)",1,,,117,SSJU01,Senate Committee on the Judiciary (117th Congress)
+500,"Immigration, Citizenship, and Border Safety (117th Congress)",1,,,117,SSJU04,Senate Committee on the Judiciary (117th Congress)
+501,The Constitution (117th Congress),1,,,117,SSJU21,Senate Committee on the Judiciary (117th Congress)
+502,Criminal Justice and Counterterrorism (117th Congress),1,,,117,SSJU22,Senate Committee on the Judiciary (117th Congress)
+503,"Federal Courts, Oversight, Agency Action, and Federal Rights (117th Congress)",1,,,117,SSJU25,Senate Committee on the Judiciary (117th Congress)
+504,Intellectual Property (117th Congress),1,,,117,SSJU26,Senate Committee on the Judiciary (117th Congress)
+505,Human Rights and the Law (117th Congress),1,,,117,SSJU27,Senate Committee on the Judiciary (117th Congress)
+506,"Privacy, Technology, and the Law (117th Congress)",1,,,117,SSJU28,Senate Committee on the Judiciary (117th Congress)
+507,Senate Committee on Rules and Administration (117th Congress),1,,,117,SSRA,
+508,Senate Committee on Small Business and Entrepreneurship (117th Congress),1,,,117,SSSB,
+509,Senate Committee on Veterans' Affairs (117th Congress),1,,,117,SSVA,
+510,United States Senate Caucus on International Narcotics Control (118th Congress),1,,,118,SCNC,
+511,Senate Select Committee on Ethics (118th Congress),1,,,118,SLET,
+512,Senate Committee on Indian Affairs (118th Congress),1,,,118,SLIA,
+513,Senate Select Committee on Intelligence (118th Congress),1,,,118,SLIN,
+514,Senate Special Committee on Aging (118th Congress),1,,,118,SPAG,
+515,"Senate Committee on Agriculture, Nutrition, and Forestry (118th Congress)",1,,,118,SSAF,
+516,"Commodities, Risk Management, and Trade (118th Congress)",1,,,118,SSAF13,"Senate Committee on Agriculture, Nutrition, and Forestry (118th Congress)"
+517,"Conservation, Climate, Forestry, and Natural Resources (118th Congress)",1,,,118,SSAF14,"Senate Committee on Agriculture, Nutrition, and Forestry (118th Congress)"
+518,Rural Development and Energy (118th Congress),1,,,118,SSAF15,"Senate Committee on Agriculture, Nutrition, and Forestry (118th Congress)"
+519,"Food and Nutrition, Specialty Crops, Organics, and Research (118th Congress)",1,,,118,SSAF16,"Senate Committee on Agriculture, Nutrition, and Forestry (118th Congress)"
+520,"Livestock, Dairy, Poultry, Local Food Systems, and Food Safety and Security (118th Congress)",1,,,118,SSAF17,"Senate Committee on Agriculture, Nutrition, and Forestry (118th Congress)"
+521,Senate Committee on Appropriations (118th Congress),1,,,118,SSAP,
+522,"Agriculture, Rural Development, Food and Drug Administration, and Related Agencies (118th Congress)",1,,,118,SSAP01,Senate Committee on Appropriations (118th Congress)
+523,Defense (118th Congress),1,,,118,SSAP02,Senate Committee on Appropriations (118th Congress)
+524,Legislative Branch (118th Congress),1,,,118,SSAP08,Senate Committee on Appropriations (118th Congress)
+525,Homeland Security (118th Congress),1,,,118,SSAP14,Senate Committee on Appropriations (118th Congress)
+526,"Commerce, Justice, Science, and Related Agencies (118th Congress)",1,,,118,SSAP16,Senate Committee on Appropriations (118th Congress)
+527,"Interior, Environment, and Related Agencies (118th Congress)",1,,,118,SSAP17,Senate Committee on Appropriations (118th Congress)
+528,"Labor, Health and Human Services, and Education, and Related Agencies (118th Congress)",1,,,118,SSAP18,Senate Committee on Appropriations (118th Congress)
+529,"Military Construction, Veterans Affairs, and Related Agencies (118th Congress)",1,,,118,SSAP19,Senate Committee on Appropriations (118th Congress)
+530,"State, Foreign Operations, and Related Programs (118th Congress)",1,,,118,SSAP20,Senate Committee on Appropriations (118th Congress)
+531,Energy and Water Development (118th Congress),1,,,118,SSAP22,Senate Committee on Appropriations (118th Congress)
+532,Financial Services and General Government (118th Congress),1,,,118,SSAP23,Senate Committee on Appropriations (118th Congress)
+533,"Transportation, Housing and Urban Development, and Related Agencies (118th Congress)",1,,,118,SSAP24,Senate Committee on Appropriations (118th Congress)
+534,Senate Committee on Armed Services (118th Congress),1,,,118,SSAS,
+535,Seapower (118th Congress),1,,,118,SSAS13,Senate Committee on Armed Services (118th Congress)
+536,Airland (118th Congress),1,,,118,SSAS14,Senate Committee on Armed Services (118th Congress)
+537,Readiness and Management Support (118th Congress),1,,,118,SSAS15,Senate Committee on Armed Services (118th Congress)
+538,Strategic Forces (118th Congress),1,,,118,SSAS16,Senate Committee on Armed Services (118th Congress)
+539,Personnel (118th Congress),1,,,118,SSAS17,Senate Committee on Armed Services (118th Congress)
+540,Emerging Threats and Capabilities (118th Congress),1,,,118,SSAS20,Senate Committee on Armed Services (118th Congress)
+541,Cybersecurity (118th Congress),1,,,118,SSAS21,Senate Committee on Armed Services (118th Congress)
+542,"Senate Committee on Banking, Housing, and Urban Affairs (118th Congress)",1,,,118,SSBK,
+543,"Securities, Insurance, and Investment (118th Congress)",1,,,118,SSBK04,"Senate Committee on Banking, Housing, and Urban Affairs (118th Congress)"
+544,National Security and International Trade and Finance (118th Congress),1,,,118,SSBK05,"Senate Committee on Banking, Housing, and Urban Affairs (118th Congress)"
+545,Financial Institutions and Consumer Protection (118th Congress),1,,,118,SSBK08,"Senate Committee on Banking, Housing, and Urban Affairs (118th Congress)"
+546,"Housing, Transportation, and Community Development (118th Congress)",1,,,118,SSBK09,"Senate Committee on Banking, Housing, and Urban Affairs (118th Congress)"
+547,Economic Policy (118th Congress),1,,,118,SSBK12,"Senate Committee on Banking, Housing, and Urban Affairs (118th Congress)"
+548,Senate Committee on the Budget (118th Congress),1,,,118,SSBU,
+549,"Senate Committee on Commerce, Science, and Transportation (118th Congress)",1,,,118,SSCM,
+550,"Aviation Safety, Operations, and Innovation (118th Congress)",1,,,118,SSCM33,"Senate Committee on Commerce, Science, and Transportation (118th Congress)"
+551,"Communications, Media, and Broadband (118th Congress)",1,,,118,SSCM34,"Senate Committee on Commerce, Science, and Transportation (118th Congress)"
+552,"Consumer Protection, Product Safety, and Data Security (118th Congress)",1,,,118,SSCM35,"Senate Committee on Commerce, Science, and Transportation (118th Congress)"
+553,"Oceans, Fisheries, Climate Change, and Manufacturing (118th Congress)",1,,,118,SSCM36,"Senate Committee on Commerce, Science, and Transportation (118th Congress)"
+554,Space and Science (118th Congress),1,,,118,SSCM37,"Senate Committee on Commerce, Science, and Transportation (118th Congress)"
+555,"Surface Transportation, Maritime, Freight, and Ports (118th Congress)",1,,,118,SSCM38,"Senate Committee on Commerce, Science, and Transportation (118th Congress)"
+556,"Tourism, Trade, and Export Promotion (118th Congress)",1,,,118,SSCM39,"Senate Committee on Commerce, Science, and Transportation (118th Congress)"
+557,Senate Committee on Energy and Natural Resources (118th Congress),1,,,118,SSEG,
+558,Energy (118th Congress),1,,,118,SSEG01,Senate Committee on Energy and Natural Resources (118th Congress)
+559,"Public Lands, Forests, and Mining (118th Congress)",1,,,118,SSEG03,Senate Committee on Energy and Natural Resources (118th Congress)
+560,National Parks (118th Congress),1,,,118,SSEG04,Senate Committee on Energy and Natural Resources (118th Congress)
+561,Water and Power (118th Congress),1,,,118,SSEG07,Senate Committee on Energy and Natural Resources (118th Congress)
+562,Senate Committee on Environment and Public Works (118th Congress),1,,,118,SSEV,
+563,Transportation and Infrastructure (118th Congress),1,,,118,SSEV08,Senate Committee on Environment and Public Works (118th Congress)
+564,"Chemical Safety, Waste Management, Environmental Justice, and Regulatory Oversight (118th Congress)",1,,,118,SSEV09,Senate Committee on Environment and Public Works (118th Congress)
+565,"Clean Air, Climate, and Nuclear Safety (118th Congress)",1,,,118,SSEV10,Senate Committee on Environment and Public Works (118th Congress)
+566,"Fisheries, Water, and Wildlife (118th Congress)",1,,,118,SSEV15,Senate Committee on Environment and Public Works (118th Congress)
+567,Senate Committee on Finance (118th Congress),1,,,118,SSFI,
+568,"Social Security, Pensions, and Family Policy (118th Congress)",1,,,118,SSFI02,Senate Committee on Finance (118th Congress)
+569,Health Care (118th Congress),1,,,118,SSFI10,Senate Committee on Finance (118th Congress)
+570,Taxation and IRS Oversight (118th Congress),1,,,118,SSFI11,Senate Committee on Finance (118th Congress)
+571,"Energy, Natural Resources, and Infrastructure (118th Congress)",1,,,118,SSFI12,Senate Committee on Finance (118th Congress)
+572,"International Trade, Customs, and Global Competitiveness (118th Congress)",1,,,118,SSFI13,Senate Committee on Finance (118th Congress)
+573,Fiscal Responsibility and Economic Growth (118th Congress),1,,,118,SSFI14,Senate Committee on Finance (118th Congress)
+574,Senate Committee on Foreign Relations (118th Congress),1,,,118,SSFR,
+575,Europe and Regional Security Cooperation (118th Congress),1,,,118,SSFR01,Senate Committee on Foreign Relations (118th Congress)
+576,"East Asia, the Pacific, and International Cybersecurity Policy (118th Congress)",1,,,118,SSFR02,Senate Committee on Foreign Relations (118th Congress)
+577,"Western Hemisphere, Transnational Crime, Civilian Security, Democracy, Human Rights, and Global Women's Issues (118th Congress)",1,,,118,SSFR06,Senate Committee on Foreign Relations (118th Congress)
+578,"Near East, South Asia, Central Asia, and Counterterrorism (118th Congress)",1,,,118,SSFR07,Senate Committee on Foreign Relations (118th Congress)
+579,Africa and Global Health Policy (118th Congress),1,,,118,SSFR09,Senate Committee on Foreign Relations (118th Congress)
+580,"State Department and USAID Management, International Operations, and Bilateral International Development (118th Congress)",1,,,118,SSFR14,Senate Committee on Foreign Relations (118th Congress)
+581,"Multilateral International Development, Multilateral Institutions, and International Economic, Energy, and Environmental Policy (118th Congress)",1,,,118,SSFR15,Senate Committee on Foreign Relations (118th Congress)
+582,Senate Committee on Homeland Security and Governmental Affairs (118th Congress),1,,,118,SSGA,
+583,Permanent Subcommittee on Investigations (118th Congress),1,,,118,SSGA01,Senate Committee on Homeland Security and Governmental Affairs (118th Congress)
+584,Emerging Threats and Spending Oversight (118th Congress),1,,,118,SSGA20,Senate Committee on Homeland Security and Governmental Affairs (118th Congress)
+585,Government Operations and Border Management (118th Congress),1,,,118,SSGA22,Senate Committee on Homeland Security and Governmental Affairs (118th Congress)
+586,"Senate Committee on Health, Education, Labor, and Pensions (118th Congress)",1,,,118,SSHR,
+587,Children and Families (118th Congress),1,,,118,SSHR09,"Senate Committee on Health, Education, Labor, and Pensions (118th Congress)"
+588,Employment and Workplace Safety (118th Congress),1,,,118,SSHR11,"Senate Committee on Health, Education, Labor, and Pensions (118th Congress)"
+589,Primary Health and Retirement Security (118th Congress),1,,,118,SSHR12,"Senate Committee on Health, Education, Labor, and Pensions (118th Congress)"
+590,Senate Committee on the Judiciary (118th Congress),1,,,118,SSJU,
+591,"Competition Policy, Antitrust, and Consumer Rights (118th Congress)",1,,,118,SSJU01,Senate Committee on the Judiciary (118th Congress)
+592,"Immigration, Citizenship, and Border Safety (118th Congress)",1,,,118,SSJU04,Senate Committee on the Judiciary (118th Congress)
+593,The Constitution (118th Congress),1,,,118,SSJU21,Senate Committee on the Judiciary (118th Congress)
+594,Criminal Justice and Counterterrorism (118th Congress),1,,,118,SSJU22,Senate Committee on the Judiciary (118th Congress)
+595,"Federal Courts, Oversight, Agency Action, and Federal Rights (118th Congress)",1,,,118,SSJU25,Senate Committee on the Judiciary (118th Congress)
+596,Intellectual Property (118th Congress),1,,,118,SSJU26,Senate Committee on the Judiciary (118th Congress)
+597,Human Rights and the Law (118th Congress),1,,,118,SSJU27,Senate Committee on the Judiciary (118th Congress)
+598,"Privacy, Technology, and the Law (118th Congress)",1,,,118,SSJU28,Senate Committee on the Judiciary (118th Congress)
+599,Senate Committee on Rules and Administration (118th Congress),1,,,118,SSRA,
+600,Senate Committee on Small Business and Entrepreneurship (118th Congress),1,,,118,SSSB,
+601,Senate Committee on Veterans' Affairs (118th Congress),1,,,118,SSVA,
+602,United States Senate Caucus on International Narcotics Control (119th Congress),1,,,119,SCNC,
+603,Senate Select Committee on Ethics (119th Congress),1,,,119,SLET,
+604,Senate Committee on Indian Affairs (119th Congress),1,,,119,SLIA,
+605,Senate Select Committee on Intelligence (119th Congress),1,,,119,SLIN,
+606,Senate Special Committee on Aging (119th Congress),1,,,119,SPAG,
+607,"Senate Committee on Agriculture, Nutrition, and Forestry (119th Congress)",1,,,119,SSAF,
+608,"Commodities, Derivatives, Risk Management, and Trade (119th Congress)",1,,,119,SSAF13,"Senate Committee on Agriculture, Nutrition, and Forestry (119th Congress)"
+609,"Conservation, Forestry, Natural Resources, and Biotechnology (119th Congress)",1,,,119,SSAF14,"Senate Committee on Agriculture, Nutrition, and Forestry (119th Congress)"
+610,"Rural Development, Energy, and Credit (119th Congress)",1,,,119,SSAF15,"Senate Committee on Agriculture, Nutrition, and Forestry (119th Congress)"
+611,"Food and Nutrition, Specialty Crops, Organics, and Research (119th Congress)",1,,,119,SSAF16,"Senate Committee on Agriculture, Nutrition, and Forestry (119th Congress)"
+612,"Livestock, Dairy, Poultry, and Food Safety (119th Congress)",1,,,119,SSAF17,"Senate Committee on Agriculture, Nutrition, and Forestry (119th Congress)"
+613,Senate Committee on Appropriations (119th Congress),1,,,119,SSAP,
+614,"Agriculture, Rural Development, Food and Drug Administration, and Related Agencies (119th Congress)",1,,,119,SSAP01,Senate Committee on Appropriations (119th Congress)
+615,Department of Defense (119th Congress),1,,,119,SSAP02,Senate Committee on Appropriations (119th Congress)
+616,Legislative Branch (119th Congress),1,,,119,SSAP08,Senate Committee on Appropriations (119th Congress)
+617,Department of Homeland Security (119th Congress),1,,,119,SSAP14,Senate Committee on Appropriations (119th Congress)
+618,"Commerce, Justice, Science, and Related Agencies (119th Congress)",1,,,119,SSAP16,Senate Committee on Appropriations (119th Congress)
+619,"Department of Interior, Environment, and Related Agencies (119th Congress)",1,,,119,SSAP17,Senate Committee on Appropriations (119th Congress)
+620,"Departments of Labor, Health and Human Services, and Education, and Related Agencies (119th Congress)",1,,,119,SSAP18,Senate Committee on Appropriations (119th Congress)
+621,"Military Construction, Veterans Affairs, and Related Agencies (119th Congress)",1,,,119,SSAP19,Senate Committee on Appropriations (119th Congress)
+622,"State, Foreign Operations, and Related Programs (119th Congress)",1,,,119,SSAP20,Senate Committee on Appropriations (119th Congress)
+623,Energy and Water Development (119th Congress),1,,,119,SSAP22,Senate Committee on Appropriations (119th Congress)
+624,Financial Services and General Government (119th Congress),1,,,119,SSAP23,Senate Committee on Appropriations (119th Congress)
+625,"Transportation, Housing and Urban Development, and Related Agencies (119th Congress)",1,,,119,SSAP24,Senate Committee on Appropriations (119th Congress)
+626,Senate Committee on Armed Services (119th Congress),1,,,119,SSAS,
+627,Seapower (119th Congress),1,,,119,SSAS13,Senate Committee on Armed Services (119th Congress)
+628,Airland (119th Congress),1,,,119,SSAS14,Senate Committee on Armed Services (119th Congress)
+629,Readiness and Management Support (119th Congress),1,,,119,SSAS15,Senate Committee on Armed Services (119th Congress)
+630,Strategic Forces (119th Congress),1,,,119,SSAS16,Senate Committee on Armed Services (119th Congress)
+631,Personnel (119th Congress),1,,,119,SSAS17,Senate Committee on Armed Services (119th Congress)
+632,Emerging Threats and Capabilities (119th Congress),1,,,119,SSAS20,Senate Committee on Armed Services (119th Congress)
+633,Cybersecurity (119th Congress),1,,,119,SSAS21,Senate Committee on Armed Services (119th Congress)
+634,"Senate Committee on Banking, Housing, and Urban Affairs (119th Congress)",1,,,119,SSBK,
+635,"Securities, Insurance, and Investment (119th Congress)",1,,,119,SSBK04,"Senate Committee on Banking, Housing, and Urban Affairs (119th Congress)"
+636,National Security and International Trade and Finance (119th Congress),1,,,119,SSBK05,"Senate Committee on Banking, Housing, and Urban Affairs (119th Congress)"
+637,Financial Institutions and Consumer Protection (119th Congress),1,,,119,SSBK08,"Senate Committee on Banking, Housing, and Urban Affairs (119th Congress)"
+638,"Housing, Transportation, and Community Development (119th Congress)",1,,,119,SSBK09,"Senate Committee on Banking, Housing, and Urban Affairs (119th Congress)"
+639,Economic Policy (119th Congress),1,,,119,SSBK12,"Senate Committee on Banking, Housing, and Urban Affairs (119th Congress)"
+640,Digital Assets (119th Congress),1,,,119,SSBK13,"Senate Committee on Banking, Housing, and Urban Affairs (119th Congress)"
+641,Senate Committee on the Budget (119th Congress),1,,,119,SSBU,
+642,"Senate Committee on Commerce, Science, and Transportation (119th Congress)",1,,,119,SSCM,
+643,"Aviation, Space, and Innovation (119th Congress)",1,,,119,SSCM33,"Senate Committee on Commerce, Science, and Transportation (119th Congress)"
+644,Telecommunications and Media (119th Congress),1,,,119,SSCM34,"Senate Committee on Commerce, Science, and Transportation (119th Congress)"
+645,"Consumer Protection, Technology, and Data Privacy (119th Congress)",1,,,119,SSCM35,"Senate Committee on Commerce, Science, and Transportation (119th Congress)"
+646,"Coast Guard, Maritime, and Fisheries (119th Congress)",1,,,119,SSCM36,"Senate Committee on Commerce, Science, and Transportation (119th Congress)"
+647,"Science, Manufacturing, and Competitiveness (119th Congress)",1,,,119,SSCM37,"Senate Committee on Commerce, Science, and Transportation (119th Congress)"
+648,"Surface Transportation, Freight, Pipelines, and Safety (119th Congress)",1,,,119,SSCM38,"Senate Committee on Commerce, Science, and Transportation (119th Congress)"
+649,Senate Committee on Energy and Natural Resources (119th Congress),1,,,119,SSEG,
+650,Energy (119th Congress),1,,,119,SSEG01,Senate Committee on Energy and Natural Resources (119th Congress)
+651,"Public Lands, Forests, and Mining (119th Congress)",1,,,119,SSEG03,Senate Committee on Energy and Natural Resources (119th Congress)
+652,National Parks (119th Congress),1,,,119,SSEG04,Senate Committee on Energy and Natural Resources (119th Congress)
+653,Water and Power (119th Congress),1,,,119,SSEG07,Senate Committee on Energy and Natural Resources (119th Congress)
+654,Senate Committee on Environment and Public Works (119th Congress),1,,,119,SSEV,
+655,Transportation and Infrastructure (119th Congress),1,,,119,SSEV08,Senate Committee on Environment and Public Works (119th Congress)
+656,"Chemical Safety, Waste Management, Environmental Justice, and Regulatory Oversight (119th Congress)",1,,,119,SSEV09,Senate Committee on Environment and Public Works (119th Congress)
+657,"Clean Air, Climate, and Nuclear Innovation and Safety (119th Congress)",1,,,119,SSEV10,Senate Committee on Environment and Public Works (119th Congress)
+658,"Fisheries, Water, and Wildlife (119th Congress)",1,,,119,SSEV15,Senate Committee on Environment and Public Works (119th Congress)
+659,Senate Committee on Finance (119th Congress),1,,,119,SSFI,
+660,"Social Security, Pensions, and Family Policy (119th Congress)",1,,,119,SSFI02,Senate Committee on Finance (119th Congress)
+661,Health Care (119th Congress),1,,,119,SSFI10,Senate Committee on Finance (119th Congress)
+662,Taxation and IRS Oversight (119th Congress),1,,,119,SSFI11,Senate Committee on Finance (119th Congress)
+663,"Energy, Natural Resources, and Infrastructure (119th Congress)",1,,,119,SSFI12,Senate Committee on Finance (119th Congress)
+664,"International Trade, Customs, and Global Competitiveness (119th Congress)",1,,,119,SSFI13,Senate Committee on Finance (119th Congress)
+665,Fiscal Responsibility and Economic Growth (119th Congress),1,,,119,SSFI14,Senate Committee on Finance (119th Congress)
+666,Senate Committee on Foreign Relations (119th Congress),1,,,119,SSFR,
+667,Europe and Regional Security Cooperation (119th Congress),1,,,119,SSFR01,Senate Committee on Foreign Relations (119th Congress)
+668,"East Asia, the Pacific, and International Cybersecurity Policy (119th Congress)",1,,,119,SSFR02,Senate Committee on Foreign Relations (119th Congress)
+669,"Western Hemisphere, Transnational Crime, Civilian Security, Democracy, Human Rights, and Global Women's Issues (119th Congress)",1,,,119,SSFR06,Senate Committee on Foreign Relations (119th Congress)
+670,"Near East, South Asia, Central Asia, and Counterterrorism (119th Congress)",1,,,119,SSFR07,Senate Committee on Foreign Relations (119th Congress)
+671,Africa and Global Health Policy (119th Congress),1,,,119,SSFR09,Senate Committee on Foreign Relations (119th Congress)
+672,"State Department and USAID Management, International Operations, and Bilateral International Development (119th Congress)",1,,,119,SSFR14,Senate Committee on Foreign Relations (119th Congress)
+673,"Multilateral International Development, Multilateral Institutions, and International Economic, Energy, and Environmental Policy (119th Congress)",1,,,119,SSFR15,Senate Committee on Foreign Relations (119th Congress)
+674,Senate Committee on Homeland Security and Governmental Affairs (119th Congress),1,,,119,SSGA,
+675,Permanent Subcommittee on Investigations (119th Congress),1,,,119,SSGA01,Senate Committee on Homeland Security and Governmental Affairs (119th Congress)
+676,"Disaster Management, District of Columbia, and Census (119th Congress)",1,,,119,SSGA20,Senate Committee on Homeland Security and Governmental Affairs (119th Congress)
+677,"Border Management, Federal Workforce, and Regulatory Affairs (119th Congress)",1,,,119,SSGA22,Senate Committee on Homeland Security and Governmental Affairs (119th Congress)
+678,"Senate Committee on Health, Education, Labor, and Pensions (119th Congress)",1,,,119,SSHR,
+679,Education and the American Family (119th Congress),1,,,119,SSHR09,"Senate Committee on Health, Education, Labor, and Pensions (119th Congress)"
+680,Employment and Workplace Safety (119th Congress),1,,,119,SSHR11,"Senate Committee on Health, Education, Labor, and Pensions (119th Congress)"
+681,Primary Health and Retirement Security (119th Congress),1,,,119,SSHR12,"Senate Committee on Health, Education, Labor, and Pensions (119th Congress)"
+682,Senate Committee on the Judiciary (119th Congress),1,,,119,SSJU,
+683,"Antitrust, Competition Policy, and Consumer Rights (119th Congress)",1,,,119,SSJU01,Senate Committee on the Judiciary (119th Congress)
+684,Border Security and Immigration (119th Congress),1,,,119,SSJU04,Senate Committee on the Judiciary (119th Congress)
+685,The Constitution (119th Congress),1,,,119,SSJU21,Senate Committee on the Judiciary (119th Congress)
+686,Crime and Counterterrorism (119th Congress),1,,,119,SSJU22,Senate Committee on the Judiciary (119th Congress)
+687,"Federal Courts, Oversight, Agency Action, and Federal Rights (119th Congress)",1,,,119,SSJU25,Senate Committee on the Judiciary (119th Congress)
+688,Intellectual Property (119th Congress),1,,,119,SSJU26,Senate Committee on the Judiciary (119th Congress)
+689,"Privacy, Technology, and the Law (119th Congress)",1,,,119,SSJU28,Senate Committee on the Judiciary (119th Congress)
+690,Senate Committee on Rules and Administration (119th Congress),1,,,119,SSRA,
+691,Senate Committee on Small Business and Entrepreneurship (119th Congress),1,,,119,SSSB,
+692,Senate Committee on Veterans' Affairs (119th Congress),1,,,119,SSVA,

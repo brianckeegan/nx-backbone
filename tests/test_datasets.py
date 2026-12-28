@@ -99,9 +99,12 @@ def test_known_values():
         "party": "Independent",
         "state": "VT",
     }
-    budget = "Senate Committee on the Budget"
-    assert B.has_edge("Bernard Sanders", budget) and "part_of" not in B.nodes[budget]
-    assert B.nodes["Health Care"]["part_of"] == "Senate Committee on Finance"
+    committees = [(n, d) for n, d in B.nodes(data=True) if d["bipartite"]]
+    assert {d["congress"] for _, d in committees} == set(range(114, 120))
+    finance = "Senate Committee on Finance (119th Congress)"
+    assert "part_of" not in B.nodes[finance]
+    assert B.nodes["Health Care (119th Congress)"]["part_of"] == finance
+    assert all(d.get("part_of", n) in B for n, d in committees)
 
 
 def test_each_call_returns_a_new_object():
