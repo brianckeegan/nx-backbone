@@ -20,6 +20,23 @@ null models as they are.  Here we change them:
 5. what **transforming the weights** does to each method.
 
 Every number below is computed when the documentation is built.
+
+.. admonition:: In short
+
+   - **You know the groups:** use ``hypergeometric_filter(groups=...)``. The backbone
+     then shows :ref:`what the groups do not explain <an-groups>`. Do not use groups
+     that you found in the same network.
+   - **You know distances or other facts about pairs:** use ``covariate_filter``. In a
+     simulated trade network it keeps :ref:`only true partners <an-pairs>`, though not
+     all of them. Do not give it facts that depend on the weights.
+   - **A weight is not one event:** set ``unit=``, which :ref:`changes the size of the
+     backbone <an-event>`. Do not feed :ref:`transformed weights <an-transforms>` to a
+     count model.
+   - **The weights are more even, or more uneven, than the disparity filter assumes:**
+     fit :ref:`a="ml" <an-evenness>` once. Do not change *a* until the backbone looks
+     right.
+   - :ref:`The last section <an-knobs>` sums up the choice. To choose the null model
+     itself, see :doc:`/user_guide/choosing_method`.
 """
 
 # sphinx_gallery_thumbnail_path = "_static/example_figures/adapting_nulls/thumbnail.png"
@@ -59,6 +76,8 @@ def table(header, rows):
 
 
 # %%
+# .. _an-groups:
+#
 # Known groups
 # ------------
 #
@@ -225,6 +244,8 @@ assert strict.number_of_edges() < 6
 # sphinx_gallery_end_ignore
 
 # %%
+# .. _an-pairs:
+#
 # Distances and other facts about pairs
 # -------------------------------------
 #
@@ -393,6 +414,8 @@ figures.show(
 #   weight between every two groups fixed, where a covariate such as "same
 #   group" has one effect for all of them.
 #
+# .. _an-event:
+#
 # What is one event?
 # ------------------
 #
@@ -504,6 +527,8 @@ figures.show(
 # and no ``unit=`` can turn one into the other after the fact;
 # :ref:`the validation tutorial <cv-null>` shows what goes wrong.
 #
+# .. _an-evenness:
+#
 # How uneven should a node's weights be?
 # --------------------------------------
 #
@@ -591,6 +616,8 @@ figures.show(
 # integer counts there), so their estimates differ.  Whatever *a* you use,
 # report it with the backbone.
 #
+# .. _an-transforms:
+#
 # Transforming the weights
 # ------------------------
 #
@@ -675,6 +702,8 @@ assert transformed["GloSS", "4 w"] == transformed["GloSS", "original"]
 #   differently from sums of weights.
 
 # %%
+# .. _an-knobs:
+#
 # Which knob to turn
 # ------------------
 #

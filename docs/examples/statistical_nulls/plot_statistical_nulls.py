@@ -31,6 +31,24 @@ other facts about pairs of nodes.
 Every number below is computed when the documentation is built.  For the
 calls themselves, method by method, see the short how-to tutorial
 :doc:`/tutorials/statistical_backbone`.
+
+.. admonition:: In short
+
+   - **Which edges are heavy for their own nodes?** Use the disparity filter. Do not
+     count on it where the nodes have one or two edges: it :ref:`misses planted edges
+     there <sn-count-pairs>`.
+   - **Which pairs interact more than their activity explains?** Use the marginal
+     likelihood filter, with ``mtc="bh"`` and ``n_tests=`` the number of pairs. Do not
+     use a plain 0.05 on a sparse network: most edges :ref:`pass with nothing to find
+     <sparse-networks>`.
+   - **Does only the order of a node's weights mean anything?** Use LANS. Do not use
+     it on many tied weights, where it keeps :ref:`nearly every edge
+     <sparse-networks>`.
+   - **Should the number of edges of each node be explained too?** Use the ECM, but
+     not on a sparse network, where it :ref:`loses the planted edges <sn-count-pairs>`
+     after a correction.
+   - :ref:`The last section <sn-choose>` has the full advice, and
+     :doc:`/user_guide/choosing_method` includes methods without a null model.
 """
 
 # sphinx_gallery_thumbnail_path = "_static/example_figures/statistical_nulls/thumbnail.png"
@@ -758,6 +776,8 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
+# .. _sn-count-pairs:
+#
 # Count every pair as a test
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
@@ -1000,6 +1020,8 @@ assert 0 < len(degree_one) < len(ties) < len(weak)
 # too similar, links to tell.  The full comparison with R ``backbone`` and
 # ``netbone`` is in the design note on reference conventions in the
 # repository (``docs/design/reference-conventions.md``).
+#
+# .. _sn-choose:
 #
 # Choosing a null model
 # ---------------------

@@ -30,6 +30,23 @@ plotting code is left out of the page to keep the analysis readable; it is in
 the script and notebook you can download at the end. For a
 shorter, code-first reference to the same functions, see
 :doc:`/tutorials/hypergraph_backbone`.
+
+.. admonition:: In short
+
+   - **Which groups describe the others?** Use the :ref:`MDL backbone <hg-mdl>`. If
+     the important groups of each person matter more than a short description, use its
+     :ref:`local variant <hg-local>`.
+   - **Which groups meet more often than chance?** Use the :ref:`statistically
+     validated hypergraph <hg-validated>`, or the validated cores if a group always
+     meets with others present. Do not use them if groups hardly repeat, as in the
+     Davis data.
+   - **Do you need a smaller hypergraph with the same cuts?** Use
+     :func:`~nx_backbone.hypergraph_resistance_sparsifier`. Do not read what it keeps
+     as important: it is :ref:`a random draw <hg-cuts>`.
+   - **Is your question about pairs?** Then use a backbone of the :doc:`projection
+     </tutorials/bipartite_backbone>`. Do not project if the groups matter: the
+     projection :ref:`cannot tell a trio from three pairs <hg-pairs>`.
+   - For other data, see :doc:`/user_guide/choosing_method`.
 """
 
 # sphinx_gallery_thumbnail_path = "_static/example_figures/hypergraphs/thumbnail.png"
@@ -143,6 +160,8 @@ for guests, names in events_of.items():
         print(f"{' and '.join(names)} had the same {len(guests)} guests")
 
 # %%
+# .. _hg-pairs:
+#
 # 1. Groups versus pairs
 # ----------------------
 #
@@ -436,6 +455,8 @@ figures.show(
 # tied more than expected?". The methods below answer a different question:
 # "which *groups* do we need?". Their output is a **sub-hypergraph**, a subset
 # of the original hyperedges.
+#
+# .. _hg-mdl:
 #
 # 2. The MDL backbone
 # -------------------
@@ -759,6 +780,8 @@ print(
 )
 
 # %%
+# .. _hg-local:
+#
 # 3. The local MDL backbone
 # -------------------------
 #
@@ -938,6 +961,8 @@ figures.show(
 # such events. Choose the local backbone when each person's important groups
 # matter more than overall compression, and expect it to be denser and to
 # compress less than the global one.
+#
+# .. _hg-validated:
 #
 # 4. Statistically validated hypergraphs and cores
 # ------------------------------------------------
@@ -1177,6 +1202,8 @@ for s in range(1, max(sizes) + 1):
         break
 
 # %%
+# .. _hg-cuts:
+#
 # 6. A smaller hypergraph with the same cuts
 # ------------------------------------------
 #

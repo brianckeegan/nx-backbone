@@ -15,11 +15,8 @@ there.  Each comes with a **guarantee**, a property the backbone has by
 construction, whatever the data.  A **proximity score** asks whether the two
 endpoints of an edge share neighbors, which needs no weights at all.
 
-Use them when the guarantee is what your analysis needs (a connected
-skeleton to lay out, the routes a flow would take) or when the network has no
-weights to test.  Use a significance test when you need to say which ties are
-stronger than expected.  This tutorial works through one case study, the
-co-appearance network of the characters of *Les Misérables*, in five steps:
+This tutorial works through one case study, the co-appearance network of the
+characters of *Les Misérables*, in five steps:
 
 1. guarantees versus significance;
 2. weights as strengths or as distances;
@@ -31,6 +28,24 @@ Every number and figure on this page is computed when the documentation is
 built.  For the function-by-function reference, see the short tutorials
 :doc:`/tutorials/structural_methods`, :doc:`/tutorials/proximity_scoring`
 and :doc:`/tutorials/unweighted_sparsification`.
+
+.. admonition:: In short
+
+   - **You need a connected skeleton:** the maximum spanning tree has :ref:`the fewest
+     edges <sp-guarantees>`. If weights tie, the tree depends on the order of the
+     input. The ultrametric backbone does not, and it :ref:`contains every such tree
+     <sp-order>`.
+   - **You will compute shortest paths:** the metric backbone :ref:`keeps every
+     distance <sp-guarantees>`. Do not pass it weights that are lengths already:
+     :ref:`invert them first <sp-distances>`.
+   - **The network has no weights:** Jaccard scores :ref:`show tight groups and drop
+     the edges of the hub <sp-proximity>`; resource allocation and Adamic–Adar keep
+     them. To give every node a budget of edges, use :ref:`a sparsifier
+     <sp-sparsifiers>`.
+   - **Do not use these methods to say that an edge is stronger than chance.** That
+     takes a significance test, which in turn :ref:`guarantees no structure
+     <sp-guarantees>`.
+   - For other questions, see :doc:`/user_guide/choosing_method`.
 """
 
 # sphinx_gallery_thumbnail_path = "_static/example_figures/structural_proximity/thumbnail.png"
@@ -133,6 +148,8 @@ print(f"{G.number_of_nodes()} characters, {G.number_of_edges()} edges")
 print(f"weights from {min(weights)} to {max(weights)}, {len(set(weights))} distinct")
 
 # %%
+# .. _sp-guarantees:
+#
 # 1. Guarantees versus significance
 # ---------------------------------
 #
@@ -346,6 +363,8 @@ print(f"ultrametric backbone inside the metric backbone: {ultra_edges <= metric_
 # the table).
 
 # %%
+# .. _sp-distances:
+#
 # 2. Weights as strengths or as distances
 # ---------------------------------------
 #
@@ -550,6 +569,8 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
+# .. _sp-order:
+#
 # 3. Ties and order dependence
 # ----------------------------
 #
@@ -756,6 +777,8 @@ print(
 )
 
 # %%
+# .. _sp-proximity:
+#
 # 4. Proximity scores for unweighted graphs
 # -----------------------------------------
 #
@@ -966,6 +989,8 @@ Table(
 )
 
 # %%
+# .. _sp-sparsifiers:
+#
 # Sparsifiers: a budget per node
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #

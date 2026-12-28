@@ -25,6 +25,22 @@ It assumes you have read the :doc:`/quickstart`. The short how-to pages in
 :doc:`/tutorials/index` cover each method in more detail, and this page links
 to them along the way. Every number and figure below is computed when the
 documentation is built, so the text always matches the code.
+
+.. admonition:: In short
+
+   - **If the nodes differ a lot in strength, judge each edge by its own nodes.** On
+     the simulated network the disparity filter leaves more people with an edge than a
+     :ref:`weight cut of the same size <hb-same-size>`, and more of its edges lie
+     inside a department.
+   - **Do not use the disparity filter alone where most nodes have few edges.** On Les
+     Misérables it keeps :ref:`fewer edges than chance would pass <hb-alpha>`, and
+     none after a correction for multiple tests.
+   - **If the backbone must be connected, use a structural method**, such as the
+     maximum spanning tree. The disparity backbone :ref:`falls into pieces
+     <hb-compare>`.
+   - **Do not rely on one level or one method.** :ref:`Section 5 <hb-validate>` checks
+     both.
+   - For other data and other questions, see :doc:`/user_guide/choosing_method`.
 """
 
 # sphinx_gallery_thumbnail_path = "_static/example_figures/start_here/thumbnail.png"
@@ -739,6 +755,8 @@ figures.show(
 backbone = nb.threshold_filter(scored_S, "disparity_pvalue", 0.05, mtc="bh")
 
 # %%
+# .. _hb-same-size:
+#
 # The same size, but other edges
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
