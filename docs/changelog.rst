@@ -40,6 +40,10 @@ Version 0.5.1 (unreleased)
   your code uses it, expect other results, and names such as ``"Opioid Agonist [EPC]"``
   instead of ``"opioid agonist [epc]"``. To keep the old hypergraph, stay on version 0.5.0 or
   read it from https://zenodo.org/records/21937180.
+- **Changed data:** the example network ``power_grid`` is version 0.8 of its source
+  (November 2026) instead of 0.7, with 7,017 nodes and 9,011 edges (#264). *What to do:* if
+  your code uses it, expect slightly different results. To keep the old network, stay on
+  version 0.5.0 or read it from https://networks.skewed.de/net/pypsa_eur_grid.
 - :func:`~nx_backbone.doubly_stochastic_filter` works on the edges instead of a full matrix
   of all pairs of nodes, with the same results up to rounding (#256). On the power grid it
   takes half a second instead of about 6 minutes. With ``smoothing``, which fills the

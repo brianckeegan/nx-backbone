@@ -52,6 +52,7 @@ CONGRESS = (
     "https://raw.githubusercontent.com/unitedstates/congress-legislators/"
     "e8dfb02567d57572de695f6b400740139d6deeb2/{}.json"
 )
+PYPSA = "https://zenodo.org/records/23896564/files/{}.csv"
 NDC = "https://download.open.fda.gov/drug/ndc/drug-ndc-0001-of-0001.json.zip"
 CLDR = "https://www.unicode.org/Public/cldr/49.1/core.zip"
 LANGUAGES = (  # names of the languages that CLDR lists only by their code
@@ -126,7 +127,7 @@ def total_weights(edges, weight, directed, label=int):
         u, v = label(e["source"]), label(e["target"])
         if u != v:
             pair = (u, v) if directed or u < v else (v, u)
-            total[pair] += float(e[weight]) if isinstance(weight, str) else weight(e)
+            total[pair] += float(e[weight])
     return total
 
 
@@ -214,23 +215,33 @@ def us_airports(folder):
 
 
 def power_grid(folder):
-    nodes, edges = netzschleuder(folder, "pypsa_eur_grid", "v0.7")
-    header = ("id", "country", "voltage", "latitude", "longitude")
+    def read(table):
+        path = download(PYPSA.format(table), folder)
+        with open(path, encoding="utf-8", newline="") as handle:
+            return list(csv.DictReader(handle, quotechar="'"))
+
+    buses = read("buses")
+    ids = {bus["bus_id"]: i for i, bus in enumerate(buses)}
     rows = [
-        (
-            *(n[key] for key in ("index", "country", "voltage")),
-            *(f"{float(n[key]):.4f}" for key in ("latitude", "longitude")),
-        )
-        for n in nodes
+        (i, b["country"], b["voltage"], f"{float(b['y']):.4f}", f"{float(b['x']):.4f}")
+        for i, b in enumerate(buses)
     ]
-    write("power_grid_nodes", header, rows)
-
-    def capacity(e):
-        # MVA for lines and transformers, MW for direct current.
-        direct = e["type"] in ("link", "converter")
-        return float(e["p_nom" if direct else "s_nom"])
-
-    weights = total_weights(edges, capacity, False)
+    write(
+        "power_grid_nodes", ("id", "country", "voltage", "latitude", "longitude"), rows
+    )
+    # MVA for lines and transformers, MW for direct current.
+    capacity = {
+        "lines": "s_nom",
+        "transformers": "s_nom",
+        "links": "p_nom",
+        "converters": "p_nom",
+    }
+    edges = [
+        {"source": e["bus0"], "target": e["bus1"], "weight": e[column]}
+        for table, column in capacity.items()
+        for e in read(table)
+    ]
+    weights = total_weights(edges, "weight", False, ids.get)
     return len(rows), write_edges("power_grid", weights)
 
 
