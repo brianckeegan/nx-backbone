@@ -321,6 +321,17 @@ def test_sdsm_edge_constraints_cite_sdsm_ec():
     assert "Neal & Neal, 2023" in ec
 
 
+def test_sdsm_without_constraints_does_not_cite_sdsm_ec():
+    text = nb.describe_backbone("sdsm", prohibited=None, required=None)
+    assert "Edge Constraints" not in text
+
+
+def test_excluded_names_are_explained_in_any_case():
+    for name in ("BICM", "HypergraphBackbone", "hypergraphbackbone"):
+        with pytest.raises(ValueError, match=r"describe 'sdsm' instead|a result class"):
+            nb.describe_backbone(name)
+
+
 def test_signed_backbone_counts_signs():
     pytest.importorskip("scipy")
     G = nx.les_miserables_graph()
@@ -365,6 +376,25 @@ def test_svh_has_builtin_correction():
     assert "applied within the method (Benjamini & Hochberg, 1995)" in text
     with pytest.raises(ValueError, match="applies its own"):
         nb.describe_backbone("svh", alpha=0.01, mtc="holm")
+
+
+def test_validated_cores_are_groups_not_hyperedges():
+    edges = [(1, 2, 3)] * 3 + [(1, 4), (2, 5), (4, 5)]
+    result = nb.statistically_validated_cores(edges, alpha=0.5)
+    text = nb.describe_backbone("svc", alpha=0.5, original=edges, backbone=result)
+    assert "Groups of nodes were kept if" in text
+    assert f"The method validated {len(result.validated)} groups of nodes." in text
+    assert "yperedges were kept" not in text
+    assert "distinct hyperedges" not in text
+
+
+def test_hypergraph_methods_refuse_a_graph():
+    G = nx.Graph([("ab", "bc")])
+    for original, backbone in ((G, [("a", "b")]), ([("a", "b")], G)):
+        with pytest.raises(TypeError, match="not graphs"):
+            nb.describe_backbone(
+                "mdl_hypergraph_backbone", original=original, backbone=backbone
+            )
 
 
 def test_backbone_without_original(les_mis):
