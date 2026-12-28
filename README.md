@@ -14,45 +14,38 @@
 
 Backbone extraction algorithms for complex networks, built on [NetworkX](https://networkx.org/).
 
-A backbone keeps the links of a network that matter for a question and drops the rest.
-This library has methods for weighted, unweighted, directed, bipartite, temporal and
-higher-order (hypergraph) networks. A method scores every link of a NetworkX graph, and a
-filter keeps the links that pass. The public API has type annotations (`py.typed`), and
-the functions that take and return graphs can run on NetworkX backends such as
-`nx-parallel`.
+A backbone keeps the edges of a network that matter for a question and drops the rest. A
+method scores every edge of a NetworkX graph, and a filter keeps the edges that pass. There
+are methods for weighted, unweighted, directed, bipartite and temporal networks, and for
+hypergraphs.
 
-Full documentation: https://www.brianckeegan.com/nx-backbone/
+**[Documentation](https://www.brianckeegan.com/nx-backbone/)** · [Quickstart](https://www.brianckeegan.com/nx-backbone/quickstart.html) ·
+[Choosing a method](https://www.brianckeegan.com/nx-backbone/user_guide/choosing_method.html) ·
+[Gallery](https://www.brianckeegan.com/nx-backbone/tutorials/graph_gallery.html)
 
 ## Installation
 
-nx-backbone needs Python 3.12 or later. NetworkX, NumPy and SciPy are installed with it.
-
-**From PyPI**
+From PyPI:
 
 ```bash
 pip install nx-backbone
-pip install "nx-backbone[viz]"    # with Matplotlib, for the plotting functions
 ```
 
-**With conda**, from the [`brianckeegan` channel](https://anaconda.org/brianckeegan/nx-backbone) (the package is not on conda-forge)
+With conda:
 
 ```bash
 conda install -c brianckeegan -c conda-forge nx-backbone
 ```
 
-**From source on GitHub**
+The development version, from GitHub:
 
 ```bash
-# The latest development version
 pip install "nx-backbone @ git+https://github.com/brianckeegan/nx-backbone.git"
-
-# An editable copy, to change the code and run the tests
-git clone https://github.com/brianckeegan/nx-backbone.git
-cd nx-backbone
-pip install -e ".[test]"
 ```
 
-The [installation guide](https://www.brianckeegan.com/nx-backbone/install.html) covers plotting, the hypergraph and temporal network libraries, installing a particular version, and upgrading from `networkx-backbone`.
+It needs Python 3.12 or later. Plotting needs Matplotlib: `pip install "nx-backbone[viz]"`.
+The [installation guide](https://www.brianckeegan.com/nx-backbone/install.html) covers the optional libraries (pathpy 2, for
+temporal networks, is AGPL-3.0-or-later and not bundled), an editable copy, and upgrading from `networkx-backbone`.
 
 ## Quick start
 
@@ -88,122 +81,56 @@ print(
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/quickstart-dark.png">
-  <img alt="Two drawings of Les Misérables with the characters in the same places: all 254 links, and the 24 links of the backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/quickstart-light.png" width="100%">
+  <img alt="Two drawings of Les Misérables with the characters in the same places: all 254 edges, and the 24 edges of the backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/quickstart-light.png" width="100%">
 </picture>
 
 To use your own network, read it with pandas: `G = nb.to_graph(pd.read_csv("edges.csv"))`, with the
 columns `source`, `target` and `weight`
 ([more](https://www.brianckeegan.com/nx-backbone/quickstart.html#your-own-network)).
 
-This test is for weights that count independent events. [Choosing a method](https://www.brianckeegan.com/nx-backbone/user_guide/choosing_method.html)
-leads from your data and your question to one method, and says when not to use it. The
-[method gallery](https://www.brianckeegan.com/nx-backbone/tutorials/graph_gallery.html) draws every
-method's backbone beside the original graph. To cite the package, use
-[`CITATION.cff`](CITATION.cff).
+This test is for weights that count independent events.
+[Choosing a method](https://www.brianckeegan.com/nx-backbone/user_guide/choosing_method.html) leads from your data and your
+question to one method, and says when not to use it.
 
 ## What is in it
 
-The [API reference](https://www.brianckeegan.com/nx-backbone/api/index.html) lists every function.
+| Your question | Start with |
+|---------------|------------|
+| [Which edges are heavier than chance?](https://www.brianckeegan.com/nx-backbone/tutorials/statistical_backbone.html) | `disparity_filter`, `marginal_likelihood_filter` |
+| [What must survive: distances, connections, diffusion?](https://www.brianckeegan.com/nx-backbone/tutorials/structural_methods.html) | `metric_backbone`, `spanner_backbone`, `maximum_spanning_tree_backbone`, `adaptive_flow_backbone` |
+| [Which edges are inside groups, bridges, or errors?](https://www.brianckeegan.com/nx-backbone/tutorials/proximity_scoring.html) | `jaccard_backbone`, `link_reliability`; without weights, `lspar` |
+| [Who shares more events, papers or votes than expected?](https://www.brianckeegan.com/nx-backbone/tutorials/bipartite_backbone.html) | `sdsm`, `fdsm` |
+| [Which groups of any size matter?](https://www.brianckeegan.com/nx-backbone/tutorials/hypergraph_backbone.html) | `mdl_hypergraph_backbone`, `statistically_validated_hypergraph` |
+| [What lasts in a network over time?](https://www.brianckeegan.com/nx-backbone/tutorials/temporal_backbones.html) | `flatten_temporal`, `persistence` |
 
-### Which links are heavier than chance?
-| Your question | Functions |
-|---------------|-----------|
-| One node's links compared with each other | `disparity_filter`, `lans_filter`, `polya_filter`, `multiple_linkage_analysis` |
-| Links compared with the strength (or degree) of both ends | `marginal_likelihood_filter`, `noise_corrected_filter`, `hypergeometric_filter`, `ecm_filter`, `gloss_filter` |
-| Given distance, size or groups | `covariate_filter`, `hypergeometric_filter(groups=...)` |
-| Flows that are not returned | `direction_filter` |
-| A cutoff chosen by the data, without p-values | `mdl_backbone`, `select_threshold` |
-
-### What must survive in a smaller network?
-| Your question | Functions |
-|---------------|-----------|
-| Distances | `metric_backbone`, `spanner_backbone`, `high_salience_skeleton`, `edge_betweenness_filter`, `glab_filter` |
-| Connections | `maximum_spanning_tree_backbone`, `ultrametric_backbone`, `orthogonal_mst_backbone` |
-| Diffusion, cuts, holes | `adaptive_flow_backbone`, `effective_resistance_sparsifier`, `edge_collapse_backbone` |
-| Every node's strongest links | `strongest_n_ties`, `primary_linkage_analysis`, `local_scaling_backbone`, `doubly_stochastic_filter` |
-| The strongest links or cores of the network | `global_threshold_filter`, `global_sparsification`, `h_backbone`, `s_core_backbone`, `node_degree_filter`, `modularity_backbone` |
-| A planar graph | `triangulated_maximally_filtered_graph`, `planar_maximally_filtered_graph` |
-| Hierarchy or circulation in a directed flow | `hodge_decomposition` |
-
-### Which links are inside groups, bridges, or errors?
-| Your question | Functions |
-|---------------|-----------|
-| Shared neighbors | `jaccard_backbone`, `adamic_adar_index`, `resource_allocation_index` and other scores |
-| Sparse networks; links that may be errors | `ricci_curvature_backbone`, `link_reliability` |
-| Links without weights | `sparsify`, `lspar`, `local_degree` |
-
-### What if my data are not an ordinary network?
-| Your question | Functions |
-|---------------|-----------|
-| Matrices, tables, correlations | `to_graph`, `correlation_filter`, `partial_correlation_filter`, `multigraph_to_weighted`, `transform_weights` |
-| Two kinds of nodes | `sdsm`, `fdsm`, `fixedfill`, `fixedrow`, `fixedcol`, `backbone_from_projection` |
-| Groups of any size (hypergraphs) | `mdl_hypergraph_backbone`, `local_mdl_hypergraph_backbone`, `statistically_validated_hypergraph`, `hypergraph_resistance_sparsifier` |
-| Networks over time | `flatten_temporal`, `snapshots_from_events`, `persistence`, `backbone_stability`, `weight_trend`, `kalman_backbone`, `edge_persistence_hmm` |
-
-### Which edges do I keep, and can I trust them?
-| Your question | Functions |
-|---------------|-----------|
-| Filter the scores | `threshold_filter`, `fraction_filter`, `boolean_filter`, `consensus_backbone` |
-| Check and compare | `compare_backbones`, `check_null`, `bootstrap_support`, `qap_test` |
-| Draw and report | `compare_graphs`, `graph_difference`, `describe_backbone` |
-
-### Coming from netbone or R backbone
-
-The methods of [netbone](https://gitlab.liris.cnrs.fr/coregraphie/netbone) (Yassin et
-al., 2023) are here; [docs/design/yassin-2025-coverage.md](docs/design/yassin-2025-coverage.md)
-checks the package method by method against the two comparative studies by Yassin et al.
-(2025). So is every model of Neal's
-[Backbone 3.0](https://doi.org/10.1371/journal.pone.0349258), with its corrections for
-multiple testing (`mtc=`), signed backbones (`signed=True`), edge constraints
-(`sdsm(prohibited=, required=)`) and its `narrative` option (`describe_backbone`); see
-[docs/design/backbone-3.0-coverage.md](docs/design/backbone-3.0-coverage.md) and the
-[guide for R users](https://www.brianckeegan.com/nx-backbone/auto_examples/r_and_scale/plot_coming_from_r.html).
+The [API reference](https://www.brianckeegan.com/nx-backbone/api/index.html) lists every function. If you know the methods of
+[netbone](https://gitlab.liris.cnrs.fr/coregraphie/netbone) or of R's
+[backbone](https://doi.org/10.1371/journal.pone.0349258), they are here too: see the
+[guide for R users](https://www.brianckeegan.com/nx-backbone/auto_examples/r_and_scale/plot_coming_from_r.html), and the method
+by method lists for [netbone](docs/design/yassin-2025-coverage.md) and
+[backbone 3.0](docs/design/backbone-3.0-coverage.md).
 
 ## More examples
 
-### Bipartite backbone
+**Two kinds of nodes.** Which senators share more committees than chance?
 
 ```python
 B = nb.load_dataset("us_senators")  # senators and their committees, 2015-2026
 senators = [n for n, side in B.nodes(data="bipartite") if side == 0]
 
-# Which senators share more committees than chance? Holm's correction makes even
-# one false link unlikely (at most 5%).
+# Holm's correction makes even one false edge unlikely (at most 5%).
 scored = nb.sdsm(B, agent_nodes=senators)
 backbone = nb.threshold_filter(scored, "sdsm_pvalue", 0.05, mtc="holm")
 ```
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/senators-dark.png">
-  <img alt="Two drawings of United States senators in the same places: all 6,963 pairs that share a committee, and the 198 links of the backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/senators-light.png" width="100%">
+  <img alt="Two drawings of United States senators in the same places: all 6,963 pairs that share a committee, and the 198 edges of the backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/senators-light.png" width="100%">
 </picture>
 
-Projection weights follow the simple/hyper/ProbS/YCN formulations compared by
-[Coscia & Rossi (2019)](https://doi.org/10.1145/3341161.3342862)
-([arXiv:1906.09081](https://arxiv.org/abs/1906.09081)). Their "hyperbolic"
-weight is `1/d(z)` per shared artifact; pass `hyper_projection(..., newman=True)`
-(or `projection="newman"`) for Newman's (2001) `1/(d(z) - 1)` collaboration
-weight, which matches `nx.bipartite.collaboration_weighted_projected_graph`.
-
-Every bipartite function also takes an agents x artifacts incidence matrix
-(NumPy, SciPy sparse or pandas) instead of a graph, as R `backbone` does.
-The incidence stays sparse and pairs are scored in blocks of agent rows:
+**Groups of any size.** Which groups do the others already describe?
 
 ```python
-import scipy.sparse as sp
-
-M = sp.random_array((20_000, 5_000), density=0.01, format="csr")
-M.data[:] = 1
-backbone = nb.backbone_from_projection(M, method="sdsm", alpha=0.01)
-```
-
-### Hypergraph backbones
-
-Backbone a hypergraph (a collection of arbitrary-size hyperedges) directly:
-
-```python
-# Drop hyperedges that others describe
-# (Kirkley, Felippe, Malizia & Battiston, 2026)
 H = [(1, 2, 3, 4), (1, 2, 3), (2, 3, 4), (8, 9)]
 result = nb.mdl_hypergraph_backbone(H)
 print(result.backbone)  # [frozenset({1, 2, 3, 4}), frozenset({8, 9})]
@@ -214,109 +141,31 @@ print(result.backbone)  # [frozenset({1, 2, 3, 4}), frozenset({8, 9})]
   <img alt="The four groups of the example as outlines around their members; in the backbone, the groups 1-2-3-4 and 8-9 are left" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/groups-light.png" width="100%">
 </picture>
 
-```python
-# Keep hyperedges that recur more than chance (Musciotto, Battiston & Mantegna, 2021)
-# Nodes 1 and 2 meet only each other; 3 to 6 meet whoever sits next to them.
-events = [(1, 2)] * 5 + [(3, 4), (4, 5), (5, 6), (6, 3)] * 25
-svh = nb.statistically_validated_hypergraph(events, alpha=0.05)
-```
-
-Interoperate with the higher-order ecosystem (all optional, lazily imported), or
-reuse the bipartite projection backbones via the incidence graph:
-
-```python
-B, nodes = nb.hypergraph_to_bipartite(H)  # -> NetworkX bipartite graph
-scored = nb.sdsm(B, agent_nodes=nodes)  # projection backbone of a hypergraph
-
-nb.write_hif(H, "graph.hif")  # HIF interchange (xgi/HNX/HGX/HAT)
-edges = nb.from_xgi(xgi_hypergraph)  # xgi / hypernetx / hypergraphx / hat
-```
-
-### Temporal networks
-
-A network observed over time can be a dict of snapshots, a `MultiGraph` of
-timestamped events, or a `MultiGraph` of spans with `start`/`end`. The temporal
-module converts between the three forms and collapses any of them into one
-static weighted graph for the methods above:
+**Networks over time.** Which editors came back to a Wikipedia article in at least three years?
 
 ```python
 from datetime import timedelta
 
-# Who edited which Wikipedia article about networks, and when. With your own
-# pandas table of sources, targets and times: M = nb.from_event_table(df)
-M = nb.load_events("wikipedia_editors")
+M = nb.load_events("wikipedia_editors")  # who edited which article, and when
 years = nb.snapshots_from_events(M, freq=timedelta(days=365))  # one graph per year
 H = nb.flatten_temporal(years)  # one edge per pair; "n_obs" counts its years
-
-# Which editors came back to an article in at least three years?
 backbone = nb.threshold_filter(H, "n_obs", 3, mode="above")
 ```
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/edits-dark.png">
-  <img alt="Two drawings of Wikipedia editors and articles in the same places: all 10,764 links, and the 297 links of the backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/edits-light.png" width="100%">
+  <img alt="Two drawings of Wikipedia editors and articles in the same places: all 10,764 edges, and the 297 edges of the backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/edits-light.png" width="100%">
 </picture>
 
-`from_dynetx`, `from_teneto` and `from_pathpy` read the networks of those libraries.
+The senators and the editors are two of the
+[thirteen example networks](https://www.brianckeegan.com/nx-backbone/user_guide/datasets.html) in the package. Each has its own
+source, citation and license, which the package's license does not replace.
 
-Other functions score how lasting a link is, over the whole period or step by step; see
-the [temporal networks guide](https://www.brianckeegan.com/nx-backbone/user_guide/temporal.html).
+## Contributing
 
-## Example networks
-
-Thirteen networks ship with the package: biological, social, infrastructural and information
-networks; directed and bipartite graphs and two hypergraphs; none with more than 12,000 edges.
-
-```python
-G = nb.load_dataset("us_airports")  # seats on flights between 500 airports
-emails, counts = nb.load_hypergraph("enron_emails")
-nb.dataset_info("us_airports")["citation"]
-```
-
-The [datasets page](https://www.brianckeegan.com/nx-backbone/user_guide/datasets.html)
-lists them. Each has its own source, citation and license, which the package's license
-does not replace. A [benchmark](https://www.brianckeegan.com/nx-backbone/user_guide/network_benchmark.html)
-compares 16 methods on them,
-[another](https://www.brianckeegan.com/nx-backbone/user_guide/network_breakup.html) shows how the
-networks fall apart as methods get stricter, and
-[drawings](https://www.brianckeegan.com/nx-backbone/user_guide/network_drawings.html) show what the
-methods keep.
-
-## Dependencies
-
-- **Required**: Python >= 3.12, `networkx >= 3.4`, `numpy >= 2.2`, `scipy >= 1.15` (version floors match NetworkX's own)
-- **Matplotlib (optional)**: `matplotlib >= 3.10` (`[viz]`) draws the comparisons. Calling a function without the optional package it needs raises `ImportError`.
-- **pandas (optional, lazily imported)**: data-frame input (`to_graph`, bipartite incidence tables), pandas event tables (`from_event_table`, `to_event_table`), and frequency strings such as `freq="1D"` in the temporal module. Install it separately (`pip install pandas`). `transform_weights` accepts scikit-learn transformers by duck typing, so scikit-learn is never required.
-- **Backends (optional)**: install a NetworkX backend such as `nx-parallel` and list it in `nx.config.backend_priority` (see the backends user-guide page).
-- **Hypergraph interop (optional, lazily imported)**: `xgi >= 0.9.1`, `hypernetx >= 2.3.10`, `hypergraphx >= 1.7.7`, `HypergraphAnalysisToolbox >= 1.1.18` (extras `[xgi]`, `[hypernetx]`, `[hypergraphx]`, `[hat]`, or all four with `[interop]`)
-- **Temporal interop (optional, lazily imported)**: `dynetx >= 0.3.2`, `teneto >= 0.5.3`, `pathpy >= 2.2.0` (extras `[dynetx]`, `[teneto]`, `[pathpy]`, or all three with `[temporal-interop]`; use the `[teneto]` extra, because teneto alone does not import with current nilearn; pathpy 2 is AGPL-3.0-or-later and not bundled)
-
-## Testing
-
-```bash
-pip install -e ".[dev]"
-pytest --doctest-modules nx_backbone tests   # tests + docstring examples
-ruff check nx_backbone tests && ruff format --check nx_backbone tests   # CI lints more; see docs/contributing.rst
-```
-
-## Roadmap
-
-Planned work, open gaps, and recently completed milestones are tracked in the
-[roadmap](https://www.brianckeegan.com/nx-backbone/roadmap.html)
-([source](docs/roadmap.rst)).
-
-## Visualization gallery
-
-Backbone visualizations in the docs are generated with **Sphinx Gallery** from
-example scripts under `docs/examples/`.
-
-Build docs (including the graph comparison gallery and function-linked
-visualizations):
-
-```bash
-pip install -e ".[docs]"
-sphinx-build -b html docs docs/_build/html
-```
+The [contributing guide](https://www.brianckeegan.com/nx-backbone/contributing.html) says how to run the tests and build the
+documentation, and the [roadmap](https://www.brianckeegan.com/nx-backbone/roadmap.html) lists planned work. To cite the package,
+use [`CITATION.cff`](CITATION.cff).
 
 ## References
 
