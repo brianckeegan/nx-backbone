@@ -138,9 +138,9 @@ The median over the networks that each method takes:
      - Connections
      - Clusters
    * - ``disparity_filter``
-     - 7%
+     - 6%
      - 41%
-     - 28%
+     - 27%
      - 12%
      - 12%
    * - ``lans_filter``
@@ -163,7 +163,7 @@ The median over the networks that each method takes:
      - 71%
    * - ``global_threshold_filter``
      - 22%
-     - 55%
+     - 56%
      - 77%
      - 29%
      - 15%
@@ -261,7 +261,7 @@ all nodes, so hardly any connections are left, whatever the method.
      - 18%
    * - ``lans_filter``
      - 97%
-     - 30%
+     - 29%
      - 59%
      - 24%
    * - ``noise_corrected_filter``

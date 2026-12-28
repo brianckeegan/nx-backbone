@@ -72,8 +72,8 @@ The networks
    * - ``power_grid``
      - infrastructure
      - undirected
-     - 6,863
-     - 8,848
+     - 7,017
+     - 9,011
    * - ``social_networks_journal``
      - social
      - bipartite
@@ -136,8 +136,8 @@ number of pairs on side 0 that ``sdsm`` keeps with a Benjamini-Hochberg correcti
      - 699
      -
    * - ``power_grid``
-     - 373
-     - 7,023
+     - 374
+     - 7,166
      -
    * - ``social_networks_journal``
      -
@@ -333,10 +333,9 @@ Each node has a country, a voltage and coordinates.
   Data, 12, 277. Contains information from OpenStreetMap, which is made available
   under the Open Database License.
 - DOI: `10.1038/s41597-025-04550-7 <https://doi.org/10.1038/s41597-025-04550-7>`__
-- Source: https://zenodo.org/records/18619025
-- Changes: Version 0.7, read from https://networks.skewed.de/net/pypsa_eur_grid. The
-  capacities of parallel lines are added up. Other properties of the lines are left
-  out and coordinates are rounded to four decimals.
+- Source: https://zenodo.org/records/23896564
+- Changes: Version 0.8. The capacities of parallel lines are added up. Other
+  properties of the lines are left out and coordinates are rounded to four decimals.
 
 ``social_networks_journal``: Authors and papers of the journal Social Networks, 1978-2025
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

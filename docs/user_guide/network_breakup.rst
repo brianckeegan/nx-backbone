@@ -14,7 +14,7 @@ What we found
   :func:`~nx_backbone.high_salience_skeleton` needs 8% of the edges, in the median network,
   to keep 90% of the largest component. At 7%, half of it is gone.
 - **Many methods break a network sooner than chance does.** Edges in random order need 19%
-  for the same, the disparity filter 39%, the largest weights 39%, and shared neighbors 88%
+  for the same, the disparity filter 39%, the largest weights 39%, and shared neighbors 87%
   or more. Random edges fall everywhere, but these methods prefer some parts of the network.
   That is a fault only if you need the network in one piece.
 - **Networks break in two ways.** With the largest weights a network *shrinks*: at 10% of
@@ -106,15 +106,15 @@ curves above, on a linear axis: 1 would mean that the largest component never sh
      - 7%
      - 0.94
    * - ``jaccard_backbone``
-     - 88%
-     - 53%
+     - 87%
+     - 51%
      - 0.48
    * - ``adamic_adar_index``
-     - 88%
+     - 87%
      - 52%
      - 0.56
    * - ``neighborhood_overlap``
-     - 92%
+     - 91%
      - 51%
      - 0.56
    * - ``sdsm``
