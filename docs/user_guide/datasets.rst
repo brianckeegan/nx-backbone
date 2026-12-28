@@ -205,10 +205,10 @@ For the hypergraphs, this is how many groups are left with
      - Validated
    * - ``enron_emails``
      - 154
-     - 335
+     - 342
    * - ``drug_classes``
      - 408
-     - 1,114
+     - 1,132
 
 Sources
 -------

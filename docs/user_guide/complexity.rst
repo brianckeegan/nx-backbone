@@ -442,7 +442,7 @@ node i.
    * - ``statistically_validated_hypergraph``
      - ``O(sum_e |e| + m log m)``
      - ``O(m + n)``
-     - m=hyperedges, n=nodes; per-order binomial tests with FDR.
+     - m=hyperedges, n=nodes; per-order hypergeometric tests with FDR.
 
 Unweighted
 ----------

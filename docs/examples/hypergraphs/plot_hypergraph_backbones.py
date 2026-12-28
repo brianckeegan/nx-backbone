@@ -971,8 +971,9 @@ print(f"{len(meeting_log)} meetings among {len(colleagues)} colleagues")
 # Mantegna (2021) tests every observed hyperedge against a **null model**, a
 # random baseline that keeps how active each person is. Within each order
 # :math:`k`, with :math:`n_k` meetings of that size and :math:`d_i` of them
-# including person :math:`i`, the number of times a group meets is compared
-# with a binomial distribution whose mean is
+# including person :math:`i`, each person's meetings are drawn at random from
+# the :math:`n_k`. The number of times a group meets is compared with the
+# number of meetings that all its members then share, whose mean is
 # :math:`n_k \prod_i (d_i / n_k)`. The **p-value** is the chance of seeing the
 # group meet at least as often under that baseline. Because thousands of
 # groups are tested, the p-values are controlled with the Benjamini-Hochberg
@@ -1007,7 +1008,8 @@ for group in [*planted, hidden_core]:
 # sphinx_gallery_start_ignore
 assert frozenset((2, 3, 4)) in svh.validated
 assert frozenset((5, 6, 7, 8)) in svh.validated
-assert frozenset((0, 1)) not in svh.validated
+assert frozenset((0, 1)) in svh.validated
+assert svh.pvalues[frozenset((5, 6, 7, 8))] < 1e-6 * svh.pvalues[frozenset((0, 1))]
 assert frozenset(hidden_core) not in svh.pvalues
 _orders = [2, 3, 4]
 _order_names = {2: "Pairs", 3: "Trios", 4: "Quartets"}
@@ -1110,8 +1112,8 @@ figures.show(
 
 # %%
 # The printout and Figure 6 show two things. First, repetition is judged
-# relative to the order: a quartet that meets a few times is far more
-# surprising than a pair that meets a few more times, because random pairs
+# relative to the order: all three planted groups are validated, but the
+# quartet that met 5 times is far more surprising than the pair that met 8 times, because random pairs
 # overlap often while random quartets almost never do (compare the expected
 # counts in the table). Second, the trio that always came with a fourth
 # person is invisible to the SVH, since it never appears as a hyperedge of

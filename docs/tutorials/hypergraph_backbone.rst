@@ -177,9 +177,10 @@ as it is (Musciotto, Battiston & Mantegna, 2021). The data must therefore contai
 repeated interactions, or integer ``weights`` that count them. If each group appears only
 once, there is little to test::
 
-    events = [(1, 2)] * 5 + [(3, 4)] * 100      # {1, 2} co-occurs 5x; {3, 4} is background
+    # Nodes 1 and 2 meet only each other; 3 to 6 meet whoever sits next to them.
+    events = [(1, 2)] * 5 + [(3, 4), (4, 5), (5, 6), (6, 3)] * 25
     result = nb.statistically_validated_hypergraph(events, alpha=0.05)
-    print(result.validated)                     # [frozenset({1, 2})]
+    print(result.validated)  # [frozenset({1, 2})]
     print(result.pvalues[frozenset({1, 2})])
 
 :func:`~nx_backbone.statistically_validated_cores` also finds *parts* of hyperedges:

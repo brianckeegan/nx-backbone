@@ -192,7 +192,8 @@ result = nb.mdl_hypergraph_backbone(H)
 print(result.backbone)  # [frozenset({1, 2, 3, 4}), frozenset({8, 9})]
 
 # Keep hyperedges that recur more than chance (Musciotto, Battiston & Mantegna, 2021)
-events = [(1, 2)] * 5 + [(3, 4)] * 100  # repeats = interaction counts
+# Nodes 1 and 2 meet only each other; 3 to 6 meet whoever sits next to them.
+events = [(1, 2)] * 5 + [(3, 4), (4, 5), (5, 6), (6, 3)] * 25
 svh = nb.statistically_validated_hypergraph(events, alpha=0.05)
 ```
 

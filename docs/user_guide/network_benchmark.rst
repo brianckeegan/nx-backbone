@@ -230,11 +230,11 @@ The median over the networks that each method takes:
      - 63%
      - 33%
    * - ``statistically_validated_hypergraph``
-     - 51%
-     - 94%
+     - 52%
+     - 95%
      - 93%
-     - 90%
-     - 69%
+     - 92%
+     - 70%
    * - ``mdl_hypergraph_backbone``
      - 48%
      - 86%
@@ -323,10 +323,10 @@ all nodes, so hardly any connections are left, whatever the method.
      - 41%
      - 9%
    * - ``statistically_validated_hypergraph``
-     - 46%
-     - 70%
-     - 19%
-     - 16%
+     - 44%
+     - 72%
+     - 15%
+     - 14%
 
 Which methods agree
 -------------------

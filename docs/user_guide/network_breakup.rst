@@ -133,8 +133,8 @@ curves above, on a linear axis: 1 would mean that the largest component never sh
      - 5%
      - 0.88
    * - ``statistically_validated_hypergraph``
-     - 49%
-     - 18%
+     - 50%
+     - 19%
      - 0.75
    * - random order
      - 28%
