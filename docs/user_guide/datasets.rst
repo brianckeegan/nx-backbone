@@ -409,12 +409,13 @@ them anonymous.
 - Weight: number of edits that the editor made to the article.
 - License: `CC BY-SA 4.0 <https://creativecommons.org/licenses/by-sa/4.0/>`__
 - Citation: Wikipedia contributors (2026). Revision histories of the articles in the
-  category Network theory [Data set]. English Wikipedia.
+  category Network theory and its direct subcategories [Data set]. English Wikipedia.
 - Source: https://en.wikipedia.org/wiki/Category:Network_theory
-- Changes: All edits up to December 27, 2026. Edits by bots, by people without an
-  account and by temporary accounts are left out. Editors have numbers instead of
-  names, in the order of their first edit. Of the times, only the dates are kept. The
-  texts of the articles and of the comments on edits are left out.
+- Changes: The articles in the category and in its direct subcategories, with all
+  edits up to December 27, 2026. Edits by bots, by people without an account and by
+  temporary accounts are left out. Editors have numbers instead of names, in the order
+  of their first edit. Of the times, only the dates are kept. The texts of the
+  articles and of the comments on edits are left out.
 
 ``us_senators``: US senators and committees, 2015-2026
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

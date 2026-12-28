@@ -21,9 +21,10 @@ for the Securities and Exchange Commission in ``SEC_CONTACT``::
     python scripts/build_datasets.py /tmp/network-sources
 
 The edits of Wikipedia are not downloaded either.  They come from a file in that
-directory, ``network_theory.csv``, with a row for each revision of the articles, as the
-MediaWiki API lists them, and the columns ``revid``, ``page``, ``user``, ``anon``,
-``temp`` and ``timestamp``.  Without the file, the stored edits stay as they are.
+directory, ``network_theory.csv``, with a row for each revision of the articles in the
+category Network theory and its direct subcategories, as the MediaWiki API lists them, and
+the columns ``revid``, ``page``, ``user``, ``anon``, ``temp`` and ``timestamp``.  Without
+the file, the stored edits stay as they are.
 """
 
 import csv
