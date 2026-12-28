@@ -2087,6 +2087,18 @@ def test_adjust_array_matches_adjust_pvalues():
         )
 
 
+def test_fastball_checks_its_input():
+    with pytest.raises(ValueError, match="n_swaps must be >= 0"):
+        nb.fastball(np.zeros((0, 3)), n_swaps=-1)
+    with pytest.warns(UserWarning, match="entries other than 0 and 1") as caught:
+        R = nb.fastball([[5, 0], [-1, 1]], n_swaps=0)
+    assert caught[0].filename == __file__
+    assert R.tolist() == [[1, 0], [0, 1]]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        nb.fastball([[1.0, 0.0], [False, True]], seed=1)
+
+
 def test_invalid_mtc_raises(davis_southern_women_graph, davis_women_nodes):
     with pytest.raises(ValueError, match="unknown multiple-testing correction"):
         backbone_from_projection(

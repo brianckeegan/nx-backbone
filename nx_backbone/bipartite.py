@@ -1904,6 +1904,11 @@ def fastball(
     ValueError
         If *matrix* is not two-dimensional or *n_swaps* is negative.
 
+    Warns
+    -----
+    UserWarning
+        If *matrix* has entries other than 0 and 1.
+
     See Also
     --------
     fdsm
@@ -1929,15 +1934,23 @@ def fastball(
     if M.ndim != 2:
         raise ValueError("matrix must be two-dimensional")
 
+    if n_swaps is not None and n_swaps < 0:
+        raise ValueError("n_swaps must be >= 0")
+
     R = (M > 0).astype(int)
+    if (R != M).any():
+        warnings.warn(
+            "fastball: the matrix has entries other than 0 and 1; entries above 0 "
+            "count as 1, all others as 0.",
+            UserWarning,
+            stacklevel=2,
+        )
     n_rows, n_cols = R.shape
     if n_rows == 0 or n_cols == 0:
         return R.copy()
 
     if n_swaps is None:
         n_swaps = max(1, n_rows * 5)
-    if n_swaps < 0:
-        raise ValueError("n_swaps must be >= 0")
 
     rng = as_generator(seed)
     row_sets = [set(np.flatnonzero(R[i]).tolist()) for i in range(n_rows)]
