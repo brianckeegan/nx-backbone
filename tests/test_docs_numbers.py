@@ -170,6 +170,56 @@ def _first_backbone():
     return (H.size(), G.size(), *(f"{100 * s:.1f}" for s in shares))
 
 
+def _shares_that_pass():
+    """The share of a node's weight that passes at ``ALPHA``, by number of edges."""
+
+    def smallest(k):
+        for percent in range(1, 100):
+            star = nx.star_graph(k)
+            nx.set_edge_attributes(star, (100 - percent) / (k - 1), "weight")
+            star[0][1]["weight"] = percent
+            p = nb.disparity_filter(star)[0][1]["disparity_pvalue"]
+            if p < ALPHA + 1e-9:
+                return percent
+
+    return smallest(2), smallest(3), smallest(5)
+
+
+def _in_seconds():
+    """Edges kept with weights 60 times as large, without and with ``unit=60``."""
+    G = _lm().copy()
+    pairs = len(G) * (len(G) - 1) // 2
+    for *_, d in G.edges(data=True):
+        d["weight"] *= 60
+    kept = [
+        nb.threshold_filter(
+            nb.marginal_likelihood_filter(G, unit=unit),
+            "ml_pvalue",
+            ALPHA,
+            mtc="bh",
+            n_tests=pairs,
+        ).size()
+        for unit in (1, 60)
+    ]
+    assert kept[1] == _all_pairs("marginal_likelihood_filter", "ml_pvalue")
+    return kept
+
+
+def _with_a_tree():
+    G = _lm()
+    H = nb.threshold_filter(
+        nb.marginal_likelihood_filter(G),
+        "ml_pvalue",
+        ALPHA,
+        mtc="bh",
+        n_tests=len(G) * (len(G) - 1) // 2,
+    )
+    tree = nb.boolean_filter(nb.maximum_spanning_tree_backbone(G), "mst_keep")
+    both = nx.compose(tree, H)
+    assert nx.is_connected(both)
+    return H.size(), both.size()
+
+
 def _flagged(method, flag="mla_keep", **kw):
     return nb.boolean_filter(_scored(method, **kw), flag).number_of_edges()
 
@@ -500,6 +550,37 @@ NUMBERS = [
         "quickstart",
         "print(corrected.number_of_edges()) .. code-block:: none {} The test assumes",
         lambda: (_all_pairs("marginal_likelihood_filter", "ml_pvalue"),),
+    ),
+    (
+        "user_guide/choosing_method",
+        "The disparity filter keeps {} edges at 0.05, and none with",
+        lambda: (_kept("disparity_filter", "disparity_pvalue"),),
+    ),
+    (
+        "user_guide/choosing_method",
+        "must carry {}% of the weight of a node with two edges to pass at 0.05, "
+        "{}% with three edges, and {}% with five.",
+        lambda: _shares_that_pass(),
+    ),
+    (
+        "user_guide/choosing_method",
+        "the marginal likelihood filter keeps {} edges instead of {}. Pass",
+        lambda: _in_seconds(),
+    ),
+    (
+        "user_guide/choosing_method",
+        "every edge on a shortest path, here {} of {}. "
+        ":func:`~nx_backbone.spanner_backbone` keeps {}.",
+        lambda: (
+            _flagged("metric_backbone", "metric_keep"),
+            _lm().size(),
+            _flagged("spanner_backbone", "spanner_keep"),
+        ),
+    ),
+    (
+        "user_guide/choosing_method",
+        "The {} edges of the marginal likelihood filter then become {}.",
+        lambda: _with_a_tree(),
     ),
     # Hypergraphs (code comments that give the output).
     (

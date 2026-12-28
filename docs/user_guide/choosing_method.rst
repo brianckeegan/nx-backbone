@@ -302,6 +302,64 @@ network, and on networks with nothing to find.
 To see which kept links hang on a few events, use
 :func:`~nx_backbone.bootstrap_support`.
 
+.. _empty-or-full:
+
+My backbone is empty, or keeps almost everything
+------------------------------------------------
+
+First print ``backbone.number_of_edges()``. Nodes without edges stay in the graph, so a
+backbone can have many nodes and still be empty. The numbers below are for
+*Les Misérables* (77 nodes, 254 edges).
+
+It is empty, or almost
+~~~~~~~~~~~~~~~~~~~~~~
+
+- **The correction is stricter than your data allow.** The disparity filter keeps 9
+  edges at 0.05, and none with ``mtc="bh"``. This is a result: no edge stands out
+  enough to be called significant. You can report the backbone without a correction as a
+  description, or use a method that makes no claim about significance, such as
+  :func:`~nx_backbone.fraction_filter`.
+- **The nodes have few edges.** For the disparity filter, an edge must carry 95% of the
+  weight of a node with two edges to pass at 0.05, 78% with three edges, and 53% with
+  five. A node with one edge says nothing. In a sparse network, choose a method from
+  `What must survive?`_ instead.
+- **The weights are shares or have a large unit.** Tests for counts read a weight of 0.2
+  as a fifth of an event, so nothing can stand out. Give them the counts, or use the
+  disparity filter, which does not depend on the unit (:doc:`weight_transforms`).
+- **There were too few simulations.** The p-values of :func:`~nx_backbone.fdsm` cannot be
+  smaller than ``1 / (trials + 1)``. A warning says how many trials you need.
+
+It keeps almost everything
+~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+- **The weights are not counts, or their unit is small.** Seconds instead of minutes
+  look like sixty times as many events. With all weights multiplied by 60, the marginal
+  likelihood filter keeps 224 edges instead of 24. Pass ``unit=60``, and it is 24
+  again.
+- **Only the edges were counted as tests.** For the tests about all pairs of nodes, set
+  ``n_tests`` to the number of pairs (:ref:`choosing-sparse`).
+- **The null model does not fit,** for example because events come in bursts. Check it
+  with :func:`~nx_backbone.check_null` (:ref:`choosing-null-fits`).
+- **The method keeps what it promises, not a small network.** The metric backbone keeps
+  every edge on a shortest path, here 163 of 254. :func:`~nx_backbone.spanner_backbone`
+  keeps 86.
+- **A score was cut on the wrong side.** Small p-values and distances are strong; for
+  scores such as ``"jaccard"`` or ``"salience"``, high is strong. Use ``mode="above"``
+  in :func:`~nx_backbone.threshold_filter`, or ``ascending=False`` in
+  :func:`~nx_backbone.fraction_filter`. :ref:`score-attributes` lists every score.
+
+It falls into pieces
+~~~~~~~~~~~~~~~~~~~~
+
+Significance tests do not promise a connected backbone. If you need one, add the edges
+of a maximum spanning tree. They are there for the connection, not because they are
+significant, so say so when you report the backbone::
+
+    tree = nb.boolean_filter(nb.maximum_spanning_tree_backbone(G), "mst_keep")
+    connected = nx.compose(tree, backbone)
+
+The 24 edges of the marginal likelihood filter then become 81.
+
 Method comparison table
 -----------------------
 
