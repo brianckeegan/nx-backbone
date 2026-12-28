@@ -1,4 +1,4 @@
-"""The advice in ``docs/user_guide/workflow.rst`` on several networks of the
+"""The advice in ``docs/user_guide/your_data.rst`` on several networks of the
 same nodes: the code runs and is right, and the table is what it computes (#209).
 """
 
@@ -15,7 +15,7 @@ import nx_backbone as nb
 np = pytest.importorskip("numpy")
 stats = pytest.importorskip("scipy.stats")
 
-PAGE = Path(__file__).resolve().parents[1] / "docs" / "user_guide" / "workflow.rst"
+PAGE = Path(__file__).resolve().parents[1] / "docs" / "user_guide" / "your_data.rst"
 N, LAYERS, PLANTED, NETWORKS = 100, 4, 50, 20
 I, J = np.triu_indices(N, 1)
 
@@ -25,7 +25,7 @@ def _section():
         pytest.skip("docs not available")
     text = PAGE.read_text(encoding="utf-8")
     start = text.index(".. _workflow-layers:")
-    return text[start : text.index("\n.. _workflow-chosen-nodes:", start)]
+    return text[start:]  # the last section
 
 
 def _code_blocks():
