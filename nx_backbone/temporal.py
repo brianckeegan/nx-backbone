@@ -2072,16 +2072,26 @@ def _runs(table, mask, skip):
     return n_runs.tolist(), max_run.tolist(), share.tolist()
 
 
-def _scored_graph(table, keep, attrs, method, parameters, weight):
+def _scored_graph(table, keep, attrs, method, parameters, weight, *, unused=False):
     """The union of the edges *keep*, with their score attributes.
 
     The union comes from :func:`flatten_temporal` of the steps, so nodes,
     node and graph attributes, and each edge's summed *weight*, ``n_obs``,
     ``first`` and ``last`` follow its conventions; edge *j* (``keep[j]``
     true) then gets ``attrs[j]``, and the other edges are removed.
+
+    *unused* says that the method did not read the weights: then weights that
+    are text count as 1, as missing ones do.
     """
     steps = table.steps
-    H = flatten_temporal(dict(zip(steps.times, steps.graphs)), weight=weight)
+    text = unused and any(
+        isinstance(w, str) for G in steps.graphs for *_, w in G.edges(data=weight)
+    )
+    H = flatten_temporal(
+        dict(zip(steps.times, steps.graphs)),
+        weight=weight,
+        aggregate="count" if text else "sum",
+    )
     for j, (u, v) in enumerate(table.ends):
         if keep[j]:
             H.edges[u, v].update(attrs[j])
@@ -2359,7 +2369,13 @@ def observation_fraction(
                 d["obs_pvalue"] = p
         parameters["null"] = null
     return _scored_graph(
-        table, n, attrs, "observation_fraction", parameters, weight or "weight"
+        table,
+        n,
+        attrs,
+        "observation_fraction",
+        parameters,
+        weight or "weight",
+        unused=weight is None,
     )
 
 
@@ -2587,7 +2603,15 @@ def persistence(
             if a:
                 d["persistence_pvalue"] = runs_pvalue(k, a, b)
         parameters["null"] = null
-    return _scored_graph(table, n, attrs, "persistence", parameters, weight or "weight")
+    return _scored_graph(
+        table,
+        n,
+        attrs,
+        "persistence",
+        parameters,
+        weight or "weight",
+        unused=weight is None,
+    )
 
 
 def _resolve_scorer(method, key, caller="backbone_stability"):
@@ -3642,7 +3666,13 @@ def edge_persistence_hmm(
     )
     keep = [True] * len(table.ends)
     H = _scored_graph(
-        table, keep, attrs, "edge_persistence_hmm", parameters, bin_weight
+        table,
+        keep,
+        attrs,
+        "edge_persistence_hmm",
+        parameters,
+        bin_weight,
+        unused=observe == "presence" and weight is None,
     )
     # Diagnostic (#112): how much of the decoded activity was never seen.
     active = (fit["path"] == 1) & elig
