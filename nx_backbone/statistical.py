@@ -4957,6 +4957,8 @@ def _gloss_lattice_message(steps):
 
 def _check_gloss_lattice(w, steps, free):
     """Raise if convolving up to *free* weights on *steps* steps is infeasible."""
+    if free < 2:
+        return  # nothing to convolve
     length = free * steps
     if length > _GLOSS_MAX_LENGTH or length * (free - 1) * steps > 2 * _GLOSS_MAX_WORK:
         raise ValueError(_gloss_lattice_message(steps))
@@ -4980,6 +4982,14 @@ def _gloss_log_windows(free, strength, values, logp):
         return out
     order = active[np.argsort(free[active], kind="stable")]
     d_max = int(free[order[-1]])
+    if d_max < 2:
+        # At most one free weight: no convolution, and the grid can be huge.
+        rest = strength[active, None] - values
+        at = np.minimum(np.searchsorted(values, rest), len(values) - 1)
+        one = np.where(values[at] == rest, logp[at], -np.inf)
+        none = np.where(rest == 0, 0.0, -np.inf)
+        out[active] = np.where(free[active, None] == 0, none, one)
+        return out
     bounds = np.searchsorted(free[order], np.arange(d_max + 2))
     pmf = np.zeros(int(values[-1]) + 1)
     pmf[values] = np.exp(logp)
