@@ -111,7 +111,7 @@ you mean to test:
      - What it can mean
    * - fewer edges and larger weights
      - The null spreads weight over too many pairs. Counts that come in
-       bursts do this too, with no special ties, and make p-values too small.
+       bursts do this too, with nothing to find, and make p-values too small.
        Try :func:`~nx_backbone.covariate_filter`, which estimates the bursts and
        needs no covariate for it (``covariate_filter(G, {})``), or
        :func:`~nx_backbone.ecm_filter`, which also keeps the degrees.
@@ -119,8 +119,8 @@ you mean to test:
      - The null misjudges the degrees or strengths, and with them the
        expected weights of the hub's edges.
    * - more clustering, longer distances
-     - Structure beyond degrees and strengths. No null for weights or links
-       here reproduces it, except by keeping the links
+     - Structure beyond degrees and strengths. No null for weights or edges
+       here reproduces it, except by keeping the edges
        (:func:`~nx_backbone.gloss_filter`). If known groups explain it, use
        ``hypergeometric_filter(groups=...)``; if distance or another covariate
        does, :func:`~nx_backbone.covariate_filter`.
@@ -128,7 +128,7 @@ you mean to test:
      - Nothing: the null reproduces it by construction.
 
 Only nulls for a whole network can be simulated. The disparity and Pólya
-filters test one node's links at a time, and LANS has no model; for them
+filters test one node's edges at a time, and LANS has no model; for them
 :func:`~nx_backbone.check_null` raises an error. For worked examples, see
 :doc:`../tutorials/validating_backbones` and, for a null that does not fit,
 :ref:`cv-null`.
@@ -174,7 +174,7 @@ observed one::
     result.statistic, result.pvalue
 
 Both networks must have the same nodes; otherwise it raises an error, because
-only you know whether a missing node had no ties or was not observed. A small
+only you know whether a missing node had no edges or was not observed. A small
 p-value can mean only that the same nodes are hubs in both networks: the test
 does not control for how active each node is.
 

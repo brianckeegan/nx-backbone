@@ -1,9 +1,9 @@
 Proximity-Based Edge Scoring
 ============================
 
-Are the two ends of a link in the same group, or does the link bridge two groups? The
-proximity methods answer from the links around it, not from its weight. High scores mean
-embedded in a group; low scores mean a bridge, or an accidental link.
+Are the two ends of an edge in the same group, or does the edge bridge two groups? The
+proximity methods answer from the edges around it, not from its weight. High scores mean
+embedded in a group; low scores mean a bridge, or an accidental edge.
 
 Two cautions first. The scores are not p-values. And keeping the high scores **removes
 bridges**, so the backbone can fall into pieces: do not study paths or diffusion on it.
@@ -54,10 +54,10 @@ Where triangles are plentiful it gains little::
     H = nb.ricci_curvature_backbone(G)
     bridges = nb.threshold_filter(H, "ricci_curvature", 0, mode="below")
 
-**Links that may be errors.** :func:`~nx_backbone.link_reliability` divides the nodes
-into groups in many ways and averages the probability that these models give each link.
+**Edges that may be errors.** :func:`~nx_backbone.link_reliability` divides the nodes
+into groups in many ways and averages the probability that these models give each edge.
 It also works where linked nodes share no neighbors, as in a two-mode network, and is the
-slowest score here. For links between nearby places, as on a map, Jaccard did better.
+slowest score here. For edges between nearby places, as on a map, Jaccard did better.
 Look at the lowest scores before you delete them: the only bridge between two groups
 also gets a low one::
 
@@ -78,7 +78,7 @@ does, or to compare with published results.
 
 - :func:`~nx_backbone.dice_backbone` ranks edges exactly as Jaccard does.
 - :func:`~nx_backbone.cosine_backbone` divides by the geometric mean of the two degrees;
-  :func:`~nx_backbone.hub_promoted_index` by the smaller degree, which favors the links
+  :func:`~nx_backbone.hub_promoted_index` by the smaller degree, which favors the edges
   of hubs; :func:`~nx_backbone.hub_depressed_index` by the larger one, which does the
   opposite; :func:`~nx_backbone.lhn_local_index` by their product, which favors small
   degrees even more.
@@ -89,7 +89,7 @@ does, or to compare with published results.
 - :func:`~nx_backbone.preferential_attachment_score` is the product of the degrees. It
   ignores common neighbors, so it is a baseline and not a measure of similarity.
 - :func:`~nx_backbone.graph_distance_proximity` is 1 for every linked pair, so it is
-  only useful with ``all_pairs=True``, which also scores pairs without a link.
+  only useful with ``all_pairs=True``, which also scores pairs without an edge.
 
 What does a score reward?
 -------------------------

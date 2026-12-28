@@ -19,13 +19,13 @@ What are your weights?
   whether you wrote hours or minutes.
 - **Ratings or ranks**, where only the order means something. Use methods with "yes" in
   both columns, such as :func:`~nx_backbone.lans_filter`.
-- **Distances or costs**, where a small number is a strong tie. Every method here reads
-  a large weight as a strong tie, so invert them first, for example with
+- **Distances or costs**, where a small number is a strong edge. Every method here reads
+  a large weight as a strong edge, so invert them first, for example with
   ``nb.transform_weights(G, lambda d: 1 / d)``. The path methods turn weights back into
   lengths as :math:`1/w`.
 - **Correlations.** They can be negative and do not add up at a node, so no
   significance test here applies. See :ref:`workflow-correlations`.
-- **No weights.** Use the methods for links alone (:doc:`choosing_method`). A few weighted
+- **No weights.** Use the methods for edges alone (:doc:`choosing_method`). A few weighted
   functions, such as :func:`~nx_backbone.edge_collapse_backbone`, take
   ``weight=None`` and count every edge as 1; otherwise an edge without a weight raises
   an error.
@@ -54,7 +54,7 @@ the unit. A test checks every entry (``tests/test_weight_transforms.py``).
    * - :func:`~nx_backbone.strongest_n_ties`
      - yes
      - yes
-     - Keeps each node's heaviest links.
+     - Keeps each node's heaviest edges.
    * - :func:`~nx_backbone.global_sparsification`
      - yes
      - yes
@@ -62,7 +62,7 @@ the unit. A test checks every entry (``tests/test_weight_transforms.py``).
    * - :func:`~nx_backbone.primary_linkage_analysis`
      - yes
      - yes
-     - Keeps each node's heaviest link.
+     - Keeps each node's heaviest edge.
    * - :func:`~nx_backbone.maximum_spanning_tree_backbone`
      - yes
      - yes
@@ -283,13 +283,13 @@ Fitting is not always the better choice.  Where weights are more even than the u
 null expects, a fitted *a* below 1 makes the filter less cautious, and it can call
 ordinary variation significant.  In simulated networks of 150 nodes with nothing to
 find and weights that were counts, the fitted filter still kept 3% to 7% of the
-links after a Benjamini-Hochberg correction at 10%; the original kept almost none.  Use
+edges after a Benjamini-Hochberg correction at 10%; the original kept almost none.  Use
 ``a="ml"`` for weights that are *more* uneven, and report the estimate.
 
 The parameter has the same meaning as the reinforcement parameter of
 :func:`~nx_backbone.polya_filter`: with the shares held fixed, the
 Pólya filter's beta-binomial null converges to this Beta distribution as the
-node strength grows.  Only this symmetric family is offered, because the links
+node strength grows.  Only this symmetric family is offered, because the edges
 of a node are exchangeable under the null, so every share has mean
 :math:`1/k`.
 
@@ -370,7 +370,7 @@ Not offered
   fit reuses the weight being tested.
 - **Arbitrary share distributions in the disparity filter**, such as a
   Beta(:math:`c`, :math:`d`) with :math:`d \neq (k-1)c`: shares of
-  exchangeable links must have mean :math:`1/k`.
+  exchangeable edges must have mean :math:`1/k`.
 
 Still open (issue `#55 <https://github.com/brianckeegan/nx-backbone/issues/55>`_):
 a continuous-weight ECM, an overdispersed (beta-binomial) marginal likelihood

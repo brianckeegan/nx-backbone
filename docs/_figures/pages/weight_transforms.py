@@ -55,7 +55,7 @@ def _shares(name):
 
 
 def _kept_from(name):
-    """NODE's links in the disparity backbone at ALPHA under a transform."""
+    """NODE's edges in the disparity backbone at ALPHA under a transform."""
     H = nb.disparity_filter(_transformed(name))
     return sum(1 for *_, p in H.edges(NODE, data="disparity_pvalue") if p < ALPHA)
 
@@ -129,7 +129,7 @@ def _shares_alt() -> str:
     k = len(_shares("w"))
     tops = ", ".join(f"{lab} {_shares(t)[0]:.0%}" for t, (lab, _) in TRANSFORMS.items())
     return (
-        f"Line chart of the weight shares of {NODE}'s {k} links in Les "
+        f"Line chart of the weight shares of {NODE}'s {k} edges in Les "
         "Misérables, sorted from largest to smallest, under three transforms "
         f"of the weights, with a gray line at the even share 1/{k}. The "
         f"largest share is {tops}; the transformed shares lie closer to the "
@@ -148,9 +148,9 @@ def _shares_caption() -> str:
     )
     return (
         f"A transform changes what the disparity filter tests. {NODE} has {k} "
-        "links; the filter compares each link's share of his strength with "
+        "edges; the filter compares each edge's share of his strength with "
         f"an even split (gray line, 1/{k}). Square roots and logs pull the "
-        "shares toward that line, so fewer of them stand out: of his links, "
+        "shares toward that line, so fewer of them stand out: of his edges, "
         f"the backbone at p < {ALPHA} keeps {kept}."
     )
 
@@ -192,7 +192,7 @@ def draw_shares(mode):
     ax.set_ylim(0, None)
     ax.yaxis.set_major_locator(MultipleLocator(0.05))
     ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:.0%}"))
-    ax.set_xlabel(f"{NODE}'s links, largest share first")
+    ax.set_xlabel(f"{NODE}'s edges, largest share first")
     ax.set_ylabel("Share of his strength, w / s")
     ax.set_title(f"{NODE}'s weight shares under three transforms")
     ax.grid(True, axis="y")

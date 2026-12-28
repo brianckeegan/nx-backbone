@@ -48,11 +48,11 @@ The :mod:`~nx_backbone.statistical` methods compare each weight with a
 p-value is hard to explain by those features alone. What the null keeps decides what
 the p-value means:
 
-- **How one node divides its weight**, link by link.
+- **How one node divides its weight**, edge by edge.
   :func:`~nx_backbone.disparity_filter` (Serrano et al., 2009) assumes a random
   division, :func:`~nx_backbone.polya_filter` (Marcaccioli & Livan, 2019) one in
   which weight attracts weight, and :func:`~nx_backbone.lans_filter` (Foti et al.,
-  2011) compares each link with the node's other links.
+  2011) compares each edge with the node's other edges.
 - **How active the two nodes are.** In
   :func:`~nx_backbone.marginal_likelihood_filter` (Dianati, 2016) and
   :func:`~nx_backbone.noise_corrected_filter` (Coscia & Neffke, 2017), events pick
@@ -62,8 +62,8 @@ the p-value means:
   :func:`~nx_backbone.hypergeometric_filter` (Casiraghi et al., 2017), or facts such
   as distance, in :func:`~nx_backbone.covariate_filter`, whose null is a construction
   of this package.
-- **All links and all weights**, in :func:`~nx_backbone.gloss_filter` (Radicchi et
-  al., 2011), which keeps the links and draws each weight from all the weights.
+- **All edges and all weights**, in :func:`~nx_backbone.gloss_filter` (Radicchi et
+  al., 2011), which keeps the edges and draws each weight from all the weights.
 - **The total of a pair**, in :func:`~nx_backbone.direction_filter`: how is it split
   between the two directions?
 
@@ -71,11 +71,11 @@ the p-value means:
 :mod:`~nx_backbone.hybrid`, tests an edge's share of the shortest paths instead of its
 share of the weight.
 
-Two methods in the module are not tests. They choose which links of a node to keep
+Two methods in the module are not tests. They choose which edges of a node to keep
 from its weights alone, without a significance level:
 :func:`~nx_backbone.multiple_linkage_analysis` (Van Nuffel, 2007) compares them with
-ideal profiles such as "two equal links", and :func:`~nx_backbone.mdl_backbone`
-(Kirkley, 2025) looks for the split into strong and weak links that takes the fewest
+ideal profiles such as "two equal edges", and :func:`~nx_backbone.mdl_backbone`
+(Kirkley, 2025) looks for the split into strong and weak edges that takes the fewest
 bits to describe.
 
 What must the smaller network preserve?
@@ -84,14 +84,14 @@ What must the smaller network preserve?
 The :mod:`~nx_backbone.structural` methods use no null model. Each keeps a property
 of the network, whatever the noise in it:
 
-- the strongest ties, of the network or of each node
+- the strongest edges, of the network or of each node
   (:func:`~nx_backbone.global_threshold_filter`,
   :func:`~nx_backbone.global_sparsification`, :func:`~nx_backbone.strongest_n_ties`,
-  :func:`~nx_backbone.primary_linkage_analysis`), or ties that are strong on the
+  :func:`~nx_backbone.primary_linkage_analysis`), or edges that are strong on the
   scale of their nodes (:func:`~nx_backbone.local_scaling_backbone`,
   :func:`~nx_backbone.doubly_stochastic_filter`);
 - distances, exactly or up to a factor (:func:`~nx_backbone.metric_backbone`,
-  :func:`~nx_backbone.spanner_backbone`), or the links that short paths use most
+  :func:`~nx_backbone.spanner_backbone`), or the edges that short paths use most
   (:func:`~nx_backbone.high_salience_skeleton`,
   :func:`~nx_backbone.edge_betweenness_filter`);
 - connections (:func:`~nx_backbone.maximum_spanning_tree_backbone`,
@@ -105,7 +105,7 @@ of the network, whatever the noise in it:
 - components and holes (:func:`~nx_backbone.edge_collapse_backbone`);
 - important nodes and the edges among them (:func:`~nx_backbone.s_core_backbone`,
   :func:`~nx_backbone.node_degree_filter`,
-  :func:`~nx_backbone.modularity_backbone`), or heavy links and bridges
+  :func:`~nx_backbone.modularity_backbone`), or heavy edges and bridges
   (:func:`~nx_backbone.h_backbone`);
 - the hierarchy or the circulation in a directed flow
   (:func:`~nx_backbone.hodge_decomposition`).
@@ -113,18 +113,18 @@ of the network, whatever the noise in it:
 Does the network around an edge support it?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.proximity` methods look at links, not weights. Most, such as
+The :mod:`~nx_backbone.proximity` methods look at edges, not weights. Most, such as
 :func:`~nx_backbone.jaccard_backbone` and :func:`~nx_backbone.adamic_adar_index`, count
 the neighbors that two linked nodes share: many inside a group, few on a :term:`bridge`.
 :func:`~nx_backbone.ricci_curvature_backbone` also sees neighbors that are linked to
 each other. :func:`~nx_backbone.link_reliability` (Guimerà & Sales-Pardo, 2009) asks how
-likely the link is under models that divide the whole network into groups, so it also
+likely the edge is under models that divide the whole network into groups, so it also
 works where linked nodes share no neighbors, as in two-mode networks.
 
 For networks without weights, :mod:`~nx_backbone.unweighted` turns such scores into
-backbones node by node: :func:`~nx_backbone.lspar` (Satuluri et al., 2011) favors links
+backbones node by node: :func:`~nx_backbone.lspar` (Satuluri et al., 2011) favors edges
 with many shared neighbors, :func:`~nx_backbone.local_degree` (Hamann et al., 2016)
-links to hubs, and :func:`~nx_backbone.sparsify` is the framework behind both.
+edges to hubs, and :func:`~nx_backbone.sparsify` is the framework behind both.
 
 Networks of people and events, and of groups
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

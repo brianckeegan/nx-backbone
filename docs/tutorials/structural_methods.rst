@@ -173,7 +173,7 @@ order)::
 
     scored = nb.strongest_n_ties(G, n=2)
     backbone = nb.boolean_filter(scored, "strongest_n_ties_keep")
-    print(f"Strongest 2 ties: {backbone.number_of_edges()} edges")
+    print(f"Strongest 2 edges: {backbone.number_of_edges()} edges")
 
 **Primary linkage analysis** (Nystuen & Dacey, 1961): Keep each node's
 strongest outgoing edge, for example the main destination of each city's calls::
@@ -234,7 +234,7 @@ out, so one call covers every threshold::
     print(f"s-core (s=20): {backbone.number_of_edges()} edges")
 
 **Node degree filter**: Keep only nodes whose degree meets a threshold.
-One pass: nodes that keep fewer links afterward stay::
+One pass: nodes that keep fewer edges afterward stay::
 
     scored = nb.node_degree_filter(G, min_degree=2)
     backbone = nb.boolean_filter(scored, "node_degree_keep")

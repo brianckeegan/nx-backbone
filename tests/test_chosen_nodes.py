@@ -139,7 +139,7 @@ def test_section_states_the_computed_percentages():
     # A little slack: random streams may differ between NumPy versions.
     assert len(cells) == len(computed)
     assert np.allclose(cells, computed, rtol=0, atol=1.5), np.round(computed, 1)
-    null = re.search(r"only (\d+)% of the\s+tree's ties", _section())
+    null = re.search(r"only (\d+)% of the\s+tree's edges", _section())
     computed = _percentages(boost=1)["tree"][0]
     assert abs(int(null[1]) - computed) < 1.5, computed
 

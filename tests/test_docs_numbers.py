@@ -560,7 +560,7 @@ NUMBERS = [
     ),
     (
         "tutorials/statistical_backbone",
-        "Only {} of the {} ties pass",
+        "Only {} of the {} edges pass",
         lambda: (_karate_groups(), nx.karate_club_graph().number_of_edges()),
     ),
     (
@@ -773,7 +773,7 @@ def _nothing_planted(mean_degree, n=150):
 FACTS = [
     (
         _SB,
-        "it kept a fifth or more of the links with nothing to find",
+        "it kept a fifth or more of the edges with nothing to find",
         lambda: all(
             _nothing_planted(k)[0] >= 0.2 and _nothing_planted(k)[1] < 0.01
             for k in (5, 25)
@@ -794,7 +794,7 @@ FACTS = [
     ),
     (
         _SB,
-        "on this graph Weaver's keeps the most links",
+        "on this graph Weaver's keeps the most edges",
         lambda: (
             _flagged("multiple_linkage_analysis", deviation="weaver")
             > max(
