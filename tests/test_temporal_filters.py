@@ -255,6 +255,18 @@ def test_mixed_labels_and_order_invariance():
         _assert_same(_attrs(func(rev), names), expected)
 
 
+@pytest.mark.filterwarnings("ignore:HMM identifiability")
+def test_unused_weights_may_be_text():
+    S = [nx.Graph([("a", "b"), ("b", "c")]), nx.Graph([("a", "b")])] * 3
+    text = [G.copy() for G in S]
+    for G in text:
+        nx.set_edge_attributes(G, "strong", "weight")
+    for method in (nb.observation_fraction, nb.persistence, nb.edge_persistence_hmm):
+        assert dict(method(text).edges) == dict(method(S).edges), method.__name__
+        with pytest.raises(nx.NetworkXError, match="strong"):
+            method(text, weight="weight")
+
+
 def _perturbed_les_mis():
     """Four perturbed Les Misérables snapshots; Marius and Gavroche join late."""
     G = nx.les_miserables_graph()
