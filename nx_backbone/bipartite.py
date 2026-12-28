@@ -2839,9 +2839,11 @@ def backbone_from_weighted(
         If *kwargs* holds an argument that *method* does not take.
     ValueError
         If *method* is unknown, *alpha* is outside [0, 1] for a method with
-        p-values, ``method="global"`` lacks ``threshold``, *signed* or
-        *missing_as_zero* is ``True`` for a method that does not have it, an
-        option of the method is invalid, or a non-graph *G* is invalid (see
+        p-values, ``method="global"`` lacks ``threshold``,
+        *missing_as_zero* is ``True`` for a method that does not have it, or
+        *signed* is ``True`` for a method with scores that does not have it
+        (methods that only mark edges to keep ignore *signed*), an option of
+        the method is invalid, or a non-graph *G* is invalid (see
         :func:`~nx_backbone.to_graph`).
 
     Warns
@@ -2921,7 +2923,9 @@ def backbone_from_weighted(
         )
     scorer, key = getattr(nb, name), SCORE_KEYS[name]
     options = set(inspect.signature(scorer).parameters)
-    own = {"G", "weight", "signed", "missing_as_zero", "backend", "backend_kwargs"}
+    if hasattr(scorer, "backends"):  # NetworkX passes the call to a backend
+        options |= {"backend", "backend_kwargs"}
+    own = {"G", "weight", "signed", "missing_as_zero"}
     if unknown := [k for k in kwargs if k not in options - own]:
         raise TypeError(
             f"backbone_from_weighted() with method={method!r} got unexpected "

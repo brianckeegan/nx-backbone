@@ -1490,6 +1490,15 @@ def test_backbone_from_weighted_strongest_n_ties(les_miserables_weighted, wrappe
         wrapper(G, method="strongest_n_ties", n=0)
 
 
+def test_backbone_from_weighted_passes_the_backend_on(les_miserables_weighted):
+    G = les_miserables_weighted
+    expected = nb.backbone_from_weighted(G, "disparity")
+    H = nb.backbone_from_weighted(G, "disparity", backend="networkx")
+    assert dict(H.edges) == dict(expected.edges)
+    with pytest.raises(ImportError, match="no_such_backend"):
+        nb.backbone_from_weighted(G, "disparity", backend="no_such_backend")
+
+
 def _weighted_scorers_with_pvalues():
     """Function names of the weighted scorers with p-values and no other input."""
     for name, entry in nb.describe.METHODS.items():
