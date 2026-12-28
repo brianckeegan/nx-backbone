@@ -10,9 +10,10 @@ in :mod:`nx_backbone.filters`.
 All local methods use the same conventions: the neighborhood
 :math:`N(u)` of a node excludes the node itself (self-loops are ignored,
 so an endpoint is never counted as a common neighbor of an edge), and
-:math:`k_u = |N(u)|`.  For directed graphs neighborhoods are successor
-sets and :math:`k_u` is the out-degree.  Multigraphs are not supported;
-collapse them first with :func:`~nx_backbone.multigraph_to_weighted`.
+:math:`k_u = |N(u)|`.  A self-loop scores 0.  For directed graphs
+neighborhoods are successor sets and :math:`k_u` is the out-degree.
+Multigraphs are not supported; collapse them first with
+:func:`~nx_backbone.multigraph_to_weighted`.
 
 Local methods
 -------------
@@ -110,6 +111,11 @@ def _neighbor_sets(G):
     return {v: set(G[v]) - {v} for v in G}
 
 
+def _common(nbrs, u, v):
+    """Neighbors that *u* and *v* share; none for a self-loop."""
+    return nbrs[u] & nbrs[v] if u != v else set()
+
+
 def _degrees(nbrs):
     """Degree (out-degree for directed graphs) consistent with *nbrs*."""
     return {v: len(s) for v, s in nbrs.items()}
@@ -163,7 +169,7 @@ def neighborhood_overlap(G: nx.Graph) -> nx.Graph:
     H = G.copy()
     nbrs = _neighbor_sets(G)
     for u, v in H.edges():
-        H[u][v]["overlap"] = len(nbrs[u] & nbrs[v])
+        H[u][v]["overlap"] = len(_common(nbrs, u, v))
     return H
 
 
@@ -220,10 +226,8 @@ def jaccard_backbone(G: nx.Graph) -> nx.Graph:
     H = G.copy()
     nbrs = _neighbor_sets(G)
     for u, v in H.edges():
-        nu = nbrs[u]
-        nv = nbrs[v]
-        intersection = len(nu & nv)
-        union = len(nu | nv)
+        intersection = len(_common(nbrs, u, v))
+        union = len(nbrs[u] | nbrs[v])
         H[u][v]["jaccard"] = intersection / union if union > 0 else 0.0
     return H
 
@@ -280,7 +284,7 @@ def dice_backbone(G: nx.Graph) -> nx.Graph:
     nbrs = _neighbor_sets(G)
     deg = _degrees(nbrs)
     for u, v in H.edges():
-        intersection = len(nbrs[u] & nbrs[v])
+        intersection = len(_common(nbrs, u, v))
         denom = deg[u] + deg[v]
         H[u][v]["dice"] = (2.0 * intersection) / denom if denom > 0 else 0.0
     return H
@@ -338,7 +342,7 @@ def cosine_backbone(G: nx.Graph) -> nx.Graph:
     nbrs = _neighbor_sets(G)
     deg = _degrees(nbrs)
     for u, v in H.edges():
-        intersection = len(nbrs[u] & nbrs[v])
+        intersection = len(_common(nbrs, u, v))
         denom = math.sqrt(deg[u] * deg[v])
         H[u][v]["cosine"] = intersection / denom if denom > 0 else 0.0
     return H
@@ -397,7 +401,7 @@ def hub_promoted_index(G: nx.Graph) -> nx.Graph:
     nbrs = _neighbor_sets(G)
     deg = _degrees(nbrs)
     for u, v in H.edges():
-        intersection = len(nbrs[u] & nbrs[v])
+        intersection = len(_common(nbrs, u, v))
         denom = min(deg[u], deg[v])
         H[u][v]["hpi"] = intersection / denom if denom > 0 else 0.0
     return H
@@ -456,7 +460,7 @@ def hub_depressed_index(G: nx.Graph) -> nx.Graph:
     nbrs = _neighbor_sets(G)
     deg = _degrees(nbrs)
     for u, v in H.edges():
-        intersection = len(nbrs[u] & nbrs[v])
+        intersection = len(_common(nbrs, u, v))
         denom = max(deg[u], deg[v])
         H[u][v]["hdi"] = intersection / denom if denom > 0 else 0.0
     return H
@@ -513,7 +517,7 @@ def lhn_local_index(G: nx.Graph) -> nx.Graph:
     nbrs = _neighbor_sets(G)
     deg = _degrees(nbrs)
     for u, v in H.edges():
-        intersection = len(nbrs[u] & nbrs[v])
+        intersection = len(_common(nbrs, u, v))
         denom = deg[u] * deg[v]
         H[u][v]["lhn_local"] = intersection / denom if denom > 0 else 0.0
     return H
@@ -569,7 +573,7 @@ def preferential_attachment_score(G: nx.Graph) -> nx.Graph:
     H = G.copy()
     deg = _degrees(_neighbor_sets(G))
     for u, v in H.edges():
-        H[u][v]["pa"] = deg[u] * deg[v]
+        H[u][v]["pa"] = deg[u] * deg[v] if u != v else 0
     return H
 
 
@@ -626,7 +630,7 @@ def adamic_adar_index(G: nx.Graph) -> nx.Graph:
     nbrs = _neighbor_sets(G)
     deg = _degrees(nbrs)
     for u, v in H.edges():
-        common = nbrs[u] & nbrs[v]
+        common = _common(nbrs, u, v)
         score = sum(1.0 / math.log(deg[z]) for z in common if deg[z] > 1)
         H[u][v]["adamic_adar"] = score
     return H
@@ -687,7 +691,7 @@ def resource_allocation_index(G: nx.Graph) -> nx.Graph:
     nbrs = _neighbor_sets(G)
     deg = _degrees(nbrs)
     for u, v in H.edges():
-        common = nbrs[u] & nbrs[v]
+        common = _common(nbrs, u, v)
         score = sum(1.0 / deg[z] for z in common if deg[z] > 0)
         H[u][v]["resource_allocation"] = score
     return H
@@ -869,7 +873,7 @@ def local_path_index(
     cols = np.fromiter((node_idx[v] for _, v in edges), dtype=np.intp, count=len(edges))
     values = np.asarray(S[rows, cols]).ravel()
     for (u, v), val in zip(edges, values):
-        H[u][v]["lp"] = float(val)
+        H[u][v]["lp"] = float(val) if u != v else 0.0
     return H
 
 
