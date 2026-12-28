@@ -385,3 +385,19 @@ def test_the_code_on_the_page_about_your_data():
         exec(textwrap.dedent(block), result)
     assert result["counts"].values.tolist() == [["a", "b", 2], ["a", "c", 1]]
     assert set(result["backbone"].edges) == {("a", "b"), ("b", "c")}
+
+
+def test_the_quickstart_with_a_file(tmp_path, monkeypatch):
+    pd = pytest.importorskip("pandas")
+    path = Path(__file__).resolve().parents[1] / "docs" / "quickstart.rst"
+    if not path.exists():
+        pytest.skip("docs not available")
+    text = path.read_text(encoding="utf-8")
+    text = text[text.index(".. _own-network:") : text.index("Other questions, other")]
+    monkeypatch.chdir(tmp_path)
+    result = {"nx": nx, "nb": nb, "G": nx.les_miserables_graph()}
+    for block in re.findall(r"::\n\n((?: {4}.*\n|\n)+)", text):
+        exec(textwrap.dedent(block), result)
+    table = pd.read_csv("backbone.csv")
+    assert sorted(table.columns) == ["disparity_pvalue", "source", "target", "weight"]
+    assert len(table) == result["backbone"].number_of_edges() == 9

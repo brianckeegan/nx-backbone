@@ -86,6 +86,32 @@ The test assumes that the events are independent. Characters who appear together
 chapter after chapter, so read these 24 edges as the strongest candidates, and see
 :doc:`user_guide/choosing_method` before you use the test on your own data.
 
+.. _own-network:
+
+Your own network
+----------------
+
+Suppose ``edges.csv`` has a row for each pair of nodes, with the columns ``source``,
+``target`` and ``weight``. To try this without a file of your own, write one first::
+
+    nx.to_pandas_edgelist(G).to_csv("edges.csv", index=False)
+
+Then read it, score, filter and save (this needs pandas)::
+
+    import pandas as pd
+
+    G = nb.to_graph(pd.read_csv("edges.csv"))
+    scored = nb.disparity_filter(G)
+    backbone = nb.threshold_filter(scored, "disparity_pvalue", 0.05)
+    nx.to_pandas_edgelist(backbone).to_csv("backbone.csv", index=False)
+
+``backbone.csv`` has a row for each edge that is left, with its weight and its p-value.
+
+Weights must be positive, and a higher weight must mean a stronger edge. The disparity
+filter takes any such weights; other tests are for counts only.
+:doc:`user_guide/your_data` covers other column names, rows that repeat, matrices and
+correlations.
+
 Other questions, other methods
 ------------------------------
 
