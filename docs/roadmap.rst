@@ -93,6 +93,30 @@ breaking changes:
 - CI now runs tests on every push and pull request (Python 3.12-3.14 and a
   NetworkX-only job), along with ruff lint and format checks and doctests.
 
+Released in 0.6.0
+-----------------
+
+Released 2026-12-28: example networks with recent data, and faster methods. The
+:doc:`changelog` says which networks changed and how to keep the old ones.
+
+Example networks
+~~~~~~~~~~~~~~~~
+
+- **done** (`#264 <https://github.com/brianckeegan/nx-backbone/issues/264>`_): Recent data for the example networks, from flights of 2025 to
+  the committees of six Congresses.
+- **done** (`#276 <https://github.com/brianckeegan/nx-backbone/pull/276>`_): Wikipedia articles and their editors, the first network with
+  the time of each event, and ``load_events`` to load it.
+- **done** (`#274 <https://github.com/brianckeegan/nx-backbone/issues/274>`_): The boards of the S&P 500, from filings with the SEC.
+- **done** (`#272 <https://github.com/brianckeegan/nx-backbone/issues/272>`_): The similarity of Shakespeare's sonnets, from text embeddings.
+
+Speed
+~~~~~
+
+- **done** (`#246 <https://github.com/brianckeegan/nx-backbone/issues/246>`_, `#255 <https://github.com/brianckeegan/nx-backbone/issues/255>`_): SciPy searches the shortest paths in five structural methods.
+- **done** (`#256 <https://github.com/brianckeegan/nx-backbone/issues/256>`_, `#257 <https://github.com/brianckeegan/nx-backbone/issues/257>`_, `#258 <https://github.com/brianckeegan/nx-backbone/issues/258>`_): ``doubly_stochastic_filter``,
+  ``graph_distance_proximity`` and ``marginal_likelihood_filter`` no longer do work that the
+  result does not need.
+
 Released in 0.5.0
 -----------------
 
