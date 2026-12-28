@@ -33,33 +33,57 @@ each edge::
 
 **3. Look at what is left**::
 
+    print(f"{backbone.number_of_edges()} of {G.number_of_edges()} edges")
     print(f"Edges kept: {nb.edge_fraction(G, backbone):.1%}")
     print(f"Nodes kept: {nb.node_fraction(G, backbone):.1%}")
+
+.. code-block:: none
+
+    9 of 254 edges
+    Edges kept: 3.5%
+    Nodes kept: 13.0%
+
+The other nodes are still in the graph, but have no edge anymore.
 
 .. minigallery:: nx_backbone.disparity_filter
 
 Is it significant?
 ------------------
 
-Not yet. Every edge got its own test, and among hundreds of tests some pass by chance.
-``mtc="bh"`` corrects for this, so that on average at most 5% of the edges kept are
-there by chance, if the null model fits::
+Not yet. Each of the 254 edges got its own test. At 0.05, about one test in twenty passes
+even if there is nothing to find, so 9 edges can be chance. ``mtc`` (multiple-testing
+correction) makes the cutoff stricter. With ``"bh"``, the method of Benjamini and
+Hochberg, on average at most 5% of the edges you keep are there by chance::
 
     corrected = nb.threshold_filter(scored, "disparity_pvalue", 0.05, mtc="bh")
+    print(corrected.number_of_edges())
 
-Here the backbone had 9 edges, and the correction leaves 0. This is common for the
-disparity filter on a small network. Do not call such a backbone significant. Weights
-that count events, like these, allow a test with more power. Its p-values are about all
-pairs of nodes, so every pair counts as a test. It keeps 24 edges::
+.. code-block:: none
+
+    0
+
+Nothing passes. This is common for the disparity filter on a small network: the 9 edges
+describe the network, but do not call them significant.
+
+**A test with more power.** These weights count events, chapters in which two characters
+meet. The marginal likelihood filter uses that. It asks whether two characters meet more
+often than expected if every meeting picked its characters at random, in proportion to
+how often they appear. This is a question about every pair of characters, also those who
+never meet, so ``n_tests`` tells the correction to count all pairs::
 
     scored = nb.marginal_likelihood_filter(G)
     pairs = len(G) * (len(G) - 1) // 2
     corrected = nb.threshold_filter(
         scored, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs
     )
+    print(corrected.number_of_edges())
 
-It assumes that the events are independent. Characters who appear together do so scene
-after scene, so read these 24 as the strongest candidates, and see
+.. code-block:: none
+
+    24
+
+The test assumes that the events are independent. Characters who appear together do so
+chapter after chapter, so read these 24 edges as the strongest candidates, and see
 :doc:`user_guide/choosing_method` before you use the test on your own data.
 
 Other questions, other methods
@@ -73,18 +97,19 @@ flag::
     scored = nb.metric_backbone(G)
     backbone = nb.boolean_filter(scored, "metric_keep")
 
-**Which links are inside groups?** Here high scores are good, and you choose the share
+**Which edges are inside groups?** Here high scores are good, and you choose the share
 to keep::
 
     scored = nb.jaccard_backbone(G)
     backbone = nb.fraction_filter(scored, "jaccard", 0.2, ascending=False)
 
-**Who shares more events than expected?** Start from a network of people and events::
+**Who shares more events than expected?** Start from two kinds of nodes, here United
+States senators and their committees. The result links the senators::
 
-    B = nx.davis_southern_women_graph()
-    women_nodes = [n for n, d in B.nodes(data=True) if d["bipartite"] == 0]
-    scored = nb.sdsm(B, agent_nodes=women_nodes, projection="hyper")
-    backbone = nb.threshold_filter(scored, "sdsm_pvalue", 0.05)
+    B = nb.load_dataset("us_senators")
+    senators = [n for n, side in B.nodes(data="bipartite") if side == 0]
+    scored = nb.sdsm(B, agent_nodes=senators)
+    backbone = nb.threshold_filter(scored, "sdsm_pvalue", 0.05, mtc="bh")
 
 **Which groups are redundant?** Hypergraph methods take a list of groups and return
 the backbone directly::
