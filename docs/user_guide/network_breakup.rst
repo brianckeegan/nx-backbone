@@ -22,7 +22,7 @@ What we found
   pieces. With shortest paths it can *split*: in ``cs_faculty_hiring``, 68% are in smaller
   pieces and 12% have no edge.
 - **The same level is not equally strict.** At 0.05,
-  :func:`~nx_backbone.disparity_filter` leaves 32% of the largest component in the median
+  :func:`~nx_backbone.disparity_filter` leaves 35% of the largest component in the median
   network, and :func:`~nx_backbone.noise_corrected_filter` 98%. At 0.0001 they leave 1% and
   75%.
 - **One method stops getting stricter.** Below 0.001, :func:`~nx_backbone.lans_filter` keeps
@@ -85,7 +85,7 @@ curves above, on a linear axis: 1 would mean that the largest component never sh
      - 9%
      - 0.85
    * - ``lans_filter``
-     - 11%
+     - 9%
      - 8%
      - 0.92
    * - ``noise_corrected_filter``

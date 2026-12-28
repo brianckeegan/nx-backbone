@@ -22,7 +22,7 @@ therefore differ in *which* edges a method picks, not in how many. This is not t
 would get from the usual settings; :doc:`network_benchmark` has both, with numbers.
 
 Positions come from a layout of the full network that puts linked nodes near each other. Only the
-power grid is drawn on a map.
+airports and the power grid are drawn on a map.
 
 Weighted networks
 -----------------
@@ -57,12 +57,14 @@ Coauthors in network science
 
 Another network in many pieces. Jaccard and the disparity filter keep groups in which everyone is linked to everyone, often the authors of one paper. They look like filled disks.
 
-The 500 busiest airports in the United States, 2002
+The 500 busiest airports in the United States, 2025
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. page-figure:: network_drawings/us_airports
 
-The largest weights are all among 109 airports, nearly all of them among the busiest. The paths and the tree also keep the 75 airports that have a flight to only one other. No other method keeps any of those.
+Below the 48 states, from the left: Alaska, Guam and its neighbors, Hawaii, American Samoa, and Puerto Rico with the Virgin Islands. They are not to scale.
+
+The paths and the tree show the hubs of the airlines, above all Atlanta, Denver, Chicago and Dallas. They also keep 94 and 98 of the 98 airports that have flights to only one other; no other method keeps any of those. The largest weights join only 94 airports, all among the 128 busiest, and no route within Alaska is one of them. The disparity filter and Jaccard keep many routes within Alaska: they are small, but not for the airports there.
 
 European high-voltage power grid
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -138,5 +140,8 @@ Draw your own
 
    pos = nx.spring_layout(G, seed=1)  # from the full network, for every drawing
    nx.draw(backbone, pos, node_size=5)
+
+The nodes of ``us_airports`` and ``power_grid`` have a ``"longitude"`` and a ``"latitude"``, which
+you can use as positions instead.
 
 :func:`~nx_backbone.compare_graphs` draws a network and its backbone side by side.

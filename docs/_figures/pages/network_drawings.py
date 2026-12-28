@@ -41,6 +41,44 @@ def panels(network):
     }
 
 
+#: States and territories that are drawn as insets, as on most maps of the United
+#: States: the middle of the inset (longitude, latitude), where that point goes in
+#: the plane of ``us_map``, and the scale.  "TT" are the Pacific islands: Guam and
+#: its neighbors and, in the southern hemisphere, American Samoa.
+INSETS = {
+    "AK": ((-152, 63), (-0.37, -0.22), 0.4),
+    "HI": ((-157.5, 20.5), (-0.15, -0.27), 1.1),
+    "PR": ((-66, 18), (0.33, -0.27), 1.1),
+    "VI": ((-66, 18), (0.33, -0.27), 1.1),
+    "TT": ((-215, 14.5), (-0.26, -0.27), 1.1),
+    "TT south": ((-171, -14), (-0.06, -0.27), 1.1),
+}
+
+
+def us_map(state, longitude, latitude):
+    """``(x, y)`` in an equal-area map of the United States, with insets.
+
+    Albers' conic projection with the standard parallels 29.5 and 45.5 degrees
+    north, centered on the lower 48 states.  Places in :data:`INSETS` are placed by
+    their distance from the middle of the inset.
+    """
+    if state in INSETS:
+        state += " south" if latitude < 0 else ""
+        (lon0, lat0), (x0, y0), scale = INSETS[state]
+        east = longitude - 360 if longitude > 0 else longitude  # past the date line
+        shrink = np.cos(np.radians(lat0))
+        dx = np.radians(east - lon0) * shrink
+        return x0 + scale * dx, y0 + scale * np.radians(latitude - lat0)
+    south, north, middle = np.radians([29.5, 45.5, 37.5])
+    n = (np.sin(south) + np.sin(north)) / 2
+    c = np.cos(south) ** 2 + 2 * n * np.sin(south)
+    radius, center = (
+        np.sqrt(c - 2 * n * np.sin(lat)) / n for lat in (np.radians(latitude), middle)
+    )
+    angle = n * np.radians(longitude + 96)
+    return radius * np.sin(angle), center - radius * np.cos(angle)
+
+
 @functools.cache
 def positions(network):
     """``{node: (x, y)}``."""
@@ -49,6 +87,9 @@ def positions(network):
         places = nb.load_dataset(network).nodes(data=True)
         shrink = np.cos(np.radians(50))  # a degree of longitude at 50° north
         return {n: (d["longitude"] * shrink, d["latitude"]) for n, d in places}
+    if network == "us_airports":
+        places = nb.load_dataset(network).nodes(data=True)
+        return {n: us_map(d["state"], d["longitude"], d["latitude"]) for n, d in places}
     found = [
         (float(r["x"]), float(r["y"]))
         for r in rows("layouts")
@@ -116,7 +157,8 @@ def _draw(network, mode):
         (panels(network)[name], name, edges)
         for name, edges in backbones(network).items()
     ]
-    fig, axes = plt.subplots(2, 3, figsize=(7.4, 5.4))
+    wide = network == "us_airports"
+    fig, axes = plt.subplots(2, 3, figsize=(7.4, 4.5 if wide else 5.4))
     fig.subplots_adjust(
         wspace=0.04, hspace=0.24, left=0, right=1, top=0.92, bottom=0.03
     )

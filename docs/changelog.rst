@@ -8,6 +8,13 @@ Version 0.5.1 (unreleased)
   of all pairs of nodes, with the same results up to rounding (#256). On the power grid it
   takes half a second instead of about 6 minutes. With ``smoothing``, which fills the
   matrix, nothing changes.
+- **Changed data:** the example network ``us_airports`` now has the flights of 2025, from
+  the Bureau of Transportation Statistics, with 4,140 routes between the 500 busiest
+  airports. Its nodes are airport codes such as ``"ATL"`` and have a name, a state and
+  coordinates, and the drawings show it on a map. The network of 2002 that it replaces did
+  not say which airport is which. *What to do:* if your code uses it, expect other results,
+  and codes instead of numbers as nodes. To keep the old network, stay on version 0.5.0
+  or read it from https://networks.skewed.de/net/us_airports.
 - :func:`~nx_backbone.high_salience_skeleton` and :func:`~nx_backbone.metric_backbone`
   search shortest paths with SciPy, with the same results (#246). On a power grid of 6,863
   nodes they take 6 and 5 seconds instead of 120 and 49, and the metric backbone no

@@ -8,7 +8,7 @@ on more than *Les Misérables*. :doc:`network_benchmark` runs 16 methods on all 
 >>> import nx_backbone as nb
 >>> G = nb.load_dataset("us_airports")
 >>> G.number_of_nodes(), G.number_of_edges()
-(500, 2980)
+(500, 4140)
 
 :func:`~nx_backbone.load_dataset` returns a graph with ``"weight"`` on every edge. The
 three hypergraphs have a loader of their own, :func:`~nx_backbone.load_hypergraph`, which
@@ -20,7 +20,7 @@ returns the groups and how often each occurs:
 from and what we changed. ``G.graph`` holds the same record.
 
 >>> G.graph["weight"]
-'Seats on scheduled flights between two airports'
+'Seats on scheduled flights between two airports, both directions'
 
 The networks
 ------------
@@ -73,7 +73,7 @@ The networks
      - infrastructure
      - undirected
      - 500
-     - 2,980
+     - 4,140
    * - ``power_grid``
      - infrastructure
      - undirected
@@ -136,8 +136,8 @@ number of pairs on side 0 that ``sdsm`` keeps with a Benjamini-Hochberg correcti
      - 2,480
      -
    * - ``us_airports``
-     - 304
-     - 611
+     - 493
+     - 699
      -
    * - ``power_grid``
      - 373
@@ -308,20 +308,25 @@ have no coauthor. The weights are fractions.
 - Source: https://sparse.tamu.edu/Newman/netscience
 - Changes: Read from https://networks.skewed.de/net/netscience.
 
-``us_airports``: The 500 busiest airports in the United States, 2002
+``us_airports``: The 500 busiest airports in the United States, 2025
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-A transport network with hubs. The weights differ by five orders of magnitude.
+A transport network with hubs. The weights differ by five orders of magnitude. The nodes
+are airport codes, and each has a name, a state and coordinates. State ``TT`` stands for the
+Pacific islands. Eight airports in three small groups are not linked to the others.
 
-- Weight: seats on scheduled flights between two airports.
-- License: none stated
-- Citation: Colizza, V., Pastor-Satorras, R., & Vespignani, A. (2007).
-  Reaction-diffusion processes and metapopulation models in heterogeneous networks.
-  Nature Physics, 3, 276-282.
-- DOI: `10.1038/nphys560 <https://doi.org/10.1038/nphys560>`__
-- Source: https://toreopsahl.com/datasets/#usairports
-- Changes: Read from https://networks.skewed.de/net/us_airports. The source does not
-  name the airports.
+- Weight: seats on scheduled flights between two airports, both directions.
+- License: `public domain (US government work)
+  <https://www.usa.gov/government-copyright>`__
+- Citation: Bureau of Transportation Statistics (2026). T-100 Domestic Segment (U.S.
+  Carriers), 2025 [Data set]. U.S. Department of Transportation.
+- Source: https://www.transtats.bts.gov/Fields.asp?gnoyr_VQ=FIM
+- Changes: Retrieved in December 2026. Scheduled passenger flights of US airlines, added
+  up over the year. Routes flown fewer than 12 times are left out. Names and coordinates
+  come from the Master Coordinate table of the same source, and coordinates are rounded
+  to four decimals.
+
+Up to version 0.5.0, this was a network of 2002 whose source does not name the airports.
 
 ``power_grid``: European high-voltage power grid
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
