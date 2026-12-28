@@ -430,6 +430,13 @@ def test_lspar_r_convention_edge_cases():
         }
 
 
+@pytest.mark.parametrize("convention", ["satuluri", "r"])
+def test_lspar_refuses_a_negative_exponent(karate, convention):
+    for s in (-1, math.nan):
+        with pytest.raises(ValueError, match="exponent s must not be negative"):
+            lspar(karate, s=s, convention=convention)
+
+
 def _integer_power(d, num, den, rounding):
     """``floor`` or ``ceil`` of ``d**(num/den)`` in integer arithmetic."""
     k = 0

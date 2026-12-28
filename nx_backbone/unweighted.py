@@ -288,6 +288,7 @@ def lspar(
     ...  for c in ("satuluri", "r")]
     [54, 30]
     """
+    check_exponent(s)
     if convention == "r":
         return _lspar_r(G, s)
     if convention != "satuluri":
