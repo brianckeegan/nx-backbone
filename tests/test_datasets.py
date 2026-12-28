@@ -59,6 +59,12 @@ def test_catalog_has_a_citation_license_and_source_for_each_network():
 def test_known_values():
     G = nb.load_dataset("cs_faculty_hiring")
     assert G.nodes["Georgia Tech"] == {"ranked": 1}
+    G = nb.load_dataset("us_airports")
+    assert next(iter(G)) == "ATL" and G["JFK"]["LAX"]["weight"] == 3_368_335
+    assert G.nodes["HNL"]["state"] == "HI" and nx.degree(G, "DEN") == 194
+    for name in ("us_airports", "power_grid"):
+        for *_, d in nb.load_dataset(name).nodes(data=True):
+            assert abs(d["latitude"]) < 90 and abs(d["longitude"]) < 180
     B = nb.load_dataset("country_languages")
     assert B["Switzerland"]["German"]["weight"] == 73
     assert "Tokelau" in B and "Tokelau language" in B["Tokelau"]

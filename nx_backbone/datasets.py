@@ -124,13 +124,13 @@ def dataset_info(name: str | None = None) -> dict[str, Any]:
     drug_classes: hypergraph, 1049 edges
     high_school_contacts: hypergraph, 7818 edges
     network_science: graph, 2742 edges
-    us_airports: graph, 2980 edges
+    us_airports: graph, 4140 edges
     power_grid: graph, 8848 edges
     japanese_plants: bipartite graph, 6528 edges
     us_senators: bipartite graph, 5404 edges
     country_languages: bipartite graph, 1291 edges
     >>> nb.dataset_info("us_airports")["weight"]
-    'Seats on scheduled flights between two airports'
+    'Seats on scheduled flights between two airports, both directions'
     """
     if name is None:
         return {n: dict(record) for n, record in _catalog().items()}
@@ -175,10 +175,10 @@ def load_dataset(name: str) -> nx.Graph:
     >>> import nx_backbone as nb
     >>> G = nb.load_dataset("us_airports")
     >>> G.number_of_nodes(), G.number_of_edges()
-    (500, 2980)
+    (500, 4140)
     >>> H = nb.disparity_filter(G)
     >>> nb.threshold_filter(H, "disparity_pvalue", 0.05).number_of_edges()
-    304
+    493
 
     A bipartite graph can be projected onto either side:
 

@@ -64,7 +64,8 @@ def test_layouts_and_salience_fit_the_networks():
     layouts = _rows("network_layouts.csv")
     for network in nb.dataset_info():
         n = sum(row["network"] == network for row in layouts)
-        assert n == (0 if network == "power_grid" else len(nw.base_graph(network)))
+        on_a_map = network in ("power_grid", "us_airports")
+        assert n == (0 if on_a_map else len(nw.base_graph(network)))
     trees = [int(row["trees"]) for row in _rows("power_grid_salience.csv")]
     H = nb.high_salience_skeleton(nw.base_graph("power_grid"))
     assert trees == [round(s * len(H)) for *_, s in H.edges(data="salience")]

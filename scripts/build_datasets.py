@@ -17,10 +17,12 @@ Run it from the repository root, with an empty directory for the downloads::
 """
 
 import csv
+import html
 import io
 import json
 import re
 import sys
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
@@ -33,6 +35,10 @@ DATA = Path(__file__).resolve().parents[1] / "nx_backbone" / "data"
 NETZSCHLEUDER = "https://networks.skewed.de/net/{}/files/{}.csv.zip"
 XGI = "https://zenodo.org/records/{}/files/{}.json"
 PLOS = "https://journals.plos.org/plosone/article/file?type=supplementary&id={}"
+TRANSTATS = (
+    "https://www.transtats.bts.gov/DL_SelectFields.aspx"
+    "?gnoyr_VQ={}&QO_fu146_anzr=Nv4%20Pn44vr45"
+)
 CLDR = "https://www.unicode.org/Public/cldr/27/core.zip"
 
 
@@ -55,6 +61,28 @@ def netzschleuder(folder, network, version=None):
             header = [column.strip() for column in next(rows)]
             tables.append([dict(zip(header, row)) for row in rows])
     return tables
+
+
+def transtats(folder, table, columns, year="All"):
+    """Records of a table of the Bureau of Transportation Statistics.
+
+    The table comes from a form, which wants its own hidden fields back.
+    """
+    path = folder / f"transtats_{table}_{year}.zip"
+    if not path.exists():
+        url = TRANSTATS.format(table)
+        opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
+        with opener.open(url, timeout=120) as response:
+            page = response.read().decode("utf-8")
+        hidden = r'<input type="hidden" name="([^"]+)"[^>]*? value="([^"]*)"'
+        form = {k: html.unescape(v) for k, v in re.findall(hidden, page)}
+        form |= {"cboGeography": "All", "cboYear": year, "cboPeriod": "All"}
+        form |= dict.fromkeys(columns, "on") | {"btnDownload": "Download"}
+        with opener.open(url, urllib.parse.urlencode(form).encode(), 600) as response:
+            path.write_bytes(response.read())
+    with zipfile.ZipFile(path) as archive:
+        text = archive.read(archive.namelist()[0]).decode("utf-8")
+    return list(csv.DictReader(io.StringIO(text)))
 
 
 def number(value):
@@ -125,8 +153,45 @@ def network_science(folder):
 
 
 def us_airports(folder):
-    nodes, edges = netzschleuder(folder, "us_airports", "top500_2002")
-    return len(nodes), write_edges("us_airports", total_weights(edges, "weight", False))
+    columns = ("DEPARTURES_SCHEDULED", "DEPARTURES_PERFORMED", "SEATS", "CLASS")
+    columns += ("ORIGIN_AIRPORT_ID", "DEST_AIRPORT_ID")
+    seats, flights = Counter(), Counter()
+    for r in transtats(folder, "FIM", columns, "2025"):
+        # Class F: scheduled flights that carry passengers.
+        if r["CLASS"] == "F" and float(r["DEPARTURES_SCHEDULED"]) > 0:
+            pair = frozenset((r["ORIGIN_AIRPORT_ID"], r["DEST_AIRPORT_ID"]))
+            seats[pair] += float(r["SEATS"])
+            flights[pair] += float(r["DEPARTURES_PERFORMED"])
+    routes = {p: n for p, n in seats.items() if len(p) == 2 and n and flights[p] >= 12}
+    total = Counter()
+    for pair, n in routes.items():
+        total.update(dict.fromkeys(pair, n))
+    busiest = sorted(total, key=lambda a: (-total[a], a))[:500]
+    index = {airport: i for i, airport in enumerate(busiest)}
+
+    columns = ("AIRPORT_ID", "AIRPORT", "DISPLAY_AIRPORT_NAME", "AIRPORT_STATE_CODE")
+    columns += ("LATITUDE", "LONGITUDE", "AIRPORT_IS_LATEST")
+    places = {
+        r["AIRPORT_ID"]: r
+        for r in transtats(folder, "FLL", columns)
+        if r["AIRPORT_IS_LATEST"] == "1"
+    }
+    rows = [
+        (
+            index[a],
+            *(places[a][key] for key in columns[1:4]),
+            *(f"{float(places[a][key]):.4f}" for key in ("LATITUDE", "LONGITUDE")),
+        )
+        for a in busiest
+    ]
+    header = ("id", "name", "airport", "state", "latitude", "longitude")
+    write("us_airports_nodes", header, rows)
+    weights = {
+        tuple(sorted(index[a] for a in pair)): n
+        for pair, n in routes.items()
+        if pair <= index.keys()
+    }
+    return len(rows), write_edges("us_airports", weights)
 
 
 def power_grid(folder):
