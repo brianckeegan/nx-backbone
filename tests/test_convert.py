@@ -214,6 +214,33 @@ def test_to_graph_returns_graphs_unchanged(les_mis):
     assert nb.to_graph(M) is M
 
 
+def test_to_graph_edge_tuples():
+    edges = [("a", "b", 3), ("b", "c", 2.5), ("a", "c", 1)]
+    G = nb.to_graph(edges)
+    assert list(G.edges(data="weight")) == [
+        ("a", "b", 3),
+        ("a", "c", 1),
+        ("b", "c", 2.5),
+    ]
+    assert nb.to_graph(edges, weight="n")["a"]["b"] == {"n": 3}
+    assert nb.to_graph(edges, weight=None)["a"]["b"] == {}
+    assert nb.to_graph([("a", "b"), ("b", "c")])["a"]["b"] == {}
+    # Read as a matrix, this list is symmetric and gives another graph.
+    M = nb.to_graph([(0, 1, 2), (1, 5, 3), (2, 3, 4)])
+    assert sorted(M.edges(data="weight")) == [(0, 1, 2), (1, 5, 3), (2, 3, 4)]
+    D = nb.to_graph([(0, 1, 2), (1, 0, 3)], directed=True)
+    assert sorted(D.edges(data="weight")) == [(0, 1, 2), (1, 0, 3)]
+    with pytest.raises(ValueError, match="more than once"):
+        nb.to_graph([(0, 1, 2), (1, 0, 3)])
+    with pytest.raises(ValueError, match="add_edges_from"):
+        nb.to_graph([(0, 1, {"weight": 2})])
+    # Lists of lists stay matrices.
+    assert nb.to_graph([[0, 1, 2], [1, 5, 3], [2, 3, 4]]).number_of_edges() == 5
+    scored = nb.backbone_from_weighted(edges, alpha=1.0)
+    assert set(scored) == {"a", "b", "c"}
+    assert dict(nb.backbone(edges).edges) == dict(nb.backbone(G).edges)
+
+
 def test_to_graph_rejects_other_types():
     with pytest.raises(TypeError, match="Expected a NetworkX graph"):
         nb.to_graph({0: {1: {}}})
