@@ -64,11 +64,6 @@ The networks
      - hypergraph
      - 327
      - 7,818
-   * - ``network_science``
-     - social
-     - undirected
-     - 1,589
-     - 2,742
    * - ``us_airports``
      - infrastructure
      - undirected
@@ -79,6 +74,11 @@ The networks
      - undirected
      - 6,863
      - 8,848
+   * - ``social_networks_journal``
+     - social
+     - bipartite
+     - 3,957
+     - 3,833
    * - ``japanese_plants``
      - biological
      - bipartite
@@ -131,10 +131,6 @@ number of pairs on side 0 that ``sdsm`` keeps with a Benjamini-Hochberg correcti
      - 115
      - 2,021
      -
-   * - ``network_science``
-     - 53
-     - 2,480
-     -
    * - ``us_airports``
      - 493
      - 699
@@ -143,6 +139,10 @@ number of pairs on side 0 that ``sdsm`` keeps with a Benjamini-Hochberg correcti
      - 373
      - 7,023
      -
+   * - ``social_networks_journal``
+     -
+     -
+     - 37
    * - ``japanese_plants``
      -
      -
@@ -298,20 +298,6 @@ A tenth of the groups account for 83% of the contacts.
   all in contact with each other in an interval. Times and school classes are left
   out. Equal groups are counted.
 
-``network_science``: Coauthors in network science
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Sparse and in many pieces: 379 of the 1,589 scientists are in the largest, and 128
-have no coauthor. The weights are fractions.
-
-- Weight: papers written together, each divided by its number of authors minus one.
-- License: `CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>`__
-- Citation: Newman, M. E. J. (2006). Finding community structure in networks using the
-  eigenvectors of matrices. Physical Review E, 74, 036104.
-- DOI: `10.1103/PhysRevE.74.036104 <https://doi.org/10.1103/PhysRevE.74.036104>`__
-- Source: https://sparse.tamu.edu/Newman/netscience
-- Changes: Read from https://networks.skewed.de/net/netscience.
-
 ``us_airports``: The 500 busiest airports in the United States, 2025
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -349,6 +335,28 @@ Each node has a country, a voltage and coordinates.
 - Changes: Version 0.7, read from https://networks.skewed.de/net/pypsa_eur_grid. The
   capacities of parallel lines are added up. Other properties of the lines are left
   out and coordinates are rounded to four decimals.
+
+``social_networks_journal``: Authors and papers of the journal Social Networks, 1978-2025
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+2,410 authors and 1,547 papers. Most authors, 1,885 of them, wrote one paper, and
+Martin Everett and Stephen Borgatti wrote 24 together. Project the authors to get a
+coauthorship network; its largest piece holds 839 of them. The papers have a year and
+a DOI.
+
+Up to version 0.5.0, the package had another coauthorship network instead,
+``network_science`` by Newman (2006).
+
+- Weight: always 1.
+- License: `CC0 1.0 <https://creativecommons.org/publicdomain/zero/1.0/>`__
+- Citation: Priem, J., Piwowar, H., & Orr, R. (2022). OpenAlex: A fully-open index of
+  scholarly works, authors, venues, institutions, and concepts. arXiv:2205.01833.
+- DOI: `10.48550/arXiv.2205.01833 <https://doi.org/10.48550/arXiv.2205.01833>`__
+- Source: https://api.openalex.org/works?filter=primary_location.source.issn:0378-8733
+- Changes: Retrieved in December 2026. Articles, reviews and letters; reprints,
+  editorials, book reviews and works without an author are left out. Authors are told
+  apart by their full names, without accents and punctuation, so a person with two
+  spellings occurs twice.
 
 ``japanese_plants``: Plants and their root fungi on Iriomote, Japan
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

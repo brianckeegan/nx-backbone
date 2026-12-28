@@ -23,7 +23,7 @@ What we found
   pieces and 12% have no edge.
 - **The same level is not equally strict.** At 0.05,
   :func:`~nx_backbone.disparity_filter` leaves 29% of the largest component in the median
-  network, and :func:`~nx_backbone.noise_corrected_filter` 99%. At 0.0001 they leave 1% and
+  network, and :func:`~nx_backbone.noise_corrected_filter` 100%. At 0.0001 they leave 1% and
   46%.
 - **One method stops getting stricter.** Below 0.001, :func:`~nx_backbone.lans_filter` keeps
   the same edges at every level, because the strongest edge of a node always passes.
@@ -39,7 +39,8 @@ kept, so all methods are compared at the same size.
 
 A connected network of *n* nodes needs at least *n* - 1 edges, the size of a spanning tree.
 Beyond the dotted line, every method has to lose nodes. Where a network has more than one
-component, as ``network_science`` and ``drug_classes`` do, the largest one alone needs fewer.
+component, as ``social_networks_journal`` and ``drug_classes`` do, the largest one alone needs
+fewer.
 The spanning tree and the metric backbone always keep a component whole.
 
 Where the nodes go
@@ -50,7 +51,7 @@ last edge.
 
 .. page-figure:: network_breakup/parts
 
-``network_science`` and ``drug_classes`` are in many pieces from the start.
+``social_networks_journal`` and ``drug_classes`` are in many pieces from the start.
 
 By the setting
 --------------
@@ -113,21 +114,21 @@ curves above, on a linear axis: 1 would mean that the largest component never sh
      - 52%
      - 0.56
    * - ``neighborhood_overlap``
-     - 91%
+     - 92%
      - 51%
      - 0.56
    * - ``sdsm``
-     - 21%
-     - 3%
+     - 23%
+     - 5%
      - 0.92
    * - ``fixedrow``
-     - 18%
-     - 3%
-     - 0.92
+     - 27%
+     - 6%
+     - 0.89
    * - ``fixedcol``
-     - 15%
-     - 3%
-     - 0.93
+     - 27%
+     - 6%
+     - 0.88
    * - ``statistically_validated_hypergraph``
      - 30%
      - 9%
@@ -139,7 +140,7 @@ curves above, on a linear axis: 1 would mean that the largest component never sh
 
 The area follows the robustness measure of `Schneider et al. (2011)
 <https://doi.org/10.1073/pnas.1009440108>`__, who remove nodes instead of edges. The methods
-for bipartite networks and hypergraphs run on three networks each, so do not compare their
+for bipartite networks and hypergraphs run on four and three networks, so do not compare their
 medians with those of the others.
 
 Run it yourself

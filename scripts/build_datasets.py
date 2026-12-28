@@ -22,11 +22,13 @@ import io
 import json
 import re
 import sys
+import unicodedata
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 from collections import Counter, defaultdict
+from itertools import count
 from pathlib import Path
 
 import networkx as nx
@@ -38,6 +40,12 @@ PLOS = "https://journals.plos.org/plosone/article/file?type=supplementary&id={}"
 TRANSTATS = (
     "https://www.transtats.bts.gov/DL_SelectFields.aspx"
     "?gnoyr_VQ={}&QO_fu146_anzr=Nv4%20Pn44vr45"
+)
+OPENALEX = (  # the journal Social Networks by its ISSN
+    "https://api.openalex.org/works?filter=primary_location.source.issn:0378-8733,"
+    "type:article|review|letter,publication_year:1978-2025"
+    "&sort=publication_date&select=id,doi,title,publication_year,authorships"
+    "&per-page=100&page={}"
 )
 # The files list only current assignments: these are of December 22, 2026.
 CONGRESS = (
@@ -159,14 +167,6 @@ def cs_faculty_hiring(folder):
     return len(rows), write_edges("cs_faculty_hiring", weights)
 
 
-def network_science(folder):
-    nodes, edges = netzschleuder(folder, "netscience")
-    rows = [(n["index"], n["label"]) for n in nodes]
-    write("network_science_nodes", ("id", "name"), rows)
-    weights = total_weights(edges, "value", False)
-    return len(rows), write_edges("network_science", weights)
-
-
 def us_airports(folder):
     columns = ("DEPARTURES_SCHEDULED", "DEPARTURES_PERFORMED", "SEATS", "CLASS")
     columns += ("ORIGIN_AIRPORT_ID", "DEST_AIRPORT_ID")
@@ -228,6 +228,46 @@ def power_grid(folder):
 
     weights = total_weights(edges, capacity, False)
     return len(rows), write_edges("power_grid", weights)
+
+
+def person(name):
+    """A key for *name*: "Jose Garcia-Lopez" for "José García López", in any case."""
+    plain = unicodedata.normalize("NFKD", name)
+    plain = "".join(c for c in plain if not unicodedata.combining(c)).casefold()
+    return " ".join(re.sub(r"[^\w ]", "", plain.replace("-", " ")).split())
+
+
+def social_networks_journal(folder):
+    works = {}
+    for page in count(1):
+        answer = json.loads(download(OPENALEX.format(page), folder).read_bytes())
+        works |= {work["id"]: work for work in answer["results"]}
+        if len(answer["results"]) < 100:
+            break
+    if len(works) != answer["meta"]["count"]:
+        raise RuntimeError("OpenAlex changed between two pages; start again")
+    papers, authors, members = {}, {}, set()
+    for _, work in sorted(works.items()):
+        title = " ".join((work["title"] or "").split())
+        people = [a["author"]["display_name"] for a in work["authorships"]]
+        if not people or title.startswith("Reprint of"):
+            continue
+        doi = (work["doi"] or "").removeprefix("https://doi.org/")
+        papers[work["id"]] = title or doi, work["publication_year"], doi
+        for name in people:
+            authors.setdefault(person(name), name)
+            members.add((person(name), work["id"]))
+    titles = Counter(title for title, *_ in papers.values())
+    people = sorted(authors, key=authors.get)
+    ids = {key: i for i, key in enumerate([*people, *papers])}
+    rows = [(ids[key], authors[key], 0, "", "") for key in people]
+    for key, (title, year, doi) in papers.items():
+        name = f"{title} ({doi})" if titles[title] > 1 else title
+        rows.append((ids[key], name, 1, year, doi))
+    header = ("id", "name", "bipartite", "year", "doi")
+    write("social_networks_journal_nodes", header, rows)
+    weights = {(ids[a], ids[w]): 1 for a, w in members}
+    return len(rows), write_edges("social_networks_journal", weights)
 
 
 def japanese_plants(folder):

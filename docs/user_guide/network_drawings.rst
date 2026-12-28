@@ -50,13 +50,6 @@ Computer science faculty hiring in the United States, 2011-2020
 
 The largest weights, the disparity filter and Jaccard keep to the big departments in the middle. The paths and the tree reach the small ones. Jaccard is the most extreme: its edges are all among 67 of the 623 universities.
 
-Coauthors in network science
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-.. page-figure:: network_drawings/network_science
-
-Another network in many pieces. Jaccard and the disparity filter keep groups in which everyone is linked to everyone, often the authors of one paper. They look like filled disks.
-
 The 500 busiest airports in the United States, 2025
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -76,8 +69,15 @@ The grid has few edges to spare, so the methods differ little at this size. The 
 Bipartite networks
 ------------------
 
-Two plants, senators or countries are linked if they share a fungus, a committee or a language.
-The weight is the number they share.
+Two authors, plants, senators or countries are linked if they share a paper, a fungus, a committee
+or a language. The weight is the number they share.
+
+Authors and papers of the journal Social Networks, 1978-2025
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. page-figure:: network_drawings/social_networks_journal
+
+The network is in 361 pieces, drawn side by side. Of the 3,980 pairs of authors, 3,690 wrote only one paper together, so all the methods have to choose among many equal weights. The paths favor the largest piece, where an edge can be on many of them. Jaccard keeps groups in which everyone is linked to everyone, often the authors of one paper.
 
 Plants and their root fungi on Iriomote, Japan
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
