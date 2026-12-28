@@ -11,7 +11,8 @@ Downloads each network from its source, applies the changes listed in the
 ``datasets.csv`` holds the citations and licenses.  It is edited by hand; this
 script only updates its ``nodes`` and ``edges`` columns.
 
-Run it from the repository root, with an empty directory for the downloads::
+Run it from the repository root, with PyYAML installed and an empty directory for
+the downloads::
 
     python scripts/build_datasets.py /tmp/network-sources
 """
@@ -47,11 +48,19 @@ OPENALEX = (  # the journal Social Networks by its ISSN
     "&sort=publication_date&select=id,doi,title,publication_year,authorships"
     "&per-page=100&page={}"
 )
-# The files list only current assignments: these are of December 22, 2026.
 CONGRESS = (
-    "https://raw.githubusercontent.com/unitedstates/congress-legislators/"
-    "e8dfb02567d57572de695f6b400740139d6deeb2/{}.json"
+    "https://raw.githubusercontent.com/unitedstates/congress-legislators/{}/{}.yaml"
 )
+# The files list only current assignments, and none between two Congresses.  These
+# versions are of May or June in the second year, and of December for the 119th.
+CONGRESSES = {
+    114: "06111da8f0376fd3ba65a0553ac1a494ba88fa27",
+    115: "fcf7859d6613b147e3ad2944c7bf417ebfa15a75",
+    116: "d254b1a7f847a4e6387d2f25a6323c1cd31129be",
+    117: "bde6163b1328b372bf7fde15e6ba8c3eb2c0e95b",
+    118: "c22da268b57fe3a392a142674b78c5e7a21acb49",
+    119: "c99ca9e0197ed43cf88c3ada287c90f607a239cc",
+}
 PYPSA = "https://zenodo.org/records/23896564/files/{}.csv"
 NDC = "https://download.open.fda.gov/drug/ndc/drug-ndc-0001-of-0001.json.zip"
 CLDR = "https://www.unicode.org/Public/cldr/49.1/core.zip"
@@ -295,39 +304,49 @@ def japanese_plants(folder):
 
 
 def us_senators(folder):
-    def read(name):
-        return json.loads(download(CONGRESS.format(name), folder).read_bytes())
+    import yaml
 
-    committees = {}
-    for c in read("committees-current"):
-        if c["type"] == "senate":
-            committees[c["thomas_id"]] = c["name"], ""
-            for part in c.get("subcommittees", ()):
-                name = part["name"][0].upper() + part["name"][1:]
-                committees[c["thomas_id"] + part["thomas_id"]] = name, c["name"]
-    members = {
-        (person["bioguide"], code)
-        for code, people in read("committee-membership-current").items()
-        for person in people
-        if code in committees and person.get("title") != "Ex Officio"
-    }
-    senators = {p for p, _ in members}
-    rows = [
-        (p["name"]["official_full"], 0, p["terms"][-1], p["id"]["bioguide"])
-        for p in read("legislators-current")
-        if p["id"]["bioguide"] in senators
-    ]
-    rows.sort(key=lambda row: row[0])
-    codes = sorted({c for _, c in members})
-    ids = {key: i for i, key in enumerate([*(row[-1] for row in rows), *codes])}
-    rows = [
-        (ids[code], name, side, term["party"], term["state"], "")
-        for name, side, term, code in rows
-    ]
-    rows += [(ids[c], committees[c][0], 1, "", "", committees[c][1]) for c in codes]
-    header = ("id", "name", "bipartite", "party", "state", "part_of")
-    write("us_senators_nodes", header, rows)
-    weights = {(ids[p], ids[c]): 1 for p, c in members}
+    names, terms, seats, committees = {}, defaultdict(Counter), set(), {}
+    for congress, commit in CONGRESSES.items():
+
+        def read(name, commit=commit):
+            path = download(CONGRESS.format(commit, name), folder)
+            return yaml.load(path.read_bytes(), Loader=yaml.CSafeLoader)
+
+        label = f"({congress}th Congress)"
+        titles = {}
+        for c in read("committees-current"):
+            if c["type"] == "senate":
+                whole = f"{c['name']} {label}"
+                titles[c["thomas_id"]] = whole, ""
+                for part in c.get("subcommittees", ()):
+                    name = part["name"][0].upper() + part["name"][1:]
+                    code = c["thomas_id"] + part["thomas_id"]
+                    titles[code] = f"{name} {label}", whole
+        people = {p["id"]["bioguide"]: p for p in read("legislators-current")}
+        for code, members in read("committee-membership-current").items():
+            for member in members if code in titles else ():
+                if member.get("title") == "Ex Officio":
+                    continue
+                person = member["bioguide"]
+                term = people[person]["terms"][-1]
+                names[person] = people[person]["name"]["official_full"]
+                terms[person][term["party"], term["state"]] += 1
+                seats.add((person, (congress, code)))
+                committees[congress, code] = titles[code]
+    people = sorted(names, key=names.get)
+    ids = {key: i for i, key in enumerate([*people, *sorted(committees)])}
+    rows = []
+    for person in people:
+        party, state = terms[person].most_common(1)[0][0]
+        rows.append((ids[person], names[person], 0, party, state, "", "", ""))
+    for congress, code in sorted(committees):
+        name, whole = committees[congress, code]
+        key = congress, code
+        rows.append((ids[key], name, 1, "", "", congress, code, whole))
+    header = ("id", "name", "bipartite", "party", "state", "congress", "code")
+    write("us_senators_nodes", (*header, "part_of"), rows)
+    weights = {(ids[person], ids[committee]): 1 for person, committee in seats}
     return len(rows), write_edges("us_senators", weights)
 
 

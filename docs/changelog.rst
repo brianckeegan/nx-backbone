@@ -12,7 +12,7 @@ Version 0.5.1 (unreleased)
   and codes instead of numbers as nodes. To keep the old network, stay on version 0.5.0
   or read it from https://networks.skewed.de/net/us_airports.
 - **Changed data:** the example network ``us_senators`` now has the committees and
-  subcommittees of the 119th Congress, 2025-2026, with their names (#264). The network of
+  subcommittees of six Congresses, 2015-2026, with their names (#264, #271). The network of
   1993 to 2017 that it replaces did not name them. *What to do:* if your code uses it,
   expect other senators and results. To keep the old network, stay on version 0.5.0 or read
   it from https://zenodo.org/records/21938419.
