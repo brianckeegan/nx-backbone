@@ -1831,7 +1831,10 @@ def doubly_stochastic_filter(
     cols = np.concatenate([ends[:, 1], ends[twice, 0]])
     back = np.arange(m)  # where the cell (v, u) of each edge is
     back[twice] = np.arange(m, m + len(twice))
-    A = np.array([float(d[weight]) for *_, d in H.edges(data=True)], dtype=float)
+    # One weight per cell; a full matrix after smoothing.
+    A: np.ndarray = np.array(
+        [float(d[weight]) for *_, d in H.edges(data=True)], dtype=float
+    )
     A = np.concatenate([A, A[twice]])
     # The result does not depend on the unit of the weights.
     e = _exponent([*A.tolist(), float(smoothing)])
