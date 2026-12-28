@@ -53,8 +53,9 @@ documentation is built.
 #
 # Each figure is drawn in a light and a dark version, and the page shows
 # the one that matches your theme. The plotting code is left out of the page
-# to keep the analysis readable; it is in the script and notebook you can
-# download at the end.
+# and of the downloads to keep the analysis readable; it is in the
+# `repository
+# <https://github.com/brianckeegan/nx-backbone/tree/main/docs/examples>`__.
 
 from collections import Counter
 

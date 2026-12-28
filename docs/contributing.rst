@@ -254,10 +254,10 @@ that uses it in ``# sphinx_gallery_start_ignore`` /
 ``# isort: split`` line, so that ruff keeps them out of the import block),
 the ``TutorialFigures`` setup, every drawing function and plotting helper,
 and every ``figures.show(...)`` call. Hidden code still runs and its figures
-still show; the rendered page leaves it out, and the downloaded script and
-notebook keep it. Visible code must not use a name defined only in hidden
-code. Where a cell is all hidden, the build drops the empty code block
-Sphinx-Gallery would show (``docs/_ext/hidden_code.py``)::
+still show. The build leaves it out of the page and of the downloaded script
+and notebook (``docs/_ext/hidden_code.py``), so visible code must run without
+it: ``tests/test_downloads.py`` checks that it uses no name defined only in
+hidden code::
 
     # sphinx_gallery_thumbnail_path = "_static/example_figures/my_topic/thumbnail.png"
 

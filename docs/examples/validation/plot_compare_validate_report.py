@@ -54,8 +54,9 @@ and figure below is computed when the documentation is built.
 # -----
 #
 # The figures need Matplotlib (``pip install "nx-backbone[viz]"`` installs it
-# with the package). The plotting code is left out of the page; it is in
-# the script and notebook you can download at the end.
+# with the package). The plotting code is left out of the page and of the
+# downloads; it is in the `repository
+# <https://github.com/brianckeegan/nx-backbone/tree/main/docs/examples>`__.
 
 import itertools
 import random
