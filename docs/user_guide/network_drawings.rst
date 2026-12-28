@@ -86,12 +86,12 @@ Plants and their root fungi on Iriomote, Japan
 
 The paths and the tree both make a star around *Toxicodendron*, the plant with the most fungi. ``sdsm`` takes the number of fungi into account and keeps other pairs.
 
-US senators and committees, 1993-2017
+US senators and committees, 2025-2026
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. page-figure:: network_drawings/us_senators
 
-The largest weights keep senators with many committees: 37 in the median, against 17 for all. ``sdsm`` and Jaccard compare each pair with what their numbers of committees explain, and cover the network more evenly.
+The largest weights leave out 30 of the 98 senators. ``sdsm`` and Jaccard compare each pair with the numbers of committees that the two sit on, and leave out 16 each. Two senators share at most 11 committees and subcommittees, so many pairs have the same weight.
 
 Countries and languages
 ~~~~~~~~~~~~~~~~~~~~~~~

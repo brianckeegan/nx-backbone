@@ -39,6 +39,11 @@ TRANSTATS = (
     "https://www.transtats.bts.gov/DL_SelectFields.aspx"
     "?gnoyr_VQ={}&QO_fu146_anzr=Nv4%20Pn44vr45"
 )
+# The files list only current assignments: these are of December 22, 2026.
+CONGRESS = (
+    "https://raw.githubusercontent.com/unitedstates/congress-legislators/"
+    "e8dfb02567d57572de695f6b400740139d6deeb2/{}.json"
+)
 CLDR = "https://www.unicode.org/Public/cldr/27/core.zip"
 
 
@@ -225,21 +230,39 @@ def japanese_plants(folder):
 
 
 def us_senators(folder):
-    with open(download(XGI.format(21938419, "senate-committees"), folder)) as handle:
-        hif = json.load(handle)
-    people = {n["node"]: n["attrs"] for n in hif["nodes"]}
-    parties, members = defaultdict(Counter), set()
-    for i in hif["incidences"]:
-        person = people[i["node"]]
-        parties[person["name"]][person["affiliation"]] += 1
-        members.add((person["name"], int(i["edge"])))
-    names = sorted(parties)
-    committees = sorted({c for _, c in members})
-    ids = {key: i for i, key in enumerate([*names, *committees])}
-    rows = [(ids[n], n, 0, parties[n].most_common(1)[0][0]) for n in names]
-    rows += [(ids[c], f"Committee {c}", 1, "") for c in committees]
-    write("us_senators_nodes", ("id", "name", "bipartite", "party"), rows)
-    weights = {(ids[n], ids[c]): 1 for n, c in members}
+    def read(name):
+        return json.loads(download(CONGRESS.format(name), folder).read_bytes())
+
+    committees = {}
+    for c in read("committees-current"):
+        if c["type"] == "senate":
+            committees[c["thomas_id"]] = c["name"], ""
+            for part in c.get("subcommittees", ()):
+                name = part["name"][0].upper() + part["name"][1:]
+                committees[c["thomas_id"] + part["thomas_id"]] = name, c["name"]
+    members = {
+        (person["bioguide"], code)
+        for code, people in read("committee-membership-current").items()
+        for person in people
+        if code in committees and person.get("title") != "Ex Officio"
+    }
+    senators = {p for p, _ in members}
+    rows = [
+        (p["name"]["official_full"], 0, p["terms"][-1], p["id"]["bioguide"])
+        for p in read("legislators-current")
+        if p["id"]["bioguide"] in senators
+    ]
+    rows.sort(key=lambda row: row[0])
+    codes = sorted({c for _, c in members})
+    ids = {key: i for i, key in enumerate([*(row[-1] for row in rows), *codes])}
+    rows = [
+        (ids[code], name, side, term["party"], term["state"], "")
+        for name, side, term, code in rows
+    ]
+    rows += [(ids[c], committees[c][0], 1, "", "", committees[c][1]) for c in codes]
+    header = ("id", "name", "bipartite", "party", "state", "part_of")
+    write("us_senators_nodes", header, rows)
+    weights = {(ids[p], ids[c]): 1 for p, c in members}
     return len(rows), write_edges("us_senators", weights)
 
 

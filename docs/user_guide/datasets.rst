@@ -87,8 +87,8 @@ The networks
    * - ``us_senators``
      - social
      - bipartite
-     - 571
-     - 5,404
+     - 189
+     - 1,223
    * - ``country_languages``
      - information
      - bipartite
@@ -99,11 +99,11 @@ The networks
 
 In a bipartite graph, project the nodes with ``bipartite`` 0 or those with 1:
 
->>> B = nb.load_dataset("us_senators")
->>> senators = [n for n, side in B.nodes(data="bipartite") if side == 0]
->>> backbone = nb.backbone_from_projection(
-...     B, senators, method="sdsm", mtc="bh"
-... )
+>>> B = nb.load_dataset("japanese_plants")
+>>> plants = [n for n, side in B.nodes(data="bipartite") if side == 0]
+>>> backbone = nb.backbone_from_projection(B, plants, method="sdsm", mtc="bh")
+>>> backbone.number_of_edges()
+40
 
 What the methods keep
 ---------------------
@@ -150,14 +150,15 @@ number of pairs on side 0 that ``sdsm`` keeps with a Benjamini-Hochberg correcti
    * - ``us_senators``
      -
      -
-     - 614
+     - 0
    * - ``country_languages``
      -
      -
      - 0
 
-No pair of countries passes: once the length of each country's list and the reach of each
-language are known, chance can explain what any two share.
+No pair of countries or senators passes this correction: once the length of each country's
+list and the reach of each language are known, chance can explain what any two share. The same
+holds for the seats of the senators and the sizes of the committees.
 
 Other tests, such as :func:`~nx_backbone.marginal_likelihood_filter`,
 treat a weight as a count of independent events. Seats, capacities and flows of carbon are
@@ -362,23 +363,25 @@ category.
   https://networks.skewed.de/net/plant_fungus_japan. Only the functional category of
   each fungus is kept.
 
-``us_senators``: US senators and committees, 1993-2017
+``us_senators``: US senators and committees, 2025-2026
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-256 senators and 315 committees. The senators have a party, which makes a check of the
-backbone.
+98 senators, 21 committees and 70 subcommittees in the 119th Congress. The senators
+have a party and a state, and a subcommittee names the committee that it is
+``part_of``. Every committee has members of both parties, and the pairs that ``sdsm`` keeps
+are of the same party no more often than the others.
+
+Up to version 0.5.0, this was a network of the years 1993 to 2017 whose source does
+not name the committees.
 
 - Weight: always 1.
-- License: `CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>`__
-- Citation: Chodrow, P. S., Veldt, N., & Benson, A. R. (2021). Generative hypergraph
-  clustering: From blockmodels to modularity. Science Advances, 7(28), eabh1303. Based
-  on Stewart, C., III, & Woon, J. (2017). Congressional committee assignments, 103rd
-  to 114th Congresses, 1993-2017: Senate.
-- DOI: `10.1126/sciadv.abh1303 <https://doi.org/10.1126/sciadv.abh1303>`__
-- Source: https://zenodo.org/records/21938419
-- Changes: Senators listed twice, with different parties, are merged by name; the
-  party is the one listed most often. A committee is a new node in each Congress. The
-  source does not name the committees.
+- License: `CC0 1.0 <https://creativecommons.org/publicdomain/zero/1.0/>`__
+- Citation: The @unitedstates project (2026). congress-legislators: Members of the
+  United States Congress and their committees [Data set].
+- Source: https://github.com/unitedstates/congress-legislators
+- Changes: Assignments in the 119th Congress as of December 22, 2026. Members who sit
+  on a subcommittee only because of their office (ex officio), committees of the House
+  and joint committees are left out.
 
 ``country_languages``: Countries and languages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

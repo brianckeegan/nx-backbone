@@ -127,7 +127,7 @@ def dataset_info(name: str | None = None) -> dict[str, Any]:
     us_airports: graph, 4140 edges
     power_grid: graph, 8848 edges
     japanese_plants: bipartite graph, 6528 edges
-    us_senators: bipartite graph, 5404 edges
+    us_senators: bipartite graph, 1223 edges
     country_languages: bipartite graph, 1291 edges
     >>> nb.dataset_info("us_airports")["weight"]
     'Seats on scheduled flights between two airports, both directions'
@@ -184,8 +184,8 @@ def load_dataset(name: str) -> nx.Graph:
 
     >>> B = nb.load_dataset("us_senators")
     >>> senators = [n for n, side in B.nodes(data="bipartite") if side == 0]
-    >>> nb.simple_projection(B, senators)["John Kerry"]["John McCain"]["weight"]
-    9.0
+    >>> nb.simple_projection(B, senators)["Ted Cruz"]["John Cornyn"]["weight"]
+    7.0
     """
     record = _record(name)
     if record["kind"] == "hypergraph":
