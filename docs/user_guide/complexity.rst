@@ -255,7 +255,7 @@ Proximity
    * - ``graph_distance_proximity``
      - ``O(n(n + m))``
      - ``O(n^2 + m)``
-     - Computes all-pairs shortest paths before edge annotation.
+     - With all_pairs=True.  Otherwise nothing is searched: O(n + m) time and space.
    * - ``hub_depressed_index``
      - ``O(mn)``
      - ``O(n + m)``
