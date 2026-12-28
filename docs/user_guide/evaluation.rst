@@ -171,7 +171,7 @@ Reporting a backbone
 citations, from the method, the significance level, the correction and the two graphs::
 
     scored = nb.marginal_likelihood_filter(G)
-    pairs = len(G) * (len(G) - 1) // 2     # without the // 2 if G is directed
+    pairs = len(G) * (len(G) - 1) // 2     # see "Is the network sparse?"
     backbone = nb.threshold_filter(
         scored, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs
     )
@@ -179,5 +179,5 @@ citations, from the method, the significance level, the correction and the two g
                                mtc="bh", n_tests=pairs, original=G,
                                backbone=backbone))
 
-Pass ``style="markdown"`` for Markdown or ``style="bibtex"`` for the BibTeX
+:ref:`choosing-sparse` explains ``n_tests``. Pass ``style="markdown"`` for Markdown or ``style="bibtex"`` for the BibTeX
 entries of the method, the correction and this package.

@@ -75,9 +75,8 @@ none: 126 edges
 holm: 21 edges
   bh: 100 edges
 
-This counts 254 tests, one per edge. But the p-values of this filter are probabilities
-over all pairs of characters, and in a sparse network most linked pairs look unlikely
-(:ref:`sparse-networks`). The strict correction counts every pair:
+This counts 254 tests, one per edge. But this filter gives probabilities over all pairs
+of characters, so the correction must count every pair (:ref:`choosing-sparse`):
 
 >>> pairs = 77 * 76 // 2
 >>> strict = nb.threshold_filter(ml, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs)

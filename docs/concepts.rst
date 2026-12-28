@@ -166,12 +166,10 @@ chance. Correct with the ``mtc`` argument of :func:`~nx_backbone.threshold_filte
 with :func:`~nx_backbone.adjust_pvalues`.
 
 **In a sparse network, some p-values are small because the edge exists.** Most real
-networks are :term:`sparse <sparse network>`. The null
-models of ``marginal_likelihood_filter``, ``noise_corrected_filter``,
-``hypergeometric_filter``, ``covariate_filter`` and ``ecm_filter`` spread weight over
-all pairs of nodes, most of which have no edge. Count every pair as a test with
-``n_tests=``, or use the disparity filter, which looks only at the links that exist.
-:ref:`choosing-sparse` has an example and the numbers.
+networks are :term:`sparse <sparse network>`. Tests that spread weight over all pairs of
+nodes, such as the marginal likelihood filter, then need a stricter correction;
+:ref:`choosing-sparse` says which tests, why, and how. The disparity filter looks only at
+the edges that exist and does not need it.
 
 **It is only as good as the null.** These filters treat weights as counts of
 independent events. Counts that come in bursts vary more, and then noise passes the

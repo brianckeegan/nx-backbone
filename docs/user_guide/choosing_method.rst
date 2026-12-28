@@ -154,7 +154,9 @@ With these methods, count every pair as a test::
     H = nb.marginal_likelihood_filter(G)
     backbone = nb.threshold_filter(H, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs)
 
-This costs power, and it does not repair a null model that does not fit. The tutorial's
+In a dense network this makes little difference. In a sparse one it costs
+:term:`power` and can leave nothing; then use the disparity filter instead. It does not
+repair a null model that does not fit. The tutorial's
 section on :ref:`sparse-networks` shows both sides in figures.
 
 .. _choosing-null-fits:
