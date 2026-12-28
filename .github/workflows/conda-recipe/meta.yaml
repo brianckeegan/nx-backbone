@@ -23,7 +23,7 @@ requirements:
   host:
     - python >=3.12
     - pip
-    - setuptools >=64
+    - setuptools >=77
     - setuptools-scm >=8
   run:
     - python >=3.12
