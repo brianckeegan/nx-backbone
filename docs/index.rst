@@ -25,7 +25,8 @@ the links that pass.
    :doc:`auto_examples/start_here/plot_hairball_to_backbone`, a worked case study of the
    whole workflow: why a backbone, scoring and filtering, choosing alpha and
    corrections, comparing and validating backbones, and reporting them. If you know what
-   you need, :doc:`user_guide/choosing_method` leads to one method.
+   you need, :doc:`user_guide/choosing_method` leads to one method. To start from a file
+   of your own, see :ref:`own-network`.
 
 .. list-table::
    :header-rows: 1

@@ -91,6 +91,10 @@ print(
   <img alt="Two drawings of Les Misérables with the characters in the same places: all 254 links, and the 24 links of the backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/quickstart-light.png" width="100%">
 </picture>
 
+To use your own network, read it with pandas: `G = nb.to_graph(pd.read_csv("edges.csv"))`, with the
+columns `source`, `target` and `weight`
+([more](https://www.brianckeegan.com/nx-backbone/quickstart.html#your-own-network)).
+
 This test is for weights that count independent events. [Choosing a method](https://www.brianckeegan.com/nx-backbone/user_guide/choosing_method.html)
 leads from your data and your question to one method, and says when not to use it. The
 [method gallery](https://www.brianckeegan.com/nx-backbone/tutorials/graph_gallery.html) draws every
