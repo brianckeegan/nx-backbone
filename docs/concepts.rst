@@ -2,7 +2,8 @@ Concepts
 ========
 
 What a backbone is, how the methods differ, and what a p-value of an edge does and
-does not say. To pick a method, go to :doc:`user_guide/choosing_method`.
+does not say. Read it when you want to know why the methods differ. To pick one, go to
+:doc:`user_guide/choosing_method`.
 
 What is backbone extraction?
 ----------------------------

@@ -1,18 +1,16 @@
 Tutorials
 =========
 
-The narrative tutorials explain *why* a method behaves as it does, with
-figures computed when the documentation is built.  The how-to tutorials show
-the calls, method by method.
+There are two kinds. The *narrative tutorials* explain why a method behaves as it does,
+with figures. The *how-to pages* show the calls, method by method. The figures and
+numbers of the narrative ones are computed when the documentation is built.
 
 Start here
 ----------
 
-New to backbones? Read this worked case study first: it takes two weighted
-networks from a tangled drawing to a reported backbone, explaining why each
-step is needed (scoring and filtering, choosing alpha and corrections,
-comparing methods, validating, reporting), with figures computed when the
-docs are built.
+After the :doc:`../quickstart` and :doc:`../user_guide/choosing_method`, read this case
+study. It takes two weighted networks from a tangled drawing to a reported backbone and
+explains why each step is needed.
 
 .. toctree::
    :maxdepth: 1

@@ -4,12 +4,6 @@ Quick Start
 A backbone is a network with fewer edges that keeps the ones that matter for your
 question. This page extracts one in a few lines.
 
-.. tip::
-
-   **Next, read** :doc:`auto_examples/start_here/plot_hairball_to_backbone`.
-   This page shows the calls; that worked case study, with figures, explains
-   why each step is needed.
-
 Your first backbone
 -------------------
 
@@ -149,7 +143,14 @@ the backbone directly::
 Next steps
 ----------
 
-- :doc:`user_guide/choosing_method`: from your data and your question to one method
+Read these two next:
+
+1. :doc:`user_guide/choosing_method`: from your data and your question to one method
+2. :doc:`auto_examples/start_here/plot_hairball_to_backbone`: a case study, with figures,
+   that explains why each step is needed
+
+When you need them:
+
 - :doc:`concepts`: what the kinds of methods have in common, and how to read a p-value
 - :doc:`glossary`: the words in one or two sentences each
 - :doc:`user_guide/evaluation`: how to check a backbone

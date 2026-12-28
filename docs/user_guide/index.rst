@@ -1,21 +1,48 @@
 User Guide
 ==========
 
-These guides explain how to use ``nx-backbone`` effectively.
+Each page answers one question. If you are new, start with :doc:`choosing_method`.
+
+**Make a backbone**
+
+- :doc:`your_data`: get a graph from a table, a matrix, correlations or several networks.
+- :doc:`workflow`: the two steps, and the name of every method's score.
+- :doc:`choosing_method`: from your data and your question to one method, and what to do if
+  the result is empty or keeps almost everything.
+- :doc:`evaluation`: check a backbone, compare several, and report one.
+
+**Special cases**
+
+- :doc:`directed_graphs`: what the tests compare when edges have a direction.
+- :doc:`weight_transforms`: what units, shares and logarithms do to each method.
+- :doc:`temporal`: snapshots, events and spans, and how to convert between them.
+
+**How the methods behave**
+
+- :doc:`network_benchmark`: what methods keep on the example networks, and which agree.
+- :doc:`network_breakup`: when a network falls apart as methods get stricter.
+- :doc:`network_drawings`: the backbones of all example networks, drawn.
+- :doc:`complexity`: which methods are fast enough for a large network.
+
+**Reference**
+
+- :doc:`datasets`: the example networks, with sources and licenses.
+- :doc:`backends`: run functions on NetworkX backends.
 
 .. toctree::
+   :hidden:
    :maxdepth: 2
 
    your_data
    workflow
    choosing_method
+   evaluation
    directed_graphs
    weight_transforms
    temporal
-   evaluation
-   datasets
    network_benchmark
    network_breakup
    network_drawings
    complexity
+   datasets
    backends
