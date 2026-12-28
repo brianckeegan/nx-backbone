@@ -1,6 +1,89 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+Corrections from a review of the whole package. For ordinary weights and options, most
+results stay the same; the first four entries say where they do not.
+
+**Changes that can affect existing code**
+
+- :func:`~nx_backbone.statistically_validated_hypergraph` now uses the exact test of
+  Musciotto, Battiston & Mantegna (2021) for groups of any size, instead of a binomial
+  approximation (#289). It finds groups that the approximation missed: in the example
+  network ``enron_emails`` it validates 342 instead of 335 groups, and loses none. It is
+  slower: 0.7 instead of 0.006 seconds for the 1,797 groups of ``drug_classes``. *What to
+  do:* expect other p-values, and report the version you used.
+- :func:`~nx_backbone.h_backbone` ignores self-loops, as other methods do (#290). Their
+  weights counted toward the h-strength before, and they could be kept. *What to do:*
+  nothing for a network without self-loops; otherwise expect another cutoff.
+- :func:`~nx_backbone.bicm` keeps the order of a matrix without labels (#291). It sorted
+  the rows as text before, so that row 10 came before row 2. *What to do:* if your code
+  put the rows of a matrix with more than 10 rows or columns back in order, remove that
+  step.
+- :func:`~nx_backbone.node_fraction`, :func:`~nx_backbone.edge_fraction` and
+  :func:`~nx_backbone.weight_fraction` count only the nodes and edges that are in both
+  networks (#292). *What to do:* nothing for a backbone of the network; if the second
+  network has other nodes or edges, expect a smaller share.
+- Input that was wrong before, but was accepted or ignored, now gives an error: ``NaN`` as
+  a cutoff (#287); negative and ``NaN`` durations, gaps and frequencies in the temporal
+  functions (#283); an attribute that would overwrite a column in
+  :func:`~nx_backbone.to_event_table` (#282); a ``method`` of
+  :func:`~nx_backbone.backbone` that is not text (#293); options of
+  :func:`~nx_backbone.edge_persistence_hmm` that have no effect (#296); a fractional
+  ``n_sim`` in :func:`~nx_backbone.kalman_backbone` (#297); a negative exponent in
+  :func:`~nx_backbone.lspar` with ``convention="r"`` (#298); a negative ``n_swaps`` in
+  :func:`~nx_backbone.fastball` (#301); weights that JSON cannot hold in
+  :func:`~nx_backbone.write_hif` (#302); and a graph instead of hyperedges in
+  :func:`~nx_backbone.describe_backbone` (#306).
+- Two new warnings: ``weight=`` in :func:`~nx_backbone.backbone_from_projection` has no
+  effect on the null models (#294), and :func:`~nx_backbone.fastball` reads entries other
+  than 0 and 1 as 0 or 1 (#301).
+
+**Fixed: wrong results**
+
+- :func:`~nx_backbone.ricci_curvature_backbone` could return impossible scores for whole
+  weights in the millions (#280).
+- :func:`~nx_backbone.strongest_n_ties`, :func:`~nx_backbone.global_sparsification` and
+  :func:`~nx_backbone.primary_linkage_analysis` compared weights stored as text letter by
+  letter, so that ``"2"`` beat ``"10"`` (#281).
+- :func:`~nx_backbone.doubly_stochastic_filter` and
+  :func:`~nx_backbone.triangulated_maximally_filtered_graph` were wrong for weights near
+  the largest float. They and three other functions now handle very large and very small
+  weights (#309).
+- :func:`~nx_backbone.fraction_filter` could keep an edge whose score was a 32-bit ``NaN``
+  (#288).
+- With ``missing_as_zero=True``, four filters returned no pairs for a network without
+  edges, and :func:`~nx_backbone.fixedfill`, :func:`~nx_backbone.fixedrow` and
+  :func:`~nx_backbone.fixedcol` returned none for data without artifacts. Every pair now
+  gets the p-value 1 (#299, #300).
+- :func:`~nx_backbone.describe_backbone` made wrong statements about
+  :func:`~nx_backbone.statistically_validated_cores`,
+  :func:`~nx_backbone.kalman_backbone` and :func:`~nx_backbone.sdsm` (#306).
+
+**Fixed: crashes and errors**
+
+- :func:`~nx_backbone.polya_filter` failed for a small ``a`` and for very unequal weights
+  (#284), :func:`~nx_backbone.gloss_filter` ran out of memory for a few very different
+  whole weights (#285), and the validated hypergraphs failed for groups of about 1,000
+  members (#286).
+- Eight methods accept ``Decimal`` weights, which used to give a ``TypeError`` (#310).
+- The temporal scores ignore weights that they do not use, also if they are text (#304).
+- :func:`~nx_backbone.backbone_from_weighted` passes on ``backend=`` (#295).
+- :func:`~nx_backbone.edge_persistence_hmm` accepts NumPy integers (#296), and
+  :func:`~nx_backbone.read_hif` any mapping (#302).
+- Whole weights beyond the range of a float give an error that names the edge (#303).
+- Building the package from source needs setuptools 77 or later (#305).
+
+**Documentation**
+
+- Statements in seven docstrings were corrected (#308), and the complexity of each
+  function is shown once (#307).
+- The README shows the network and the backbone of its examples. Two examples are new: the
+  bipartite one kept no pair, and the temporal one used data that it did not define
+  (#311).
+
 Version 0.6.0 (2026-12-28)
 --------------------------
 
