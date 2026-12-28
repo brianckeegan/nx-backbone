@@ -22,12 +22,6 @@ PAGE = Path(__file__).resolve().parents[2] / "user_guide" / "choosing_method.rst
 #: heading -> [(what the reader says, method to start with, words that open the
 #: guide's row)]
 GUIDE = {
-    "What do you have?": [
-        ("Two kinds of nodes", "sdsm", "Two kinds of nodes"),
-        ("Groups that must stay groups", "mdl_hypergraph_backbone", "Groups of any"),
-        ("A correlation matrix", "correlation_filter", "A correlation matrix"),
-        ("Links without weights", "lspar", "Links without weights"),
-    ],
     "A weighted network: what do you want?": [
         ("Links heavier than chance", "disparity_filter", "The links that are heavier"),
         ("The same distances", "metric_backbone", "Every shortest-path"),
@@ -35,6 +29,12 @@ GUIDE = {
         ("A readable picture", "spanner_backbone", "A picture that"),
         ("Links that may be errors", "link_reliability", "The links that may"),
         ("Links inside groups", "jaccard_backbone", "The links inside"),
+    ],
+    "Other data": [
+        ("Two kinds of nodes", "sdsm", "Two kinds of nodes"),
+        ("Groups that must stay groups", "mdl_hypergraph_backbone", "Groups of any"),
+        ("A correlation matrix", "correlation_filter", "A correlation matrix"),
+        ("Links without weights", "lspar", "Links without weights"),
     ],
 }
 
@@ -56,7 +56,8 @@ def _check() -> None:
 def _alt() -> str:
     _check()
     parts = [
-        f"{heading} " + "; ".join(f"{says}: {method}" for says, method, _ in outcomes)
+        f"{heading.rstrip('?')}: "
+        + "; ".join(f"{says}, {method}" for says, method, _ in outcomes)
         for heading, outcomes in GUIDE.items()
     ]
     return "Two lists of arrows, each from a situation to a method. " + ". ".join(parts)
@@ -65,8 +66,8 @@ def _alt() -> str:
 def _caption() -> str:
     _check()
     return (
-        "One method to start with for each situation. If your data are in the "
-        "upper list, start there; otherwise pick the goal in the lower one."
+        "One method to start with for each situation. For a weighted network, pick "
+        "the goal in the upper list. The lower list is for other data."
     )
 
 
