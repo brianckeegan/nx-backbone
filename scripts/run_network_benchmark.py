@@ -120,7 +120,7 @@ def write_layouts():
     """The power grid and the airports are left out: they are drawn on a map."""
     layouts = []
     for network in nb.dataset_info():
-        if network not in ("power_grid", "us_airports"):
+        if network not in ("power_grid", "us_airports", "shakespeare_sonnets"):
             G = nx.convert_node_labels_to_integers(nw.base_graph(network))
             pos = positions(G)
             layouts += [[network, *(f"{x:.4f}" for x in pos[n])] for n in G]

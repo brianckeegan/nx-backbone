@@ -82,6 +82,16 @@ power_grid,jaccard_backbone,0.8982,0.5320,0.4170
 power_grid,adamic_adar_index,0.8982,0.5320,0.4170
 power_grid,neighborhood_overlap,0.8982,0.5320,0.4170
 power_grid,random,0.8747,0.7382,0.2649
+shakespeare_sonnets,disparity_filter,0.0308,0.0167,0.9816
+shakespeare_sonnets,lans_filter,0.0168,0.0149,0.9868
+shakespeare_sonnets,noise_corrected_filter,0.0335,0.0132,0.9828
+shakespeare_sonnets,marginal_likelihood_filter,0.0117,0.0065,0.9936
+shakespeare_sonnets,global_threshold_filter,0.0695,0.0147,0.9682
+shakespeare_sonnets,high_salience_skeleton,0.0695,0.0147,0.9682
+shakespeare_sonnets,jaccard_backbone,0.0695,0.0147,0.9682
+shakespeare_sonnets,adamic_adar_index,0.0695,0.0147,0.9682
+shakespeare_sonnets,neighborhood_overlap,0.0695,0.0147,0.9682
+shakespeare_sonnets,random,0.0164,0.0092,0.9898
 social_networks_journal,disparity_filter,0.8151,0.3678,0.5827
 social_networks_journal,lans_filter,0.9585,0.3852,0.5286
 social_networks_journal,noise_corrected_filter,0.9284,0.8171,0.2128

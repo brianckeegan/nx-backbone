@@ -1,7 +1,7 @@
 Networks to Practice On
 =======================
 
-Twelve networks ship with the package, so that you can try a method, or compare several,
+Thirteen networks ship with the package, so that you can try a method, or compare several,
 on more than *Les Misérables*. :doc:`network_benchmark` runs 16 methods on all of them, and
 :doc:`network_drawings` shows what five methods keep. The networks load without an internet connection:
 
@@ -74,6 +74,11 @@ The networks
      - undirected
      - 7,017
      - 9,011
+   * - ``shakespeare_sonnets``
+     - information
+     - undirected
+     - 154
+     - 11,781
    * - ``social_networks_journal``
      - social
      - bipartite
@@ -139,6 +144,10 @@ number of pairs on side 0 that ``sdsm`` keeps with a Benjamini-Hochberg correcti
      - 374
      - 7,166
      -
+   * - ``shakespeare_sonnets``
+     - 0
+     - 928
+     -
    * - ``social_networks_journal``
      -
      -
@@ -160,8 +169,9 @@ No pair of countries passes: once the length of each country's list and the reac
 language are known, chance can explain what any two share.
 
 Other tests, such as :func:`~nx_backbone.marginal_likelihood_filter`,
-treat a weight as a count of independent events. Seats, capacities and flows of carbon are
-not counts, so those p-values mean little: on ``power_grid`` every edge passes.
+treat a weight as a count of independent events. Seats, capacities, similarities and flows of
+carbon are not counts, so those p-values mean little: on ``power_grid`` every edge passes, and
+on ``shakespeare_sonnets`` none does.
 :doc:`/auto_examples/weight_meaning/plot_what_your_weights_mean` explains what to do.
 
 For the hypergraphs, this is how many groups are left with
@@ -335,6 +345,29 @@ Each node has a country, a voltage and coordinates.
 - Source: https://zenodo.org/records/23896564
 - Changes: Version 0.8. The capacities of parallel lines are added up. Other
   properties of the lines are left out and coordinates are rounded to four decimals.
+
+``shakespeare_sonnets``: Similarity of Shakespeare's sonnets
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+154 sonnets, and every pair of them is linked: 11,781 edges. The similarities lie
+between 0.46 and 0.92, so all of the structure is in small differences between the
+weights. The most similar pair is 137 and 148, on eyes that love deceives; the next is
+153 and 154, which tell the same story about Cupid. Each sonnet has its first line.
+Useful for finding out what a method does with a table of similarities or
+correlations.
+
+Each sonnet is one text for the model, without its number, and its embedding is a list
+of 1,024 numbers. The weight is the cosine of the angle between two of them.
+
+- Weight: cosine similarity of the text embeddings of two sonnets.
+- License: `CC BY-NC 3.0 <https://creativecommons.org/licenses/by-nc/3.0/>`__
+- Citation: Shakespeare, W. (2006). Shakespeare's sonnets and poems (B. A. Mowat & P.
+  Werstine, Eds.). Washington Square Press. Folger Shakespeare Library, edited for XML
+  by M. Poston & R. Niles.
+- Source: https://flgr.sh/txtfssSonxml
+- Changes: Only the similarities and the first lines are included. The embeddings have
+  1,024 dimensions and come from the model voyage-4 of Voyage AI, in December 2026.
+  Similarities are rounded to six decimals.
 
 ``social_networks_journal``: Authors and papers of the journal Social Networks, 1978-2025
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

@@ -1,10 +1,11 @@
 """
 Networks to try the methods on, and to compare them with.
 
-Twelve networks from biology, society, infrastructure and language ship with the
-package as CSV files, so that they load without an internet connection: five
+Thirteen networks from biology, society, infrastructure and language ship with the
+package as CSV files, so that they load without an internet connection: six
 weighted graphs, four bipartite graphs and three hypergraphs.  Their weights are
-counts, flows, capacities and shares.  None has more than 10,000 edges.
+counts, flows, capacities, shares and similarities.  None has more than 12,000
+edges.
 
 - :func:`~nx_backbone.load_dataset` returns a graph;
 - :func:`~nx_backbone.load_hypergraph` returns the groups of a hypergraph and
@@ -125,6 +126,7 @@ def dataset_info(name: str | None = None) -> dict[str, Any]:
     high_school_contacts: hypergraph, 7818 edges
     us_airports: graph, 4140 edges
     power_grid: graph, 9011 edges
+    shakespeare_sonnets: graph, 11781 edges
     social_networks_journal: bipartite graph, 3833 edges
     japanese_plants: bipartite graph, 6528 edges
     us_senators: bipartite graph, 7519 edges
@@ -144,8 +146,9 @@ def load_dataset(name: str) -> nx.Graph:
     ----------
     name : str
         ``"c_elegans"``, ``"florida_bay"``, ``"cs_faculty_hiring"``,
-        ``"us_airports"``, ``"power_grid"``, ``"social_networks_journal"``,
-        ``"japanese_plants"``, ``"us_senators"`` or ``"country_languages"``.
+        ``"us_airports"``, ``"power_grid"``, ``"shakespeare_sonnets"``,
+        ``"social_networks_journal"``, ``"japanese_plants"``, ``"us_senators"``
+        or ``"country_languages"``.
         :func:`dataset_info` describes them.
 
     Returns

@@ -90,6 +90,9 @@ def positions(network):
     if network == "us_airports":
         places = nb.load_dataset(network).nodes(data=True)
         return {n: us_map(d["state"], d["longitude"], d["latitude"]) for n, d in places}
+    if network == "shakespeare_sonnets":  # all pairs are linked: a circle, by number
+        turn = 2 * np.pi * np.arange(len(G)) / len(G)
+        return dict(zip(G, zip(np.sin(turn), np.cos(turn), strict=True), strict=True))
     found = [
         (float(r["x"]), float(r["y"]))
         for r in rows("layouts")

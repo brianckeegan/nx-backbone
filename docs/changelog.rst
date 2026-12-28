@@ -44,6 +44,9 @@ Version 0.5.1 (unreleased)
   (November 2026) instead of 0.7, with 7,017 nodes and 9,011 edges (#264). *What to do:* if
   your code uses it, expect slightly different results. To keep the old network, stay on
   version 0.5.0 or read it from https://networks.skewed.de/net/pypsa_eur_grid.
+- The new example network ``shakespeare_sonnets`` has the similarity of each pair of
+  Shakespeare's 154 sonnets, from text embeddings (#272). It is the only one in which every
+  pair of nodes is linked, and the first with more than 10,000 edges.
 - :func:`~nx_backbone.doubly_stochastic_filter` works on the edges instead of a full matrix
   of all pairs of nodes, with the same results up to rounding (#256). On the power grid it
   takes half a second instead of about 6 minutes. With ``smoothing``, which fills the

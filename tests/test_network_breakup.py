@@ -124,8 +124,18 @@ def test_table_shows_the_medians(page):
 def test_findings_follow_from_the_results(page):
     text = " ".join(page.split("By the number of edges\n---")[0].split())
     needed = {method: _middle("edges90", method) for method in (*SCORED, "random")}
-    salience = "high_salience_skeleton"
-    assert needed[salience] == min(needed.values())
+    salience, lans = "high_salience_skeleton", "lans_filter"
+    assert sorted(needed, key=needed.get)[:2] in ([salience, lans], [lans, salience])
+    assert f"`~nx_backbone.{lans}` needs {needed[lans]:.0%} too" in text
+    in_pieces = ("drug_classes", "social_networks_journal")
+    each = {
+        (r["method"], r["network"]): f"{float(r['edges90']):.0%}"
+        for r in _rows("summary")
+    }
+    a, b = (each[lans, network] for network in in_pieces)
+    assert f"{a} in ``{in_pieces[0]}`` and {b} in ``{in_pieces[1]}``" in text
+    a, b = (each[salience, network] for network in in_pieces)
+    assert f"shortest paths need {a} and {b}." in text
     assert f"needs {needed[salience]:.0%} of the edges" in text
     assert f"At {_middle('edges50', salience):.0%}, half of it is gone" in text
     assert f"random order need {needed['random']:.0%}" in text

@@ -12,7 +12,8 @@ Downloads each network from its source, applies the changes listed in the
 script only updates its ``nodes`` and ``edges`` columns.
 
 Run it from the repository root, with PyYAML installed and an empty directory for
-the downloads::
+the downloads.  The similarities of the sonnets need a key for the API of Voyage AI in
+``VOYAGE_API_KEY``; without one, that file stays as it is::
 
     python scripts/build_datasets.py /tmp/network-sources
 """
@@ -21,6 +22,7 @@ import csv
 import html
 import io
 import json
+import os
 import re
 import sys
 import unicodedata
@@ -29,10 +31,12 @@ import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 from collections import Counter, defaultdict
-from itertools import count
+from itertools import combinations, count
+from operator import itemgetter
 from pathlib import Path
 
 import networkx as nx
+import numpy as np
 
 DATA = Path(__file__).resolve().parents[1] / "nx_backbone" / "data"
 NETZSCHLEUDER = "https://networks.skewed.de/net/{}/files/{}.csv.zip"
@@ -62,6 +66,10 @@ CONGRESSES = {
     119: "c99ca9e0197ed43cf88c3ada287c90f607a239cc",
 }
 PYPSA = "https://zenodo.org/records/23896564/files/{}.csv"
+SONNETS = (  # https://flgr.sh/txtfssSonxml leads here
+    "https://folger-main-site-assets.s3.amazonaws.com/uploads/2022/11/"
+    "shakespeares-sonnets_XML_FolgerShakespeare.zip"
+)
 NDC = "https://download.open.fda.gov/drug/ndc/drug-ndc-0001-of-0001.json.zip"
 CLDR = "https://www.unicode.org/Public/cldr/49.1/core.zip"
 LANGUAGES = (  # names of the languages that CLDR lists only by their code
@@ -252,6 +260,56 @@ def power_grid(folder):
     ]
     weights = total_weights(edges, "weight", False, ids.get)
     return len(rows), write_edges("power_grid", weights)
+
+
+def embeddings(texts, folder):
+    """One vector per text from Voyage AI, or None without a key."""
+    path = folder / "voyage_embeddings.json"
+    key = os.environ.get("VOYAGE_API_KEY")
+    if not path.exists():
+        if not key:
+            return None
+        body = {"input": texts, "model": "voyage-4", "output_dimension": 1024}
+        request = urllib.request.Request(
+            "https://api.voyageai.com/v1/embeddings",
+            json.dumps(body).encode(),
+            {"Content-Type": "application/json", "Authorization": f"Bearer {key}"},
+        )
+        with urllib.request.urlopen(request, timeout=120) as response:
+            path.write_bytes(response.read())
+    data = json.loads(path.read_bytes())["data"]
+    return np.array([d["embedding"] for d in sorted(data, key=itemgetter("index"))])
+
+
+def shakespeare_sonnets(folder):
+    tei = "{http://www.tei-c.org/ns/1.0}"
+    with zipfile.ZipFile(download(SONNETS, folder)) as archive:
+        name = next(
+            n for n in archive.namelist() if re.fullmatch(r"shake.*/Son.xml", n)
+        )
+        root = ET.fromstring(archive.read(name))
+    poems = {}
+    for poem in root.iter(f"{tei}div2"):
+        if not poem.get("n").isdigit():  # early versions of 138 and 144
+            continue
+        text = ""
+        for e in poem.iter():
+            if e.tag == f"{tei}milestone" and e.get("unit") == "line":
+                text += "\n"
+            elif e.tag in (f"{tei}w", f"{tei}c", f"{tei}pc"):  # word, space, mark
+                text += "".join(e.itertext())
+        lines = [" ".join(line.split()) for line in text.strip().split("\n")]
+        poems[int(poem.get("n"))] = lines
+    rows = [(n - 1, f"Sonnet {n}", lines[0]) for n, lines in sorted(poems.items())]
+    write("shakespeare_sonnets_nodes", ("id", "name", "first_line"), rows)
+    vectors = embeddings(["\n".join(poems[n]) for n in sorted(poems)], folder)
+    if vectors is None:
+        print("no VOYAGE_API_KEY: shakespeare_sonnets keeps its edges")
+        return len(rows), len(rows) * (len(rows) - 1) // 2
+    vectors /= np.linalg.norm(vectors, axis=1)[:, None]
+    similar = (vectors @ vectors.T).round(6)
+    weights = {(u, v): similar[u, v] for u, v in combinations(range(len(rows)), 2)}
+    return len(rows), write_edges("shakespeare_sonnets", weights)
 
 
 def person(name):
