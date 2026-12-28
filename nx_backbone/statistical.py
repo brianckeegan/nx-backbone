@@ -4621,12 +4621,14 @@ def _polya_approx_pvalue(w, k, s, a):
 
     if w >= s:
         return 0.0
+    # The share of the other links.  1 - w / s can round to 0 when w is large.
+    log_rest = math.log((s - w) / s) if w > s / 2 else math.log1p(-w / s)
     log_p = (
         -gammaln(1.0 / a)
-        + (k - 1) / a * math.log1p(-w / s)
+        + (k - 1) / a * log_rest
         + (1.0 / a - 1.0) * math.log(w * k / (s * a))
     )
-    return min(math.exp(log_p), 1.0)
+    return math.exp(min(log_p, 0.0))
 
 
 def _polya_ml_estimate(rows):
