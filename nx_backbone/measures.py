@@ -1455,8 +1455,9 @@ _COMPLEXITY = {
         "space": "O(1)",
     },
     "reachability": {
-        "time": "O(n + m)",
+        "time": "O(n (n + m))",
         "space": "O(n)",
+        "notes": "n=|V|, m=|E|. O(n + m) time for undirected graphs.",
     },
     "ks_degree": {
         "time": "O(n)",

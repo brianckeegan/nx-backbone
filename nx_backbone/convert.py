@@ -425,8 +425,8 @@ def correlation_filter(
     G : networkx.Graph
         A graph with a node for every variable.  The filtered correlations
         are the ``"weight"`` of its edges and can be negative.  All pairs of
-        nodes have an edge, except when no part is left, which gives a graph
-        without edges.  ``G.graph["lambda_plus"]`` is the bound, and
+        nodes have an edge, except those whose filtered correlation is exactly
+        0; when no part is left, the graph has no edges.  ``G.graph["lambda_plus"]`` is the bound, and
         ``G.graph["eigenvalues"]`` lists the eigenvalues above it, largest
         first (the first is the removed one with ``remove_global_mode=True``).
 

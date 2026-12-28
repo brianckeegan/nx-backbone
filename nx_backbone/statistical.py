@@ -4749,6 +4749,8 @@ def gloss_filter(
         A NetworkX graph.
     weight : string, optional (default="weight")
         Edge attribute key used as the weight.  All weights must be positive.
+        They are read as 64-bit floats, so whole numbers above ``2**53``
+        (about 9e15) are rounded.
     resolution : float or None, optional (default=None)
         Spacing of the lattice on which the weights are placed to compute
         the convolutions.  If ``None``, integer weights use the largest

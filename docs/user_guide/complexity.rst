@@ -552,9 +552,9 @@ Measures
      - ``O(n + m + p)``
      - p=permutations; m is the larger of the two edge counts.
    * - ``reachability``
-     - ``O(n + m)``
+     - ``O(n (n + m))``
      - ``O(n)``
-     -
+     - n=\|V\|, m=\|E\|. O(n + m) time for undirected graphs.
    * - ``weight_fraction``
      - ``O(m)``
      - ``O(1)``

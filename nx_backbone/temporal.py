@@ -1711,8 +1711,10 @@ def from_event_table(
         Column holding each event's time, or each span's start when *end*
         is given.  It becomes the edge attribute of the same name.
     end : str or None, optional (default=None)
-        Column holding each span's end.  If given, the result is spans with
-        ``start=time`` and ``end=end``.
+        Column holding each span's end.  If given, the result is spans whose
+        edge attributes have the names of the two columns.  Functions that
+        read spans expect ``"start"`` and ``"end"``; for other columns, pass
+        them the names, such as ``start="time"``.
     weight : str or None, optional (default=None)
         Column copied to the edge attribute of the same name.
     directed : bool, optional (default=False)
@@ -2957,6 +2959,8 @@ def weight_trend(
         :mod:`nx_backbone.temporal`).
     weight : str, optional (default="weight")
         Edge attribute holding the weight; a missing weight counts as 1.
+        Weights are read as 64-bit floats, so whole numbers above ``2**53``
+        (about 9e15) are rounded.
     pvalue : bool, optional (default=False)
         Also report ``weight_slope_pvalue``, the two-sided p-value of the
         ordinary least-squares t-test of the slope.  It is
