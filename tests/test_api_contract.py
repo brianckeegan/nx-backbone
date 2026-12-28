@@ -19,6 +19,7 @@ import random
 import re
 import warnings
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any
 
 import networkx as nx
@@ -620,6 +621,40 @@ def test_text_weight_is_rejected_everywhere():
     modules = ("nx_backbone.statistical", "nx_backbone.hybrid")
     specs = [s for s in REGISTRY if inspect.unwrap(s.func).__module__ in modules]
     assert len(specs) > 15
+    failures = _failures(specs, check)
+    assert not failures, "\n".join(failures)
+
+
+@pytest.mark.filterwarnings("ignore")
+def test_decimal_weights_score_like_floats():
+    """A scorer that takes a weight of type Decimal gives the same scores."""
+    ties = nx.Graph()
+    rng = random.Random(4)
+    for u, v in nx.gnm_random_graph(12, 30, seed=4).edges():
+        ties.add_edge(u, v, weight=round(rng.uniform(0.1, 9), 1))
+    exact = ties.copy()
+    for _, _, data in exact.edges(data=True):
+        data["weight"] = Decimal(str(data["weight"]))
+
+    def check(spec):
+        weights = nx.get_edge_attributes(ties, "weight")
+        try:
+            expected = spec(ties)
+        except nx.NetworkXError:  # polya_filter without a needs whole numbers
+            with pytest.raises(nx.NetworkXError):
+                spec(exact)
+            return
+        H = spec(exact)
+        assert list(H.edges()) == list(expected.edges())
+        for u, v, data in expected.edges(data=True):
+            for key, x in data.items():
+                if key == "weight" and x == weights[u, v]:
+                    continue
+                y = H.edges[u, v][key]
+                assert y == x or float(y) == pytest.approx(float(x), rel=1e-9), key
+
+    specs = [s for s in REGISTRY if s.kind == "weighted"]
+    assert len(specs) > 40
     failures = _failures(specs, check)
     assert not failures, "\n".join(failures)
 

@@ -3960,7 +3960,7 @@ def multiple_linkage_analysis(
         cutoff[node] = weights[k - 1] if k else math.inf
 
     for u, v, data in H.edges(data=True):
-        w = data[weight]
+        w = python_number(data[weight])
         keep = w >= cutoff[u] or (not G.is_directed() and w >= cutoff[v])
         data["mla_keep"] = bool(keep and u != v)
     return H
