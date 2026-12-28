@@ -378,6 +378,11 @@ def test_svh_has_builtin_correction():
         nb.describe_backbone("svh", alpha=0.01, mtc="holm")
 
 
+def test_exact_test_of_validated_cores():
+    assert "exact distribution" in nb.describe_backbone("svc", pvalue_method="exact")
+    assert "exact" not in nb.describe_backbone("svc", pvalue_method="binomial")
+
+
 def test_validated_cores_are_groups_not_hyperedges():
     edges = [(1, 2, 3)] * 3 + [(1, 4), (2, 5), (4, 5)]
     result = nb.statistically_validated_cores(edges, alpha=0.5)
