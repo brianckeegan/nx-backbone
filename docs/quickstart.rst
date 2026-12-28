@@ -110,7 +110,8 @@ Then read it, score, filter and save (this needs pandas)::
 Weights must be positive, and a higher weight must mean a stronger edge. The disparity
 filter takes any such weights; other tests are for counts only.
 :doc:`user_guide/your_data` covers other column names, rows that repeat, matrices and
-correlations.
+correlations. If the backbone comes out empty, or keeps almost everything, see
+:ref:`empty-or-full`.
 
 Other questions, other methods
 ------------------------------
