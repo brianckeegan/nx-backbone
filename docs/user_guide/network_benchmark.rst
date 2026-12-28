@@ -333,7 +333,9 @@ Which methods agree
 
 .. page-figure:: network_benchmark/agreement
 
-A high number means that two methods can stand in for each other. A low one means that they
+Read a cell like this: with 60, the two methods keep 60 of every 100 edges in common, out of
+those that at least one of them keeps. A high number means that two methods can stand in for
+each other. A low one means that they
 answer different questions, not that one of them is wrong.
 
 Speed

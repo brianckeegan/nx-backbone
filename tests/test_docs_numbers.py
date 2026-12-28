@@ -220,6 +220,39 @@ def _with_a_tree():
     return H.size(), both.size()
 
 
+def _tree_shares():
+    G = _lm()
+    tree = nb.boolean_filter(nb.maximum_spanning_tree_backbone(G), "mst_keep")
+    assert nb.node_fraction(G, tree) == 1
+    shares = (nb.edge_fraction(G, tree), nb.weight_fraction(G, tree))
+    return [f"{100 * s:.0f}" for s in shares]
+
+
+def _null_edges():
+    r = nb.check_null(_lm(), "marginal_likelihood_filter", seed=1)["edges"]
+    assert r["observed"] < r["low"]
+    return round(r["median"]), r["observed"]
+
+
+def _firm_edges():
+    H = nb.bootstrap_support(_lm(), "maximum_spanning_tree_backbone", seed=0)
+    tree = nb.boolean_filter(H, "mst_keep")
+    firm = nb.threshold_filter(tree, "bootstrap_support", 0.9, mode="above")
+    return tree.size(), firm.size()
+
+
+def _airports_break_up():
+    G = nb.load_dataset("us_airports")
+    H = nb.disparity_filter(G)
+    full = len(max(nx.connected_components(G), key=len))
+    values = []
+    for alpha in (0.5, 0.2, 0.1, 0.05, 0.01):
+        B = nb.threshold_filter(H, "disparity_pvalue", alpha)
+        largest = max(map(len, nx.connected_components(B)))
+        values += [B.size(), round(largest / full, 2)]
+    return values
+
+
 def _flagged(method, flag="mla_keep", **kw):
     return nb.boolean_filter(_scored(method, **kw), flag).number_of_edges()
 
@@ -581,6 +614,27 @@ NUMBERS = [
         "user_guide/choosing_method",
         "The {} edges of the marginal likelihood filter then become {}.",
         lambda: _with_a_tree(),
+    ),
+    (
+        "user_guide/evaluation",
+        "for example, keeps {}% of the edges, and with them every character and {}% "
+        "of the weight.",
+        lambda: _tree_shares(),
+    ),
+    (
+        "user_guide/evaluation",
+        "the null expects about {} edges and the network has {}, far outside",
+        lambda: _null_edges(),
+    ),
+    (
+        "user_guide/evaluation",
+        "Of the {} edges of the tree, only {} are in it in at least 90%",
+        lambda: _firm_edges(),
+    ),
+    (
+        "user_guide/network_breakup",
+        "none 0.5 {} {} 0.2 {} {} 0.1 {} {} 0.05 {} {} 0.01 {} {} Each row",
+        lambda: _airports_break_up(),
     ),
     # Hypergraphs (code comments that give the output).
     (
