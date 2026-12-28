@@ -37,6 +37,44 @@ Because the scores stay on the graph, you can try another cutoff without computi
 them again, and see how close a call each edge was. :doc:`user_guide/workflow` lists
 the attribute of every method.
 
+.. _reading-pvalues:
+
+Reading the p-value of an edge
+------------------------------
+
+**It answers one question, that of the null model.** A :term:`null model` is a random
+version of the network that keeps some of its features. The p-value says how often this
+randomness alone gives a weight at least as large. An edge can be significant under one
+null and not under another without contradiction.
+
+**Hundreds of edges mean hundreds of tests.** At 0.05, one edge in twenty can pass by
+chance. Correct with the ``mtc`` argument of :func:`~nx_backbone.threshold_filter` or
+with :func:`~nx_backbone.adjust_pvalues`.
+
+**In a sparse network, some p-values are small because the edge exists.** Most real
+networks are :term:`sparse <sparse network>`. Tests that spread weight over all pairs of
+nodes, such as the marginal likelihood filter, then need a stricter correction;
+:ref:`choosing-sparse` says which tests, why, and how. The disparity filter looks only at
+the edges that exist and does not need it.
+
+**It is only as good as the null.** Many tests treat weights as counts of
+independent events. Counts that come in bursts vary more, and then noise passes the
+test (:ref:`choosing-null-fits`). :func:`~nx_backbone.check_null` compares the network
+with simulations of the null.
+
+**The unit matters for counts.** Hours or minutes, trips or passengers: the count models
+give different results. Set the weight of one event with ``unit=``. The disparity
+filter depends only on shares. :doc:`user_guide/weight_transforms` lists what
+rescaling and transforming weights does to each method.
+
+**Weak edges can be findings too.** With ``signed=True``, most of the tests also find edges
+that are weaker than expected:
+:doc:`/auto_examples/directed_signed/plot_directed_signed`.
+
+**A cutoff that comes from somewhere else is not a level.** A share of edges to keep, or
+the cutoff that :func:`~nx_backbone.select_threshold` finds from connectivity, says
+nothing about error rates, even when it is applied to p-values.
+
 The kinds of methods
 --------------------
 
@@ -44,9 +82,8 @@ Is this weight more than chance?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The :mod:`~nx_backbone.statistical` methods compare each weight with a
-:term:`null model`: a random version of the network that keeps some of its features. An edge with a small
-p-value is hard to explain by those features alone. What the null keeps decides what
-the p-value means:
+null model. An edge with a small p-value is hard to explain by the features that the null
+keeps, so these features decide what the p-value means:
 
 - **How one node divides its weight**, edge by edge.
   :func:`~nx_backbone.disparity_filter` (Serrano et al., 2009) assumes a random
@@ -154,57 +191,11 @@ Their result is an object with the kept groups, not a graph, so the filters abov
 not apply to it. :mod:`~nx_backbone.hypergraph_io` exchanges hypergraphs with other
 libraries.
 
-.. _reading-pvalues:
-
-Reading the p-value of an edge
-------------------------------
-
-**It answers one question, that of the null model.** An edge can be significant under
-one null and not under another without contradiction.
-
-**Hundreds of edges mean hundreds of tests.** At 0.05, one edge in twenty can pass by
-chance. Correct with the ``mtc`` argument of :func:`~nx_backbone.threshold_filter` or
-with :func:`~nx_backbone.adjust_pvalues`.
-
-**In a sparse network, some p-values are small because the edge exists.** Most real
-networks are :term:`sparse <sparse network>`. Tests that spread weight over all pairs of
-nodes, such as the marginal likelihood filter, then need a stricter correction;
-:ref:`choosing-sparse` says which tests, why, and how. The disparity filter looks only at
-the edges that exist and does not need it.
-
-**It is only as good as the null.** These filters treat weights as counts of
-independent events. Counts that come in bursts vary more, and then noise passes the
-test (:ref:`choosing-null-fits`). :func:`~nx_backbone.check_null` compares the network
-with simulations of the null.
-
-**The unit matters for counts.** Hours or minutes, trips or passengers: the count models
-give different results. Set the weight of one event with ``unit=``. The disparity
-filter depends only on shares. :doc:`user_guide/weight_transforms` lists what
-rescaling and transforming weights does to each method.
-
-**A small p-value is not the only finding.** With ``signed=True``, most of the tests are
-two-tailed and give each edge a ``"sign"``: ``+1`` if it is stronger than expected, ``-1``
-if it is weaker or if the two tails are equal. With ``missing_as_zero=True`` they also test the
-pairs without an edge, as a weight of 0, so that a signed backbone can hold pairs that
-interact less than expected. That gives one edge per pair of nodes, which takes
-:math:`O(n^2)` memory.
-
-**A cutoff that comes from somewhere else is not a level.** A share of edges to keep, or
-the cutoff that :func:`~nx_backbone.select_threshold` finds from connectivity, says
-nothing about error rates, even when it is applied to p-values.
-
 Networks over time
 ------------------
 
-The :mod:`~nx_backbone.temporal` module takes a network observed over
-time in any of three forms: **snapshots** (a dict or list of graphs),
-**events** (a multigraph with one timed edge per event), or **spans** (a
-multigraph whose edges last from ``start`` to ``end``, read as the half-open
-interval ``[start, end)``). :func:`~nx_backbone.temporal_form` tells them
-apart and :func:`~nx_backbone.convert_temporal` converts between them.
-Events and spans become snapshots by binning time into steps of width
-``freq``. Converting snapshots to events or spans and back is lossless. See
-:doc:`user_guide/temporal` for worked examples.
+The :mod:`~nx_backbone.temporal` module takes snapshots, timestamped events, or spans with
+a start and an end; :doc:`user_guide/temporal` shows each form and how to convert them.
 
 .. _temporal-eligibility:
 
