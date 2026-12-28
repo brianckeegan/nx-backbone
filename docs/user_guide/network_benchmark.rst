@@ -150,7 +150,7 @@ The median over the networks that each method takes:
      - 37%
      - 15%
      - 5%
-     - 10%
+     - 11%
    * - ``lans_filter``
      - 17%
      - 100%
@@ -172,12 +172,12 @@ The median over the networks that each method takes:
    * - ``global_threshold_filter``
      - 25%
      - 42%
-     - 69%
+     - 65%
      - 15%
      - 14%
    * - ``high_salience_skeleton``
      - 5%
-     - 91%
+     - 86%
      - 13%
      - 11%
      - 10%
@@ -195,10 +195,10 @@ The median over the networks that each method takes:
      - 28%
    * - ``jaccard_backbone``
      - 30%
-     - 60%
+     - 75%
      - 39%
      - 17%
-     - 12%
+     - 20%
    * - ``adamic_adar_index``
      - 30%
      - 46%
@@ -210,7 +210,7 @@ The median over the networks that each method takes:
      - 41%
      - 42%
      - 16%
-     - 15%
+     - 16%
    * - ``sdsm``
      - 24%
      - 100%
@@ -220,13 +220,13 @@ The median over the networks that each method takes:
    * - ``fixedrow``
      - 77%
      - 100%
-     - 96%
+     - 79%
      - 100%
-     - 80%
+     - 59%
    * - ``fixedcol``
      - 31%
      - 80%
-     - 66%
+     - 65%
      - 63%
      - 33%
    * - ``statistically_validated_hypergraph``
@@ -264,7 +264,7 @@ all nodes, so hardly any connections are left, whatever the method.
      - Clusters
    * - ``disparity_filter``
      - 68%
-     - 28%
+     - 30%
      - 30%
      - 16%
    * - ``lans_filter``
@@ -291,9 +291,9 @@ all nodes, so hardly any connections are left, whatever the method.
      - 93%
      - 23%
      - 75%
-     - 21%
+     - 22%
    * - ``jaccard_backbone``
-     - 38%
+     - 43%
      - 12%
      - 5%
      - 6%
@@ -308,20 +308,20 @@ all nodes, so hardly any connections are left, whatever the method.
      - 7%
      - 3%
    * - ``sdsm``
-     - 75%
-     - 18%
-     - 50%
-     - 10%
+     - 87%
+     - 17%
+     - 65%
+     - 16%
    * - ``fixedrow``
-     - 53%
+     - 83%
      - 19%
-     - 27%
-     - 9%
+     - 42%
+     - 13%
    * - ``fixedcol``
-     - 56%
+     - 64%
      - 22%
-     - 31%
-     - 8%
+     - 41%
+     - 9%
    * - ``statistically_validated_hypergraph``
      - 46%
      - 70%

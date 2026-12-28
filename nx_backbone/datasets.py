@@ -8,6 +8,7 @@ counts, flows, capacities, shares and similarities.  None has more than 12,000
 edges.
 
 - :func:`~nx_backbone.load_dataset` returns a graph;
+- :func:`~nx_backbone.load_events` returns the edits of Wikipedia with their dates;
 - :func:`~nx_backbone.load_hypergraph` returns the groups of a hypergraph and
   how often each occurs;
 - :func:`~nx_backbone.dataset_info` gives the citation, the license and what was
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 import csv
 import re
+from datetime import datetime
 from functools import lru_cache
 from importlib import resources
 from typing import TYPE_CHECKING
@@ -34,7 +36,7 @@ if TYPE_CHECKING:
 
     from nx_backbone._typing import Hyperedge
 
-__all__ = ["dataset_info", "load_dataset", "load_hypergraph"]
+__all__ = ["dataset_info", "load_dataset", "load_events", "load_hypergraph"]
 
 
 def _rows(filename):
@@ -127,7 +129,7 @@ def dataset_info(name: str | None = None) -> dict[str, Any]:
     power_grid: graph, 9011 edges
     shakespeare_sonnets: graph, 11781 edges
     social_networks_journal: bipartite graph, 3833 edges
-    japanese_plants: bipartite graph, 6528 edges
+    wikipedia_editors: bipartite graph, 10764 edges
     us_senators: bipartite graph, 7519 edges
     sp500_boards: bipartite graph, 5435 edges
     country_languages: bipartite graph, 1579 edges
@@ -147,7 +149,7 @@ def load_dataset(name: str) -> nx.Graph:
     name : str
         ``"c_elegans"``, ``"florida_bay"``, ``"cs_faculty_hiring"``,
         ``"us_airports"``, ``"power_grid"``, ``"shakespeare_sonnets"``,
-        ``"social_networks_journal"``, ``"japanese_plants"``, ``"us_senators"``,
+        ``"social_networks_journal"``, ``"wikipedia_editors"``, ``"us_senators"``,
         ``"sp500_boards"`` or ``"country_languages"``.
         :func:`dataset_info` describes them.
 
@@ -160,8 +162,9 @@ def load_dataset(name: str) -> nx.Graph:
         :func:`dataset_info`, with the citation and the license.
 
         In a bipartite graph, the node attribute ``"bipartite"`` is 0 for the
-        authors, plants, senators and countries, and 1 for the papers, fungi,
-        committees and languages, as in ``networkx.davis_southern_women_graph``.
+        authors, articles, senators, companies and countries, and 1 for the
+        papers, editors, committees, directors and languages, as in
+        ``networkx.davis_southern_women_graph``.
 
     Raises
     ------
@@ -170,6 +173,7 @@ def load_dataset(name: str) -> nx.Graph:
 
     See Also
     --------
+    load_events : Load a network with the time of each event.
     load_hypergraph : Load a hypergraph.
     dataset_info : Citations, licenses and what the weights measure.
 
@@ -204,6 +208,58 @@ def load_dataset(name: str) -> nx.Graph:
         u, v = int(row["source"]), int(row["target"])
         G.add_edge(labels.get(u, u), labels.get(v, v), weight=_number(row["weight"]))
     return G
+
+
+def load_events(name: str) -> nx.MultiGraph:
+    """Load a network in the package with the time of each event.
+
+    Parameters
+    ----------
+    name : str
+        ``"wikipedia_editors"``, the only one with times: who edited which
+        article on which day.
+
+    Returns
+    -------
+    M : networkx.MultiGraph
+        The nodes of :func:`load_dataset`, and one edge per event with its date
+        in the edge attribute ``"time"``, a :class:`datetime.datetime`.  The
+        temporal functions take it as it is.
+
+    Raises
+    ------
+    ValueError
+        If there is no dataset called *name*, or it has no times.
+
+    See Also
+    --------
+    load_dataset : The same network with the number of events as weights.
+    snapshots_from_events : Cut the events into steps.
+
+    Examples
+    --------
+    >>> import nx_backbone as nb
+    >>> from datetime import timedelta
+    >>> M = nb.load_events("wikipedia_editors")
+    >>> M.number_of_edges()
+    24744
+    >>> months = nb.snapshots_from_events(M, freq=timedelta(days=30))
+    >>> len(months)
+    307
+    """
+    _record(name)
+    rows = _rows(f"{name}_edges.csv")
+    if "times" not in rows[0]:
+        raise ValueError(f"{name!r} has no times; only 'wikipedia_editors' has")
+    G = load_dataset(name)
+    M: nx.MultiGraph = nx.MultiGraph(**G.graph)
+    M.add_nodes_from(G.nodes(data=True))
+    nodes = list(G)  # in the order of their numbers
+    for row in rows:
+        u, v = nodes[int(row["source"])], nodes[int(row["target"])]
+        for day in row["times"].split():
+            M.add_edge(u, v, time=datetime.fromisoformat(day))
+    return M
 
 
 def load_hypergraph(name: str) -> tuple[list[Hyperedge], list[int]]:
@@ -265,6 +321,11 @@ _COMPLEXITY = {
         "time": "O(n + m)",
         "space": "O(n + m)",
         "notes": "Reads two small files from disk; the largest dataset takes under a tenth of a second.",
+    },
+    "load_events": {
+        "time": "O(n + m)",
+        "space": "O(n + m)",
+        "notes": "m counts the events.",
     },
     "load_hypergraph": {
         "time": "O(Σ_e d(e))",

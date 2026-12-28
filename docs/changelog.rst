@@ -44,6 +44,14 @@ Version 0.5.1 (unreleased)
   (November 2026) instead of 0.7, with 7,017 nodes and 9,011 edges (#264). *What to do:* if
   your code uses it, expect slightly different results. To keep the old network, stay on
   version 0.5.0 or read it from https://networks.skewed.de/net/pypsa_eur_grid.
+- **Changed data:** the new example network ``wikipedia_editors`` has 236 Wikipedia articles on
+  network theory and the 6,391 people who edited them from 2001 to 2026. It is bipartite and
+  replaces ``japanese_plants``. *What to do:* if your code loads ``japanese_plants``, it now
+  raises a ``ValueError``. Stay on version 0.5.0, or read the old network from
+  https://networks.skewed.de/net/plant_fungus_japan.
+- The new function :func:`~nx_backbone.load_events` gives the date of each of these edits, for
+  the temporal functions. The :ref:`temporal guide <temporal-wikipedia>` finds the articles that
+  share editors year after year.
 - **Changed data:** the new example network ``sp500_boards`` has the 500 companies of the S&P
   500 and their 4,536 directors on December 31, 2025, from filings with the U.S. Securities
   and Exchange Commission (#274). It is bipartite and replaces ``high_school_contacts``, the

@@ -4,7 +4,8 @@ Downloads each network from its source, applies the changes listed in the
 ``changes`` column of ``datasets.csv``, and writes plain CSV files:
 
 - ``<name>_edges.csv``: ``source,target,weight`` (or ``members,weight`` for a
-  hypergraph, with the members of a group separated by spaces);
+  hypergraph, with the members of a group separated by spaces), and ``times`` if they
+  are known, one for each event, also separated by spaces;
 - ``<name>_nodes.csv``, if anything is known about the nodes: ``id``,
   ``name`` and other columns.
 
@@ -18,6 +19,11 @@ files stay as they are: the similarities of the sonnets a key for the API of Voy
 for the Securities and Exchange Commission in ``SEC_CONTACT``::
 
     python scripts/build_datasets.py /tmp/network-sources
+
+The edits of Wikipedia are not downloaded either.  They come from a file in that
+directory, ``network_theory.csv``, with a row for each revision of the articles, as the
+MediaWiki API lists them, and the columns ``revid``, ``page``, ``user``, ``anon``,
+``temp`` and ``timestamp``.  Without the file, the stored edits stay as they are.
 """
 
 import csv
@@ -70,6 +76,9 @@ PYPSA = "https://zenodo.org/records/23896564/files/{}.csv"
 SONNETS = (  # https://flgr.sh/txtfssSonxml leads here
     "https://folger-main-site-assets.s3.amazonaws.com/uploads/2022/11/"
     "shakespeares-sonnets_XML_FolgerShakespeare.zip"
+)
+BOTS = re.compile(  # also the bots whose names do not end in "bot"
+    r"(?i)bot\b|bot\d| script$|^(pearle|d6|stbotd|ptbotgourou|roboto de ajvol)$"
 )
 NDC = "https://download.open.fda.gov/drug/ndc/drug-ndc-0001-of-0001.json.zip"
 CLDR = "https://www.unicode.org/Public/cldr/49.1/core.zip"
@@ -136,6 +145,14 @@ def write_edges(name, weights):
     rows = [(u, v, number(w)) for (u, v), w in sorted(weights.items())]
     write(f"{name}_edges", ("source", "target", "weight"), rows)
     return len(rows)
+
+
+def sizes(name):
+    """The numbers of nodes and edges in the stored files."""
+    paths = [DATA / f"{name}_{part}.csv" for part in ("nodes", "edges")]
+    return tuple(
+        len(path.read_text(encoding="utf-8").splitlines()) - 1 for path in paths
+    )
 
 
 def total_weights(edges, weight, directed, label=int):
@@ -353,13 +370,31 @@ def social_networks_journal(folder):
     return len(rows), write_edges("social_networks_journal", weights)
 
 
-def japanese_plants(folder):
-    nodes, edges = netzschleuder(folder, "plant_fungus_japan", "site8")
-    header = ("id", "name", "bipartite", "category")
-    rows = [(n["index"], n["name"], n["is_fungus"], n["category"]) for n in nodes]
-    write("japanese_plants_nodes", header, rows)
-    weights = total_weights(edges, "weight", False)
-    return len(rows), write_edges("japanese_plants", weights)
+def wikipedia_editors(folder):
+    path = folder / "network_theory.csv"
+    if not path.exists():
+        print("no network_theory.csv: keeping the edits of Wikipedia")
+        return sizes("wikipedia_editors")
+    with open(path, encoding="utf-8", newline="") as handle:
+        revisions = {r["revid"]: r for r in csv.DictReader(handle)}  # some occur twice
+    created, days = {}, defaultdict(list)
+    for r in sorted(revisions.values(), key=itemgetter("timestamp")):
+        page, user, day = r["page"], r["user"], r["timestamp"][:10]
+        created.setdefault(page, day)
+        # Addresses and temporary accounts are not one person each.
+        if "True" not in (r["anon"], r["temp"]) and not BOTS.search(user):
+            days[page, user].append(day)
+    pages = {page: i for i, page in enumerate(sorted(created))}
+    # Not in one table with the pages: a user can have the name of an article.
+    users = dict.fromkeys(user for _, user in sorted(days, key=days.get))
+    users = {user: i for i, user in enumerate(users, len(pages))}
+    rows = [(i, page, 0, created[page]) for page, i in pages.items()]
+    rows += [(i, f"Editor {n}", 1, "") for n, i in enumerate(users.values(), 1)]
+    write("wikipedia_editors_nodes", ("id", "name", "bipartite", "created"), rows)
+    edges = [(pages[p], users[u], len(d), " ".join(d)) for (p, u), d in days.items()]
+    header = ("source", "target", "weight", "times")
+    write("wikipedia_editors_edges", header, sorted(edges))
+    return len(rows), len(edges)
 
 
 def us_senators(folder):

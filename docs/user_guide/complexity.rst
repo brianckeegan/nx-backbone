@@ -627,6 +627,10 @@ Datasets
      - ``O(n + m)``
      - ``O(n + m)``
      - Reads two small files from disk; the largest dataset takes under a tenth of a second.
+   * - ``load_events``
+     - ``O(n + m)``
+     - ``O(n + m)``
+     - m counts the events.
    * - ``load_hypergraph``
      - ``O(Σ_e d(e))``
      - ``O(Σ_e d(e))``

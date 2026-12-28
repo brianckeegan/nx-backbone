@@ -17,7 +17,7 @@ What we found
   many pieces: 45% in ``drug_classes`` and 96% in ``social_networks_journal``, where shortest
   paths need 12% and 21%.
 - **Many methods break a network sooner than chance does.** Edges in random order need 28%
-  for the same, the disparity filter 49%, the largest weights 40%, and shared neighbors 87%
+  for the same, the disparity filter 49%, the largest weights 40%, and shared neighbors 88%
   or more. Random edges fall everywhere, but these methods prefer some parts of the network.
   That is a fault only if you need the network in one piece.
 - **Networks break in two ways.** With the largest weights a network *shrinks*: at 10% of
@@ -26,7 +26,7 @@ What we found
   pieces and 12% have no edge.
 - **The same level is not equally strict.** At 0.05,
   :func:`~nx_backbone.disparity_filter` leaves 23% of the largest component in the median
-  network, and :func:`~nx_backbone.noise_corrected_filter` 100%. At 0.0001 they leave 0% and
+  network, and :func:`~nx_backbone.noise_corrected_filter` 100%. At 0.0001 they leave 1% and
   15%.
 - **One method stops getting stricter.** Below 0.001, :func:`~nx_backbone.lans_filter` keeps
   the same edges at every level, because the strongest edge of a node always passes.
@@ -103,35 +103,35 @@ curves above, on a linear axis: 1 would mean that the largest component never sh
    * - ``global_threshold_filter``
      - 40%
      - 13%
-     - 0.82
+     - 0.83
    * - ``high_salience_skeleton``
      - 10%
      - 8%
      - 0.93
    * - ``jaccard_backbone``
-     - 87%
+     - 88%
      - 46%
      - 0.53
    * - ``adamic_adar_index``
-     - 87%
+     - 90%
      - 46%
      - 0.58
    * - ``neighborhood_overlap``
-     - 90%
+     - 93%
      - 46%
      - 0.56
    * - ``sdsm``
-     - 24%
+     - 17%
      - 3%
-     - 0.92
+     - 0.93
    * - ``fixedrow``
-     - 37%
-     - 8%
-     - 0.86
+     - 17%
+     - 3%
+     - 0.93
    * - ``fixedcol``
-     - 39%
-     - 8%
-     - 0.82
+     - 38%
+     - 5%
+     - 0.88
    * - ``statistically_validated_hypergraph``
      - 49%
      - 18%

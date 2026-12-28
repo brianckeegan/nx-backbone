@@ -16,6 +16,12 @@ returns the groups and how often each occurs:
 
 >>> emails, counts = nb.load_hypergraph("enron_emails")
 
+The edits of Wikipedia also come with their dates, from :func:`~nx_backbone.load_events`:
+
+>>> edits = nb.load_events("wikipedia_editors")
+>>> edits.number_of_edges()
+24744
+
 :func:`~nx_backbone.dataset_info` says what the weights measure, where the data come
 from and what we changed. ``G.graph`` holds the same record.
 
@@ -79,11 +85,11 @@ The networks
      - bipartite
      - 3,957
      - 3,833
-   * - ``japanese_plants``
-     - biological
+   * - ``wikipedia_editors``
+     - information
      - bipartite
-     - 1,852
-     - 6,528
+     - 6,627
+     - 10,764
    * - ``us_senators``
      - social
      - bipartite
@@ -104,11 +110,17 @@ The networks
 
 In a bipartite graph, project the nodes with ``bipartite`` 0 or those with 1:
 
->>> B = nb.load_dataset("japanese_plants")
->>> plants = [n for n, side in B.nodes(data="bipartite") if side == 0]
->>> backbone = nb.backbone_from_projection(B, plants, method="sdsm", mtc="bh")
->>> backbone.number_of_edges()
-40
+>>> B = nb.load_dataset("wikipedia_editors")
+>>> articles = [n for n, side in B.nodes(data="bipartite") if side == 0]
+>>> backbone = nb.backbone_from_projection(B, articles, method="sdsm", mtc="bh")
+>>> for pair in sorted(sorted(pair) for pair in backbone.edges()):
+...     print(*pair, sep=" - ")
+1-center problem - Smallest-circle problem
+Assortative mixing - Assortativity
+Benders decomposition - Theory of two-level planning
+Collective classification - Link prediction
+Event chain diagram - Event chain methodology
+Network science - Network theory
 
 What the methods keep
 ---------------------
@@ -152,10 +164,10 @@ number of pairs on side 0 that ``sdsm`` keeps with a Benjamini-Hochberg correcti
      -
      -
      - 37
-   * - ``japanese_plants``
+   * - ``wikipedia_editors``
      -
      -
-     - 40
+     - 6
    * - ``us_senators``
      -
      -
@@ -377,21 +389,32 @@ Up to version 0.5.0, the package had another coauthorship network instead,
   apart by their full names, without accents and punctuation, so a person with two
   spellings occurs twice.
 
-``japanese_plants``: Plants and their root fungi on Iriomote, Japan
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+``wikipedia_editors``: Wikipedia articles on network theory and their editors, 2001-2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-55 plants and 1,797 fungi in one subtropical forest. The fungi have a functional
-category.
+236 articles and 6,391 people with an account. 80% of the people edited only one of
+the articles, and the most active 1% made 32% of the edits. The largest weights in the
+projection therefore point at popular articles: *A\* search algorithm* and *Dijkstra's
+algorithm* share 74 editors. The six pairs that ``sdsm`` keeps, listed above, are
+about the same subject instead.
 
-- Weight: number of root samples of the plant with the fungus.
-- License: `CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>`__
-- Citation: Toju, H., Tanabe, A. S., & Sato, H. (2018). Network hubs in
-  root-associated fungal metacommunities. Microbiome, 6, 116.
-- DOI: `10.1186/s40168-018-0497-1 <https://doi.org/10.1186/s40168-018-0497-1>`__
-- Source: https://doi.org/10.1186/s40168-018-0497-1
-- Changes: One of eight forests, read from
-  https://networks.skewed.de/net/plant_fungus_japan. Only the functional category of
-  each fungus is kept.
+Articles have the day on which they were ``created``. An older article had more time
+to find editors, which ``sdsm`` does not know. :func:`~nx_backbone.load_events` has
+the date of each edit, and the :ref:`temporal guide <temporal-wikipedia>` uses it to
+compare articles only in the years when both existed.
+
+The histories of the articles are public, so the numbers of the editors do not make
+them anonymous.
+
+- Weight: number of edits that the editor made to the article.
+- License: `CC BY-SA 4.0 <https://creativecommons.org/licenses/by-sa/4.0/>`__
+- Citation: Wikipedia contributors (2026). Revision histories of the articles in the
+  category Network theory [Data set]. English Wikipedia.
+- Source: https://en.wikipedia.org/wiki/Category:Network_theory
+- Changes: All edits up to December 27, 2026. Edits by bots, by people without an
+  account and by temporary accounts are left out. Editors have numbers instead of
+  names, in the order of their first edit. Of the times, only the dates are kept. The
+  texts of the articles and of the comments on edits are left out.
 
 ``us_senators``: US senators and committees, 2015-2026
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
