@@ -248,6 +248,17 @@ def test_infeasible_lattice_raises():
     assert all(0 < x <= 1 for x in p.values())
 
 
+def test_huge_lattice_without_a_convolution():
+    G = nx.Graph()
+    G.add_weighted_edges_from([(0, 1, 1), (2, 3, 2), (4, 5, 10**12 + 1)])
+    assert {p for *_, p in nb.gloss_filter(G).edges(data="gloss_pvalue")} == {1.0}
+    small, large = nx.Graph(), nx.Graph()
+    small.add_weighted_edges_from([(0, 1, 1), (1, 2, 2), (0, 2, 4)])
+    large.add_weighted_edges_from([(0, 1, 1), (1, 2, 2), (0, 2, 10**12)])
+    expected = list(nb.gloss_filter(small).edges(data="gloss_pvalue"))
+    assert list(nb.gloss_filter(large).edges(data="gloss_pvalue")) == expected
+
+
 def test_iid_weights_give_uniform_pvalues():
     # Sec. II B / Fig. 1: with i.i.d. weights no edge is special, so
     # P(alpha <= a) is about a (at most a, as discrete weights are conservative).
