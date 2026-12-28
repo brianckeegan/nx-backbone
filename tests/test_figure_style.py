@@ -147,6 +147,7 @@ def test_render_caption_links_docs_only_in_the_build(tutorial):
         tutorial.render_caption(":doc:`/user_guide/backends`")
 
 
+@pytest.mark.slow
 def test_page_figure_registry_builds_and_caches(style, tmp_path):
     pytest.importorskip("matplotlib")
     from _figures import pages

@@ -16,6 +16,7 @@ import pytest
 import nx_backbone as nb
 from benchmarks.benchmarks import networks as nw
 from tests import test_api_contract as contract
+from tests.slow import NETWORKS
 
 INFO = nb.dataset_info()
 
@@ -135,7 +136,7 @@ def _run(spec, G, *agents):
 
 # Weights that are not counts, and matrices without a doubly stochastic form.
 @pytest.mark.filterwarnings("ignore::UserWarning", "ignore::RuntimeWarning")
-@pytest.mark.parametrize("name", INFO)
+@pytest.mark.parametrize("name", NETWORKS)
 def test_every_scorer(name):
     checked = []
     failures = contract._failures(

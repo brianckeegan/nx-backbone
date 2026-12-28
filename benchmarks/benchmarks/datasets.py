@@ -1,7 +1,7 @@
 """Scorers on the networks that ship with the package.
 
-They have between 128 and 6,863 nodes and up to 8,848 edges, and come from
-biology, society, infrastructure and language.
+They have between 128 and 7,017 nodes and up to 11,781 edges, and come from
+biology, society, infrastructure and information.
 """
 
 import nx_backbone as nb

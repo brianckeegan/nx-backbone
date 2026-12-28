@@ -12,6 +12,7 @@ import pytest
 
 import nx_backbone as nb
 from benchmarks.benchmarks import networks as nw
+from tests.slow import NETWORKS
 
 DATA = Path(__file__).resolve().parents[1] / "docs" / "_data"
 
@@ -22,7 +23,7 @@ def _rows(name):
 
 
 @pytest.mark.filterwarnings("ignore::UserWarning")
-@pytest.mark.parametrize("network", nb.dataset_info())
+@pytest.mark.parametrize("network", NETWORKS)
 def test_stored_results(network):
     G = nw.base_graph(network)
     size = round(nw.SHARE * G.number_of_edges())
