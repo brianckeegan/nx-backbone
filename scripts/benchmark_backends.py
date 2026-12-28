@@ -2,9 +2,9 @@
 
 The backbone functions are dispatchable under ``backbone_*`` names that no
 backend implements yet, so with a backend in ``nx.config.backend_priority``
-they still run the NetworkX code; the NetworkX primitives they call
-(such as ``edge_betweenness_centrality``) are
-what the backend can take over.  This script times each method both ways on
+they still run their own code.  They search with SciPy; with a backend, the
+two methods built on edge betweenness call ``edge_betweenness_centrality``
+of NetworkX instead, which the backend can take over.  This script times each method both ways on
 the seeded Barabási-Albert graph from ``benchmarks/benchmarks/_data.py`` and
 checks that the outputs agree.
 
@@ -12,7 +12,7 @@ Usage (nx-parallel is ``pip install nx-parallel``)::
 
     python scripts/benchmark_backends.py --backend parallel --n 1000
 
-It prints an RST table; the one in ``docs/user_guide/backends.rst`` came
+It prints a table; the numbers in ``docs/user_guide/backends.rst`` came
 from this script.
 """
 
@@ -89,7 +89,7 @@ def main():
         diff = _max_difference(H_nx, H_be)
         rows.append((name, t_nx, t_be, t_nx / t_be, diff))
 
-    header = ("Method", "NetworkX (s)", f"{args.backend} (s)", "Ratio", "Max diff")
+    header = ("Method", "SciPy (s)", f"{args.backend} (s)", "Ratio", "Max diff")
     table = [header] + [
         (f"``{n}``", f"{a:.2f}", f"{b:.2f}", f"{r:.2f}", f"{d:.1e}")
         for n, a, b, r, d in rows

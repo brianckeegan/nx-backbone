@@ -57,10 +57,11 @@ No backend implements a ``backbone_*`` function yet, so
     G = nx.les_miserables_graph()
     H = nb.metric_backbone(G, backend="networkx")
 
-A backend can still speed up the NetworkX algorithms that the backbone
-methods call, such as ``edge_betweenness_centrality``
-(``edge_betweenness_filter``, ``h_backbone``). List the backend in ``nx.config.backend_priority``; the
-backbone function runs its NetworkX code, and each NetworkX algorithm that
+A backend can still run the NetworkX algorithms that the backbone methods call, such as
+``edge_betweenness_centrality`` (``edge_betweenness_filter``, ``h_backbone``). Without a backend,
+these two search with SciPy instead, which was faster on our machine with 4 CPUs (see below).
+List the backend in ``nx.config.backend_priority``; the
+backbone function runs its own code, and each NetworkX algorithm that
 the backend implements runs on the backend:
 
 .. code-block:: python
@@ -86,33 +87,32 @@ if the graph has not been modified in place since; see
 Measured timings
 ----------------
 
-``scripts/benchmark_backends.py`` times three shortest-path methods on a
+Since version 0.5.1, the methods that search shortest paths from every node do it with
+SciPy, on one CPU. ``scripts/benchmark_backends.py`` times three of them on a
 Barabási-Albert graph with 1,000 nodes and 2,991 integer-weighted edges (the
 seeded graph in ``benchmarks/benchmarks/_data.py``), with and without
-nx-parallel 0.4 in ``backend_priority``. Measured on 2026-11-01: best of 3
-runs, Python 3.13, NetworkX 3.7, 4 CPUs, nx-parallel's default ``n_jobs=-1``:
+nx-parallel 0.4 in ``backend_priority``. Measured on 2026-12-28, in seconds: best of 3
+runs, Python 3.13, NetworkX 3.7, 4 CPUs, nx-parallel's default ``n_jobs=-1``. The first
+column is the code of version 0.5.0, which searched with NetworkX:
 
-===========================  ============  ============  =====  ========
-Method                       NetworkX (s)  parallel (s)  Ratio  Max diff
-===========================  ============  ============  =====  ========
-``edge_betweenness_filter``  4.29          1.13          3.79   3.5e-18
-``h_backbone``               1.82          0.54          3.38   1.4e-14
-``glab_filter``              3.50          3.84          0.91   0.0e+00
-===========================  ============  ============  =====  ========
+===========================  =====  =====  ===========
+Method                       0.5.0  Now    nx-parallel
+===========================  =====  =====  ===========
+``edge_betweenness_filter``  3.11   0.44   1.32
+``h_backbone``               1.36   0.44   0.62
+``glab_filter``              4.58   0.43   0.45
+===========================  =====  =====  ===========
 
-*Ratio* is the NetworkX time divided by the nx-parallel time. *Max diff* is
-the largest difference between any score the two runs return. nx-parallel
-adds up edge betweenness in a different order, so those scores can differ in
-the last bits; on this graph every ``*_keep`` flag was the same. These
-timings are from one machine. Measure on your own graphs and hardware before
-relying on them.
+.. page-figure:: backends/timings
 
-.. page-figure:: backends/speedups
+``glab_filter``, ``metric_backbone`` and ``high_salience_skeleton`` always use SciPy, so a
+backend does not change them. The other two use a backend if you list one: with 3,000
+nodes, nx-parallel took 15 instead of 4.4 seconds for ``edge_betweenness_filter`` and 7.3
+instead of 4.4 for ``h_backbone``. A machine with many more CPUs, or a GPU, may still
+be faster with a backend. We have not measured that, so try both.
 
-``glab_filter`` runs one single-source search per node, which nx-parallel 0.4
-does not implement, so it gains nothing. ``metric_backbone`` and
-``high_salience_skeleton`` search with SciPy since version 0.5.1, so a backend
-does not change them.
+The scores of a backend can differ in the last bits, because it adds them up in a
+different order.
 
 Testing with a backend
 ----------------------
@@ -128,6 +128,6 @@ Add ``NETWORKX_FALLBACK_TO_NX=1`` to run with NetworkX the functions a
 backend does not implement, instead of marking their tests as expected
 failures.
 
-The narrative guide :doc:`/auto_examples/r_and_scale/plot_scaling_up` puts
-these timings next to run times measured at build time and the other ways to
+The narrative guide :doc:`/auto_examples/r_and_scale/plot_scaling_up` shows
+run times measured at build time and the other ways to
 handle large networks.

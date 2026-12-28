@@ -251,7 +251,7 @@ methods keep.
 - **Required**: Python >= 3.12, `networkx >= 3.4`, `numpy >= 2.2`, `scipy >= 1.15` (version floors match NetworkX's own)
 - **Matplotlib (optional)**: `matplotlib >= 3.10` (`[viz]`) draws the comparisons. Calling a function without the optional package it needs raises `ImportError`.
 - **pandas (optional, lazily imported)**: data-frame input (`to_graph`, bipartite incidence tables), pandas event tables (`from_event_table`, `to_event_table`), and frequency strings such as `freq="1D"` in the temporal module. Install it separately (`pip install pandas`). `transform_weights` accepts scikit-learn transformers by duck typing, so scikit-learn is never required.
-- **Backends (optional)**: install a NetworkX backend such as `nx-parallel` and pass `backend="parallel"` (see the backends user-guide page).
+- **Backends (optional)**: install a NetworkX backend such as `nx-parallel` and list it in `nx.config.backend_priority` (see the backends user-guide page).
 - **Hypergraph interop (optional, lazily imported)**: `xgi >= 0.9.1`, `hypernetx >= 2.3.10`, `hypergraphx >= 1.7.7`, `HypergraphAnalysisToolbox >= 1.1.18` (extras `[xgi]`, `[hypernetx]`, `[hypergraphx]`, `[hat]`, or all four with `[interop]`)
 - **Temporal interop (optional, lazily imported)**: `dynetx >= 0.3.2`, `teneto >= 0.5.3`, `pathpy >= 2.2.0` (extras `[dynetx]`, `[teneto]`, `[pathpy]`, or all three with `[temporal-interop]`; use the `[teneto]` extra, because teneto alone does not import with current nilearn; pathpy 2 is AGPL-3.0-or-later and not bundled)
 

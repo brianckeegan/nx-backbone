@@ -4,10 +4,6 @@ Changelog
 Version 0.5.1 (unreleased)
 --------------------------
 
-- :func:`~nx_backbone.doubly_stochastic_filter` works on the edges instead of a full matrix
-  of all pairs of nodes, with the same results up to rounding (#256). On the power grid it
-  takes half a second instead of about 6 minutes. With ``smoothing``, which fills the
-  matrix, nothing changes.
 - **Changed data:** the example network ``us_airports`` now has the flights of 2025, from
   the Bureau of Transportation Statistics, with 4,140 routes between the 500 busiest
   airports. Its nodes are airport codes such as ``"ATL"`` and have a name, a state and
@@ -15,6 +11,10 @@ Version 0.5.1 (unreleased)
   not say which airport is which. *What to do:* if your code uses it, expect other results,
   and codes instead of numbers as nodes. To keep the old network, stay on version 0.5.0
   or read it from https://networks.skewed.de/net/us_airports.
+- :func:`~nx_backbone.doubly_stochastic_filter` works on the edges instead of a full matrix
+  of all pairs of nodes, with the same results up to rounding (#256). On the power grid it
+  takes half a second instead of about 6 minutes. With ``smoothing``, which fills the
+  matrix, nothing changes.
 - :func:`~nx_backbone.high_salience_skeleton` and :func:`~nx_backbone.metric_backbone`
   search shortest paths with SciPy, with the same results (#246). On a power grid of 6,863
   nodes they take 6 and 5 seconds instead of 120 and 49, and the metric backbone no
@@ -24,6 +24,12 @@ Version 0.5.1 (unreleased)
   the edges of a graph, which are always 1 step long (#257). On the power grid it takes
   0.02 seconds instead of 15, with the same result. With ``all_pairs=True`` it no longer
   keeps all distances in memory.
+- :func:`~nx_backbone.edge_betweenness_filter`, :func:`~nx_backbone.h_backbone` and
+  :func:`~nx_backbone.glab_filter` count shortest paths with SciPy, too (#255). On the power
+  grid they take 14 to 20 seconds instead of 100 to 190, with the same scores up to
+  rounding. The first two still use a NetworkX backend if you set one up. In
+  ``edge_betweenness_filter``, rounding errors no longer decide which of several tied edges
+  is kept, so it can keep other ones among them, and a self-loop always scores 0.
 - ``nx_backbone.__version__`` gives the installed version (#248).
 - :func:`~nx_backbone.marginal_likelihood_filter` computes all p-values together, about 15
   times as fast, with the same results (#258).

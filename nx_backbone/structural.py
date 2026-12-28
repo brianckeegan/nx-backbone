@@ -59,6 +59,7 @@ orthogonal_mst_backbone
 
 from __future__ import annotations
 
+import contextlib
 import heapq
 import itertools
 import math
@@ -649,6 +650,35 @@ def primary_linkage_analysis(G: nx.Graph, weight: str | None = "weight") -> nx.G
 # =====================================================================
 
 
+def _edge_betweenness(G, lengths):
+    """``{edge key: betweenness}`` over ordered pairs of nodes.
+
+    *lengths* lists ``(u, v, length)`` for the edges that a path may use.  A
+    NetworkX backend that the user has set up computes it, because it may be
+    faster, and NetworkX itself does if SciPy could differ.
+    """
+    from nx_backbone import _paths
+
+    lengths = [(u, v, length) for u, v, length in lengths if u != v]
+    same = len({length for *_, length in lengths}) < 2
+    if same:  # count steps, whose sums are exact
+        lengths = [(u, v, 1.0) for u, v, _ in lengths]
+    found = None
+    if set(nx.config.backend_priority.algos) <= {"networkx"}:
+        with contextlib.suppress(_paths.NotComputable):
+            found = _paths.edge_betweenness(G, lengths)
+    if found is None:
+        paths = nx.DiGraph() if G.is_directed() else nx.Graph()
+        paths.add_nodes_from(G)
+        paths.add_weighted_edges_from(lengths, weight="length")
+        found = nx.edge_betweenness_centrality(
+            paths, weight=None if same else "length", normalized=False
+        )
+        if not G.is_directed():  # NetworkX counts each pair once
+            found = {edge: 2.0 * x for edge, x in found.items()}
+    return {_edge_key(G, u, v): float(x) for (u, v), x in found.items()}
+
+
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
 def edge_betweenness_filter(
@@ -721,28 +751,29 @@ def edge_betweenness_filter(
         _check_weights(G, weight, "edge_betweenness_filter")
     scored = G.copy()
 
-    if weight is not None:
+    lengths = []
+    for u, v, data in G.edges(data=True):
+        w = 1.0 if weight is None else float(data[weight])
         # Infinitely long edges must be left out rather than given distance
         # inf: Brandes' algorithm would count all paths of length inf as tied.
-        paths: nx.Graph = nx.DiGraph() if G.is_directed() else nx.Graph()
-        paths.add_nodes_from(G)
-        for u, v, data in G.edges(data=True):
-            w = float(data[weight])
-            if w > 0 and math.isfinite(1.0 / w):
-                paths.add_edge(u, v, dist=1.0 / w)
-        eb = nx.edge_betweenness_centrality(paths, weight="dist", normalized=True)
-    else:
-        eb = nx.edge_betweenness_centrality(scored, weight=None, normalized=True)
+        if w > 0 and math.isfinite(1.0 / w):
+            lengths.append((u, v, 1.0 / w))
+    eb = _edge_betweenness(G, lengths)
 
-    scores = {_edge_key(G, u, v): float(x) for (u, v), x in eb.items()}
+    n = len(G)
     for u, v, data in scored.edges(data=True):
-        data["edge_betweenness"] = scores.get(_edge_key(G, u, v), 0.0)
+        score = eb.get(_edge_key(G, u, v), 0.0)
+        data["edge_betweenness"] = score / (n * (n - 1)) if n > 1 else 0.0
 
     m = scored.number_of_edges()
     keep = _ceil_share(s, m)
     ranked_edges = sorted(
         scored.edges(data=True),
-        key=lambda x: (x[2]["edge_betweenness"], *_str_tie_key(scored, x[0], x[1])),
+        # Rounded, so that rounding errors in the sums do not break ties.
+        key=lambda x: (
+            float(f"{x[2]['edge_betweenness']:.12g}"),
+            *_str_tie_key(scored, x[0], x[1]),
+        ),
         reverse=True,
     )
     keep_edges = {_edge_key(scored, u, v) for u, v, _ in ranked_edges[:keep]}
@@ -991,49 +1022,15 @@ def _s_core_numbers(G, weight):
 # =====================================================================
 
 
-def _length_arrays(G, weight):
-    """The edges as arrays ``(tails, heads, lengths)``, in both directions.
+def _inverse_lengths(G, weight):
+    """``(tails, heads, lengths)`` with length ``1 / weight``, or None (see _paths)."""
+    from nx_backbone import _paths
 
-    Nodes are numbered in the order of *G* and the length is ``1 / weight``.
-    Self-loops, which are never on a shortest path, are left out.  Returns None
-    if SciPy, which computes in double precision and takes an infinite distance
-    for no path, could give other distances than NetworkX.
-    """
-    import numpy as np
-
-    index = {v: i for i, v in enumerate(G)}
-    edges = [(u, v, 1.0 / w) for u, v, w in G.edges(data=weight) if u != v]
-    if not all(isinstance(length, float) for *_, length in edges):  # float32
+    edges = ((u, v, 1.0 / w) for u, v, w in G.edges(data=weight) if u != v)
+    try:
+        return _paths.length_arrays(G, edges)
+    except _paths.NotComputable:
         return None
-    tails = np.array([index[u] for u, _, _ in edges], dtype=int)
-    heads = np.array([index[v] for _, v, _ in edges], dtype=int)
-    lengths = np.array([length for *_, length in edges], dtype=float)
-    with np.errstate(over="ignore"):
-        if not np.isfinite(lengths.sum()):
-            return None
-    return (
-        np.concatenate([tails, heads]),
-        np.concatenate([heads, tails]),
-        np.concatenate([lengths, lengths]),
-    )
-
-
-#: The most distances that are in memory at once (32 MB), if a row is shorter.
-_BLOCK = 2**22
-
-
-def _distances_from_each(n, tails, heads, lengths):
-    """Yield the distances from each node to all nodes, as an array.
-
-    The searches run in blocks, so that memory does not grow with ``n ** 2``.
-    """
-    from scipy.sparse import csr_array
-    from scipy.sparse.csgraph import dijkstra
-
-    graph = csr_array((lengths, (tails, heads)), shape=(n, n))
-    size = max(1, _BLOCK // max(n, 1))
-    for start in range(0, n, size):
-        yield from dijkstra(graph, indices=range(start, min(n, start + size)))
 
 
 def _tree_shares(G, root, weight):
@@ -1060,6 +1057,8 @@ def _tree_credit(G, weight):
     """For every edge, the sum of its shares over the trees of all roots."""
     import numpy as np
 
+    from nx_backbone._paths import distances_from_each
+
     keys = [_edge_key(G, u, v) for u, v in G.edges() if u != v]
     position = {key: e for e, key in enumerate(keys)}
     credit = np.zeros(len(keys))
@@ -1068,14 +1067,14 @@ def _tree_credit(G, weight):
         for node, p, share in _tree_shares(G, root, weight):
             credit[position[_edge_key(G, node, p)]] += share
 
-    arrays = _length_arrays(G, weight)
+    arrays = _inverse_lengths(G, weight)
     if arrays is None:
         for root in G:
             add(root)
     else:
         tails, heads, lengths = arrays
         n = len(G)
-        for root, dist in zip(G, _distances_from_each(n, *arrays), strict=True):
+        for root, dist in zip(G, distances_from_each(n, *arrays), strict=True):
             # Is the edge the last step of a shortest path from the root?
             last = dist[tails] + lengths == dist[heads]
             last &= dist[tails] < dist[heads]
@@ -1309,7 +1308,9 @@ def _shortest_edges(G, weight):
     """The edges that are as short as the shortest path between their ends."""
     import numpy as np
 
-    arrays = _length_arrays(G, weight)
+    from nx_backbone._paths import distances_from_each
+
+    arrays = _inverse_lengths(G, weight)
     if arrays is None:
 
         def distance(u, v, data):
@@ -1329,7 +1330,7 @@ def _shortest_edges(G, weight):
     order = np.argsort(tails, kind="stable")
     starts = np.searchsorted(tails[order], np.arange(len(G) + 1))
     keep = set()
-    for i, dist in enumerate(_distances_from_each(len(G), *arrays)):
+    for i, dist in enumerate(distances_from_each(len(G), *arrays)):
         for e in order[starts[i] : starts[i + 1]]:
             if math.isclose(lengths[e], dist[heads[e]], rel_tol=1e-9):
                 keep.add(_edge_key(G, nodes[i], nodes[heads[e]]))
@@ -3410,13 +3411,10 @@ def h_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     # h-strength
     h_s = _h_index(float(d[weight]) for _, _, d in G.edges(data=True))
 
-    # h-bridge: b(e) = eb(e) / N with eb over ordered pairs (NetworkX counts
-    # unordered pairs for undirected graphs, hence the factor 2).
-    eb = nx.edge_betweenness_centrality(G, normalized=False, weight=None)
-    bridge = {}
-    for u, v in G.edges():
-        val = eb.get((u, v), eb.get((v, u), 0.0))
-        bridge[_edge_key(G, u, v)] = 2.0 * val / n
+    # h-bridge: b(e) = eb(e) / N with eb over ordered pairs
+    eb = _edge_betweenness(G, ((u, v, 1.0) for u, v in G.edges()))
+    keys = [_edge_key(G, u, v) for u, v in G.edges()]
+    bridge = {key: eb.get(key, 0.0) / n for key in keys}  # a self-loop has none
     h_b = _h_index(bridge.values())
 
     for u, v, data in H.edges(data=True):
