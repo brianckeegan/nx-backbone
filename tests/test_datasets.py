@@ -76,8 +76,9 @@ def test_known_values():
         for *_, d in nb.load_dataset(name).nodes(data=True):
             assert abs(d["latitude"]) < 90 and abs(d["longitude"]) < 180
     B = nb.load_dataset("country_languages")
-    assert B["Switzerland"]["German"]["weight"] == 73
-    assert "Tokelau" in B and "Tokelau language" in B["Tokelau"]
+    assert B["Switzerland"]["German"]["weight"] == 76
+    assert "Nauru" in B and "Nauru language" in B["Nauru"]
+    assert "Abron" in B["Ghana"]  # a name that is not in the main source
     # "nan" is a language code (Min Nan), not a missing number.
     assert [n for n, d in B.nodes(data=True) if d["code"] == "nan"] == [
         "Min Nan Chinese"

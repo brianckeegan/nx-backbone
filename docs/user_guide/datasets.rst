@@ -92,8 +92,8 @@ The networks
    * - ``country_languages``
      - information
      - bipartite
-     - 900
-     - 1,291
+     - 1,025
+     - 1,579
 
 .. page-figure:: datasets/weights
 
@@ -397,14 +397,18 @@ not name the committees.
 ``country_languages``: Countries and languages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-251 countries and territories and 649 languages. English is used in 143 of the places.
+254 countries and territories and 771 languages. English is used in 153 of the places.
+The nodes have a code, such as ``CH`` or ``de``.
+
+Up to version 0.5.0, this was CLDR 27 of 2015.
 
 - Weight: percentage of the population of the country that uses the language.
 - License: `Unicode License <https://www.unicode.org/license.txt>`__
-- Citation: Unicode Consortium (2015). Unicode Common Locale Data Repository (CLDR),
-  version 27.
-- Source: https://www.unicode.org/Public/cldr/27/
-- Changes: Unknown languages and shares of 0% are left out.
+- Citation: Unicode Consortium (2026). Unicode Common Locale Data Repository (CLDR),
+  version 49.1.
+- Source: https://www.unicode.org/Public/cldr/49.1/
+- Changes: Unknown languages and shares of 0% are left out. The names of languages
+  that CLDR lists only by their code come from the IANA Language Subtag Registry.
 
 The files are plain CSV, in `nx_backbone/data
 <https://github.com/brianckeegan/nx-backbone/tree/main/nx_backbone/data>`_, and

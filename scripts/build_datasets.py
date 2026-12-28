@@ -52,7 +52,10 @@ CONGRESS = (
     "https://raw.githubusercontent.com/unitedstates/congress-legislators/"
     "e8dfb02567d57572de695f6b400740139d6deeb2/{}.json"
 )
-CLDR = "https://www.unicode.org/Public/cldr/27/core.zip"
+CLDR = "https://www.unicode.org/Public/cldr/49.1/core.zip"
+LANGUAGES = (  # names of the languages that CLDR lists only by their code
+    "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
+)
 
 
 def download(url, folder):
@@ -326,13 +329,15 @@ def country_languages(folder):
         for kind in ("territory", "language", "script")
     }
 
+    registry = download(LANGUAGES, folder).read_text(encoding="utf-8")
+    entry = r"Type: language\nSubtag: (\w+)\nDescription: (.+)"
+    known = dict(re.findall(entry, registry)) | names["language"]
+
     def language(code):
-        if code in names["language"]:
-            return names["language"][code]
+        if code in known:
+            return known[code]
         base, _, script = code.partition("_")
-        if script and base in names["language"]:
-            return f"{names['language'][base]} ({names['script'][script]})"
-        return code
+        return f"{known[base]} ({names['script'][script]})"
 
     shares = {}
     for territory in data.find("territoryInfo"):

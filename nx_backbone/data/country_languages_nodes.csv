@@ -32,870 +32,995 @@ id,name,bipartite,code
 30,Brazil,0,BR
 31,Bahamas,0,BS
 32,Bhutan,0,BT
-33,Botswana,0,BW
-34,Belarus,0,BY
-35,Belize,0,BZ
-36,Canada,0,CA
-37,Cocos (Keeling) Islands,0,CC
-38,Congo - Kinshasa,0,CD
-39,Central African Republic,0,CF
-40,Congo - Brazzaville,0,CG
-41,Switzerland,0,CH
-42,Côte d’Ivoire,0,CI
-43,Cook Islands,0,CK
-44,Chile,0,CL
-45,Cameroon,0,CM
-46,China,0,CN
-47,Colombia,0,CO
-48,Costa Rica,0,CR
-49,Cuba,0,CU
-50,Cape Verde,0,CV
-51,Curaçao,0,CW
-52,Christmas Island,0,CX
-53,Cyprus,0,CY
-54,Czech Republic,0,CZ
-55,Germany,0,DE
-56,Diego Garcia,0,DG
-57,Djibouti,0,DJ
-58,Denmark,0,DK
-59,Dominica,0,DM
-60,Dominican Republic,0,DO
-61,Algeria,0,DZ
-62,Ceuta & Melilla,0,EA
-63,Ecuador,0,EC
-64,Estonia,0,EE
-65,Egypt,0,EG
-66,Western Sahara,0,EH
-67,Eritrea,0,ER
-68,Spain,0,ES
-69,Ethiopia,0,ET
-70,Finland,0,FI
-71,Fiji,0,FJ
-72,Falkland Islands,0,FK
-73,Micronesia,0,FM
-74,Faroe Islands,0,FO
-75,France,0,FR
-76,Gabon,0,GA
-77,United Kingdom,0,GB
-78,Grenada,0,GD
-79,Georgia,0,GE
-80,French Guiana,0,GF
-81,Guernsey,0,GG
-82,Ghana,0,GH
-83,Gibraltar,0,GI
-84,Greenland,0,GL
-85,Gambia,0,GM
-86,Guinea,0,GN
-87,Guadeloupe,0,GP
-88,Equatorial Guinea,0,GQ
-89,Greece,0,GR
-90,Guatemala,0,GT
-91,Guam,0,GU
-92,Guinea-Bissau,0,GW
-93,Guyana,0,GY
-94,Hong Kong SAR China,0,HK
-95,Honduras,0,HN
-96,Croatia,0,HR
-97,Haiti,0,HT
-98,Hungary,0,HU
-99,Canary Islands,0,IC
-100,Indonesia,0,ID
-101,Ireland,0,IE
-102,Israel,0,IL
-103,Isle of Man,0,IM
-104,India,0,IN
-105,British Indian Ocean Territory,0,IO
-106,Iraq,0,IQ
-107,Iran,0,IR
-108,Iceland,0,IS
-109,Italy,0,IT
-110,Jersey,0,JE
-111,Jamaica,0,JM
-112,Jordan,0,JO
-113,Japan,0,JP
-114,Kenya,0,KE
-115,Kyrgyzstan,0,KG
-116,Cambodia,0,KH
-117,Kiribati,0,KI
-118,Comoros,0,KM
-119,St. Kitts & Nevis,0,KN
-120,North Korea,0,KP
-121,South Korea,0,KR
-122,Kuwait,0,KW
-123,Cayman Islands,0,KY
-124,Kazakhstan,0,KZ
-125,Laos,0,LA
-126,Lebanon,0,LB
-127,St. Lucia,0,LC
-128,Liechtenstein,0,LI
-129,Sri Lanka,0,LK
-130,Liberia,0,LR
-131,Lesotho,0,LS
-132,Lithuania,0,LT
-133,Luxembourg,0,LU
-134,Latvia,0,LV
-135,Libya,0,LY
-136,Morocco,0,MA
-137,Monaco,0,MC
-138,Moldova,0,MD
-139,Montenegro,0,ME
-140,St. Martin,0,MF
-141,Madagascar,0,MG
-142,Marshall Islands,0,MH
-143,Macedonia,0,MK
-144,Mali,0,ML
-145,Myanmar (Burma),0,MM
-146,Mongolia,0,MN
-147,Macau SAR China,0,MO
-148,Northern Mariana Islands,0,MP
-149,Martinique,0,MQ
-150,Mauritania,0,MR
-151,Montserrat,0,MS
-152,Malta,0,MT
-153,Mauritius,0,MU
-154,Maldives,0,MV
-155,Malawi,0,MW
-156,Mexico,0,MX
-157,Malaysia,0,MY
-158,Mozambique,0,MZ
-159,Namibia,0,NA
-160,New Caledonia,0,NC
-161,Niger,0,NE
-162,Norfolk Island,0,NF
-163,Nigeria,0,NG
-164,Nicaragua,0,NI
-165,Netherlands,0,NL
-166,Norway,0,NO
-167,Nepal,0,NP
-168,Nauru,0,NR
-169,Niue,0,NU
-170,New Zealand,0,NZ
-171,Oman,0,OM
-172,Panama,0,PA
-173,Peru,0,PE
-174,French Polynesia,0,PF
-175,Papua New Guinea,0,PG
-176,Philippines,0,PH
-177,Pakistan,0,PK
-178,Poland,0,PL
-179,St. Pierre & Miquelon,0,PM
-180,Pitcairn Islands,0,PN
-181,Puerto Rico,0,PR
-182,Palestinian Territories,0,PS
-183,Portugal,0,PT
-184,Palau,0,PW
-185,Paraguay,0,PY
-186,Qatar,0,QA
-187,Réunion,0,RE
-188,Romania,0,RO
-189,Serbia,0,RS
-190,Russia,0,RU
-191,Rwanda,0,RW
-192,Saudi Arabia,0,SA
-193,Solomon Islands,0,SB
-194,Seychelles,0,SC
-195,Sudan,0,SD
-196,Sweden,0,SE
-197,Singapore,0,SG
-198,St. Helena,0,SH
-199,Slovenia,0,SI
-200,Svalbard & Jan Mayen,0,SJ
-201,Slovakia,0,SK
-202,Sierra Leone,0,SL
-203,San Marino,0,SM
-204,Senegal,0,SN
-205,Somalia,0,SO
-206,Suriname,0,SR
-207,South Sudan,0,SS
-208,São Tomé & Príncipe,0,ST
-209,El Salvador,0,SV
-210,Sint Maarten,0,SX
-211,Syria,0,SY
-212,Swaziland,0,SZ
-213,Tristan da Cunha,0,TA
-214,Turks & Caicos Islands,0,TC
-215,Chad,0,TD
-216,French Southern Territories,0,TF
-217,Togo,0,TG
-218,Thailand,0,TH
-219,Tajikistan,0,TJ
-220,Tokelau,0,TK
-221,Timor-Leste,0,TL
-222,Turkmenistan,0,TM
-223,Tunisia,0,TN
-224,Tonga,0,TO
-225,Turkey,0,TR
-226,Trinidad & Tobago,0,TT
-227,Tuvalu,0,TV
-228,Taiwan,0,TW
-229,Tanzania,0,TZ
-230,Ukraine,0,UA
-231,Uganda,0,UG
-232,U.S. Outlying Islands,0,UM
-233,United States,0,US
-234,Uruguay,0,UY
-235,Uzbekistan,0,UZ
-236,Vatican City,0,VA
-237,St. Vincent & Grenadines,0,VC
-238,Venezuela,0,VE
-239,British Virgin Islands,0,VG
-240,U.S. Virgin Islands,0,VI
-241,Vietnam,0,VN
-242,Vanuatu,0,VU
-243,Wallis & Futuna,0,WF
-244,Samoa,0,WS
-245,Kosovo,0,XK
-246,Yemen,0,YE
-247,Mayotte,0,YT
-248,South Africa,0,ZA
-249,Zambia,0,ZM
-250,Zimbabwe,0,ZW
-251,Afar,1,aa
-252,Abkhazian,1,ab
-253,abr,1,abr
-254,Achinese,1,ace
-255,Acoli,1,ach
-256,Adangme,1,ada
-257,Adyghe,1,ady
-258,Tunisian Arabic,1,aeb
-259,Afrikaans,1,af
-260,Aghem,1,agq
-261,Akan,1,ak
-262,Gheg Albanian,1,aln
-263,Southern Altai,1,alt
-264,Amharic,1,am
-265,amo,1,amo
-266,aoz,1,aoz
-267,Arabic,1,ar
-268,Mapuche,1,arn
-269,Araona,1,aro
-270,Algerian Arabic,1,arq
-271,Moroccan Arabic,1,ary
-272,Egyptian Arabic,1,arz
-273,Assamese,1,as
-274,Asu,1,asa
-275,Asturian,1,ast
-276,atj,1,atj
-277,Avaric,1,av
-278,Awadhi,1,awa
-279,Aymara,1,ay
-280,Azerbaijani (Arabic),1,az_Arab
-281,Azerbaijani (Cyrillic),1,az_Cyrl
-282,Azerbaijani (Latin),1,az_Latn
-283,South Azerbaijani,1,azb
-284,Bashkir,1,ba
-285,Baluchi,1,bal
-286,Balinese,1,ban
-287,bap,1,bap
-288,Bavarian,1,bar
-289,Basaa,1,bas
-290,Bamun,1,bax
-291,Batak Toba,1,bbc
-292,Ghomala,1,bbj
-293,bci,1,bci
-294,Belarusian,1,be
-295,Bemba,1,bem
-296,Betawi,1,bew
-297,Bena,1,bez
-298,Bafut,1,bfd
-299,Badaga,1,bfq
-300,bft,1,bft
-301,bfy,1,bfy
-302,Bulgarian,1,bg
-303,bgc,1,bgc
-304,bgx,1,bgx
-305,bhb,1,bhb
-306,bhi,1,bhi
-307,bhk,1,bhk
-308,Bhojpuri,1,bho
-309,Bislama,1,bi
-310,Bikol,1,bik
-311,Bini,1,bin
-312,bjj,1,bjj
-313,Banjar,1,bjn
-314,Kom,1,bkm
-315,bku,1,bku
-316,Bambara (Latin),1,bm_Latn
-317,Bambara (N’Ko),1,bm_Nkoo
-318,bmq,1,bmq
-319,Bengali,1,bn
-320,Tibetan,1,bo
-321,Bishnupriya,1,bpy
-322,Bakhtiari,1,bqi
-323,bqv,1,bqv
-324,Breton,1,br
-325,Braj,1,bra
-326,Brahui,1,brh
-327,Bodo,1,brx
-328,Bosnian (Cyrillic),1,bs_Cyrl
-329,Bosnian (Latin),1,bs_Latn
-330,Akoose,1,bss
-331,bto,1,bto
-332,btv,1,btv
-333,Buriat,1,bua
-334,buc,1,buc
-335,Buginese,1,bug
-336,Bulu,1,bum
-337,bvb,1,bvb
-338,Blin,1,byn
-339,Medumba,1,byv
-340,bze,1,bze
-341,Catalan,1,ca
-342,Atsam,1,cch
-343,ccp,1,ccp
-344,Chechen,1,ce
-345,Cebuano,1,ceb
-346,Chiga,1,cgg
-347,Chamorro,1,ch
-348,Chuukese,1,chk
-349,Mari,1,chm
-350,Choctaw,1,cho
-351,Chipewyan,1,chp
-352,Cherokee,1,chr
-353,cja,1,cja
-354,cjm,1,cjm
-355,Central Kurdish,1,ckb
-356,Corsican,1,co
-357,Capiznon,1,cps
-358,Cree (Unified Canadian Aboriginal Syllabics),1,cr_Cans
-359,crj,1,crj
-360,crk,1,crk
-361,crl,1,crl
-362,crm,1,crm
-363,crs,1,crs
-364,Czech,1,cs
-365,Kashubian,1,csb
-366,csw,1,csw
-367,Chuvash,1,cv
-368,Welsh,1,cy
-369,Danish,1,da
-370,Dakota,1,dak
-371,Dargwa,1,dar
-372,Taita,1,dav
-373,dcc,1,dcc
-374,German,1,de
-375,Slave,1,den
-376,Dogrib,1,dgr
-377,Zarma,1,dje
-378,dnj,1,dnj
-379,Dogri,1,doi
-380,Lower Sorbian,1,dsb
-381,dtm,1,dtm
-382,Central Dusun,1,dtp
-383,Duala,1,dua
-384,Divehi,1,dv
-385,Jola-Fonyi,1,dyo
-386,Dyula,1,dyu
-387,Dzongkha,1,dz
-388,Embu,1,ebu
-389,Ewe,1,ee
-390,Efik,1,efi
-391,Emilian,1,egl
-392,Greek,1,el
-393,English,1,en
-394,Esperanto,1,eo
-395,Spanish,1,es
-396,Central Yupik,1,esu
-397,Estonian,1,et
-398,Basque,1,eu
-399,Ewondo,1,ewo
-400,Extremaduran,1,ext
-401,Persian,1,fa
-402,Fang,1,fan
-403,Fulah,1,ff
-404,ffm,1,ffm
-405,Finnish,1,fi
-406,Filipino,1,fil
-407,Tornedalen Finnish,1,fit
-408,Fijian,1,fj
-409,Faroese,1,fo
-410,Fon,1,fon
-411,French,1,fr
-412,Cajun French,1,frc
-413,Arpitan,1,frp
-414,Northern Frisian,1,frr
-415,Eastern Frisian,1,frs
-416,fud,1,fud
-417,fuq,1,fuq
-418,Friulian,1,fur
-419,fuv,1,fuv
-420,Western Frisian,1,fy
-421,Irish,1,ga
-422,Ga,1,gaa
-423,Gagauz,1,gag
-424,Gan Chinese,1,gan
-425,Gayo,1,gay
-426,gbm,1,gbm
-427,Zoroastrian Dari,1,gbz
-428,gcr,1,gcr
-429,Scottish Gaelic,1,gd
-430,ggn,1,ggn
-431,Gilbertese,1,gil
-432,gjk,1,gjk
-433,gju,1,gju
-434,Galician,1,gl
-435,Gilaki,1,glk
-436,Guarani,1,gn
-437,Goan Konkani,1,gom
-438,Gondi (Telugu),1,gon_Telu
-439,Gorontalo,1,gor
-440,gos,1,gos
-441,grt,1,grt
-442,Swiss German,1,gsw
-443,Gujarati,1,gu
-444,gub,1,gub
-445,Wayuu,1,guc
-446,Frafra,1,gur
-447,Gusii,1,guz
-448,Manx,1,gv
-449,gvr,1,gvr
-450,Gwichʼin,1,gwi
-451,Hausa (Arabic),1,ha_Arab
-452,Hausa (Latin),1,ha_Latn
-453,Hakka Chinese,1,hak
-454,Hawaiian,1,haw
-455,haz,1,haz
-456,Hebrew,1,he
-457,Hindi,1,hi
-458,Fiji Hindi (Devanagari),1,hif_Deva
-459,Hiligaynon,1,hil
-460,hnd,1,hnd
-461,hne,1,hne
-462,hnn,1,hnn
-463,hno,1,hno
-464,Hiri Motu,1,ho
-465,hoc,1,hoc
-466,hoj,1,hoj
-467,Croatian,1,hr
-468,Upper Sorbian,1,hsb
-469,Xiang Chinese,1,hsn
-470,Haitian,1,ht
-471,Hungarian,1,hu
-472,Armenian,1,hy
-473,Herero,1,hz
-474,Interlingua,1,ia
-475,Iban,1,iba
-476,Ibibio,1,ibb
-477,Indonesian,1,id
-478,Igbo,1,ig
-479,Sichuan Yi,1,ii
-480,Inupiaq,1,ik
-481,ikt,1,ikt
-482,Iloko,1,ilo
-483,Ingush,1,inh
-484,Icelandic,1,is
-485,Italian,1,it
-486,Inuktitut (Unified Canadian Aboriginal Syllabics),1,iu_Cans
-487,Inuktitut (Latin),1,iu_Latn
-488,Ingrian,1,izh
-489,Japanese,1,ja
-490,Jamaican Creole English,1,jam
-491,Ngomba,1,jgo
-492,Machame,1,jmc
-493,jml,1,jml
-494,Javanese,1,jv
-495,Georgian,1,ka
-496,Kara-Kalpak,1,kaa
-497,Kabyle,1,kab
-498,Kachin,1,kac
-499,Jju,1,kaj
-500,Kamba,1,kam
-501,kao,1,kao
-502,Kabardian,1,kbd
-503,Tyap,1,kcg
-504,kck,1,kck
-505,Makonde,1,kde
-506,kdt,1,kdt
-507,Kabuverdianu,1,kea
-508,Koro,1,kfo
-509,kfr,1,kfr
-510,kfy,1,kfy
-511,Kongo,1,kg
-512,kge,1,kge
-513,Kaingang,1,kgp
-514,Khasi,1,kha
-515,khb,1,khb
-516,khn,1,khn
-517,Koyra Chiini,1,khq
-518,kht,1,kht
-519,Khowar,1,khw
-520,Kikuyu,1,ki
-521,Kirmanjki,1,kiu
-522,Kuanyama,1,kj
-523,kjg,1,kjg
-524,Kazakh (Arabic),1,kk_Arab
-525,Kazakh (Cyrillic),1,kk_Cyrl
-526,Kako,1,kkj
-527,Kalaallisut,1,kl
-528,Kalenjin,1,kln
-529,Khmer,1,km
-530,Kimbundu,1,kmb
-531,Kannada,1,kn
-532,Korean,1,ko
-533,Komi-Permyak,1,koi
-534,Konkani,1,kok
-535,Kosraean,1,kos
-536,Kpelle,1,kpe
-537,Karachay-Balkar,1,krc
-538,Krio,1,kri
-539,Kinaray-a,1,krj
-540,Karelian,1,krl
-541,Kurukh,1,kru
-542,Kashmiri (Arabic),1,ks_Arab
-543,Shambala,1,ksb
-544,Bafia,1,ksf
-545,Colognian,1,ksh
-546,Kurdish (Arabic),1,ku_Arab
-547,Kurdish (Latin),1,ku_Latn
-548,Kumyk,1,kum
-549,Komi,1,kv
-550,kvr,1,kvr
-551,kvx,1,kvx
-552,Cornish,1,kw
-553,kxm,1,kxm
-554,kxp,1,kxp
-555,Kyrgyz (Arabic),1,ky_Arab
-556,Kyrgyz (Cyrillic),1,ky_Cyrl
-557,Kyrgyz (Latin),1,ky_Latn
-558,Latin,1,la
-559,Ladino,1,lad
-560,Langi,1,lag
-561,Lahnda,1,lah
-562,laj,1,laj
-563,Luxembourgish,1,lb
-564,lbe,1,lbe
-565,lbw,1,lbw
-566,lcp,1,lcp
-567,lep,1,lep
-568,Lezghian,1,lez
-569,Ganda,1,lg
-570,Limburgish,1,li
-571,lif_Deva,1,lif_Deva
-572,Ligurian,1,lij
-573,lis,1,lis
-574,ljp,1,ljp
-575,lki,1,lki
-576,Lakota,1,lkt
-577,lmn,1,lmn
-578,Lombard,1,lmo
-579,Lingala,1,ln
-580,Lao,1,lo
-581,Mongo,1,lol
-582,Lozi,1,loz
-583,lrc,1,lrc
-584,Lithuanian,1,lt
-585,Latgalian,1,ltg
-586,Luba-Katanga,1,lu
-587,Luba-Lulua,1,lua
-588,Luo,1,luo
-589,Luyia,1,luy
-590,luz,1,luz
-591,Latvian,1,lv
-592,lwl,1,lwl
-593,Laz (Latin),1,lzz_Latn
-594,Madurese,1,mad
-595,Mafa,1,maf
-596,Magahi,1,mag
-597,Maithili,1,mai
-598,Makasar,1,mak
-599,Mandingo (Latin),1,man_Latn
-600,Mandingo (N’Ko),1,man_Nkoo
-601,Masai,1,mas
-602,maz,1,maz
-603,Moksha,1,mdf
-604,mdh,1,mdh
-605,Mandar,1,mdr
-606,Mende,1,men
-607,Meru,1,mer
-608,mfa,1,mfa
-609,Morisyen,1,mfe
-610,Malagasy,1,mg
-611,Makhuwa-Meetto,1,mgh
-612,Metaʼ,1,mgo
-613,mgp,1,mgp
-614,mgy,1,mgy
-615,Marshallese,1,mh
-616,Maori,1,mi
-617,Minangkabau,1,min
-618,Macedonian,1,mk
-619,Malayalam,1,ml
-620,Mongolian (Cyrillic),1,mn_Cyrl
-621,Mongolian (Mongolian),1,mn_Mong
-622,Manipuri,1,mni
-623,mnw,1,mnw
-624,moe,1,moe
-625,Mohawk,1,moh
-626,Mossi,1,mos
-627,Marathi,1,mr
-628,mrd,1,mrd
-629,Western Mari,1,mrj
-630,Malay (Arabic),1,ms_Arab
-631,Malay (Latin),1,ms_Latn
-632,Maltese,1,mt
-633,mtr,1,mtr
-634,Mundang,1,mua
-635,Creek,1,mus
-636,mvy,1,mvy
-637,mwk,1,mwk
-638,Marwari,1,mwr
-639,Mentawai,1,mwv
-640,mxc,1,mxc
-641,Burmese,1,my
-642,Erzya,1,myv
-643,myx,1,myx
-644,Mazanderani,1,mzn
-645,Nauru language,1,na
-646,Min Nan Chinese,1,nan
-647,Neapolitan,1,nap
-648,Nama,1,naq
-649,Norwegian Bokmål,1,nb
-650,nch,1,nch
-651,North Ndebele,1,nd
-652,ndc,1,ndc
-653,Low German,1,nds
-654,Nepali,1,ne
-655,Newari,1,new
-656,Ndonga,1,ng
-657,ngl,1,ngl
-658,nhe,1,nhe
-659,nhw,1,nhw
-660,nij,1,nij
-661,Niuean,1,niu
-662,Ao Naga,1,njo
-663,Dutch,1,nl
-664,Kwasio,1,nmg
-665,Norwegian Nynorsk,1,nn
-666,Ngiemboon,1,nnh
-667,nod,1,nod
-668,noe,1,noe
-669,NʼKo,1,nqo
-670,South Ndebele,1,nr
-671,nsk,1,nsk
-672,Northern Sotho,1,nso
-673,Nuer,1,nus
-674,Navajo,1,nv
-675,nxq,1,nxq
-676,Nyanja,1,ny
-677,Nyamwezi,1,nym
-678,Nyankole,1,nyn
-679,Nzima,1,nzi
-680,Occitan,1,oc
-681,Oromo,1,om
-682,Oriya,1,or
-683,Ossetic,1,os
-684,Punjabi (Arabic),1,pa_Arab
-685,Punjabi (Gurmukhi),1,pa_Guru
-686,Pangasinan,1,pag
-687,Pampanga,1,pam
-688,Papiamento,1,pap
-689,Palauan,1,pau
-690,Picard,1,pcd
-691,pcm,1,pcm
-692,Pennsylvania German,1,pdc
-693,Plautdietsch,1,pdt
-694,pko,1,pko
-695,Polish,1,pl
-696,Piedmontese,1,pms
-697,Pontic (Greek),1,pnt_Grek
-698,Pohnpeian,1,pon
-699,prd,1,prd
-700,Pashto,1,ps
-701,Portuguese,1,pt
-702,puu,1,puu
-703,Quechua,1,qu
-704,Kʼicheʼ,1,quc
-705,Chimborazo Highland Quichua,1,qug
-706,Rajasthani,1,raj
-707,rcf,1,rcf
-708,rej,1,rej
-709,ria,1,ria
-710,Riffian (Latin),1,rif_Latn
-711,Riffian (Tifinagh),1,rif_Tfng
-712,rjs,1,rjs
-713,rkt,1,rkt
-714,Romansh,1,rm
-715,rmf,1,rmf
-716,rmo,1,rmo
-717,rmt,1,rmt
-718,rmu,1,rmu
-719,Rundi,1,rn
-720,rng,1,rng
-721,Romanian,1,ro
-722,rob,1,rob
-723,Rombo,1,rof
-724,Rotuman,1,rtm
-725,Russian,1,ru
-726,Rusyn,1,rue
-727,Roviana,1,rug
-728,Kinyarwanda,1,rw
-729,Rwa,1,rwk
-730,ryu,1,ryu
-731,Sanskrit,1,sa
-732,saf,1,saf
-733,Sakha,1,sah
-734,Samburu,1,saq
-735,Sasak,1,sas
-736,Santali,1,sat
-737,Saurashtra,1,saz
-738,Sangu,1,sbp
-739,Sardinian,1,sc
-740,sck,1,sck
-741,Sicilian,1,scn
-742,Scots,1,sco
-743,scs,1,scs
-744,Sindhi (Arabic),1,sd_Arab
-745,Sindhi (Devanagari),1,sd_Deva
-746,Sassarese Sardinian,1,sdc
-747,Northern Sami,1,se
-748,sef,1,sef
-749,Sena,1,seh
-750,Seri,1,sei
-751,Koyraboro Senni,1,ses
-752,Sango,1,sg
-753,Tachelhit (Latin),1,shi_Latn
-754,Tachelhit (Tifinagh),1,shi_Tfng
-755,Shan,1,shn
-756,Sinhala,1,si
-757,Sidamo,1,sid
-758,Slovak,1,sk
-759,skr,1,skr
-760,Slovenian,1,sl
-761,Lower Silesian,1,sli
-762,Selayar,1,sly
-763,Samoan,1,sm
-764,Southern Sami,1,sma
-765,Lule Sami,1,smj
-766,Inari Sami,1,smn
-767,Skolt Sami,1,sms
-768,Shona,1,sn
-769,Soninke,1,snk
-770,Somali,1,so
-771,sou,1,sou
-772,Albanian,1,sq
-773,Serbian (Cyrillic),1,sr_Cyrl
-774,Serbian (Latin),1,sr_Latn
-775,Sranan Tongo,1,srn
-776,Serer,1,srr
-777,srx,1,srx
-778,Swati,1,ss
-779,Saho,1,ssy
-780,Southern Sotho,1,st
-781,Saterland Frisian,1,stq
-782,Sundanese,1,su
-783,Sukuma,1,suk
-784,Susu,1,sus
-785,Swedish,1,sv
-786,Swahili,1,sw
-787,Comorian,1,swb
-788,Congo Swahili,1,swc
-789,swv,1,swv
-790,sxn,1,sxn
-791,syl,1,syl
-792,Syriac,1,syr
-793,Silesian,1,szl
-794,Tamil,1,ta
-795,taj,1,taj
-796,tbw,1,tbw
-797,Tulu,1,tcy
-798,tdd,1,tdd
-799,tdg,1,tdg
-800,tdh,1,tdh
-801,Telugu,1,te
-802,Timne,1,tem
-803,Teso,1,teo
-804,Tetum,1,tet
-805,Tajik (Arabic),1,tg_Arab
-806,Tajik (Cyrillic),1,tg_Cyrl
-807,Thai,1,th
-808,thl,1,thl
-809,thq,1,thq
-810,thr,1,thr
-811,Tigrinya,1,ti
-812,Tigre,1,tig
-813,Tiv,1,tiv
-814,Turkmen (Latin),1,tk_Latn
-815,Tokelau language,1,tkl
-816,Tsakhur (Latin),1,tkr_Latn
-817,tkt,1,tkt
-818,Talysh (Latin),1,tly_Latn
-819,Tamashek,1,tmh
-820,Tswana,1,tn
-821,Tongan,1,to
-822,Nyasa Tonga,1,tog
-823,Tok Pisin,1,tpi
-824,Turkish,1,tr
-825,Turoyo,1,tru
-826,Taroko,1,trv
-827,Tsonga,1,ts
-828,Tsakonian,1,tsd
-829,tsf,1,tsf
-830,tsg,1,tsg
-831,tsj,1,tsj
-832,Tatar,1,tt
-833,ttj,1,ttj
-834,tts,1,tts
-835,Muslim Tat (Latin),1,ttt_Latn
-836,Tumbuka,1,tum
-837,Tuvalu language,1,tvl
-838,Tasawaq,1,twq
-839,Tahitian,1,ty
-840,Tuvinian,1,tyv
-841,Central Atlas Tamazight (Latin),1,tzm_Latn
-842,Udmurt,1,udm
-843,Uyghur (Arabic),1,ug_Arab
-844,Uyghur (Cyrillic),1,ug_Cyrl
-845,Ukrainian,1,uk
-846,uli,1,uli
-847,Umbundu,1,umb
-848,unr_Beng,1,unr_Beng
-849,unr_Deva,1,unr_Deva
-850,unx_Beng,1,unx_Beng
-851,Urdu,1,ur
-852,Uzbek (Arabic),1,uz_Arab
-853,Uzbek (Cyrillic),1,uz_Cyrl
-854,Uzbek (Latin),1,uz_Latn
-855,Vai (Vai),1,vai_Vaii
-856,Venda,1,ve
-857,Venetian,1,vec
-858,Veps,1,vep
-859,Vietnamese,1,vi
-860,vic,1,vic
-861,West Flemish,1,vls
-862,Main-Franconian,1,vmf
-863,vmw,1,vmw
-864,Võro,1,vro
-865,Vunjo,1,vun
-866,Walloon,1,wa
-867,Walser,1,wae
-868,Wolaytta,1,wal
-869,Waray,1,war
-870,Warlpiri,1,wbp
-871,wbq,1,wbq
-872,wbr,1,wbr
-873,wls,1,wls
-874,Wolof,1,wo
-875,wtm,1,wtm
-876,Wu Chinese,1,wuu
-877,xav,1,xav
-878,Xhosa,1,xh
-879,Mingrelian,1,xmf
-880,xnr,1,xnr
-881,Soga,1,xog
-882,xsr,1,xsr
-883,Yao,1,yao
-884,Yapese,1,yap
-885,Yangben,1,yav
-886,Yemba,1,ybb
-887,Yiddish,1,yi
-888,Yoruba,1,yo
-889,Nheengatu,1,yrl
-890,yua,1,yua
-891,Zhuang,1,za
-892,zdj,1,zdj
-893,Zeelandic,1,zea
-894,Standard Moroccan Tamazight,1,zgh
-895,Simplified Chinese,1,zh_Hans
-896,Traditional Chinese,1,zh_Hant
-897,zmi,1,zmi
-898,Zulu,1,zu
-899,Zaza,1,zza
+33,Bouvet Island,0,BV
+34,Botswana,0,BW
+35,Belarus,0,BY
+36,Belize,0,BZ
+37,Canada,0,CA
+38,Cocos (Keeling) Islands,0,CC
+39,Congo - Kinshasa,0,CD
+40,Central African Republic,0,CF
+41,Congo - Brazzaville,0,CG
+42,Switzerland,0,CH
+43,Côte d’Ivoire,0,CI
+44,Cook Islands,0,CK
+45,Chile,0,CL
+46,Cameroon,0,CM
+47,China,0,CN
+48,Colombia,0,CO
+49,Sark,0,CQ
+50,Costa Rica,0,CR
+51,Cuba,0,CU
+52,Cape Verde,0,CV
+53,Curaçao,0,CW
+54,Christmas Island,0,CX
+55,Cyprus,0,CY
+56,Czechia,0,CZ
+57,Germany,0,DE
+58,Diego Garcia,0,DG
+59,Djibouti,0,DJ
+60,Denmark,0,DK
+61,Dominica,0,DM
+62,Dominican Republic,0,DO
+63,Algeria,0,DZ
+64,Ceuta & Melilla,0,EA
+65,Ecuador,0,EC
+66,Estonia,0,EE
+67,Egypt,0,EG
+68,Western Sahara,0,EH
+69,Eritrea,0,ER
+70,Spain,0,ES
+71,Ethiopia,0,ET
+72,Finland,0,FI
+73,Fiji,0,FJ
+74,Falkland Islands,0,FK
+75,Micronesia,0,FM
+76,Faroe Islands,0,FO
+77,France,0,FR
+78,Gabon,0,GA
+79,United Kingdom,0,GB
+80,Grenada,0,GD
+81,Georgia,0,GE
+82,French Guiana,0,GF
+83,Guernsey,0,GG
+84,Ghana,0,GH
+85,Gibraltar,0,GI
+86,Greenland,0,GL
+87,Gambia,0,GM
+88,Guinea,0,GN
+89,Guadeloupe,0,GP
+90,Equatorial Guinea,0,GQ
+91,Greece,0,GR
+92,South Georgia & South Sandwich Islands,0,GS
+93,Guatemala,0,GT
+94,Guam,0,GU
+95,Guinea-Bissau,0,GW
+96,Guyana,0,GY
+97,Hong Kong SAR China,0,HK
+98,Honduras,0,HN
+99,Croatia,0,HR
+100,Haiti,0,HT
+101,Hungary,0,HU
+102,Canary Islands,0,IC
+103,Indonesia,0,ID
+104,Ireland,0,IE
+105,Israel,0,IL
+106,Isle of Man,0,IM
+107,India,0,IN
+108,British Indian Ocean Territory,0,IO
+109,Iraq,0,IQ
+110,Iran,0,IR
+111,Iceland,0,IS
+112,Italy,0,IT
+113,Jersey,0,JE
+114,Jamaica,0,JM
+115,Jordan,0,JO
+116,Japan,0,JP
+117,Kenya,0,KE
+118,Kyrgyzstan,0,KG
+119,Cambodia,0,KH
+120,Kiribati,0,KI
+121,Comoros,0,KM
+122,St. Kitts & Nevis,0,KN
+123,North Korea,0,KP
+124,South Korea,0,KR
+125,Kuwait,0,KW
+126,Cayman Islands,0,KY
+127,Kazakhstan,0,KZ
+128,Laos,0,LA
+129,Lebanon,0,LB
+130,St. Lucia,0,LC
+131,Liechtenstein,0,LI
+132,Sri Lanka,0,LK
+133,Liberia,0,LR
+134,Lesotho,0,LS
+135,Lithuania,0,LT
+136,Luxembourg,0,LU
+137,Latvia,0,LV
+138,Libya,0,LY
+139,Morocco,0,MA
+140,Monaco,0,MC
+141,Moldova,0,MD
+142,Montenegro,0,ME
+143,St. Martin,0,MF
+144,Madagascar,0,MG
+145,Marshall Islands,0,MH
+146,North Macedonia,0,MK
+147,Mali,0,ML
+148,Myanmar (Burma),0,MM
+149,Mongolia,0,MN
+150,Macao SAR China,0,MO
+151,Northern Mariana Islands,0,MP
+152,Martinique,0,MQ
+153,Mauritania,0,MR
+154,Montserrat,0,MS
+155,Malta,0,MT
+156,Mauritius,0,MU
+157,Maldives,0,MV
+158,Malawi,0,MW
+159,Mexico,0,MX
+160,Malaysia,0,MY
+161,Mozambique,0,MZ
+162,Namibia,0,NA
+163,New Caledonia,0,NC
+164,Niger,0,NE
+165,Norfolk Island,0,NF
+166,Nigeria,0,NG
+167,Nicaragua,0,NI
+168,Netherlands,0,NL
+169,Norway,0,NO
+170,Nepal,0,NP
+171,Nauru,0,NR
+172,Niue,0,NU
+173,New Zealand,0,NZ
+174,Oman,0,OM
+175,Panama,0,PA
+176,Peru,0,PE
+177,French Polynesia,0,PF
+178,Papua New Guinea,0,PG
+179,Philippines,0,PH
+180,Pakistan,0,PK
+181,Poland,0,PL
+182,St. Pierre & Miquelon,0,PM
+183,Pitcairn Islands,0,PN
+184,Puerto Rico,0,PR
+185,Palestinian Territories,0,PS
+186,Portugal,0,PT
+187,Palau,0,PW
+188,Paraguay,0,PY
+189,Qatar,0,QA
+190,Réunion,0,RE
+191,Romania,0,RO
+192,Serbia,0,RS
+193,Russia,0,RU
+194,Rwanda,0,RW
+195,Saudi Arabia,0,SA
+196,Solomon Islands,0,SB
+197,Seychelles,0,SC
+198,Sudan,0,SD
+199,Sweden,0,SE
+200,Singapore,0,SG
+201,"St. Helena, Ascension & Tristan da Cunha",0,SH
+202,Slovenia,0,SI
+203,Svalbard & Jan Mayen,0,SJ
+204,Slovakia,0,SK
+205,Sierra Leone,0,SL
+206,San Marino,0,SM
+207,Senegal,0,SN
+208,Somalia,0,SO
+209,Suriname,0,SR
+210,South Sudan,0,SS
+211,São Tomé & Príncipe,0,ST
+212,El Salvador,0,SV
+213,Sint Maarten,0,SX
+214,Syria,0,SY
+215,Eswatini,0,SZ
+216,Tristan da Cunha,0,TA
+217,Turks & Caicos Islands,0,TC
+218,Chad,0,TD
+219,French Southern and Antarctic Lands,0,TF
+220,Togo,0,TG
+221,Thailand,0,TH
+222,Tajikistan,0,TJ
+223,Tokelau,0,TK
+224,Timor-Leste,0,TL
+225,Turkmenistan,0,TM
+226,Tunisia,0,TN
+227,Tonga,0,TO
+228,Türkiye,0,TR
+229,Trinidad & Tobago,0,TT
+230,Tuvalu,0,TV
+231,Taiwan,0,TW
+232,Tanzania,0,TZ
+233,Ukraine,0,UA
+234,Uganda,0,UG
+235,U.S. Outlying Islands,0,UM
+236,United States,0,US
+237,Uruguay,0,UY
+238,Uzbekistan,0,UZ
+239,Vatican City,0,VA
+240,St. Vincent & Grenadines,0,VC
+241,Venezuela,0,VE
+242,British Virgin Islands,0,VG
+243,U.S. Virgin Islands,0,VI
+244,Vietnam,0,VN
+245,Vanuatu,0,VU
+246,Wallis & Futuna,0,WF
+247,Samoa,0,WS
+248,Kosovo,0,XK
+249,Yemen,0,YE
+250,Mayotte,0,YT
+251,South Africa,0,ZA
+252,Zambia,0,ZM
+253,Zimbabwe,0,ZW
+254,Afar,1,aa
+255,Abkhazian,1,ab
+256,Abaza,1,abq
+257,Abaza (Latin),1,abq_Latn
+258,Abron,1,abr
+259,Acehnese,1,ace
+260,Acoli,1,ach
+261,Achi,1,acr
+262,Adangme,1,ada
+263,Adyghe,1,ady
+264,Tunisian Arabic,1,aeb
+265,Afrikaans,1,af
+266,Aghem,1,agq
+267,Aguacateco,1,agu
+268,Akan,1,ak
+269,Gheg Albanian,1,aln
+270,Southern Altai,1,alt
+271,Amharic,1,am
+272,Amo,1,amo
+273,Aragonese,1,an
+274,Uab Meto,1,aoz
+275,Levantine Arabic,1,apc
+276,Sudanese Arabic,1,apd
+277,Angaité,1,aqt
+278,Arabic,1,ar
+279,Mapuche,1,arn
+280,Araona,1,aro
+281,Algerian Arabic,1,arq
+282,Najdi Arabic,1,ars
+283,Moroccan Arabic,1,ary
+284,Egyptian Arabic,1,arz
+285,Assamese,1,as
+286,Asu,1,asa
+287,Asturian,1,ast
+288,Atikamekw,1,atj
+289,Avaric,1,av
+290,Awadhi,1,awa
+291,Aymara,1,ay
+292,Ayoreo,1,ayo
+293,Azerbaijani,1,az
+294,Azerbaijani (Arabic),1,az_Arab
+295,Azerbaijani (Cyrillic),1,az_Cyrl
+296,Bashkir,1,ba
+297,Baluchi,1,bal
+298,Balinese,1,ban
+299,Bantawa,1,bap
+300,Bavarian,1,bar
+301,Basaa,1,bas
+302,Bamun,1,bax
+303,Batak Toba,1,bbc
+304,Ghomala,1,bbj
+305,Baoulé,1,bci
+306,Belarusian,1,be
+307,Beja,1,bej
+308,Bemba,1,bem
+309,Betawi,1,bew
+310,Bena,1,bez
+311,Bafut,1,bfd
+312,Badaga,1,bfq
+313,Balti,1,bft
+314,Bagheli,1,bfy
+315,Bulgarian,1,bg
+316,Haryanvi,1,bgc
+317,Western Balochi,1,bgn
+318,Balkan Gagauz Turkish,1,bgx
+319,Bhili,1,bhb
+320,Bhilali,1,bhi
+321,Bhojpuri,1,bho
+322,Bislama,1,bi
+323,Bikol,1,bik
+324,Bini,1,bin
+325,Kanauji,1,bjj
+326,Banjar,1,bjn
+327,Balanta-Ganja,1,bjt
+328,Kom,1,bkm
+329,Buhid,1,bku
+330,Siksiká,1,bla
+331,Anii,1,blo
+332,Tai Dam,1,blt
+333,Bambara,1,bm
+334,Bambara (N’Ko),1,bm_Nkoo
+335,Bomu,1,bmq
+336,Bangla,1,bn
+337,Tibetan,1,bo
+338,Bishnupriya,1,bpy
+339,Bakhtiari,1,bqi
+340,Breton,1,br
+341,Braj,1,bra
+342,Brahui,1,brh
+343,Bodo,1,brx
+344,Bosnian,1,bs
+345,Bosnian (Cyrillic),1,bs_Cyrl
+346,Bassari,1,bsc
+347,Bassa,1,bsq
+348,Akoose,1,bss
+349,Rinconada Bikol,1,bto
+350,Bateri,1,btv
+351,Buriat,1,bua
+352,Bushi,1,buc
+353,Buginese,1,bug
+354,Bulu,1,bum
+355,Bube,1,bvb
+356,Blin,1,byn
+357,Medumba,1,byv
+358,Bandi,1,bza
+359,Jenaama Bozo,1,bze
+360,Belize Kriol English,1,bzj
+361,Catalan,1,ca
+362,Chortí,1,caa
+363,Garifuna,1,cab
+364,Chuj,1,cac
+365,Nivaclé,1,cag
+366,Kaqchikel,1,cak
+367,Atsam,1,cch
+368,Chakma,1,ccp
+369,Cacaopera,1,ccr
+370,Min Dong Chinese,1,cdo
+371,Chechen,1,ce
+372,Cebuano,1,ceb
+373,Chamacoco,1,ceg
+374,Chiga,1,cgg
+375,Chamorro,1,ch
+376,Chuukese,1,chk
+377,Mari,1,chm
+378,Choctaw,1,cho
+379,Chipewyan,1,chp
+380,Cherokee,1,chr
+381,Western Cham,1,cja
+382,Eastern Cham,1,cjm
+383,Central,1,ckb
+384,Cakchiquel-Quiché Mixed Language,1,ckz
+385,Chilcotin,1,clc
+386,Corsican,1,co
+387,Coptic,1,cop
+388,Capiznon,1,cps
+389,Pu-Xian Chinese,1,cpx
+390,Cree,1,cr
+391,Michif,1,crg
+392,Crimean Tatar,1,crh
+393,Plains Cree,1,crk
+394,Northern East Cree,1,crl
+395,Seselwa Creole French,1,crs
+396,Czech,1,cs
+397,Kashubian,1,csb
+398,Swampy Cree,1,csw
+399,Church Slavic,1,cu
+400,Chuvash,1,cv
+401,Welsh,1,cy
+402,Danish,1,da
+403,Dakota,1,dak
+404,Dargwa,1,dar
+405,Taita,1,dav
+406,Deccan,1,dcc
+407,German,1,de
+408,Slave,1,den
+409,Dogrib,1,dgr
+410,Zarma,1,dje
+411,Dan,1,dnj
+412,Dogri,1,doi
+413,Lower Sorbian,1,dsb
+414,Tomo Kan Dogon,1,dtm
+415,Central Dusun,1,dtp
+416,Dotyali,1,dty
+417,Duala,1,dua
+418,Divehi,1,dv
+419,Jola-Fonyi,1,dyo
+420,Dyula,1,dyu
+421,Dzongkha,1,dz
+422,Embu,1,ebu
+423,Eteocypriot,1,ecy
+424,Ewe,1,ee
+425,Efik,1,efi
+426,Emilian,1,egl
+427,Greek,1,el
+428,English,1,en
+429,Enlhet,1,enl
+430,Enxet,1,enx
+431,Esperanto,1,eo
+432,Spanish,1,es
+433,Central Yupik,1,esu
+434,Estonian,1,et
+435,Basque,1,eu
+436,Ewondo,1,ewo
+437,Extremaduran,1,ext
+438,Persian,1,fa
+439,Fang,1,fan
+440,West Albay Bikol,1,fbl
+441,Fula,1,ff
+442,Maasina Fulfulde,1,ffm
+443,Finnish,1,fi
+444,Nobiin,1,fia
+445,Filipino,1,fil
+446,Tornedalen Finnish,1,fit
+447,Fijian,1,fj
+448,Faroese,1,fo
+449,Fon,1,fon
+450,French,1,fr
+451,Cajun French,1,frc
+452,Arpitan,1,frp
+453,Northern Frisian,1,frr
+454,Eastern Frisian,1,frs
+455,East Futuna,1,fud
+456,Central-Eastern Niger Fulfulde,1,fuq
+457,Friulian,1,fur
+458,Nigerian Fulfulde,1,fuv
+459,Fur,1,fvr
+460,Western Frisian,1,fy
+461,Irish,1,ga
+462,Ga,1,gaa
+463,Gagauz,1,gag
+464,Gan Chinese,1,gan
+465,Gayo,1,gay
+466,Garhwali,1,gbm
+467,Zoroastrian Dari,1,gbz
+468,Guianese Creole French,1,gcr
+469,Scottish Gaelic,1,gd
+470,Gilbertese,1,gil
+471,Kachi Koli,1,gjk
+472,Gujari,1,gju
+473,Galician,1,gl
+474,Gilaki,1,glk
+475,Guarani,1,gn
+476,Gondi,1,gon
+477,Gorontalo,1,gor
+478,Gronings,1,gos
+479,Grebo,1,grb
+480,Taznatit,1,grr
+481,Garo,1,grt
+482,Swiss German,1,gsw
+483,Gujarati,1,gu
+484,Guajajára,1,gub
+485,Wayuu,1,guc
+486,Mbyá Guaraní,1,gun
+487,Aché,1,guq
+488,Frafra,1,gur
+489,Gusii,1,guz
+490,Manx,1,gv
+491,Guana (Paraguay),1,gva
+492,Gurung,1,gvr
+493,Gwichʼin,1,gwi
+494,Hausa,1,ha
+495,Hausa (Arabic),1,ha_Arab
+496,Hakka Chinese,1,hak
+497,Hakka Chinese (Traditional),1,hak_Hant
+498,Hawaiian,1,haw
+499,Hazaragi,1,haz
+500,Hebrew,1,he
+501,Hindi,1,hi
+502,Hindi (Latin),1,hi_Latn
+503,Fiji Hindi,1,hif
+504,Hiligaynon,1,hil
+505,Southern Hindko,1,hnd
+506,Chhattisgarhi,1,hne
+507,Hmong Njua,1,hnj
+508,Hanunoo,1,hnn
+509,Northern Hindko,1,hno
+510,Hiri Motu,1,ho
+511,Ho,1,hoc
+512,Hadothi,1,hoj
+513,Croatian,1,hr
+514,Hunsrik,1,hrx
+515,Upper Sorbian,1,hsb
+516,Xiang Chinese,1,hsn
+517,Haitian Creole,1,ht
+518,Hungarian,1,hu
+519,Halkomelem,1,hur
+520,Armenian,1,hy
+521,Herero,1,hz
+522,Interlingua,1,ia
+523,Iban,1,iba
+524,Ibibio,1,ibb
+525,Indonesian,1,id
+526,Interlingue,1,ie
+527,Ifè,1,ife
+528,Igbo,1,ig
+529,Sichuan Yi,1,ii
+530,Inupiaq,1,ik
+531,Iloko,1,ilo
+532,Ingush,1,inh
+533,Icelandic,1,is
+534,Italian,1,it
+535,Itzá,1,itz
+536,Inuktitut,1,iu
+537,Inuktitut (Latin),1,iu_Latn
+538,Ixil,1,ixl
+539,Japanese,1,ja
+540,Popti',1,jac
+541,Jamaican Creole English,1,jam
+542,Ngomba,1,jgo
+543,Machame,1,jmc
+544,Jumli,1,jml
+545,Javanese,1,jv
+546,Georgian,1,ka
+547,Kara-Kalpak,1,kaa
+548,Kabyle,1,kab
+549,Kachin,1,kac
+550,Jju,1,kaj
+551,Kamba,1,kam
+552,Xaasongaxango,1,kao
+553,Kabardian,1,kbd
+554,Tyap,1,kcg
+555,Kalanga,1,kck
+556,Makonde,1,kde
+557,Kuy,1,kdt
+558,Kabuverdianu,1,kea
+559,Qʼeqchiʼ,1,kek
+560,Kenyang,1,ken
+561,Koro,1,kfo
+562,Kachhi,1,kfr
+563,Kumaoni,1,kfy
+564,Kongo,1,kg
+565,Komering,1,kge
+566,Kaingang,1,kgp
+567,Khasi,1,kha
+568,Lü,1,khb
+569,Khandesi,1,khn
+570,Koyra Chiini,1,khq
+571,Khamti,1,kht
+572,Khowar,1,khw
+573,Kikuyu,1,ki
+574,Kirmanjki,1,kiu
+575,Kuanyama,1,kj
+576,Q'anjob'al,1,kjb
+577,Khmu,1,kjg
+578,Kazakh,1,kk
+579,Kazakh (Arabic),1,kk_Arab
+580,Kako,1,kkj
+581,Kalaallisut,1,kl
+582,Kalenjin,1,kln
+583,Khmer,1,km
+584,Kimbundu,1,kmb
+585,Kannada,1,kn
+586,Mankanya,1,knf
+587,Western Kanjobal,1,knj
+588,Konkani (individual language),1,knn
+589,Korean,1,ko
+590,Komi-Permyak,1,koi
+591,Konkani,1,kok
+592,Kosraean,1,kos
+593,Kpelle,1,kpe
+594,Kaonde,1,kqn
+595,Karachay-Balkar,1,krc
+596,Krio,1,kri
+597,Kinaray-a,1,krj
+598,Karelian,1,krl
+599,Kru languages,1,kro
+600,Kurukh,1,kru
+601,Kashmiri,1,ks
+602,Shambala,1,ksb
+603,Bafia,1,ksf
+604,Colognian,1,ksh
+605,Southern Kisi,1,kss
+606,Kurmanji,1,ku
+607,Kurmanji (Arabic),1,ku_Arab
+608,Kurmanji (Cyrillic),1,ku_Cyrl
+609,Kumyk,1,kum
+610,Komi,1,kv
+611,Kerinci,1,kvr
+612,Parkari Koli,1,kvx
+613,Cornish,1,kw
+614,Kwakʼwala,1,kwk
+615,Northern Khmer,1,kxm
+616,Wadiyara Koli,1,kxp
+617,Kuvi,1,kxv
+618,Kyrgyz,1,ky
+619,Kyrgyz (Arabic),1,ky_Arab
+620,Kyrgyz (Latin),1,ky_Latn
+621,Latin,1,la
+622,Ladino,1,lad
+623,Langi,1,lag
+624,Western Panjabi,1,lah
+625,Lango (Uganda),1,laj
+626,Luxembourgish,1,lb
+627,Lak,1,lbe
+628,Tolaki,1,lbw
+629,Western Lawa,1,lcp
+630,Lala-Bisa,1,leb
+631,Lenca,1,len
+632,Lepcha,1,lep
+633,Lezghian,1,lez
+634,Ganda,1,lg
+635,Limburgish,1,li
+636,Limbu,1,lif
+637,Ligurian,1,lij
+638,Lillooet,1,lil
+639,Liberian English,1,lir
+640,Lisu,1,lis
+641,Lampung Api,1,ljp
+642,Laki,1,lki
+643,Lakota,1,lkt
+644,Ladin,1,lld
+645,Lambadi,1,lmn
+646,Lombard,1,lmo
+647,Lingala,1,ln
+648,Lao,1,lo
+649,Mongo,1,lol
+650,Lozi,1,loz
+651,Northern Luri,1,lrc
+652,Lithuanian,1,lt
+653,Latgalian,1,ltg
+654,Luba-Katanga,1,lu
+655,Luba-Lulua,1,lua
+656,Luvale,1,lue
+657,Lunda,1,lun
+658,Luo,1,luo
+659,Luyia,1,luy
+660,Southern Luri,1,luz
+661,Latvian,1,lv
+662,Eastern Lawa,1,lwl
+663,Laz,1,lzz
+664,Laz (Georgian),1,lzz_Geor
+665,Madurese,1,mad
+666,Mafa,1,maf
+667,Magahi,1,mag
+668,Maithili,1,mai
+669,Makasar,1,mak
+670,Mam,1,mam
+671,Mandingo,1,man
+672,Mandingo (N’Ko),1,man_Nkoo
+673,Masai,1,mas
+674,Central Mazahua,1,maz
+675,Maca,1,mca
+676,Moksha,1,mdf
+677,Maguindanaon,1,mdh
+678,Mandar,1,mdr
+679,Mende,1,men
+680,Meru,1,mer
+681,Mano,1,mev
+682,Hassaniyya,1,mey
+683,Hassaniyya (Latin),1,mey_Latn
+684,Pattani Malay,1,mfa
+685,Morisyen,1,mfe
+686,Mandjak,1,mfv
+687,Malagasy,1,mg
+688,Makhuwa-Meetto,1,mgh
+689,Metaʼ,1,mgo
+690,Magar,1,mgp
+691,Mbunga,1,mgy
+692,Marshallese,1,mh
+693,Mòcheno,1,mhn
+694,Māori,1,mi
+695,Mi'kmaw,1,mic
+696,Minangkabau,1,min
+697,Macedonian,1,mk
+698,Malayalam,1,ml
+699,Masalit,1,mls
+700,Mongolian,1,mn
+701,Mongolian (Mongolian),1,mn_Mong
+702,Manipuri,1,mni
+703,Min Bei Chinese,1,mnp
+704,Mon,1,mnw
+705,Innu-aimun,1,moe
+706,Mohawk,1,moh
+707,Mopán Maya,1,mop
+708,Mossi,1,mos
+709,Marathi,1,mr
+710,Mara,1,mrh
+711,Western Mari,1,mrj
+712,Mru,1,mro
+713,Malay,1,ms
+714,Malay (Arabic),1,ms_Arab
+715,Maltese,1,mt
+716,Mewari,1,mtr
+717,Mundang,1,mua
+718,Muscogee,1,mus
+719,Indus Kohistani,1,mvy
+720,Kita Maninkakan,1,mwk
+721,Marwari,1,mwr
+722,Mentawai,1,mwv
+723,Hmong Daw,1,mww
+724,Manyika,1,mxc
+725,Burmese,1,my
+726,Erzya,1,myv
+727,Masaaba,1,myx
+728,Tumzabt,1,mzb
+729,Mazanderani,1,mzn
+730,Nauru language,1,na
+731,Min Nan Chinese,1,nan
+732,Min Nan Chinese (Traditional),1,nan_Hant
+733,Neapolitan,1,nap
+734,Nama,1,naq
+735,Norwegian Bokmål,1,nb
+736,Central Huasteca Nahuatl,1,nch
+737,North Ndebele,1,nd
+738,Ndau,1,ndc
+739,Low German,1,nds
+740,Nepali,1,ne
+741,Newari,1,new
+742,Ndonga,1,ng
+743,Lomwe,1,ngl
+744,Chiripá,1,nhd
+745,Eastern Huasteca Nahuatl,1,nhe
+746,Western Huasteca Nahuatl,1,nhw
+747,Ngaju,1,nij
+748,Niuean,1,niu
+749,Ao Naga,1,njo
+750,Dutch,1,nl
+751,Kwasio,1,nmg
+752,Norwegian Nynorsk,1,nn
+753,Ngiemboon,1,nnh
+754,Norwegian,1,no
+755,Northern Thai,1,nod
+756,Nimadi,1,noe
+757,N’Ko,1,nqo
+758,South Ndebele,1,nr
+759,Nsenga,1,nse
+760,Naskapi,1,nsk
+761,Northern Sotho,1,nso
+762,Nuer,1,nus
+763,Navajo,1,nv
+764,Naxi,1,nxq
+765,Nyanja,1,ny
+766,Nyamwezi,1,nym
+767,Nyankole,1,nyn
+768,Nzima,1,nzi
+769,Occitan,1,oc
+770,Ojibwa,1,oj
+771,Oji-Cree,1,ojs
+772,Western Ojibwa,1,ojw
+773,Okanagan,1,oka
+774,Oromo,1,om
+775,Odia,1,or
+776,Ossetic,1,os
+777,Punjabi,1,pa
+778,Punjabi (Arabic),1,pa_Arab
+779,Pangasinan,1,pag
+780,Pampanga,1,pam
+781,Papiamento,1,pap
+782,Palauan,1,pau
+783,Picard,1,pcd
+784,Nigerian Pidgin,1,pcm
+785,Pennsylvania German,1,pdc
+786,Plautdietsch,1,pdt
+787,Pali,1,pi
+788,Pijin,1,pis
+789,Pökoot,1,pko
+790,Polish,1,pl
+791,Piedmontese,1,pms
+792,Pontic,1,pnt
+793,Pontic (Cyrillic),1,pnt_Cyrl
+794,Pontic (Latin),1,pnt_Latn
+795,Poqomam,1,poc
+796,Poqomchi',1,poh
+797,Pohnpeian,1,pon
+798,Central American Nawat,1,ppl
+799,Maliseet-Passamaquoddy,1,pqm
+800,Parsi-Dari,1,prd
+801,Prussian,1,prg
+802,Pashto,1,ps
+803,Portuguese,1,pt
+804,Pai Tavytera,1,pta
+805,Punu,1,puu
+806,Quechua,1,qu
+807,Kʼicheʼ,1,quc
+808,Chimborazo Highland Quichua,1,qug
+809,Sipacapense,1,qum
+810,Sacapulteco,1,quv
+811,Rajasthani,1,raj
+812,Réunion Creole French,1,rcf
+813,Rejang,1,rej
+814,Rohingya,1,rhg
+815,Riang (India),1,ria
+816,Riffian,1,rif
+817,Riffian (Tifinagh),1,rif_Tfng
+818,Rajbanshi,1,rjs
+819,Rangpuri,1,rkt
+820,Romansh,1,rm
+821,Kalo Finnish Romani,1,rmf
+822,Sinte Romani,1,rmo
+823,Domari,1,rmt
+824,Tavringer Romani,1,rmu
+825,Rundi,1,rn
+826,Ronga,1,rng
+827,Romanian,1,ro
+828,Tae',1,rob
+829,Rombo,1,rof
+830,Rotuman,1,rtm
+831,Russian,1,ru
+832,Rusyn,1,rue
+833,Roviana,1,rug
+834,Kinyarwanda,1,rw
+835,Rwa,1,rwk
+836,Central Okinawan,1,ryu
+837,Sanskrit,1,sa
+838,Safaliba,1,saf
+839,Yakut,1,sah
+840,Samburu,1,saq
+841,Sasak,1,sas
+842,Santali,1,sat
+843,Saafi-Saafi,1,sav
+844,Sourashtra,1,saz
+845,Sangu,1,sbp
+846,Sardinian,1,sc
+847,Sadri,1,sck
+848,Sicilian,1,scn
+849,Scots,1,sco
+850,Sindhi,1,sd
+851,Sindhi (Devanagari),1,sd_Deva
+852,Sassarese Sardinian,1,sdc
+853,Southern,1,sdh
+854,Northern Sami,1,se
+855,Cebaara Senoufo,1,sef
+856,Sena,1,seh
+857,Seri,1,sei
+858,Koyraboro Senni,1,ses
+859,Sango,1,sg
+860,Tachelhit,1,shi
+861,Tachelhit (Latin),1,shi_Latn
+862,Shan,1,shn
+863,Sinhala,1,si
+864,Sidamo,1,sid
+865,Slovak,1,sk
+866,Saraiki,1,skr
+867,Slovenian,1,sl
+868,Lower Silesian,1,sli
+869,Selayar,1,sly
+870,Samoan,1,sm
+871,Southern Sami,1,sma
+872,Lule Sami,1,smj
+873,Inari Sami,1,smn
+874,Skolt Sami,1,sms
+875,Shona,1,sn
+876,Noon,1,snf
+877,Soninke,1,snk
+878,Somali,1,so
+879,Southern Thai,1,sou
+880,Sanapaná,1,spn
+881,Albanian,1,sq
+882,Serbian,1,sr
+883,Serbian (Latin),1,sr_Latn
+884,Sranan Tongo,1,srn
+885,Serer,1,srr
+886,Sirmauri,1,srx
+887,Swati,1,ss
+888,Saho,1,ssy
+889,Southern Sotho,1,st
+890,Saterland Frisian,1,stq
+891,Samtao,1,stu
+892,Sundanese,1,su
+893,Sukuma,1,suk
+894,Susu,1,sus
+895,Sunwar,1,suz
+896,Swedish,1,sv
+897,Swahili,1,sw
+898,Comorian,1,swb
+899,Swabian,1,swg
+900,Shekhawati,1,swv
+901,Sangir,1,sxn
+902,Sylheti,1,syl
+903,Syriac,1,syr
+904,Silesian,1,szl
+905,Tamil,1,ta
+906,Eastern Tamang,1,taj
+907,Tagbanwa,1,tbw
+908,Tulu,1,tcy
+909,Tai Nüa,1,tdd
+910,Western Tamang,1,tdg
+911,Thulung,1,tdh
+912,Telugu,1,te
+913,Timne,1,tem
+914,Teso,1,teo
+915,Tetum,1,tet
+916,Tajik,1,tg
+917,Tajik (Arabic),1,tg_Arab
+918,Thai,1,th
+919,Dangaura Tharu,1,thl
+920,Kochila Tharu,1,thq
+921,Rana Tharu,1,thr
+922,Tigrinya,1,ti
+923,Tigre,1,tig
+924,Tiv,1,tiv
+925,Turkmen,1,tk
+926,Tokelauan,1,tkl
+927,Tsakhur,1,tkr
+928,Kathoriya Tharu,1,tkt
+929,Talysh,1,tly
+930,Toba-Maskoy,1,tmf
+931,Tamashek,1,tmh
+932,Tswana,1,tn
+933,Ménik,1,tnr
+934,Tongan,1,to
+935,Nyasa Tonga,1,tog
+936,Tonga (Zambia),1,toi
+937,Tok Pisin,1,tpi
+938,Turkish,1,tr
+939,Turoyo,1,tru
+940,Taroko,1,trv
+941,Torwali,1,trw
+942,Tsonga,1,ts
+943,Tsakonian,1,tsd
+944,Tausug,1,tsg
+945,Tshangla,1,tsj
+946,Tatar,1,tt
+947,Tektiteko,1,ttc
+948,Tooro,1,ttj
+949,Northeastern Thai,1,tts
+950,Muslim Tat,1,ttt
+951,Tumbuka,1,tum
+952,Tuvalu language,1,tvl
+953,Tasawaq,1,twq
+954,Tahitian,1,ty
+955,Tuvinian,1,tyv
+956,Tz'utujil,1,tzj
+957,Central Atlas Tamazight,1,tzm
+958,Udmurt,1,udm
+959,Uyghur,1,ug
+960,Uyghur (Cyrillic),1,ug_Cyrl
+961,Ukrainian,1,uk
+962,Ulithian,1,uli
+963,Umbundu,1,umb
+964,Mundari,1,unr
+965,Mundari (Devanagari),1,unr_Deva
+966,Munda,1,unx
+967,Urdu,1,ur
+968,Uspanteco,1,usp
+969,Uzbek,1,uz
+970,Uzbek (Arabic),1,uz_Arab
+971,Uzbek (Cyrillic),1,uz_Cyrl
+972,Vai,1,vai
+973,Venda,1,ve
+974,Venetian,1,vec
+975,Veps,1,vep
+976,Vietnamese,1,vi
+977,Virgin Islands Creole English,1,vic
+978,West Flemish,1,vls
+979,Main-Franconian,1,vmf
+980,Makhuwa,1,vmw
+981,Võro,1,vro
+982,Vunjo,1,vun
+983,Walloon,1,wa
+984,Walser,1,wae
+985,Wolaytta,1,wal
+986,Waray,1,war
+987,Warlpiri,1,wbp
+988,Waddar,1,wbq
+989,Wagdi,1,wbr
+990,Wallisian,1,wls
+991,Ndzwani Comorian,1,wni
+992,Wolof,1,wo
+993,Adilabad Gondi,1,wsg
+994,Mewati,1,wtm
+995,Wu Chinese,1,wuu
+996,Kalmyk,1,xal
+997,Xavánte,1,xav
+998,Kaitag,1,xdq
+999,Xhosa,1,xh
+1000,Xinca,1,xin
+1001,Mingrelian,1,xmf
+1002,Kangri,1,xnr
+1003,Soga,1,xog
+1004,Sherpa,1,xsr
+1005,Yao,1,yao
+1006,Yapese,1,yap
+1007,Yangben,1,yav
+1008,Yemba,1,ybb
+1009,Yiddish,1,yi
+1010,Yoruba,1,yo
+1011,Nheengatu,1,yrl
+1012,Yucateco,1,yua
+1013,Cantonese,1,yue
+1014,Cantonese (Simplified),1,yue_Hans
+1015,Zhuang,1,za
+1016,Zaghawa,1,zag
+1017,Ngazidja Comorian,1,zdj
+1018,Zeelandic,1,zea
+1019,Standard Moroccan Tamazight,1,zgh
+1020,Chinese,1,zh
+1021,Traditional Chinese,1,zh_Hant
+1022,Negeri Sembilan Malay,1,zmi
+1023,Zulu,1,zu
+1024,Zaza,1,zza
