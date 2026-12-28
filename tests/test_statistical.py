@@ -10,6 +10,7 @@ import math
 import random
 import re
 import warnings
+from functools import partial
 
 import networkx as nx
 import pytest
@@ -130,6 +131,34 @@ def test_signed_adds_sign_and_two_sided_pvalue(les_miserables_weighted):
         edges = list(H.edges(data=True))
         assert all(d.get("sign") in (-1, 1) for *_, d in edges), scorer.__name__
         assert all(0.0 <= d[attr] <= 1.0 for *_, d in edges), scorer.__name__
+
+
+@pytest.mark.filterwarnings("ignore:.*rounded to the nearest integer")
+def test_absent_pairs_when_every_count_is_zero():
+    covariates = partial(nb.covariate_filter, covariates={})
+    for scorer, key in (
+        (nb.marginal_likelihood_filter, "ml_pvalue"),
+        (nb.hypergeometric_filter, "hypergeometric_pvalue"),
+        (covariates, "covariate_pvalue"),
+        (nb.ecm_filter, "ecm_pvalue"),
+    ):
+        for G in (nx.empty_graph(3), nx.empty_graph(3, create_using=nx.DiGraph)):
+            assert scorer(G).number_of_edges() == 0
+            H = scorer(G, missing_as_zero=True)
+            assert H.number_of_edges() == (6 if G.is_directed() else 3)
+            assert {d["weight"] for *_, d in H.edges(data=True)} == {0}
+            assert {d[key] for *_, d in H.edges(data=True)} == {1.0}
+            signed = scorer(G, missing_as_zero=True, signed=True)
+            assert all("sign" in d for *_, d in signed.edges(data=True))
+    G = nx.Graph()
+    G.add_edge(0, 1, weight=0.2)  # rounds to 0
+    G.add_node(2)
+    H = nb.marginal_likelihood_filter(G, missing_as_zero=True)
+    assert H.number_of_edges() == 3
+    # No pair can be tested, so the 2 billion pairs are not even listed.
+    big = nx.empty_graph(60_000)
+    for scorer in (nb.disparity_filter, nb.lans_filter):
+        assert scorer(big, missing_as_zero=True).number_of_edges() == 0
 
 
 def test_aliases_match_full_names(les_miserables_weighted):
@@ -1411,11 +1440,6 @@ class TestMissingAsZero:
         assert H["a"]["g"]["ecm_pvalue"] == 1.0
         unsigned = nb.ecm_filter(G, missing_as_zero=True)
         assert {pv for pv, _ in _zero_edges(unsigned, "ecm_pvalue").values()} == {1.0}
-
-    def test_edgeless_graph_adds_nothing(self):
-        for scorer, _ in _MISSING_SCORERS:
-            H = scorer(nx.empty_graph(4), signed=True, missing_as_zero=True)
-            assert H.number_of_edges() == 0, scorer.__name__
 
     def test_warns_when_output_is_dense(self, two_pairs, monkeypatch):
         import nx_backbone.statistical as st
