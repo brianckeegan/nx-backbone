@@ -110,7 +110,7 @@ def _edges_alt():
         for method in group
     )
     return (
-        "Twelve line charts, one per network: the share of the largest component that "
+        f"{len(NETWORKS)} line charts, one per network: the share of the largest component that "
         "is left, against the share of edges kept, from all to 0.2%. The median share "
         f"of edges that keeps 90% of the largest component: {each}; random order "
         f"{_median('edges90', 'random'):.0%}."
@@ -130,9 +130,13 @@ def _edges_alt():
 def draw_edges(mode):
     pal = style.palette(mode)
     colors = dict(zip(GROUPS, style.categorical(len(GROUPS), mode), strict=True))
-    fig, axes = plt.subplots(4, 3, figsize=(7.4, 8.2), sharex=True, sharey=True)
+    fig, axes = plt.subplots(5, 3, figsize=(7.4, 9.8), sharex=True, sharey=True)
     fig.subplots_adjust(wspace=0.08, hspace=0.24)
-    for ax, network in zip(axes.flat, NETWORKS, strict=True):
+    for ax in axes.flat[len(NETWORKS) :]:  # the legend goes there
+        ax.set_axis_off()
+    for ax in axes.flat[len(NETWORKS) - 3 : len(NETWORKS)]:
+        ax.tick_params(labelbottom=True)
+    for ax, network in zip(axes.flat, NETWORKS, strict=False):
         full = _full(network)
         tree = curves()[network, "maximum_spanning_tree_backbone"][0, 0]
         ax.axvline(tree, color=pal.muted, lw=0.9, ls=":", zorder=1)
@@ -164,9 +168,9 @@ def draw_edges(mode):
         handles.append(Line2D([], [], marker=marker, label=label, **look))
     fig.legend(
         handles=handles,
-        loc="upper center",
-        bbox_to_anchor=(0.5, 0.04),
-        ncol=3,
+        loc="center",
+        bbox_to_anchor=(0.66, 0.15),
+        ncol=2,
         fontsize=8,
     )
     return fig

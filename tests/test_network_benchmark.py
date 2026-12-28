@@ -64,8 +64,8 @@ def test_layouts_and_salience_fit_the_networks():
     layouts = _rows("network_layouts.csv")
     for network in nb.dataset_info():
         n = sum(row["network"] == network for row in layouts)
-        on_a_map = network in ("power_grid", "us_airports")
-        assert n == (0 if on_a_map else len(nw.base_graph(network)))
+        placed = network in ("power_grid", "us_airports", "shakespeare_sonnets")
+        assert n == (0 if placed else len(nw.base_graph(network)))
     trees = [int(row["trees"]) for row in _rows("power_grid_salience.csv")]
     H = nb.high_salience_skeleton(nw.base_graph("power_grid"))
     assert trees == [round(s * len(H)) for *_, s in H.edges(data="salience")]
@@ -155,7 +155,11 @@ def test_findings_follow_from_the_results(page):
         assert min(_shares(m, "usual", "nodes").values()) == 1
     nodes = _shares("disparity_filter", "usual", "nodes")
     assert f"kept {median(nodes.values()):.0%} of them in the median network" in text
-    assert min(nodes, key=nodes.get) == "social_networks_journal"
+    assert sorted(nodes, key=nodes.get)[:2] == [
+        "shakespeare_sonnets",
+        "social_networks_journal",
+    ]
+    assert nodes["shakespeare_sonnets"] == 0
     assert (
         f"{nodes['social_networks_journal']:.0%} in ``social_networks_journal``" in text
     )
@@ -163,6 +167,19 @@ def test_findings_follow_from_the_results(page):
         _shares("high_salience_skeleton", "usual", "edges")["social_networks_journal"]
         == 0
     )
+
+    sonnets = {
+        m: _shares(m, "usual", "edges")["shakespeare_sonnets"]
+        for m in family
+        if family[m] in ("Statistical", "Structural")
+    }
+    assert sonnets["metric_backbone"] == 1 and sonnets["lans_filter"] > 0
+    assert {m for m, share in sonnets.items() if share == 0} == {
+        "disparity_filter",
+        "noise_corrected_filter",
+        "marginal_likelihood_filter",
+        "high_salience_skeleton",
+    }
 
     seconds = {
         (r["network"], r["method"]): float(r["seconds"])

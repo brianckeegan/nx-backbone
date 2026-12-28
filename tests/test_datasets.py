@@ -21,7 +21,7 @@ def test_graphs_match_the_catalog():
     for name in GRAPHS:
         G, record = nb.load_dataset(name), INFO[name]
         assert len(G) == record["nodes"], name  # also: no two nodes share a name
-        assert G.number_of_edges() == record["edges"] <= 10_000, name
+        assert G.number_of_edges() == record["edges"] <= 12_000, name
         assert G.is_directed() == (record["kind"] == "directed graph"), name
         assert nx.number_of_selfloops(G) == 0, name
         weights = [w for *_, w in G.edges(data="weight")]
@@ -75,6 +75,14 @@ def test_known_values():
     for name in ("us_airports", "power_grid"):
         for *_, d in nb.load_dataset(name).nodes(data=True):
             assert abs(d["latitude"]) < 90 and abs(d["longitude"]) < 180
+    G = nb.load_dataset("shakespeare_sonnets")
+    assert nx.density(G) == 1
+    assert G.nodes["Sonnet 18"]["first_line"].startswith("Shall I compare thee")
+    # The last two sonnets tell the same story: Cupid falls asleep, and his torch is
+    # put out in a well.
+    assert max(G["Sonnet 154"], key=lambda n: G["Sonnet 154"][n]["weight"]) == (
+        "Sonnet 153"
+    )
     B = nb.load_dataset("country_languages")
     assert B["Switzerland"]["German"]["weight"] == 76
     assert "Nauru" in B and "Nauru language" in B["Nauru"]

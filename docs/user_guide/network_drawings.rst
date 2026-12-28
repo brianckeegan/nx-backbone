@@ -1,7 +1,7 @@
 Drawings: What Each Method Keeps
 ================================
 
-Each figure shows one of the :doc:`twelve networks <datasets>` six times, with the nodes in the
+Each figure shows one of the :doc:`thirteen networks <datasets>` six times, with the nodes in the
 same places: first all edges, then what five methods keep. Each method stands for one idea of what
 matters in a network:
 
@@ -22,7 +22,7 @@ therefore differ in *which* edges a method picks, not in how many. This is not t
 would get from the usual settings; :doc:`network_benchmark` has both, with numbers.
 
 Positions come from a layout of the full network that puts linked nodes near each other. Only the
-airports and the power grid are drawn on a map.
+airports and the power grid are drawn on a map, and the sonnets in a circle.
 
 Weighted networks
 -----------------
@@ -65,6 +65,13 @@ European high-voltage power grid
 .. page-figure:: network_drawings/power_grid
 
 The grid has few edges to spare, so the methods differ little at this size. The largest weights and Jaccard leave out the most nodes, above all in Spain, France and Italy.
+
+Similarity of Shakespeare's sonnets
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. page-figure:: network_drawings/shakespeare_sonnets
+
+The sonnets stand in a circle by their number, clockwise from the top. Every pair is linked, so the paths and Jaccard give all edges the same score, and with equal scores the larger weight comes first. Both therefore show the largest weights. Those join only 91 of the 154 sonnets, and 33 of the 153 edges are among the 28 sonnets from 127 on, the "Dark Lady" sonnets at the top left, where chance would put 5. The disparity filter spreads its edges over 107 sonnets.
 
 Bipartite networks
 ------------------

@@ -2,7 +2,7 @@ Benchmark: Methods Across Networks
 ==================================
 
 What do different kinds of methods keep, and do they agree? This page runs 16 methods
-from five classes on the :doc:`twelve networks <datasets>` that ship with the package. It
+from five classes on the :doc:`thirteen networks <datasets>` that ship with the package. It
 describes; it does not rank. Which method is right depends on what the backbone is for, and
 :doc:`choosing_method` starts from there. :doc:`network_breakup` makes the methods
 stricter step by step, and :doc:`network_drawings` shows the same networks as pictures.
@@ -12,23 +12,30 @@ What we found
 
 - **Two pairs of methods are nearly the same choice.**
   :func:`~nx_backbone.noise_corrected_filter` and
-  :func:`~nx_backbone.marginal_likelihood_filter` share 99% of their edges at equal size.
+  :func:`~nx_backbone.marginal_likelihood_filter` share 92% of their edges at equal size.
   :func:`~nx_backbone.fixedcol` puts the pairs in the same order as the number of shared
   neighbors, so at equal size it keeps what a plain cutoff keeps.
 - **Shared neighbors pick other edges than the tests.** The scores from shared neighbors
-  (:func:`~nx_backbone.jaccard_backbone` and the like) have at most 21% of their edges in
+  (:func:`~nx_backbone.jaccard_backbone` and the like) have at most 23% of their edges in
   common with the statistical tests, on average.
 - **Shortest paths hold a network together.** With 10% of the edges,
-  :func:`~nx_backbone.high_salience_skeleton` keeps 88% of the connections in the median
-  network, the largest weights keep 18%, and shared neighbors about 5%.
+  :func:`~nx_backbone.high_salience_skeleton` keeps 91% of the connections in the median
+  network, the largest weights keep 19%, and shared neighbors about 7%.
 - **Some methods never lose a node.** :func:`~nx_backbone.lans_filter`,
   :func:`~nx_backbone.metric_backbone` and
   :func:`~nx_backbone.maximum_spanning_tree_backbone` kept every node of every network.
-  :func:`~nx_backbone.disparity_filter` at 0.05 kept 51% of them in the median network, and
-  1% in ``social_networks_journal``.
+  :func:`~nx_backbone.disparity_filter` at 0.05 kept 45% of them in the median network,
+  1% in ``social_networks_journal`` and none in ``shakespeare_sonnets``.
 - **A cutoff can fail on a network in many pieces.** Salience is a share of *all* nodes, so
   in ``social_networks_journal``, where the largest piece has 839 of the 2,232 linked authors,
   no edge reaches the usual 0.5.
+- **Weights that differ little leave a method nothing to work with.** In
+  ``shakespeare_sonnets``, every pair is linked, with a similarity between 0.46 and 0.92. No
+  detour is shorter than the direct edge, so :func:`~nx_backbone.metric_backbone` keeps all
+  edges and :func:`~nx_backbone.high_salience_skeleton` gives them all the same score. The
+  disparity, noise-corrected and marginal likelihood filters keep none at 0.05. What still
+  works is to compare the edges of each node with each other
+  (:func:`~nx_backbone.lans_filter`), or to choose the number of edges yourself.
 - **Speed rarely matters at this size.** The two methods that search shortest paths from
   every node are the slowest: on the power grid, :func:`~nx_backbone.high_salience_skeleton`
   took 6 seconds and :func:`~nx_backbone.metric_backbone` 5 seconds. Every other method took
@@ -138,71 +145,71 @@ The median over the networks that each method takes:
      - Connections
      - Clusters
    * - ``disparity_filter``
-     - 6%
-     - 51%
-     - 27%
-     - 21%
-     - 15%
+     - 4%
+     - 45%
+     - 16%
+     - 19%
+     - 14%
    * - ``lans_filter``
-     - 15%
+     - 14%
      - 100%
-     - 64%
+     - 56%
      - 100%
      - 45%
    * - ``noise_corrected_filter``
-     - 37%
+     - 34%
      - 100%
      - 86%
      - 100%
      - 76%
    * - ``marginal_likelihood_filter``
-     - 37%
+     - 34%
      - 100%
      - 86%
      - 100%
      - 76%
    * - ``global_threshold_filter``
-     - 22%
-     - 56%
+     - 25%
+     - 69%
      - 73%
-     - 29%
+     - 43%
      - 15%
    * - ``high_salience_skeleton``
      - 5%
      - 96%
-     - 14%
-     - 32%
-     - 20%
+     - 13%
+     - 29%
+     - 17%
    * - ``metric_backbone``
-     - 30%
+     - 33%
      - 100%
-     - 73%
+     - 74%
      - 100%
      - 60%
    * - ``maximum_spanning_tree_backbone``
-     - 8%
+     - 6%
      - 100%
-     - 34%
+     - 33%
      - 100%
-     - 32%
+     - 30%
    * - ``jaccard_backbone``
      - 30%
-     - 69%
-     - 49%
-     - 12%
-     - 16%
+     - 78%
+     - 46%
+     - 17%
+     - 20%
    * - ``adamic_adar_index``
      - 30%
-     - 50%
-     - 48%
-     - 16%
+     - 58%
+     - 46%
+     - 17%
      - 17%
    * - ``neighborhood_overlap``
      - 30%
-     - 48%
-     - 49%
-     - 15%
-     - 15%
+     - 56%
+     - 46%
+     - 16%
+     - 16%
    * - ``sdsm``
      - 19%
      - 90%
@@ -255,50 +262,50 @@ all nodes, so hardly any connections are left, whatever the method.
      - Connections
      - Clusters
    * - ``disparity_filter``
-     - 71%
-     - 35%
-     - 36%
-     - 18%
+     - 73%
+     - 30%
+     - 42%
+     - 19%
    * - ``lans_filter``
-     - 97%
-     - 29%
-     - 59%
-     - 24%
+     - 98%
+     - 27%
+     - 90%
+     - 26%
    * - ``noise_corrected_filter``
-     - 75%
-     - 37%
-     - 27%
-     - 15%
+     - 78%
+     - 32%
+     - 30%
+     - 16%
    * - ``marginal_likelihood_filter``
-     - 75%
-     - 37%
-     - 27%
+     - 78%
+     - 32%
+     - 30%
      - 14%
    * - ``global_threshold_filter``
-     - 49%
-     - 40%
-     - 18%
+     - 56%
+     - 36%
+     - 19%
      - 9%
    * - ``high_salience_skeleton``
-     - 97%
+     - 98%
      - 26%
-     - 88%
+     - 91%
      - 22%
    * - ``jaccard_backbone``
-     - 41%
-     - 19%
-     - 4%
-     - 7%
+     - 43%
+     - 16%
+     - 5%
+     - 9%
    * - ``adamic_adar_index``
-     - 32%
-     - 19%
-     - 5%
-     - 5%
+     - 33%
+     - 18%
+     - 7%
+     - 6%
    * - ``neighborhood_overlap``
-     - 31%
-     - 19%
-     - 5%
-     - 4%
+     - 34%
+     - 18%
+     - 7%
+     - 6%
    * - ``sdsm``
      - 82%
      - 18%

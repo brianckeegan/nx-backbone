@@ -93,6 +93,17 @@ power_grid,maximum_spanning_tree_backbone,0.0677
 power_grid,jaccard_backbone,0.0339
 power_grid,adamic_adar_index,0.0347
 power_grid,neighborhood_overlap,0.0324
+shakespeare_sonnets,disparity_filter,0.0234
+shakespeare_sonnets,lans_filter,0.0275
+shakespeare_sonnets,noise_corrected_filter,0.0712
+shakespeare_sonnets,marginal_likelihood_filter,0.0313
+shakespeare_sonnets,global_threshold_filter,0.014
+shakespeare_sonnets,high_salience_skeleton,0.0488
+shakespeare_sonnets,metric_backbone,0.0381
+shakespeare_sonnets,maximum_spanning_tree_backbone,0.0232
+shakespeare_sonnets,jaccard_backbone,0.0558
+shakespeare_sonnets,adamic_adar_index,0.169
+shakespeare_sonnets,neighborhood_overlap,0.0366
 social_networks_journal,disparity_filter,0.0129
 social_networks_journal,lans_filter,0.0114
 social_networks_journal,noise_corrected_filter,0.0269
