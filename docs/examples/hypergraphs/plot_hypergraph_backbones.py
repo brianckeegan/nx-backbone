@@ -1008,7 +1008,8 @@ for group in [*planted, hidden_core]:
 # sphinx_gallery_start_ignore
 assert frozenset((2, 3, 4)) in svh.validated
 assert frozenset((5, 6, 7, 8)) in svh.validated
-assert frozenset((0, 1)) not in svh.validated
+assert frozenset((0, 1)) in svh.validated
+assert svh.pvalues[frozenset((5, 6, 7, 8))] < 1e-6 * svh.pvalues[frozenset((0, 1))]
 assert frozenset(hidden_core) not in svh.pvalues
 _orders = [2, 3, 4]
 _order_names = {2: "Pairs", 3: "Trios", 4: "Quartets"}
@@ -1111,8 +1112,8 @@ figures.show(
 
 # %%
 # The printout and Figure 6 show two things. First, repetition is judged
-# relative to the order: a quartet that meets a few times is far more
-# surprising than a pair that meets a few more times, because random pairs
+# relative to the order: all three planted groups are validated, but the
+# quartet that met 5 times is far more surprising than the pair that met 8 times, because random pairs
 # overlap often while random quartets almost never do (compare the expected
 # counts in the table). Second, the trio that always came with a fourth
 # person is invisible to the SVH, since it never appears as a hyperedge of
