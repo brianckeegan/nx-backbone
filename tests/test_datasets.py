@@ -77,9 +77,15 @@ def test_known_values():
     opioids = frozenset({"full opioid agonists [moa]", "opioid agonist [epc]"})
     assert products[drugs.index(opioids)] == 1556
     assert sum(nb.load_hypergraph("high_school_contacts")[1]) == 172_035
-    assert nb.load_dataset("us_senators").nodes["Arlen Specter"]["party"] == (
-        "Republican"
-    )
+    B = nb.load_dataset("us_senators")
+    assert B.nodes["Bernard Sanders"] == {
+        "bipartite": 0,
+        "party": "Independent",
+        "state": "VT",
+    }
+    budget = "Senate Committee on the Budget"
+    assert B.has_edge("Bernard Sanders", budget) and "part_of" not in B.nodes[budget]
+    assert B.nodes["Health Care"]["part_of"] == "Senate Committee on Finance"
 
 
 def test_each_call_returns_a_new_object():
