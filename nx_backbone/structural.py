@@ -1802,35 +1802,49 @@ def doubly_stochastic_filter(
     if n == 0:
         return G.copy()
 
+    H = G.copy()
+    m = H.number_of_edges()
     idx = {v: i for i, v in enumerate(nodes)}
 
-    # Build adjacency matrix
-    A = np.zeros((n, n), dtype=float)
-    for u, v, data in G.edges(data=True):
-        w = float(data[weight])
-        A[idx[u], idx[v]] = w
-        A[idx[v], idx[u]] = w
-    if smoothing > 0:
-        off_diagonal = ~np.eye(n, dtype=bool)
-        A[off_diagonal] += smoothing
+    # The cells of the adjacency matrix that hold an edge: (u, v) for each
+    # edge, then (v, u).  A self-loop has a single cell.
+    ends = np.array([(idx[u], idx[v]) for u, v in H.edges()], dtype=int).reshape(m, 2)
+    (twice,) = np.nonzero(ends[:, 0] != ends[:, 1])
+    rows = np.concatenate([ends[:, 0], ends[twice, 1]])
+    cols = np.concatenate([ends[:, 1], ends[twice, 0]])
+    back = np.arange(m)  # where the cell (v, u) of each edge is
+    back[twice] = np.arange(m, m + len(twice))
+    A = np.array([float(d[weight]) for *_, d in H.edges(data=True)], dtype=float)
+    A = np.concatenate([A, A[twice]])
 
-    active = A.sum(axis=1) > 0  # symmetric: same for rows and columns
+    if smoothing > 0:  # fills all other cells too, except the diagonal
+        cells = np.full((n, n), float(smoothing))
+        np.fill_diagonal(cells, 0.0)
+        cells[rows, cols] += A
+        A = cells
+
+    def totals(D):
+        """Sums of the rows and of the columns."""
+        if smoothing > 0:
+            return D.sum(axis=1), D.sum(axis=0)
+        return np.bincount(rows, D, n), np.bincount(cols, D, n)
+
+    def divide(D, sums, axis):
+        sums = np.where(sums == 0, 1.0, sums)
+        if smoothing > 0:
+            return D / np.expand_dims(sums, 1 - axis)
+        return D / sums[cols if axis else rows]
+
+    active = totals(A)[0] > 0  # symmetric: same for rows and columns
 
     # Sinkhorn-Knopp iteration
     D = A.copy()
     converged = False
     for _ in range(max_iter):
-        # Row normalize
-        row_sums = D.sum(axis=1, keepdims=True)
-        row_sums[row_sums == 0] = 1.0
-        D = D / row_sums
-        # Column normalize
-        col_sums = D.sum(axis=0, keepdims=True)
-        col_sums[col_sums == 0] = 1.0
-        D = D / col_sums
+        D = divide(D, totals(D)[0], axis=0)  # rows
+        D = divide(D, totals(D)[1], axis=1)  # columns
         # Check convergence on the non-empty rows/columns
-        rs = D.sum(axis=1)[active]
-        cs = D.sum(axis=0)[active]
+        rs, cs = (sums[active] for sums in totals(D))
         if np.allclose(rs, 1, rtol=0, atol=tol) and np.allclose(
             cs, 1, rtol=0, atol=tol
         ):
@@ -1854,11 +1868,10 @@ def doubly_stochastic_filter(
     # limit when the iteration converged and makes a non-converged iterate
     # independent of edge orientation (see Notes).
     # Take the roots first: the product underflows for entries below 1e-162.
-    D = np.sqrt(D) * np.sqrt(D.T)
-
-    H = G.copy()
-    for u, v, data in H.edges(data=True):
-        data["ds_weight"] = float(D[idx[u], idx[v]])
+    root = np.sqrt(D[rows, cols] if smoothing > 0 else D)
+    scores = (root[:m] * root[back]).tolist()
+    for (*_, data), score in zip(H.edges(data=True), scores, strict=True):
+        data["ds_weight"] = score
 
     _mark_ds_connectivity_stage(H, tol)
     return H
@@ -4332,10 +4345,11 @@ _COMPLEXITY = {
         "a few nodes.",
     },
     "doubly_stochastic_filter": {
-        "time": "O(I * n^2 + m log m)",
-        "space": "O(n^2 + m)",
+        "time": "O(I * (n + m) + m log m)",
+        "space": "O(n + m)",
         "notes": "I=max_iter for Sinkhorn-Knopp normalization; the "
-        "connectivity stage sorts the edges once.",
+        "connectivity stage sorts the edges once. smoothing > 0 fills the "
+        "matrix: O(I * n^2 + m log m) time, O(n^2) space.",
     },
     "local_scaling_backbone": {
         "time": "O(m log k)",

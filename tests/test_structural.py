@@ -1500,6 +1500,27 @@ def test_salience_with_extreme_weight_ratios():
     assert total == pytest.approx(3.0)
 
 
+@pytest.mark.parametrize("smoothing", [0, 0.5])
+def test_ds_weight_equals_the_scaled_matrix(smoothing):
+    """The textbook iteration on the full matrix, also if it does not converge."""
+    rng = random.Random(4)
+    for seed in range(20):
+        G = nx.gnp_random_graph(9, 0.3, seed=seed)
+        G.add_edge(0, 0)
+        for *_, data in G.edges(data=True):
+            data["weight"] = rng.choice([0, 0.2, 1, 7])
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            H = doubly_stochastic_filter(G, max_iter=7, smoothing=smoothing)
+        D = nx.to_numpy_array(G) + smoothing * (1 - np.eye(9))
+        for _ in range(7):
+            for axis in (1, 0):
+                sums = D.sum(axis=axis, keepdims=True)
+                D = D / np.where(sums == 0, 1, sums)
+        for u, v, x in H.edges(data="ds_weight"):
+            assert x == pytest.approx(math.sqrt(D[u, v] * D[v, u]), abs=1e-6)
+
+
 def test_ds_weight_does_not_underflow():
     # Both entries of D for the light edge are about 1e-200, which a float can
     # hold, but their product cannot.
