@@ -3085,7 +3085,8 @@ def backbone(G: GraphInput, method: str | None = None, **kwargs: Any) -> nx.Grap
         and *target* columns (default ``"source"`` and ``"target"``); pass an
         adjacency ``DataFrame`` as ``df.to_numpy()`` with
         ``nodelist=df.index``.  Without a *method* a ``DataFrame`` with those
-        columns is an edge list too.  Non-graph input to the weighted and
+        columns is an edge list too, and so is a list of tuples ``(source,
+        target)`` or ``(source, target, weight)``.  Non-graph input to the weighted and
         unweighted methods is converted with :func:`~nx_backbone.to_graph`.
     method : string or None, optional (default=None)
         Any method name accepted by :func:`backbone_from_projection`,
@@ -3136,7 +3137,7 @@ def backbone(G: GraphInput, method: str | None = None, **kwargs: Any) -> nx.Grap
     >>> dict(H.edges) == dict(backbone(G, method="disparity").edges)
     True
     """
-    from nx_backbone.convert import _is_dataframe, to_graph
+    from nx_backbone.convert import _is_dataframe, _is_edge_tuples, to_graph
 
     if method is not None and not isinstance(method, str):
         raise ValueError(f"Unknown method {method!r}")
@@ -3154,6 +3155,8 @@ def backbone(G: GraphInput, method: str | None = None, **kwargs: Any) -> nx.Grap
                 target=kwargs.pop("target", "target"),
                 weight=weight,
             )
+    elif method_l is None and isinstance(G, list) and _is_edge_tuples(G):
+        G = to_graph(G, directed=kwargs.pop("directed", False), weight=weight)
     if not isinstance(G, nx.Graph) and method_l is None:
         # Any other matrix is an incidence matrix for a bipartite projection.
         return backbone_from_projection(G, **kwargs)

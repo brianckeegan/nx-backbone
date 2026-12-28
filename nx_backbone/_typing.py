@@ -73,7 +73,8 @@ type Seed = (
 )
 
 #: A graph, or a matrix (NumPy array-like, SciPy sparse array or matrix, pandas
-#: ``DataFrame``): an adjacency matrix or edge list for :func:`to_graph`, an
+#: ``DataFrame``): an adjacency matrix or edge list (a ``DataFrame`` or a list of
+#: tuples, which ``ArrayLike`` covers) for :func:`to_graph`, an
 #: agents x artifacts incidence matrix for the bipartite methods.
 type GraphInput = nx.Graph | npt.ArrayLike | sp.sparray | sp.spmatrix | pd.DataFrame
 

@@ -53,11 +53,16 @@ order before that::
 
 .. page-figure:: your_data/log-to-graph
 
+Edges in a Python list work without pandas, as tuples of the two ends and the weight::
+
+    G = nb.to_graph([("a", "b", 2), ("a", "c", 1)])
+
 An adjacency matrix
 -------------------
 
 :func:`~nx_backbone.to_graph` also reads a NumPy array or a SciPy sparse matrix. Name
-the rows and columns with ``nodelist``. An undirected graph needs a symmetric matrix.
+the rows and columns with ``nodelist``. A matrix as plain Python data is a list of lists,
+not of tuples. An undirected graph needs a symmetric matrix.
 
 In one call
 -----------
@@ -71,8 +76,8 @@ filter it::
     )
 
 :func:`~nx_backbone.backbone` does the same for all kinds of data. When no ``method`` is
-given, it treats a ``DataFrame`` with the ``source`` and ``target`` columns as a table of
-edges, and any other matrix as a bipartite incidence matrix, with agents as rows. Name a
+given, it treats a ``DataFrame`` with the ``source`` and ``target`` columns, or a list of
+tuples, as a table of edges, and any other matrix as a bipartite incidence matrix, with agents as rows. Name a
 weighted or unweighted method to read a matrix as an adjacency matrix.
 
 Single methods such as :func:`~nx_backbone.disparity_filter` take graphs only, as

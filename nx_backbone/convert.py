@@ -162,6 +162,33 @@ def _from_adjacency(data, nodelist, directed, weight):
     return G
 
 
+def _is_edge_tuples(data):
+    """True for a non-empty list of ``(u, v)`` or ``(u, v, weight)`` tuples."""
+    return bool(data) and all(isinstance(e, tuple) and len(e) in (2, 3) for e in data)
+
+
+def _from_edge_tuples(edges, directed, weight):
+    """Graph from a list of ``(u, v)`` or ``(u, v, weight)`` tuples."""
+    G = nx.DiGraph() if directed else nx.Graph()
+    for u, v, *rest in edges:
+        if rest and isinstance(rest[0], dict):
+            raise ValueError(
+                f"The third item of an edge must be its weight, but edge ({u!r}, "
+                f"{v!r}) has a dict. Build the graph with G.add_edges_from(edges)."
+            )
+        if G.has_edge(u, v):
+            pair = "edge" if directed else "node pair"
+            raise ValueError(
+                f"The edge list has the {pair} ({u!r}, {v!r}) more than once. "
+                "Aggregate the weights first, or build a MultiGraph and collapse it "
+                "with multigraph_to_weighted."
+            )
+        G.add_edge(u, v)
+        if rest and weight is not None:
+            G[u][v][weight] = rest[0]
+    return G
+
+
 def _from_edgelist(df, source, target, directed, weight):
     """Graph from a pandas edge-list ``DataFrame``."""
     missing = [c for c in (source, target) if c not in df.columns]
@@ -216,12 +243,14 @@ def to_graph(
 
     Parameters
     ----------
-    data : graph, array-like, sparse array or DataFrame
+    data : graph, array-like, sparse array, DataFrame or list of tuples
         A NetworkX graph (returned unchanged, and the other arguments are
         ignored); a square adjacency matrix (NumPy array or array-like, or
         SciPy sparse array or matrix) whose nonzero entry ``A[i, j]`` is an
-        edge of weight ``A[i, j]``; or a pandas edge-list ``DataFrame`` with
-        one row per edge.
+        edge of weight ``A[i, j]``; a pandas edge-list ``DataFrame`` with
+        one row per edge; or a list of tuples ``(source, target)`` or
+        ``(source, target, weight)``.  A matrix as plain Python data is a list
+        of lists.
     nodelist : sequence or None, optional (default=None)
         Node labels for the rows and columns of an adjacency matrix (default
         ``0, 1, ..., n - 1``).  Isolated nodes are kept.
@@ -249,7 +278,8 @@ def to_graph(
     Raises
     ------
     TypeError
-        If *data* is not a graph, an array, a sparse array or a ``DataFrame``.
+        If *data* is not a graph, an array, a sparse array, a ``DataFrame``
+        or a list.
     ValueError
         If an adjacency matrix is not square, not real-valued, or (with
         ``directed=False``) not symmetric; if *nodelist* does not match it;
@@ -269,6 +299,12 @@ def to_graph(
     >>> import nx_backbone as nb
     >>> A = np.array([[0, 3, 1], [3, 0, 2], [1, 2, 0]])
     >>> G = nb.to_graph(A, nodelist=["a", "b", "c"])
+    >>> sorted(G.edges(data="weight"))
+    [('a', 'b', 3), ('a', 'c', 1), ('b', 'c', 2)]
+
+    The same network as a list of edges:
+
+    >>> G = nb.to_graph([("a", "b", 3), ("a", "c", 1), ("b", "c", 2)])
     >>> sorted(G.edges(data="weight"))
     [('a', 'b', 3), ('a', 'c', 1), ('b', 'c', 2)]
 
@@ -298,6 +334,8 @@ def to_graph(
         return data
     if _is_dataframe(data):
         return _from_edgelist(data, source, target, directed, weight)
+    if isinstance(data, list) and _is_edge_tuples(data):
+        return _from_edge_tuples(data, directed, weight)
     if (
         _is_sparse(data)
         or hasattr(data, "__array__")
@@ -306,7 +344,8 @@ def to_graph(
         return _from_adjacency(data, nodelist, directed, weight)
     raise TypeError(
         "Expected a NetworkX graph, a square adjacency matrix (NumPy array or "
-        "SciPy sparse array) or a pandas edge-list DataFrame; got "
+        "SciPy sparse array), a pandas edge-list DataFrame or a list of (source, "
+        "target, weight) tuples; got "
         f"{type(data).__name__}."
     )
 
