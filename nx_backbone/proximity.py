@@ -741,7 +741,8 @@ def graph_distance_proximity(G: nx.Graph, all_pairs: bool = False) -> nx.Graph:
     -----
     Graph distance is a link-prediction score for *unconnected* pairs [1]_.
     Every existing edge has distance 1, so with ``all_pairs=False`` every
-    edge (other than a self-loop, which gets 0) receives ``"dist" == 1.0``
+    edge (other than a self-loop, which gets 0) receives ``"dist" == 1.0``,
+    without a search,
     and the score cannot discriminate between edges; filtering on it then
     keeps an arbitrary subset.  The method is only informative with
     ``all_pairs=True``.  Distances are not recomputed with the edge
@@ -764,13 +765,10 @@ def graph_distance_proximity(G: nx.Graph, all_pairs: bool = False) -> nx.Graph:
     >>> H_all[0][3]["dist"]  # 1 / 3
     0.3333333333333333
     """
-    sp = dict(nx.all_pairs_shortest_path_length(G))
-
     if not all_pairs:
         H = G.copy()
-        for u, v in H.edges():
-            d = sp.get(u, {}).get(v)
-            H[u][v]["dist"] = 1.0 / d if d and d > 0 else 0.0
+        for u, v, data in H.edges(data=True):
+            data["dist"] = 0.0 if u == v else 1.0
         return H
 
     H = G.__class__()
@@ -778,19 +776,14 @@ def graph_distance_proximity(G: nx.Graph, all_pairs: bool = False) -> nx.Graph:
     H.add_nodes_from(G.nodes(data=True))
     nodes = list(G.nodes())
 
-    if G.is_directed():
-        pairs = ((u, v) for u in nodes for v in nodes if u != v)
-    else:
-        pairs = ((u, v) for i, u in enumerate(nodes) for v in nodes[i + 1 :])
-
-    for u, v in pairs:
-        d = sp.get(u, {}).get(v)
-        dist_score = 1.0 / d if d and d > 0 else 0.0
-
-        H.add_edge(u, v)
-        if G.has_edge(u, v):
-            H[u][v].update(G[u][v])
-        H[u][v]["dist"] = dist_score
+    for i, u in enumerate(nodes):
+        dist = nx.single_source_shortest_path_length(G, u)
+        for v in nodes if G.is_directed() else nodes[i + 1 :]:
+            if u != v:
+                H.add_edge(u, v)
+                if G.has_edge(u, v):
+                    H[u][v].update(G[u][v])
+                H[u][v]["dist"] = 1.0 / dist[v] if v in dist else 0.0
 
     return H
 
@@ -1568,7 +1561,8 @@ _COMPLEXITY = {
     "graph_distance_proximity": {
         "time": "O(n(n + m))",
         "space": "O(n^2 + m)",
-        "notes": "Computes all-pairs shortest paths before edge annotation.",
+        "notes": "With all_pairs=True.  Otherwise nothing is searched: O(n + m) "
+        "time and space.",
     },
     "local_path_index": {
         "time": "O(n^3)",

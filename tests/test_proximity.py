@@ -4,6 +4,7 @@ Shared behavior (attributes, multigraph rejection, empty graphs, mixed labels,
 no input mutation) is covered by ``test_api_contract.py``.
 """
 
+import itertools
 import math
 import random
 from fractions import Fraction
@@ -184,6 +185,25 @@ class TestLocalPathWeight:
         nx.set_edge_attributes(G, w, "weight")
         H = local_path_index(G, epsilon=0.01, weight="weight")
         assert H[0][1]["lp"] == pytest.approx(2 * w**2 + 0.01 * 7 * w**3)
+
+
+def test_graph_distance_searches_only_for_all_pairs(monkeypatch):
+    for G in (
+        nx.gnp_random_graph(9, 0.2, seed=s, directed=s % 2 == 1) for s in range(8)
+    ):
+        dist = dict(nx.all_pairs_shortest_path_length(G))
+        H = graph_distance_proximity(G, all_pairs=True)
+        pairs = itertools.permutations(G, 2)
+        assert H.number_of_edges() == (72 if G.is_directed() else 36)
+        for u, v in pairs:
+            assert H[u][v]["dist"] == (1 / dist[u][v] if v in dist[u] else 0)
+
+    def refuse(*args):
+        raise AssertionError("no search is needed")
+
+    monkeypatch.setattr(nx, "single_source_shortest_path_length", refuse)
+    H = graph_distance_proximity(nx.path_graph(4))
+    assert [d for *_, d in H.edges(data="dist")] == [1, 1, 1]
 
 
 def test_graph_distance_all_pairs_keeps_attributes():

@@ -13,6 +13,10 @@ Version 0.5.1 (unreleased)
   nodes they take 6 and 5 seconds instead of 120 and 49, and the metric backbone no
   longer needs memory for all pairs of nodes. A NetworkX backend no longer changes how
   they search.
+- :func:`~nx_backbone.graph_distance_proximity` no longer searches all pairs of nodes for
+  the edges of a graph, which are always 1 step long (#257). On the power grid it takes
+  0.02 seconds instead of 15, with the same result. With ``all_pairs=True`` it no longer
+  keeps all distances in memory.
 - ``nx_backbone.__version__`` gives the installed version (#248).
 
 Version 0.5.0 (2026-12-27)
