@@ -1817,9 +1817,12 @@ def doubly_stochastic_filter(
     back[twice] = np.arange(m, m + len(twice))
     A = np.array([float(d[weight]) for *_, d in H.edges(data=True)], dtype=float)
     A = np.concatenate([A, A[twice]])
+    # The result does not depend on the unit of the weights.
+    e = _exponent([*A.tolist(), float(smoothing)])
+    A, smoothing = np.ldexp(A, -e), math.ldexp(float(smoothing), -e)
 
     if smoothing > 0:  # fills all other cells too, except the diagonal
-        cells = np.full((n, n), float(smoothing))
+        cells = np.full((n, n), smoothing)
         np.fill_diagonal(cells, 0.0)
         cells[rows, cols] += A
         A = cells
@@ -2311,9 +2314,18 @@ def effective_resistance_sparsifier(
         data["resistance_keep"] = k > 0
         # w k / (q p) with p = leverage / total
         data["resistance_weight"] = (
-            float(data[weight]) * k * total / (samples * leverage) if k else 0.0
+            float(data[weight]) * (k * total / (samples * leverage)) if k else 0.0
         )
     return H
+
+
+def _exponent(weights):
+    """The *e* for which the largest ``|w| / 2**e`` is in [0.5, 1); 0 if all are 0.
+
+    Dividing by ``2**e`` with ``ldexp`` is exact, and keeps sums of weights near
+    the largest or smallest float within its range.
+    """
+    return math.frexp(max((abs(w) for w in weights), default=0.0))[1]
 
 
 def _draws(scores, samples, seed):
@@ -2358,6 +2370,8 @@ def _effective_resistances(G, weight, func_name):
         i = np.array([index[u] for u, _ in block])
         j = np.array([index[v] for _, v in block])
         w = np.array([float(G[u][v][weight]) for u, v in block])
+        unit = _exponent(w.tolist())
+        w = np.ldexp(w, -unit)
         strength = np.bincount(i, w, n) + np.bincount(j, w, n)
         # c n, the eigenvalue of c J, is the mean strength.
         X = np.full((n, n), strength.mean() / n, order="F")
@@ -2378,10 +2392,13 @@ def _effective_resistances(G, weight, func_name):
         ):
             raise nx.NetworkXError(
                 f"{func_name}: the weights of a component "
-                f"span too wide a range ({w.min():g} to {w.max():g}) to compute "
-                "effective resistances in double precision"
+                f"span too wide a range ({np.ldexp(w.min(), unit):g} to "
+                f"{np.ldexp(w.max(), unit):g}) to compute effective resistances "
+                "in double precision"
             )
         leverage = np.minimum(leverage, 1.0)
+        with np.errstate(over="ignore"):  # infinite below 1e-308
+            resistance = np.ldexp(resistance, -unit)
         for (u, v), r, x in zip(
             block, resistance.tolist(), leverage.tolist(), strict=True
         ):
@@ -3922,6 +3939,8 @@ def triangulated_maximally_filtered_graph(
     edges = [
         (rank[u], rank[v], float(d[weight])) for u, v, d in G.edges(data=True) if u != v
     ]
+    e = _exponent(w for *_, w in edges)
+    edges = [(i, j, math.ldexp(w, -e)) for i, j, w in edges]
     # Shift the weights so that a missing pair weighs 0 and none is negative.
     # Each step adds the same number of pairs, so the shift changes no choice.
     lowest = min(0.0, min((w for *_, w in edges), default=0.0))
@@ -4264,6 +4283,9 @@ def orthogonal_mst_backbone(
 
     best, chosen = -math.inf, 0
     if rounds:
+        # The efficiency does not depend on the unit of the weights.
+        x = _exponent(w for forest in rounds for *_, w in forest)
+        rounds = [[(u, v, math.ldexp(w, -x)) for u, v, w in f] for f in rounds]
         edges = [e for forest in rounds for e in forest]
         index = {
             v: i for i, v in enumerate(dict.fromkeys(x for e in edges for x in e[:2]))

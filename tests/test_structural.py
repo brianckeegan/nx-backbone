@@ -11,6 +11,7 @@ import math
 import random
 import warnings
 from fractions import Fraction
+from functools import partial
 from types import SimpleNamespace
 
 import networkx as nx
@@ -1302,6 +1303,29 @@ def test_maximum_spanning_tree_selects_heaviest_edges():
         frozenset((0, 1)),
         frozenset((1, 2)),
     }
+
+
+@pytest.mark.parametrize("factor", [2.0**1023, 2.0**-1030])
+def test_extreme_weights_give_the_same_scores(factor):
+    rng = random.Random(1)
+    G, extreme = nx.complete_graph(9), nx.complete_graph(9)
+    for u, v in G.edges:
+        # Whole numbers, so that the smallest weights are exact too.
+        G[u][v]["weight"] = rng.randint(2**20, 2**21) / 2**20
+        extreme[u][v]["weight"] = G[u][v]["weight"] * factor
+    sparsifier = partial(nb.effective_resistance_sparsifier, samples=20, seed=1)
+    for method, keys in (
+        (nb.doubly_stochastic_filter, ("ds_weight", "ds_keep")),
+        (nb.orthogonal_mst_backbone, ("omst_round", "omst_keep")),
+        (nb.triangulated_maximally_filtered_graph, ("tmfg_keep",)),
+        (sparsifier, ("resistance_leverage", "resistance_keep")),
+    ):
+        expected, H = method(G), method(extreme)
+        for key in keys:
+            assert list(H.edges(data=key)) == list(expected.edges(data=key)), key
+    smooth = nb.doubly_stochastic_filter(G, smoothing=0.5)
+    H = nb.doubly_stochastic_filter(extreme, smoothing=0.5 * factor)
+    assert list(H.edges(data="ds_weight")) == list(smooth.edges(data="ds_weight"))
 
 
 class TestOrthogonalMST:

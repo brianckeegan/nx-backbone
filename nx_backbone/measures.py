@@ -1392,7 +1392,7 @@ class _PairValues(NamedTuple):
 def _pair_values(G, name, index, weight, statistic, n_pairs):
     import numpy as np
 
-    from nx_backbone.structural import _check_weights
+    from nx_backbone.structural import _check_weights, _exponent
 
     if weight is not None:
         _check_weights(G, weight, "qap_test")
@@ -1406,7 +1406,8 @@ def _pair_values(G, name, index, weight, statistic, n_pairs):
         source.append(i)
         target.append(j)
         value.append(1.0 if weight is None else float(data[weight]))
-    x = np.array(value, dtype=float)
+    # A correlation does not depend on the unit of the weights.
+    x = np.ldexp(np.array(value, dtype=float), -_exponent(value))
     n_absent = n_pairs - len(x)
     if len(x) == 0 or (x.min() == x.max() and (n_absent == 0 or x[0] == 0)):
         raise nx.NetworkXError(

@@ -319,6 +319,14 @@ def test_duplicate_weighted_hyperedges_sum_weights():
     assert result.weighted is True
 
 
+def test_mdl_refuses_weights_beyond_its_range():
+    for prior in ("poisson", "geometric"):
+        with pytest.raises(ValueError, match="too large to compute description"):
+            mdl_hypergraph_backbone(
+                [(1, 2), (3, 4)], weights=[1e308, 1e308], prior=prior
+            )
+
+
 # ---------------------------------------------------------------------------
 # Validation
 # ---------------------------------------------------------------------------
