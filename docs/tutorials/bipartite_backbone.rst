@@ -1,40 +1,45 @@
 Bipartite Projection Backbones
 ===============================
 
-This tutorial demonstrates weighted bipartite projections (simple, hyper, ProbS,
-YCN) and backbone scoring with SDSM/FDSM, then extracts significant edges with
-filtering. For the reasoning behind these choices, with figures, read the
-narrative tutorial
-:doc:`/auto_examples/bipartite/plot_bipartite_projections`.
+People attend events, authors write papers, senators sit on committees: these are networks
+with two kinds of nodes (a :term:`two-mode network`). This page links the nodes of one kind,
+the :term:`agents <agent>`, when they share more of the other kind, the *artifacts*, than
+chance would give. For the reasons behind the choices, with figures, read the narrative
+tutorial :doc:`/auto_examples/bipartite/plot_bipartite_projections`.
 
-What is a bipartite projection backbone?
------------------------------------------
+The short way
+-------------
 
-In many real-world datasets, relationships are bipartite: people attend events,
-authors write papers, users rate products. To study relationships among one
-set of nodes (for example, people), we project the bipartite graph into a
-unipartite graph where two people are connected if they share an event.
-However, this projection often produces a dense graph with many spurious
-connections. Backbone methods identify which co-occurrences are statistically
-significant.
-
-Setup
------
+Which United States senators shared more committees than chance, from 2015 to 2026?
 
 ::
 
-    import networkx as nx
     import nx_backbone as nb
 
-    # Davis Southern Women graph from NetworkX social generators
+    B = nb.load_dataset("us_senators")
+    senators = [n for n, side in B.nodes(data="bipartite") if side == 0]
+
+    backbone = nb.backbone_from_projection(
+        B, senators, method="sdsm", alpha=0.05, mtc="holm"
+    )
+    print(backbone.number_of_edges())   # 198
+
+Of the 6,963 pairs of senators who shared a committee, 198 are left. The others share about
+as many as expected, given how many committees each senator sat on and how large the
+committees were. ``mtc="holm"`` corrects for the number of pairs and makes even one false
+edge unlikely (at most 5%).
+
+This is all that most analyses need. Start with ``"sdsm"``. The rest of the page explains
+the steps, the other null models, and what to do with large data. It uses a small network, so
+that you can check the numbers by hand: 18 women and the 14 events they attended::
+
+    import networkx as nx
+
     B = nx.davis_southern_women_graph()
 
-    # Choose the women partition as the "agent" nodes
+    # The women are the agents, the events the artifacts
     women_nodes = [n for n, d in B.nodes(data=True) if d["bipartite"] == 0]
     event_nodes = [n for n, d in B.nodes(data=True) if d["bipartite"] == 1]
-
-    print(f"Bipartite graph: {B.number_of_nodes()} nodes, {B.number_of_edges()} edges")
-    print(f"Women: {len(women_nodes)}, events: {len(event_nodes)}")
 
 Weighted projections
 --------------------
@@ -96,12 +101,11 @@ full projection with ``"sdsm_pvalue"`` on each edge. You can choose which
 projection weights to attach to those edges via ``projection=``::
 
     H = nb.sdsm(B, agent_nodes=women_nodes, projection="hyper")
-    backbone = nb.threshold_filter(H, "sdsm_pvalue", 0.05, mode="below")
-    print(f"SDSM backbone: {backbone.number_of_nodes()} nodes, {backbone.number_of_edges()} edges")
+    backbone = nb.threshold_filter(H, "sdsm_pvalue", 0.05)
+    print(backbone.number_of_edges())   # 0
 
-    # Examine p-values
-    for u, v, data in H.edges(data=True):
-        print(f"  Edge ({u}, {v}): p-value = {data['sdsm_pvalue']:.4f}")
+No pair passes. The network is small and nearly all women met, so even sharing many
+events is no surprise.
 
 FDSM: Fixed Degree Sequence Model
 -----------------------------------
@@ -111,12 +115,11 @@ It preserves the exact degree sequence of the bipartite graph in each random
 trial. It also returns the full projection::
 
     H = nb.fdsm(B, agent_nodes=women_nodes, trials=1000, seed=42, projection="ycn")
-    backbone = nb.threshold_filter(H, "fdsm_pvalue", 0.05, mode="below")
-    print(f"FDSM backbone: {backbone.number_of_nodes()} nodes, {backbone.number_of_edges()} edges")
+    backbone = nb.threshold_filter(H, "fdsm_pvalue", 0.05)
+    print(backbone.number_of_edges())   # 5
 
-    # Examine p-values
-    for u, v, data in H.edges(data=True):
-        print(f"  Edge ({u}, {v}): p-value = {data['fdsm_pvalue']:.4f}")
+Five of the 153 pairs pass, without a correction for multiple tests. With one, for example
+``mtc="bh"``, none does.
 
 Additional null models
 ----------------------
@@ -161,23 +164,15 @@ Comparing SDSM and FDSM
   can pass even a corrected test. The default ``"auto"`` falls back to the
   RNA, with a warning, only for pairs whose exact tail would be too costly.
 
-- **FDSM** is more conservative and statistically rigorous. It preserves the
-  exact degree sequence by sampling a curveball Markov chain that starts from
-  the observed matrix (tuned with ``burn_in`` and ``thin``), but requires more
-  computation. P-values are ``(count + 1) / (trials + 1)``, so they are never
+- **FDSM** keeps the degrees exactly instead of on average. It samples a
+  curveball Markov chain that starts from the observed matrix (tuned with
+  ``burn_in`` and ``thin``), which takes more computation. P-values are ``(count + 1) / (trials + 1)``, so they are never
   exactly 0. Increase ``trials`` for more precise p-values (see *Monte Carlo
   resolution* below).
 
-::
-
-    sdsm_scores = nb.sdsm(B, agent_nodes=women_nodes)
-    fdsm_scores = nb.fdsm(B, agent_nodes=women_nodes, trials=1000, seed=42)
-
-    sdsm_backbone = nb.threshold_filter(sdsm_scores, "sdsm_pvalue", 0.05, mode="below")
-    fdsm_backbone = nb.threshold_filter(fdsm_scores, "fdsm_pvalue", 0.05, mode="below")
-
-    print(f"SDSM edges: {sdsm_backbone.number_of_edges()}")
-    print(f"FDSM edges: {fdsm_backbone.number_of_edges()}")
+On the women, SDSM keeps no pair at 0.05 and FDSM keeps five, as shown above. The five have
+SDSM p-values from 0.09 to 0.19. Degrees that hold only on average leave more to chance, so
+on a network this small SDSM is the more cautious of the two.
 
 Monte Carlo resolution
 ----------------------
@@ -293,15 +288,10 @@ agents::
 Signed backbones
 ----------------
 
-By default the null-model tests are one-tailed and retain only
-*significantly strong* co-occurrences. Pass ``signed=True`` to ``sdsm``,
-``fdsm``, ``fixedfill``, ``fixedrow``, or ``fixedcol`` for a **two-tailed** test:
-the stored p-value becomes two-sided and each edge gains a ``"sign"`` attribute
-(``+1`` significantly strong, ``-1`` significantly weak)::
-
-    H = nb.sdsm(B, agent_nodes=women_nodes, signed=True)
-    backbone = nb.threshold_filter(H, "sdsm_pvalue", 0.05, mode="below")
-    weak = [(u, v) for u, v, d in backbone.edges(data=True) if d["sign"] == -1]
+Pass ``signed=True`` to ``sdsm``, ``fdsm``, ``fixedfill``, ``fixedrow`` or ``fixedcol`` to
+find the pairs that share *fewer* artifacts than expected as well, marked ``-1`` in the
+attribute ``"sign"``. :doc:`/auto_examples/directed_signed/plot_directed_signed` explains
+signed backbones.
 
 The method gallery draws a signed backbone of the same projection, from
 :func:`~nx_backbone.fixedrow` with ``signed=True``; the dashed edges are the
