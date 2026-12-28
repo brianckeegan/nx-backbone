@@ -1,11 +1,9 @@
 Statistical Methods
 ===================
 
-Examples in this module use ``nx.les_miserables_graph()``.
-All functions return scored full graphs; apply
-:func:`~nx_backbone.threshold_filter` or
-:func:`~nx_backbone.boolean_filter` as the second step.
-Complexity classes are provided in each function docstring.
+Each function returns the network with a score on every edge; filter it as a second step.
+:ref:`score-attributes` names the score of each method and the filter that goes with it,
+and :doc:`../user_guide/complexity` compares their running times.
 For a worked case study of scoring, choosing alpha and a correction,
 and reporting, start with :doc:`../auto_examples/start_here/plot_hairball_to_backbone`.
 The tutorial :ref:`tutorial-statistical-nulls` compares the null models on one

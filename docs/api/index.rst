@@ -24,13 +24,15 @@ pages end with a gallery of what each method keeps.
    * - :doc:`hybrid`
      - A test of an edge's share of the shortest paths, adjusted for degree (GLAB)
    * - :doc:`bipartite`
-     - Projections of two-mode networks, their null models, and the ``backbone`` wrappers
+     - Projections of two-mode networks, and their null models
    * - :doc:`hypergraph`
      - Backbones, sparsifiers and tests for hypergraphs, and conversion to and from other libraries (``hypergraph`` and ``hypergraph_io``)
    * - :doc:`unweighted`
      - Sparsification of graphs without weights
    * - :doc:`filters`
      - Cutting a scored graph: thresholds, fractions, flags, consensus, multiple-testing correction; preparing weights
+   * - :doc:`wrappers`
+     - Scoring and filtering in one call, from a graph, a matrix or a table
    * - :doc:`measures`
      - How much a backbone keeps, how stable it is, whether a null model fits, and association with another network
    * - :doc:`visualization`
@@ -56,6 +58,7 @@ pages end with a gallery of what each method keeps.
    hypergraph
    unweighted
    filters
+   wrappers
    measures
    visualization
    describe

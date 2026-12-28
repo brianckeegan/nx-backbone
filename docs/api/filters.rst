@@ -1,9 +1,8 @@
 Filters
 =======
 
-Examples in this module use ``nx.les_miserables_graph()`` and
-``nx.davis_southern_women_graph()``.
-Complexity classes are provided in each function docstring.
+The second step: these functions cut a scored network. :ref:`score-attributes` says
+which filter goes with which score, and
 :doc:`../auto_examples/start_here/plot_hairball_to_backbone` shows how to choose the
 threshold and the multiple-testing correction (``mtc``).
 

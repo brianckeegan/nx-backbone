@@ -1,8 +1,7 @@
 Measures
 ========
 
-Examples in this module use ``nx.les_miserables_graph()``.
-Complexity classes are provided in each function docstring.
+:doc:`../user_guide/evaluation` says which question each function answers.
 :doc:`../auto_examples/start_here/plot_hairball_to_backbone` compares four backbones with
 :func:`~nx_backbone.compare_backbones` and a custom measure.
 :func:`~nx_backbone.qap_test` is for a backbone and a network measured

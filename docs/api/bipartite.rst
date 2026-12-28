@@ -1,13 +1,10 @@
 Bipartite Methods
 =================
 
-Examples in this module use ``nx.davis_southern_women_graph()``.
-Projection scoring methods return full graphs with p-values/weights; use
-:func:`~nx_backbone.threshold_filter` or
-:func:`~nx_backbone.boolean_filter` as needed, or
-:func:`~nx_backbone.backbone_from_projection`, which keeps only the
-significant pairs.
-Complexity classes are provided in each function docstring.
+The tests (:func:`~nx_backbone.sdsm` to :func:`~nx_backbone.fixedcol`) link the agents
+and give every pair a p-value, which you filter as a second step (:ref:`score-attributes`).
+:func:`~nx_backbone.backbone_from_projection` does both steps in one call and keeps only
+the significant pairs; it is on the page :doc:`wrappers`.
 
 Every function accepts either a bipartite graph with its ``agent_nodes`` or an
 agents x artifacts incidence matrix (NumPy array, SciPy sparse array or matrix,
@@ -70,13 +67,3 @@ and sparse input), see
 .. rubric:: Method gallery
 
 .. include:: ../_gallery/bipartite.inc
-
-.. rubric:: High-Level Wrappers
-
-.. autofunction:: backbone_from_projection
-
-.. autofunction:: backbone_from_weighted
-
-.. autofunction:: backbone_from_unweighted
-
-.. autofunction:: backbone

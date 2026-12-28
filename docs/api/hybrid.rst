@@ -1,10 +1,8 @@
 Hybrid Methods
 ==============
 
-Examples in this module use ``nx.les_miserables_graph()``.
-Methods return scored full graphs; apply
-:func:`~nx_backbone.threshold_filter` to extract final backbones.
-Complexity classes are provided in each function docstring.
+The function returns the network with a p-value on every edge; filter it as a second
+step (:ref:`score-attributes`).
 
 .. automodule:: nx_backbone.hybrid
    :no-members:
