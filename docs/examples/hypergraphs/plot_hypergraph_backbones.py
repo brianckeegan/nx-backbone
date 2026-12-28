@@ -482,8 +482,8 @@ for parent in result.backbone:
 #
 # bits: its size, the size of the overlap, which parent nodes are shared, and
 # which outside nodes complete it. Each child goes to the overlapping parent
-# that sends it most cheaply. The function below implements these two
-# equations and checks itself against the library.
+# that sends it most cheaply. The functions below compute this for any choice
+# of parents, so that we can compare the library's choice with others.
 
 n_nodes, n_orders = result.n_nodes, result.n_orders
 
@@ -513,9 +513,6 @@ def description_length(backbone):
     )
     return parents, children
 
-
-print(f"library:   {result.description_length:.2f} bits")
-print(f"by hand:   {sum(description_length(result.backbone)):.2f} bits")
 
 # sphinx_gallery_start_ignore
 assert math.isclose(sum(description_length(result.backbone)), result.description_length)

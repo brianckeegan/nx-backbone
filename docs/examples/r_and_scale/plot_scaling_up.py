@@ -337,7 +337,7 @@ figures.show(
 # The enhanced configuration model (ECM; Gemmetto et al., 2017) is the
 # statistical null that keeps both each node's degree and its strength (the
 # sum of its edge weights). Fitting it means solving for two numbers per
-# node, which used to make it the slowest statistical method by far.
+# node.
 #
 # Two nodes with the same degree and the same strength get the same numbers
 # in the fitted model, so :func:`~nx_backbone.ecm_filter` solves for
@@ -427,10 +427,8 @@ figures.show(
 # Each solver step costs about C squared operations, done in fixed-size
 # chunks so that memory does not grow with C. Up to 4,000 parameters a step
 # is a dense linear solve; above that, the solver switches to conjugate
-# gradients. When this solver was introduced (pull request #53, measured on
-# 2026-11-01 on a shared 4-core machine with one BLAS thread), a
-# 20,000-node graph took about 16 seconds; before it, a 2,000-node graph
-# took about 90 seconds. A directed graph has more classes, because a class
+# gradients. A 20,000-node graph took about 16 seconds (measured on 2026-11-01
+# on a shared 4-core machine with one BLAS thread). A directed graph has more classes, because a class
 # is then fixed by four numbers (out- and in-degree and strength), and fits
 # more slowly.
 #

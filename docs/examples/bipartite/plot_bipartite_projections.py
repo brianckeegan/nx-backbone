@@ -15,8 +15,8 @@ the Davis Southern Women data that ships with NetworkX: **which
 co-occurrences are more frequent than we would expect by chance?** It follows
 the reasoning of Neal (2014), Neal, Domagalski & Sagan (2021) and Neal's
 Backbone 3.0 paper (2026), and goes from the raw data to a signed backbone,
-through edge constraints, to a check against the R ``backbone`` package and a
-run on a large sparse matrix.
+through edge constraints, to the settings that match the R ``backbone`` package
+and a run on a large sparse matrix.
 
 This page is the narrative. For short recipes of each call, see the how-to
 tutorial :doc:`/tutorials/bipartite_backbone`.
@@ -34,12 +34,9 @@ tutorial :doc:`/tutorials/bipartite_backbone`.
 # code is left out of the page; it is in the script and notebook you can
 # download.
 
-import json
-import sys
 import textwrap
 import time
 import warnings
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import networkx as nx
@@ -50,10 +47,15 @@ from matplotlib.lines import Line2D
 from scipy.stats import rankdata, spearmanr
 
 import nx_backbone as nb
+
+# sphinx_gallery_start_ignore
+# isort: split
+import sys
+from pathlib import Path
+
 from nx_backbone.describe import REFERENCES
 
 
-# sphinx_gallery_start_ignore
 def _docs_dir():
     """The repository's ``docs/`` folder (Sphinx-Gallery runs examples there)."""
     here = Path.cwd().resolve()
@@ -77,7 +79,6 @@ figures = TutorialFigures("bipartite")
 # The reference list at the end is a reST include written next to the page.
 IMAGES = DOCS / "auto_examples" / "bipartite" / "images"
 IMAGES.mkdir(parents=True, exist_ok=True)
-# sphinx_gallery_end_ignore
 
 # The reference list at the end comes from the library's own bibliography,
 # ``nx_backbone.describe.REFERENCES``.
@@ -100,7 +101,6 @@ entries.append(
     "backbones. PLoS ONE, 21(5), e0349258. "
     "https://doi.org/10.1371/journal.pone.0349258"
 )
-# sphinx_gallery_start_ignore
 (IMAGES / "bipartite_references.inc").write_text(
     "\n".join(f"- {e}" for e in sorted(entries)) + "\n", "utf-8"
 )
@@ -581,7 +581,7 @@ figures.show(
 # ``nx-backbone`` computes it exactly by convolution
 # (``pvalue_method="auto"``, the default), and uses the RNA when you ask for
 # it with ``pvalue_method="rna"``. On Davis the difference is small but
-# visible (*Matching R* below compares both with R):
+# visible (see *Matching R* below):
 
 H_rna = nb.sdsm(B, women, pvalue_method="rna")
 p_exact, p_rna = pv["SDSM"], pvalues(H_rna, "sdsm_pvalue")
@@ -1185,100 +1185,14 @@ except nx.NetworkXError as err:
 # ----------
 #
 # The R package ``backbone`` (Neal, 2022) is the reference implementation of
-# these models, and ``nx-backbone``'s test suite checks its p-values and
-# backbones against fixtures computed with R ``backbone`` on the same Davis
-# data (``tests/test_reference_implementations.py``; see
-# :doc:`/contributing` to regenerate them). Here we read those fixtures
-# directly. Where an exact p-value is cheap, ``nx-backbone`` computes it
-# exactly, so it can differ from R's approximation by design; with
-# ``pvalue_method="rna"`` the SDSM agrees with R to the precision of the BiCM
-# fit.
-
-fixture = json.loads(
-    (
-        Path(nb.__file__).resolve().parents[1]
-        / "tests"
-        / "fixtures"
-        / "r_backbone.json"
-    ).read_text("utf-8")
-)
-davis_r = fixture["davis"]
-assert davis_r["agents"] == women
-r_pairs = [tuple(ij) for ij in davis_r["pairs"]]
-assert r_pairs == pairs
-r_k = np.array(davis_r["cooccurrence"])
-print(f"R backbone {fixture['meta']['backbone']} (R {fixture['meta']['R']})")
-comparisons = [
-    ("SDSM, RNA tail", p_rna, np.array(davis_r["sdsm"]["upper"], dtype=float), r_k > 0),
-    (
-        "SDSM, exact tail (default)",
-        p_exact,
-        np.array(davis_r["sdsm"]["upper"], dtype=float),
-        r_k > 0,
-    ),
-    (
-        "Fixed fill",
-        pv["Fixed fill"],
-        np.array(davis_r["fixedfill"]["upper"], dtype=float),
-        r_k >= 0,
-    ),
-]
-for label, ours, theirs, mask in comparisons:
-    print(f"{label:<28} largest |difference| {np.abs(ours - theirs)[mask].max():.1e}")
-
-
-# sphinx_gallery_start_ignore
-def draw_r(mode):
-    p = style.palette(mode)
-    fig, axes = plt.subplots(1, 3, figsize=(8.4, 3.3), sharex=True, sharey=True)
-    for ax, (label, ours, theirs, mask) in zip(axes, comparisons):
-        ax.plot([0, 1], [0, 1], color=p.muted, lw=0.75, zorder=1)
-        ax.scatter(
-            theirs[mask],
-            ours[mask],
-            s=16,
-            c=p.kept,
-            edgecolors=p.surface,
-            linewidths=0.6,
-            zorder=2,
-        )
-        ax.set_xlim(0, 1.02)
-        ax.set_ylim(0, 1.02)
-        ax.set_aspect("equal")
-        ax.set_title(label, pad=14, fontsize=9)
-        ax.annotate(
-            f"largest gap {np.abs(ours - theirs)[mask].max():.1e}",
-            xy=(0, 1),
-            xycoords="axes fraction",
-            xytext=(0, 3),
-            textcoords="offset points",
-            color=p.muted,
-            fontsize=7.5,
-        )
-        ax.set_xlabel("R backbone p-value")
-    axes[0].set_ylabel("nx-backbone p-value")
-    fig.tight_layout()
-    return fig
-
-
-figures.show(
-    draw_r,
-    "r_match",
-    alt=(
-        "Three scatter plots of nx-backbone p-values up against R "
-        "backbone p-values across, one dot per pair of Davis women, with a "
-        "diagonal line. In the SDSM RNA panel and the fixed fill panel every "
-        "dot lies on the diagonal; in the exact SDSM panel the dots sit "
-        "slightly off it."
-    ),
-    caption=(
-        "nx-backbone against R backbone on Davis. The SDSM panels show "
-        "the pairs that co-attend; R does not test the others by default."
-    ),
-)
-# sphinx_gallery_end_ignore
-
-# %%
+# these models. On the Davis data the fixed fill p-values agree with R's to
+# rounding error, and the SDSM's do so with ``pvalue_method="rna"``, up to the
+# precision of the fitted model. Where an
+# exact p-value is cheap, ``nx-backbone`` computes it exactly by default, so it
+# differs from R's approximation by design: for the SDSM on Davis by at most
+# 0.017, the largest difference printed under *Exact tails* above. `A design
+# note <https://github.com/brianckeegan/nx-backbone/blob/main/docs/design/tutorial-checks.md#6-agreement-with-r-on-the-davis-data>`__ has the comparison.
+#
 # Which pairs are tested: ``missing_as_zero``
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 #
@@ -1291,41 +1205,46 @@ figures.show(
 # of 1. With a multiple-testing correction, fewer tests make the correction
 # less strict, and with ``signed=True`` a pair that never co-occurs can be
 # significantly weak. Pass ``missing_as_zero=False`` to reproduce R's default.
+#
+# The table compares the two settings at alpha = 0.06, because at 0.05 no pair
+# survives a correction under either of them.
 
-
-def backbone_set(H):
-    return {(frozenset(e), H.edges[e].get("sign", 1)) for e in H.edges}
-
-
-def r_set(entries):
-    return {(frozenset((women[i], women[j])), s) for i, j, s in entries}
-
-
-maz = davis_r["missing_as_zero"]
-alpha_maz = maz["alphas"][0]
+alpha_maz = 0.06
 print(
     f"never co-attend: {int((k_obs == 0).sum())} of {len(pairs)} pairs; alpha = {alpha_maz}"
 )
-print(f"{'model':<10} {'mtc':<11} {'all pairs':>9} {'co-occurring':>13} {'= R':>4}")
+print(f"{'model':<10} {'mtc':<11} {'all pairs':>9} {'co-occurring':>13}")
+maz_counts = {}
 for model in ("fixedfill", "fixedrow"):
     for mtc in ("none", "bonferroni", "holm", "BH"):
-        counts, same = [], True
-        for flag in (True, False):
-            H = nb.backbone_from_projection(
+        counts = [
+            nb.backbone_from_projection(
                 B, women, method=model, alpha=alpha_maz, mtc=mtc, missing_as_zero=flag
+            ).number_of_edges()
+            for flag in (True, False)
+        ]
+        maz_counts[model, mtc] = counts
+        print(f"{model:<10} {mtc:<11} {counts[0]:>9} {counts[1]:>13}")
+
+# sphinx_gallery_start_ignore
+assert all(a == b for (_, mtc), (a, b) in maz_counts.items() if mtc == "none")
+assert all(a <= b for a, b in maz_counts.values())
+assert any(a < b for a, b in maz_counts.values())
+for _model in ("fixedfill", "fixedrow"):  # "at 0.05 no pair survives"
+    for _mtc in ("bonferroni", "holm", "BH"):
+        for _flag in (True, False):
+            _H = nb.backbone_from_projection(
+                B, women, method=_model, mtc=_mtc, missing_as_zero=_flag
             )
-            counts.append(H.number_of_edges())
-            same &= backbone_set(H) == r_set(
-                maz[model][str(flag).lower()][str(alpha_maz)][mtc]
-            )
-        print(
-            f"{model:<10} {mtc:<11} {counts[0]:>9} {counts[1]:>13} {'yes' if same else 'NO':>4}"
-        )
+            assert _H.number_of_edges() == 0
+assert float(f"{np.abs(p_exact - p_rna)[co].max():.3f}") == 0.017  # quoted above
+# sphinx_gallery_end_ignore
 
 # %%
-# Each row compares both settings with the matching R run, and they agree.
-# Choose ``missing_as_zero=False`` when you want R's numbers, and keep the
-# default when a pair that never co-occurs is as much a test as any other.
+# Without a correction the two columns are equal; with one, testing only the
+# pairs that co-occur keeps at least as many. Choose ``missing_as_zero=False``
+# when you want R's numbers, and keep the default when a pair that never
+# co-occurs is as much a test as any other.
 #
 # Scale: sparse incidence matrices
 # --------------------------------
@@ -1400,14 +1319,9 @@ assert (_found, _exact.number_of_edges() - _found) == _rows[2000, "auto"]
 # co-occurrence, so noise pairs pass even a corrected test. Use
 # ``pvalue_method="rna"`` only to reproduce R's numbers.
 #
-# The exact tail stays cheap because a convolution only needs to run up to
-# the largest co-occurrence two agents can have (the smaller of their
-# degrees), once per pair of distinct agent degrees. Until `issue #108
-# <https://github.com/brianckeegan/nx-backbone/issues/108>`_ was
-# fixed, ``"auto"`` switched to the RNA above 200 artifacts, as in this
-# table's RNA rows. Now it does so only for pairs whose exact tail would be
-# too costly, starting with the largest expected co-occurrences (where the
-# RNA is accurate), and warns when it does.
+# On denser or larger data, the default uses the RNA for the pairs whose exact
+# tail would be too costly, starting with the largest expected co-occurrences
+# (where the RNA is accurate), and warns when it does.
 #
 # Where next
 # ----------
