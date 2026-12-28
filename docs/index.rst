@@ -99,6 +99,7 @@ type annotations, and those that take and return graphs can run on NetworkX back
    :maxdepth: 1
    :caption: Development
 
+   compatibility
    changelog
    roadmap
    contributing
