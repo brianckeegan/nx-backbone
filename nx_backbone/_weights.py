@@ -9,6 +9,8 @@ neither.
 
 from __future__ import annotations
 
+from decimal import Decimal
+
 import networkx as nx
 
 __all__: list[str] = []
@@ -23,7 +25,9 @@ class NonNumericWeightError(nx.NetworkXError, TypeError):
 
 
 def python_number(w):
-    """*w* as a Python number if it is a NumPy scalar, else unchanged."""
+    """*w* as a Python number if it is a NumPy scalar or a Decimal, else unchanged."""
+    if isinstance(w, Decimal):
+        return float(w)  # a Decimal does not mix with floats
     item = getattr(w, "item", None)
     return item() if callable(item) else w
 
@@ -52,14 +56,15 @@ def strengths(G, weight):
 def python_weights(G, weight):
     """*G* with Python-number weights, for NetworkX functions that sum them.
 
-    Returns *G* itself if no weight is a NumPy scalar.  Otherwise returns a
+    Returns *G* itself if no weight is a NumPy scalar or a Decimal.  Otherwise returns a
     copy with the same node, edge and neighbor order, so that algorithms that
     depend on the order (Louvain) behave as on *G*.  Edges without the weight
     stay without it.
     """
     from nx_backbone.filters import _copy_keep_order
 
-    if not any(hasattr(d.get(weight), "item") for _, _, d in G.edges(data=True)):
+    values = (d.get(weight) for _, _, d in G.edges(data=True))
+    if all(python_number(w) is w for w in values):
         return G
     H = _copy_keep_order(G)
     for _, _, d in H.edges(data=True):

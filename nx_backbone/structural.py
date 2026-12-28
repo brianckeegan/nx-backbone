@@ -67,6 +67,7 @@ import operator
 import warnings
 from bisect import bisect_right
 from collections import Counter
+from decimal import Decimal
 from itertools import accumulate, chain
 from typing import TYPE_CHECKING, cast
 
@@ -184,8 +185,8 @@ def _check_weights(G, weight, func_name, sign=None):
 
 
 def _number(w):
-    """*w*, or its value if it is a number stored as text (see _check_weights)."""
-    return float(w) if isinstance(w, str | bytes) else w
+    """*w*, or the float for a Decimal or a number stored as text."""
+    return float(w) if isinstance(w, str | bytes | Decimal) else w
 
 
 def _caller_stacklevel():
@@ -1042,7 +1043,7 @@ def _inverse_lengths(G, weight):
     """``(tails, heads, lengths)`` with length ``1 / weight``, or None (see _paths)."""
     from nx_backbone import _paths
 
-    edges = ((u, v, 1.0 / w) for u, v, w in G.edges(data=weight) if u != v)
+    edges = ((u, v, 1.0 / _number(w)) for u, v, w in G.edges(data=weight) if u != v)
     try:
         return _paths.length_arrays(G, edges)
     except _paths.NotComputable:
@@ -1056,7 +1057,7 @@ def _tree_shares(G, root, weight):
     """
 
     def distance(u, v, data):
-        return 1.0 / data[weight]
+        return 1.0 / _number(data[weight])
 
     pred, dist = nx.dijkstra_predecessor_and_distance(G, root, weight=distance)
     reached = set()
@@ -1330,7 +1331,7 @@ def _shortest_edges(G, weight):
     if arrays is None:
 
         def distance(u, v, data):
-            return 1.0 / data[weight]
+            return 1.0 / _number(data[weight])
 
         dist = {
             u: nx.single_source_dijkstra_path_length(G, u, weight=distance) for u in G
@@ -1338,7 +1339,7 @@ def _shortest_edges(G, weight):
         return {
             _edge_key(G, u, v)
             for u, v, w in G.edges(data=weight)
-            if u != v and math.isclose(1.0 / w, dist[u][v], rel_tol=1e-9)
+            if u != v and math.isclose(1.0 / _number(w), dist[u][v], rel_tol=1e-9)
         }
 
     nodes, m = list(G), len(arrays[0]) // 2
@@ -1365,12 +1366,12 @@ def _distance_backbone(G, weight="weight", ultrametric=False):
         dist_G.add_nodes_from(G)
         for u, v, data in G.edges(data=True):
             if u != v:
-                dist_G.add_edge(u, v, dist=1.0 / data[weight])
+                dist_G.add_edge(u, v, dist=1.0 / _number(data[weight]))
         mst = nx.minimum_spanning_tree(dist_G, weight="dist")
         for u, v, data in G.edges(data=True):
             if u == v:
                 continue
-            direct_dist = 1.0 / data[weight]
+            direct_dist = 1.0 / _number(data[weight])
             path = nx.shortest_path(mst, u, v, weight=None)
             max_edge = max(
                 dist_G[path[i]][path[i + 1]]["dist"] for i in range(len(path) - 1)
