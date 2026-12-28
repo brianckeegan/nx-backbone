@@ -96,6 +96,13 @@ def test_custom_weight_name():
     assert all(keep for *_, keep in H.edges(data="metric_keep"))
 
 
+def test_nan_cutoffs_raise(weighted_triangle):
+    with pytest.raises(ValueError, match="n must be >= 1"):
+        nb.strongest_n_ties(weighted_triangle, n=math.nan)
+    with pytest.raises(ValueError, match="min_degree must be >= 0"):
+        nb.node_degree_filter(weighted_triangle, min_degree=math.nan)
+
+
 def _reversed_rebuild(G):
     """The same graph built in reverse node and edge order, edges flipped."""
     R = G.__class__()

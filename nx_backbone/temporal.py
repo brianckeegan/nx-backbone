@@ -2023,6 +2023,8 @@ class _Table:
 
     def above(self, min_weight):
         """The present mask restricted to weights above *min_weight*."""
+        if min_weight != min_weight:
+            raise ValueError("min_weight must be a number; got NaN.")
         return self.present & (self.weights > min_weight)
 
 

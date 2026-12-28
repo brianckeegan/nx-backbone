@@ -430,6 +430,13 @@ def test_input_errors():
         nb.observation_fraction(nx.Graph([(0, 1)]))
 
 
+def test_nan_min_weight_raises():
+    S = [nx.Graph([("a", "b", {"weight": 2})])] * 3
+    for method in (nb.observation_fraction, nb.persistence, nb.edge_persistence_hmm):
+        with pytest.raises(ValueError, match="min_weight must be a number"):
+            method(S, weight="weight", min_weight=math.nan)
+
+
 def test_score_keys_and_describe():
     # Every registered score key is produced by its method.
     G = nx.les_miserables_graph()
