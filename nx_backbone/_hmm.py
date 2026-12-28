@@ -696,7 +696,7 @@ def _check_fit_options(fixed, observation, initial, max_iter, tol, n_init):
         raise nx.NetworkXError(f"n_init must be at least 1, not {n_init}.")
     fixed = {} if fixed is None else dict(fixed)
     _check_values(fixed, observation)
-    fixed = {k: float(v) for k, v in fixed.items()}
+    fixed = {k: float(v) for k, v in fixed.items() if v is not None}
     if (
         observation == "binary"
         and {"alpha", "beta"} <= set(fixed)
