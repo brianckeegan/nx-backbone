@@ -12,7 +12,7 @@ What we found
 
 - **Shortest paths hold a network together the longest, and then it breaks at once.**
   :func:`~nx_backbone.high_salience_skeleton` needs 8% of the edges, in the median network,
-  to keep 90% of the largest component. At 6%, half of it is gone.
+  to keep 90% of the largest component. At 7%, half of it is gone.
 - **Many methods break a network sooner than chance does.** Edges in random order need 19%
   for the same, the disparity filter 39%, the largest weights 39%, and shared neighbors 88%
   or more. Random edges fall everywhere, but these methods prefer some parts of the network.
@@ -24,7 +24,7 @@ What we found
 - **The same level is not equally strict.** At 0.05,
   :func:`~nx_backbone.disparity_filter` leaves 34% of the largest component in the median
   network, and :func:`~nx_backbone.noise_corrected_filter` 100%. At 0.0001 they leave 1% and
-  46%.
+  42%.
 - **One method stops getting stricter.** Below 0.001, :func:`~nx_backbone.lans_filter` keeps
   the same edges at every level, because the strongest edge of a node always passes.
 
@@ -103,7 +103,7 @@ curves above, on a linear axis: 1 would mean that the largest component never sh
      - 0.83
    * - ``high_salience_skeleton``
      - 8%
-     - 6%
+     - 7%
      - 0.94
    * - ``jaccard_backbone``
      - 88%

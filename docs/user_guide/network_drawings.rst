@@ -112,12 +112,12 @@ Enron emails
 
 The test and Jaccard keep tight groups and drop about half of the people. The paths and the tree keep nearly everyone, but no longer show the groups.
 
-Classes of drugs in the United States
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Classes of drugs in the United States, 2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. page-figure:: network_drawings/drug_classes
 
-The network is in 171 pieces, drawn side by side. Only the tree has to keep an edge in each of them. The paths stay in the largest piece, where an edge can be on many paths.
+The network is in 177 pieces, drawn side by side. Only the tree has to keep an edge in each of them. The paths stay in the largest piece, where an edge can be on many paths.
 
 Contacts between students at a high school in Marseilles, 2013
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
