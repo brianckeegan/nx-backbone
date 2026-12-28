@@ -479,6 +479,21 @@ def test_qap_ignores_labels_order_scale_and_self_loops():
         )
 
 
+def test_qap_with_weights_near_the_largest_float():
+    G, H = nx.gnm_random_graph(9, 20, seed=1), nx.gnm_random_graph(9, 20, seed=2)
+    huge = []
+    for i, X in enumerate((G, H)):
+        rng = random.Random(i)
+        for *_, d in X.edges(data=True):
+            d["weight"] = rng.uniform(1, 1.9)
+        huge.append(X.copy())
+        for *_, d in huge[-1].edges(data=True):
+            d["weight"] *= 2.0**1023
+    options = {"weight": "weight", "n_permutations": 20, "seed": 3}
+    expected, result = nb.qap_test(G, H, **options), nb.qap_test(*huge, **options)
+    assert result[:2] == expected[:2]
+
+
 def test_qap_handles_negative_zero_and_complete_weights():
     rng = np.random.default_rng(6)
     G = nx.complete_graph(6)

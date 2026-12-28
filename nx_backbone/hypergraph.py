@@ -189,6 +189,11 @@ def _normalize_hyperedges(hyperedges, weights):
             raise ValueError("weights must have the same length as hyperedges")
         if not all(1.0 <= w < math.inf for w in weights):  # also rejects NaN
             raise ValueError("weights must be finite and >= 1")
+        if len(weights) * max(weights, default=0) > 1e300:
+            raise ValueError(
+                "weights are too large to compute description lengths; divide "
+                "them by a constant"
+            )
 
     edges = []
     out_weights = []
