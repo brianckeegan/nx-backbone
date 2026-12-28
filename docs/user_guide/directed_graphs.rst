@@ -44,12 +44,15 @@ ends and keep the smaller p-value, so an edge can be significant from either end
 
     G = nx.DiGraph()
     G.add_weighted_edges_from([
-        (0, 1, 5.0), (0, 2, 3.0), (0, 3, 1.0),
+        (0, 1, 20.0), (0, 2, 2.0), (0, 3, 1.0),
         (1, 0, 2.0), (1, 2, 4.0),
         (2, 3, 6.0),
     ])
     H = nb.disparity_filter(G)
     backbone = nb.threshold_filter(H, "disparity_pvalue", 0.05)
+    list(backbone.edges)   # [(0, 1)]
+
+Edge 0 → 1 is kept: it carries 20 of the 23 units that node 0 sends.
 
 .. page-figure:: directed_graphs/out-in-tests
 

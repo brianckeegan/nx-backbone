@@ -391,6 +391,8 @@ def _draw_davis_views(mode):
         legend=False,
         kept_width=0.5,
     )
+    for ax in (left, right):  # fixed limits need a box that adjusts
+        ax.set_aspect("equal", adjustable="box")
     right.set_xlim(left.get_xlim())
     right.set_ylim(left.get_ylim())
     right.set_title(f"Projection: {women_projection.number_of_edges()} pairs")

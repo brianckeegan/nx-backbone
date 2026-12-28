@@ -125,8 +125,9 @@ Network science - Network theory
 What the methods keep
 ---------------------
 
-How many edges are left at 0.05, without a correction. For a bipartite graph, it is the
-number of pairs on side 0 that ``sdsm`` keeps with a Benjamini-Hochberg correction.
+How many edges each method keeps at 0.05. The numbers for networks with one kind of node
+have no correction for multiple tests. The ``sdsm`` numbers, for bipartite graphs, have
+one (Benjamini-Hochberg): they count the pairs on side 0 that it keeps.
 
 .. list-table::
    :header-rows: 1

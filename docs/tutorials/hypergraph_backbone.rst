@@ -61,9 +61,8 @@ compression ratio ``eta`` (also available via
 redundant hypergraphs and equals 1 when no compression is possible. Few
 overlaps mean that almost everything stays.
 
-On a real dataset, the Davis Southern Women read as a hypergraph (each event
-is a hyperedge on the women who attended it), the method gallery shows which
-events the MDL backbone keeps:
+The figure shows real data, the Davis Southern Women. Each event is a hyperedge on
+the women who attended it. Which events does the MDL backbone keep?
 
 .. page-figure:: gallery:hypergraph/mdl_hypergraph_backbone
    :width: 75%
