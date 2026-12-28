@@ -86,6 +86,11 @@ print(
 )
 ```
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/quickstart-dark.png">
+  <img alt="Two drawings of Les Misérables with the characters in the same places: all 254 links, and the 24 links of the backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/quickstart-light.png" width="100%">
+</picture>
+
 This test is for weights that count independent events. [Choosing a method](https://www.brianckeegan.com/nx-backbone/user_guide/choosing_method.html)
 leads from your data and your question to one method, and says when not to use it. The
 [method gallery](https://www.brianckeegan.com/nx-backbone/tutorials/graph_gallery.html) draws every
@@ -155,11 +160,19 @@ multiple testing (`mtc=`), signed backbones (`signed=True`), edge constraints
 ### Bipartite backbone
 
 ```python
-B = nx.davis_southern_women_graph()
-women_nodes = [n for n, d in B.nodes(data=True) if d["bipartite"] == 0]
-scored = nb.sdsm(B, agent_nodes=women_nodes, projection="hyper")
-backbone = nb.threshold_filter(scored, "sdsm_pvalue", 0.05, mode="below")
+B = nb.load_dataset("us_senators")  # senators and their committees, 2015-2026
+senators = [n for n, side in B.nodes(data="bipartite") if side == 0]
+
+# Which senators share more committees than chance? Holm's correction makes even
+# one false link unlikely (at most 5%).
+scored = nb.sdsm(B, agent_nodes=senators)
+backbone = nb.threshold_filter(scored, "sdsm_pvalue", 0.05, mtc="holm")
 ```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/senators-dark.png">
+  <img alt="Two drawings of United States senators in the same places: all 6,963 pairs that share a committee, and the 198 links of the backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/senators-light.png" width="100%">
+</picture>
 
 Projection weights follow the simple/hyper/ProbS/YCN formulations compared by
 [Coscia & Rossi (2019)](https://doi.org/10.1145/3341161.3342862)
@@ -190,7 +203,14 @@ Backbone a hypergraph (a collection of arbitrary-size hyperedges) directly:
 H = [(1, 2, 3, 4), (1, 2, 3), (2, 3, 4), (8, 9)]
 result = nb.mdl_hypergraph_backbone(H)
 print(result.backbone)  # [frozenset({1, 2, 3, 4}), frozenset({8, 9})]
+```
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/groups-dark.png">
+  <img alt="The four groups of the example as outlines around their members; in the backbone, the groups 1-2-3-4 and 8-9 are left" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/groups-light.png" width="100%">
+</picture>
+
+```python
 # Keep hyperedges that recur more than chance (Musciotto, Battiston & Mantegna, 2021)
 # Nodes 1 and 2 meet only each other; 3 to 6 meet whoever sits next to them.
 events = [(1, 2)] * 5 + [(3, 4), (4, 5), (5, 6), (6, 3)] * 25
@@ -216,13 +236,24 @@ module converts between the three forms and collapses any of them into one
 static weighted graph for the methods above:
 
 ```python
-M = nb.from_event_table(df)  # pandas: source, target, time
-weekly = nb.snapshots_from_events(M, freq="7D")  # bin events into snapshots
-H = nb.flatten_temporal(M, aggregate="count")  # one weighted edge per pair
-backbone = nb.threshold_filter(nb.disparity_filter(H), "disparity_pvalue", 0.05)
+from datetime import timedelta
 
-spans = nb.from_dynetx(dynamic_graph)  # DyNetX / teneto / pathpy
+# Who edited which Wikipedia article about networks, and when. With your own
+# pandas table of sources, targets and times: M = nb.from_event_table(df)
+M = nb.load_events("wikipedia_editors")
+years = nb.snapshots_from_events(M, freq=timedelta(days=365))  # one graph per year
+H = nb.flatten_temporal(years)  # one edge per pair; "n_obs" counts its years
+
+# Which editors came back to an article in at least three years?
+backbone = nb.threshold_filter(H, "n_obs", 3, mode="above")
 ```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/edits-dark.png">
+  <img alt="Two drawings of Wikipedia editors and articles in the same places: all 10,764 links, and the 297 links of the backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/edits-light.png" width="100%">
+</picture>
+
+`from_dynetx`, `from_teneto` and `from_pathpy` read the networks of those libraries.
 
 Other functions score how lasting a link is, over the whole period or step by step; see
 the [temporal networks guide](https://www.brianckeegan.com/nx-backbone/user_guide/temporal.html).
