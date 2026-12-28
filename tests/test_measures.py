@@ -42,6 +42,19 @@ def test_fraction_measures(weighted_triangle):
     assert weight_fraction(E, E) == 0.0
 
 
+def test_fractions_count_only_what_both_graphs_have():
+    G = nx.Graph([(0, 1, {"weight": 10})])
+    H = nx.Graph([(0, 1, {"weight": 10}), (0, 2, {"weight": 5}), (3, 4, {"weight": 1})])
+    assert nb.node_fraction(G, H) == 1.0
+    assert nb.edge_fraction(G, H) == 1.0
+    assert nb.weight_fraction(G, H) == 1.0
+    assert nb.weight_fraction(G, H, weight=None) == 1.0
+    M = nx.MultiGraph([(0, 1), (0, 1), (1, 2)])
+    kept = nx.MultiGraph([(0, 1), (0, 1), (0, 1)])
+    assert nb.edge_fraction(M, kept) == pytest.approx(2 / 3)
+    assert nb.edge_fraction(M, nx.Graph([(0, 1), (0, 2)])) == pytest.approx(1 / 3)
+
+
 def test_ks_identical_graphs_is_zero(weighted_triangle):
     assert ks_degree(nx.complete_graph(5), nx.complete_graph(5)) == 0.0
     assert ks_weight(weighted_triangle, weighted_triangle) == 0.0
