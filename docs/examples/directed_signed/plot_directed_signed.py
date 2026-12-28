@@ -52,8 +52,9 @@ Every number below is computed when the documentation is built.
 #
 # Every figure is drawn twice, once for the light theme and once for the
 # dark theme, and the page shows the one matching your theme. The plotting
-# code is left out of the page; it is in the script and notebook you can
-# download.
+# code is left out of the page and of the downloads; it is in the
+# `repository
+# <https://github.com/brianckeegan/nx-backbone/tree/main/docs/examples>`__.
 
 import math
 

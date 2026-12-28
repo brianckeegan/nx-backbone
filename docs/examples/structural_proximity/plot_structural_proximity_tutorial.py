@@ -55,9 +55,11 @@ and :doc:`/tutorials/unweighted_sparsification`.
 # -----
 #
 # Each figure is drawn in a light and a dark version; your theme shows the
-# matching one. The plotting code is left out of the page (it is in the
-# script and notebook you can download at the end). The small ``Table``
-# class below turns a list of rows into HTML; it is not part of the library.
+# matching one. The plotting code is left out of the page and of the
+# downloads; it is in the `repository
+# <https://github.com/brianckeegan/nx-backbone/tree/main/docs/examples>`__. The
+# small ``Table`` class below turns a list of rows into HTML; it is not part of
+# the library.
 
 import html
 import math
@@ -81,7 +83,7 @@ from nx_backbone.describe import METHODS, REFERENCES
 # The figures go through the docs' tutorial figure helper
 # (docs/_figures/tutorial.py): in the docs build the files are linked from
 # docs/_static/example_figures/structural_proximity/; run anywhere else (as a
-# script, or as the downloaded notebook), they are embedded in the output.
+# script), they are embedded in the output.
 # Network drawings with hundreds of edges are saved as PNG (``fmt="png"``),
 # which is much lighter than SVG for them; charts stay SVG.
 figures = TutorialFigures("structural_proximity")

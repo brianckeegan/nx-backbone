@@ -26,8 +26,9 @@ NetworkX as ``nx.davis_southern_women_graph()``. In this tutorial you
 7. move hypergraphs in and out of the library with the HIF interchange format.
 
 Every number on this page is computed when the documentation is built. The
-plotting code is left out of the page to keep the analysis readable; it is in
-the script and notebook you can download at the end. For a
+plotting code is left out of the page and of the downloads to keep the analysis
+readable; it is in the `repository
+<https://github.com/brianckeegan/nx-backbone/tree/main/docs/examples>`__. For a
 shorter, code-first reference to the same functions, see
 :doc:`/tutorials/hypergraph_backbone`.
 
@@ -69,7 +70,7 @@ import nx_backbone as nb
 from _figures import style
 from _figures.tutorial import TutorialFigures
 
-# Figure plumbing, hidden on the rendered page but kept in the downloads.
+# Figure plumbing, hidden on the rendered page and in the downloads.
 #
 # Each figure is drawn twice with the shared docs style (docs/_figures/style.py),
 # once per theme, and shown as an HTML pair whose ``only-light``/``only-dark``
@@ -78,8 +79,8 @@ from _figures.tutorial import TutorialFigures
 #
 # The figures go through the docs' tutorial figure helper
 # (docs/_figures/tutorial.py): in the docs build the files are linked from
-# docs/_static/example_figures/hypergraphs/; run anywhere else (as a script,
-# or as the downloaded notebook), they are embedded in the output.  Every
+# docs/_static/example_figures/hypergraphs/; run anywhere else (as a script),
+# they are embedded in the output.  Every
 # figure here is light enough to stay SVG: the drawings have at most a few
 # hundred marks, and PNG would be larger.
 figures = TutorialFigures("hypergraphs")
