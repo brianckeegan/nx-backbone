@@ -148,18 +148,17 @@ def test_findings_follow_from_the_results(page):
     assert joined["high_salience_skeleton"] == max(joined.values())
     assert f"keeps {joined['high_salience_skeleton']:.0%} of the connections" in text
     assert f"weights keep {joined['global_threshold_filter']:.0%}" in text
-    for m in ("jaccard_backbone", "adamic_adar_index", "neighborhood_overlap"):
-        assert 0.03 < joined[m] < 0.07
+    shared = [joined[m] for m in family if family[m] == "Proximity"]
+    assert f"shared neighbors {min(shared):.0%} to {max(shared):.0%}." in text
 
     for m in ("lans_filter", "metric_backbone", "maximum_spanning_tree_backbone"):
         assert min(_shares(m, "usual", "nodes").values()) == 1
     nodes = _shares("disparity_filter", "usual", "nodes")
     assert f"kept {median(nodes.values()):.0%} of them in the median network" in text
-    assert sorted(nodes, key=nodes.get)[:2] == [
-        "shakespeare_sonnets",
-        "social_networks_journal",
-    ]
-    assert nodes["shakespeare_sonnets"] == 0
+    none = [network for network, share in nodes.items() if share == 0]
+    assert none == ["shakespeare_sonnets", "sp500_boards"]
+    assert "none in ``shakespeare_sonnets`` and ``sp500_boards``" in text
+    assert sorted(nodes, key=nodes.get)[2] == "social_networks_journal"
     assert (
         f"{nodes['social_networks_journal']:.0%} in ``social_networks_journal``" in text
     )

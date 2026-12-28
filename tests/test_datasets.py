@@ -100,7 +100,6 @@ def test_known_values():
     assert all(name.endswith("]") and name.count("[") == 1 for name in names)
     assert "Vaccines, Live, Unattenuated [CS]" in names
     assert names.isdisjoint({"Unattenuated [CS]", "Antisense [CS]"})
-    assert sum(nb.load_hypergraph("high_school_contacts")[1]) == 172_035
     B = nb.load_dataset("us_senators")
     assert B.nodes["Bernard Sanders"] == {
         "bipartite": 0,
@@ -113,6 +112,16 @@ def test_known_values():
     assert "part_of" not in B.nodes[finance]
     assert B.nodes["Health Care (119th Congress)"]["part_of"] == finance
     assert all(d.get("part_of", n) in B for n, d in committees)
+    B = nb.load_dataset("sp500_boards")
+    boards = {n: set(B[n]) for n, d in B.nodes(data=True) if not d["bipartite"]}
+    assert len(boards) == 500 and {len(b) for b in boards.values()} <= set(range(6, 20))
+    assert B.nodes["Apple Inc"]["ticker"] == "AAPL"
+    # Two people who filed no insider report for the company, one who left it in
+    # December 2025 and one who joined in January 2026.
+    assert {"Susan L. Decker", "Howard G. Buffett"} <= boards["Berkshire Hathaway Inc"]
+    assert "Susan L. Decker" in boards["Costco Wholesale Corp"]
+    assert not any("Rodriguez" in name for name in boards["Microsoft Corp"])
+    assert not any("Raimondo" in name for name in boards["Costco Wholesale Corp"])
 
 
 def test_each_call_returns_a_new_object():

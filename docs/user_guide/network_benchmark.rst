@@ -16,16 +16,17 @@ What we found
   :func:`~nx_backbone.fixedcol` puts the pairs in the same order as the number of shared
   neighbors, so at equal size it keeps what a plain cutoff keeps.
 - **Shared neighbors pick other edges than the tests.** The scores from shared neighbors
-  (:func:`~nx_backbone.jaccard_backbone` and the like) have at most 23% of their edges in
+  (:func:`~nx_backbone.jaccard_backbone` and the like) have at most 24% of their edges in
   common with the statistical tests, on average.
 - **Shortest paths hold a network together.** With 10% of the edges,
-  :func:`~nx_backbone.high_salience_skeleton` keeps 91% of the connections in the median
-  network, the largest weights keep 19%, and shared neighbors about 7%.
+  :func:`~nx_backbone.high_salience_skeleton` keeps 75% of the connections in the median
+  network, the largest weights keep 18%, and shared neighbors 5% to 7%.
 - **Some methods never lose a node.** :func:`~nx_backbone.lans_filter`,
   :func:`~nx_backbone.metric_backbone` and
   :func:`~nx_backbone.maximum_spanning_tree_backbone` kept every node of every network.
-  :func:`~nx_backbone.disparity_filter` at 0.05 kept 45% of them in the median network,
-  1% in ``social_networks_journal`` and none in ``shakespeare_sonnets``.
+  :func:`~nx_backbone.disparity_filter` at 0.05 kept 37% of them in the median network,
+  1% in ``social_networks_journal``, and none in ``shakespeare_sonnets`` and
+  ``sp500_boards``.
 - **A cutoff can fail on a network in many pieces.** Salience is a share of *all* nodes, so
   in ``social_networks_journal``, where the largest piece has 839 of the 2,232 linked authors,
   no edge reaches the usual 0.5.
@@ -145,101 +146,101 @@ The median over the networks that each method takes:
      - Connections
      - Clusters
    * - ``disparity_filter``
-     - 4%
-     - 45%
-     - 16%
-     - 19%
-     - 14%
+     - 3%
+     - 37%
+     - 15%
+     - 5%
+     - 10%
    * - ``lans_filter``
-     - 14%
+     - 17%
      - 100%
      - 56%
      - 100%
-     - 45%
+     - 43%
    * - ``noise_corrected_filter``
      - 34%
      - 100%
      - 86%
      - 100%
-     - 76%
+     - 65%
    * - ``marginal_likelihood_filter``
      - 34%
      - 100%
      - 86%
      - 100%
-     - 76%
+     - 65%
    * - ``global_threshold_filter``
      - 25%
+     - 42%
      - 69%
-     - 73%
-     - 43%
      - 15%
+     - 14%
    * - ``high_salience_skeleton``
      - 5%
-     - 96%
+     - 91%
      - 13%
-     - 29%
-     - 17%
+     - 11%
+     - 10%
    * - ``metric_backbone``
-     - 33%
+     - 35%
      - 100%
      - 74%
      - 100%
-     - 60%
+     - 59%
    * - ``maximum_spanning_tree_backbone``
-     - 6%
+     - 10%
      - 100%
      - 33%
      - 100%
-     - 30%
+     - 28%
    * - ``jaccard_backbone``
      - 30%
-     - 78%
-     - 46%
+     - 60%
+     - 39%
      - 17%
-     - 20%
+     - 12%
    * - ``adamic_adar_index``
      - 30%
-     - 58%
      - 46%
+     - 40%
      - 17%
      - 17%
    * - ``neighborhood_overlap``
      - 30%
-     - 56%
-     - 46%
-     - 16%
-     - 16%
-   * - ``sdsm``
-     - 19%
-     - 90%
-     - 35%
-     - 79%
+     - 41%
      - 42%
+     - 16%
+     - 15%
+   * - ``sdsm``
+     - 24%
+     - 100%
+     - 47%
+     - 93%
+     - 34%
    * - ``fixedrow``
      - 77%
      - 100%
-     - 88%
-     - 100%
-     - 81%
-   * - ``fixedcol``
-     - 29%
-     - 73%
-     - 66%
-     - 53%
-     - 38%
-   * - ``statistically_validated_hypergraph``
-     - 33%
-     - 97%
-     - 92%
-     - 94%
-     - 81%
-   * - ``mdl_hypergraph_backbone``
-     - 42%
      - 96%
-     - 90%
-     - 92%
+     - 100%
      - 80%
+   * - ``fixedcol``
+     - 31%
+     - 80%
+     - 66%
+     - 63%
+     - 33%
+   * - ``statistically_validated_hypergraph``
+     - 51%
+     - 94%
+     - 93%
+     - 90%
+     - 69%
+   * - ``mdl_hypergraph_backbone``
+     - 48%
+     - 86%
+     - 90%
+     - 61%
+     - 61%
 
 With the same number of edges
 -----------------------------
@@ -262,70 +263,70 @@ all nodes, so hardly any connections are left, whatever the method.
      - Connections
      - Clusters
    * - ``disparity_filter``
-     - 73%
-     - 30%
-     - 42%
-     - 19%
-   * - ``lans_filter``
-     - 98%
-     - 27%
-     - 90%
-     - 26%
-   * - ``noise_corrected_filter``
-     - 78%
-     - 32%
+     - 68%
+     - 28%
      - 30%
      - 16%
-   * - ``marginal_likelihood_filter``
-     - 78%
-     - 32%
-     - 30%
+   * - ``lans_filter``
+     - 95%
+     - 24%
+     - 27%
+     - 21%
+   * - ``noise_corrected_filter``
+     - 72%
+     - 25%
+     - 23%
      - 14%
+   * - ``marginal_likelihood_filter``
+     - 72%
+     - 25%
+     - 23%
+     - 13%
    * - ``global_threshold_filter``
-     - 56%
-     - 36%
-     - 19%
+     - 42%
+     - 32%
+     - 18%
      - 9%
    * - ``high_salience_skeleton``
-     - 98%
-     - 26%
-     - 91%
-     - 22%
-   * - ``jaccard_backbone``
-     - 43%
-     - 16%
-     - 5%
-     - 9%
-   * - ``adamic_adar_index``
-     - 33%
-     - 18%
-     - 7%
-     - 6%
-   * - ``neighborhood_overlap``
-     - 34%
-     - 18%
-     - 7%
-     - 6%
-   * - ``sdsm``
-     - 82%
-     - 18%
-     - 57%
-     - 16%
-   * - ``fixedrow``
-     - 69%
+     - 93%
      - 23%
-     - 34%
-     - 11%
-   * - ``fixedcol``
-     - 60%
+     - 75%
+     - 21%
+   * - ``jaccard_backbone``
+     - 38%
+     - 12%
+     - 5%
+     - 6%
+   * - ``adamic_adar_index``
+     - 30%
+     - 15%
+     - 7%
+     - 4%
+   * - ``neighborhood_overlap``
      - 27%
-     - 36%
+     - 17%
+     - 7%
+     - 3%
+   * - ``sdsm``
+     - 75%
+     - 18%
+     - 50%
+     - 10%
+   * - ``fixedrow``
+     - 53%
+     - 19%
+     - 27%
+     - 9%
+   * - ``fixedcol``
+     - 56%
+     - 22%
+     - 31%
      - 8%
    * - ``statistically_validated_hypergraph``
-     - 64%
-     - 77%
-     - 34%
-     - 22%
+     - 46%
+     - 70%
+     - 19%
+     - 16%
 
 Which methods agree
 -------------------
