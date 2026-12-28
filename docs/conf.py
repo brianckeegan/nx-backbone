@@ -146,7 +146,9 @@ intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
     "networkx": ("https://networkx.org/documentation/stable/", None),
     "numpy": ("https://numpy.org/doc/stable/", None),
-    "scipy": ("https://docs.scipy.org/doc/scipy/", None),
+    # docs.scipy.org is often down, so a copy of its index (version 1.18.0) is used
+    # when it does not answer.
+    "scipy": ("https://docs.scipy.org/doc/scipy/", (None, "_data/scipy.inv")),
 }
 
 # -- Sphinx Gallery ----------------------------------------------------------
