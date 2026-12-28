@@ -993,6 +993,15 @@ class TestHBackbone:
         assert H[0][1]["h_bridge"] == pytest.approx(1.5)
 
 
+def test_h_backbone_ignores_self_loops():
+    G = nx.Graph()
+    G.add_weighted_edges_from([(1, 2, 1), (2, 3, 1), (3, 1, 1)])
+    expected = {frozenset(e) for e in h_backbone(G).edges()}
+    G.add_weighted_edges_from([(1, 1, 4), (2, 2, 4)])
+    kept = nb.boolean_filter(h_backbone(G), "h_backbone_keep")
+    assert {frozenset(e) for e in kept.edges()} == expected
+
+
 class TestModularityBackbone:
     # The pinned Les Misérables count (seed=42) is in test_les_miserables.py.
 

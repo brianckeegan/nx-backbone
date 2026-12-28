@@ -3382,7 +3382,8 @@ def h_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     below 1 then :math:`h_s = 0` and the h-strength network is empty (it
     would otherwise contain every edge); likewise an h-bridge of 0
     contributes no edges.  Bridge values are compared with a relative
-    tolerance of ``1e-9``.
+    tolerance of ``1e-9``.  Self-loops join no two nodes, so they do not count
+    toward :math:`h_s` and are never kept.
 
     netbone's ``h_backbone`` computes the edge betweenness with the *weights*
     as distances (so heavy edges count as long) and rounds the bridge value to
@@ -3409,7 +3410,7 @@ def h_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     n = G.number_of_nodes()
 
     # h-strength
-    h_s = _h_index(float(d[weight]) for _, _, d in G.edges(data=True))
+    h_s = _h_index(float(d[weight]) for u, v, d in G.edges(data=True) if u != v)
 
     # h-bridge: b(e) = eb(e) / N with eb over ordered pairs
     eb = _edge_betweenness(G, ((u, v, 1.0) for u, v in G.edges()))
@@ -3420,7 +3421,7 @@ def h_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
     for u, v, data in H.edges(data=True):
         b = bridge[_edge_key(G, u, v)]
         data["h_bridge"] = b
-        in_strength = h_s >= 1 and float(data[weight]) >= h_s
+        in_strength = u != v and h_s >= 1 and float(data[weight]) >= h_s
         in_bridge = h_b >= 1 and _at_least(b, h_b)
         data["h_backbone_keep"] = in_strength or in_bridge
     return H
