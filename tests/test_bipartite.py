@@ -2225,6 +2225,11 @@ def test_bicm_keeps_the_order_of_an_unlabeled_matrix():
     np.testing.assert_allclose(P.sum(axis=1), M.sum(axis=1), atol=1e-6)
     np.testing.assert_allclose(P.sum(axis=0), M.sum(axis=0), atol=1e-6)
     np.testing.assert_array_equal(nb.bicm(M), P)
+    pd = pytest.importorskip("pandas")
+    # A table without names; pandas numbers its rows and columns.
+    T, agents, artifacts = nb.bicm(pd.DataFrame(M), return_labels=True)
+    assert (agents, artifacts) == (list(range(12)), list(range(13)))
+    np.testing.assert_array_equal(T, P)
     # One labeled side is sorted by its labels, the other keeps its order.
     names = [f"a{i}" for i in range(12)]
     Q, agents, _ = nb.bicm(M, return_labels=True, agent_labels=names)

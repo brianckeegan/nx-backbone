@@ -319,6 +319,16 @@ def _incidence(B, agent_nodes=None, agent_labels=None, artifact_labels=None):
     return _Incidence(agents, artifacts, R)
 
 
+def _is_unlabeled(B, axis):
+    """True if a matrix, or the *axis* of a ``DataFrame``, has only positions."""
+    import numpy as np
+
+    if not (hasattr(B, "index") and hasattr(B, "columns")):
+        return True
+    labels = np.asarray(getattr(B, axis))
+    return labels.dtype.kind in "iu" and np.array_equal(labels, np.arange(len(labels)))
+
+
 def _degrees(R: Any) -> tuple[np.ndarray, np.ndarray]:
     """Return ``(agent_degrees, artifact_degrees)`` of a sparse incidence."""
     import numpy as np
@@ -1770,8 +1780,8 @@ def bicm(
         Probability matrix of shape ``(n_agents, n_artifacts)`` where
         ``P[i, k]`` is the estimated probability of an edge between
         agent ``i`` and artifact ``k``.  Rows and columns are ordered by
-        ``str`` of their labels, or as in *B* if *B* is an array without
-        labels.
+        ``str`` of their labels, or as in *B* if *B* is an array or a
+        ``DataFrame`` without labels (pandas numbers them from 0).
     (P, agents, artifacts) : tuple
         Returned when ``return_labels=True``.
 
@@ -1822,12 +1832,12 @@ def bicm(
     )
     P = Q[row_class][:, col_class]
     agents, artifacts = inc.agents, inc.artifacts
-    if not isinstance(B, nx.Graph) and not hasattr(B, "columns"):
-        # Without labels the result has the order of the matrix.
-        if agent_labels is None:
+    if not isinstance(B, nx.Graph):
+        # Without labels the result has the order of the matrix or table.
+        if agent_labels is None and _is_unlabeled(B, "index"):
             P = P[np.argsort(agents)]
             agents = sorted(agents)
-        if artifact_labels is None:
+        if artifact_labels is None and _is_unlabeled(B, "columns"):
             P = P[:, np.argsort(artifacts)]
             artifacts = sorted(artifacts)
     if return_labels:
