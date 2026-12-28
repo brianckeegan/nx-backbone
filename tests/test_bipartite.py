@@ -1729,6 +1729,15 @@ def test_projection_hand_computed():
         assert got == pytest.approx(expected, rel=1e-12), method
 
 
+def test_backbone_from_projection_warns_about_weight():
+    B = nx.davis_southern_women_graph()
+    expected = backbone_from_projection(B)
+    with pytest.warns(DeprecationWarning, match="weight has no effect") as caught:
+        H = backbone_from_projection(B, weight="w")
+    assert caught[0].filename == __file__
+    assert set(H.edges) == set(expected.edges)
+
+
 def test_projection_functions_match_dispatch():
     B = _tiny()
     for func, kw, method in [

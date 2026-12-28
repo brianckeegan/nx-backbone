@@ -2698,6 +2698,15 @@ def backbone_from_projection(
             "'sdsm', 'fdsm', 'fixedfill', 'fixedrow', 'fixedcol'."
         )
     check_alpha(alpha, optional=True)
+    if method_l == "sdsm" and "weight" in kwargs:
+        from nx_backbone.statistical import _external_stacklevel
+
+        warnings.warn(
+            "backbone_from_projection: weight has no effect and is deprecated; "
+            "leave it out.",
+            DeprecationWarning,
+            stacklevel=_external_stacklevel(),
+        )
     inc = _incidence(B, agent_nodes, agent_labels, artifact_labels)
     # Score every pair, then threshold uniformly so ``mtc`` sees every test.
     return _score_pairs(
