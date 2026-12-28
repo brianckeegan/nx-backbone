@@ -525,7 +525,7 @@ NUMBERS = [
         "print(result.validated) # {*} print(",
         lambda: (
             nb.statistically_validated_hypergraph(
-                [(1, 2)] * 5 + [(3, 4)] * 100, alpha=ALPHA
+                [(1, 2)] * 5 + [(3, 4), (4, 5), (5, 6), (6, 3)] * 25, alpha=ALPHA
             ).validated,
         ),
     ),

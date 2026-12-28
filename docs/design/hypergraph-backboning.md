@@ -335,7 +335,7 @@ These are stdlib + networkx only and return plain hyperedge collections.
 Statistical sui generis methods (**implemented**): `statistically_validated_hypergraph`
 (SVH) and `statistically_validated_cores` (SVC) — the Musciotto, Battiston &
 Mantegna (2021) null-model validation, faithfully re-implemented from HGX
-`get_svh`/`get_svc` with a lazy `scipy` dependency (binomial tail + Benjamini-Hochberg
+`get_svh`/`get_svc` with a lazy `scipy` dependency (exact hypergeometric tail for SVH, binomial for SVC, + Benjamini-Hochberg
 FDR). P-values verified exactly against `scipy.stats.binom`.
 
 ### 9.5 Testing strategy

@@ -971,8 +971,9 @@ print(f"{len(meeting_log)} meetings among {len(colleagues)} colleagues")
 # Mantegna (2021) tests every observed hyperedge against a **null model**, a
 # random baseline that keeps how active each person is. Within each order
 # :math:`k`, with :math:`n_k` meetings of that size and :math:`d_i` of them
-# including person :math:`i`, the number of times a group meets is compared
-# with a binomial distribution whose mean is
+# including person :math:`i`, each person's meetings are drawn at random from
+# the :math:`n_k`. The number of times a group meets is compared with the
+# number of meetings that all its members then share, whose mean is
 # :math:`n_k \prod_i (d_i / n_k)`. The **p-value** is the chance of seeing the
 # group meet at least as often under that baseline. Because thousands of
 # groups are tested, the p-values are controlled with the Benjamini-Hochberg

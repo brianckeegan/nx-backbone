@@ -43,7 +43,7 @@ enron_emails,maximum_spanning_tree_backbone,0.0053
 enron_emails,jaccard_backbone,0.00933
 enron_emails,adamic_adar_index,0.013
 enron_emails,neighborhood_overlap,0.0061
-enron_emails,statistically_validated_hypergraph,0.00292
+enron_emails,statistically_validated_hypergraph,0.144
 enron_emails,mdl_hypergraph_backbone,0.325
 drug_classes,disparity_filter,0.0283
 drug_classes,lans_filter,0.0293
@@ -56,7 +56,7 @@ drug_classes,maximum_spanning_tree_backbone,0.0336
 drug_classes,jaccard_backbone,0.065
 drug_classes,adamic_adar_index,0.0835
 drug_classes,neighborhood_overlap,0.039
-drug_classes,statistically_validated_hypergraph,0.00599
+drug_classes,statistically_validated_hypergraph,0.731
 drug_classes,mdl_hypergraph_backbone,1.3
 us_airports,disparity_filter,0.00962
 us_airports,lans_filter,0.0105

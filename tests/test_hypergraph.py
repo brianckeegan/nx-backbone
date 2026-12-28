@@ -3,6 +3,7 @@
 import itertools
 import math
 import random
+from fractions import Fraction
 
 import pytest
 
@@ -353,24 +354,65 @@ def test_mdl_auto_is_best_of_edge_and_node():
 # ---------------------------------------------------------------------------
 
 
-def test_svh_pvalue_matches_binomial():
-    from scipy.stats import binom
+def _overlap_tail(observed, n_instances, degrees):
+    """P(all sets share >= observed instances), as an exact fraction."""
+    law = {degrees[0]: Fraction(1)}
+    for d in degrees[1:]:
+        new = dict.fromkeys(range(d + 1), Fraction(0))
+        for x, p in law.items():
+            for y in range(min(x, d) + 1):
+                ways = math.comb(x, y) * math.comb(n_instances - x, d - y)
+                new[y] += p * Fraction(ways, math.comb(n_instances, d))
+        law = new
+    return sum(p for y, p in law.items() if y >= observed)
+
+
+def test_svh_pvalue_is_exact():
+    from scipy.stats import hypergeom
 
     edges = [(1, 2)] * 5 + [(1, 3), (2, 4), (3, 4), (5, 6)]
     result = statistically_validated_hypergraph(edges)
     # order-2 instances N=9; node 1 and 2 each have degree 6; {1,2} co-occurs 5x.
-    expected = binom.sf(5 - 1, 9, (6 / 9) * (6 / 9))
+    expected = hypergeom.sf(5 - 1, 9, 6, 6)
     assert result.pvalues[frozenset({1, 2})] == pytest.approx(expected)
+    # In every tie of the same size: a binomial approximation gives 0.011.
+    edges = [("a", "b")] * 90 + [("c", "d")] * 10
+    p = statistically_validated_hypergraph(edges).pvalues[frozenset("ab")]
+    assert p == pytest.approx(1 / math.comb(100, 90))
+    rng = random.Random(5)
+    for _ in range(60):
+        n_instances = rng.randint(2, 40)
+        degrees = [rng.randint(1, n_instances) for _ in range(rng.randint(2, 6))]
+        for observed in {1, (min(degrees) + 1) // 2, min(degrees)}:
+            expected = float(_overlap_tail(observed, n_instances, degrees))
+            p = hg._intersection_pvalue(observed, n_instances, degrees)
+            assert p == pytest.approx(expected, rel=1e-9, abs=0)
+
+
+def test_svh_pvalues_of_very_active_nodes(monkeypatch):
+    # Thousands of possible overlaps, of which only the likely ones are kept.
+    from scipy.stats import hypergeom
+
+    args = (1500, 20_000, [5000, 9000, 12_000])
+    x = range(1500, 5001)
+    expected = sum(
+        hypergeom.pmf(x, 20_000, 9000, 5000) * hypergeom.sf(1499, 20_000, 12_000, x)
+    )
+    p = hg._intersection_pvalue(*args)
+    assert 1e-12 < p < 1e-3
+    assert p == pytest.approx(expected, rel=1e-8)
+    monkeypatch.setattr(hg, "_MAX_CELLS", 7)
+    assert hg._intersection_pvalue(*args) == pytest.approx(p, rel=1e-12)
 
 
 def test_svh_validates_over_represented_pair():
-    # {1,2} recurs 5x; a high-multiplicity background pair inflates the instance
-    # count so the planted pair is significant while the background is not.
-    edges = [(1, 2)] * 5 + [(3, 4)] * 100
+    # {1,2} recurs 5x and these nodes meet no one else; the other nodes meet
+    # both of their neighbors equally often.
+    edges = [(1, 2)] * 5 + [(3, 4), (4, 5), (5, 6), (6, 3)] * 25
     result = statistically_validated_hypergraph(edges, alpha=0.05)
     assert isinstance(result, ValidatedHypergraph)
     assert frozenset({1, 2}) in result.validated
-    assert frozenset({3, 4}) not in result.validated  # expected background
+    assert result.validated == [frozenset({1, 2})]
     assert result.method == "svh"
 
 
@@ -575,24 +617,20 @@ def test_svc_order_with_all_groups_dropped():
     assert all(len(g) == 3 for g in result.pvalues)
 
 
-def test_svh_svc_vectorised_pvalues_match_scalar():
+def test_svc_vectorized_pvalues_match_scalar():
     from scipy.stats import binom
 
     rng = random.Random(3)
     edges = [tuple(rng.sample(range(15), rng.randint(2, 4))) for _ in range(60)]
     weights = [rng.randint(1, 5) for _ in edges]
-    result = svh(edges, weights=weights)
-    norm, mult = hg._normalize_multiplicities(edges, weights)
-    for order in {len(e) for e in norm}:
-        members = [(e, w) for e, w in zip(norm, mult) if len(e) == order]
-        n = sum(w for _, w in members)
-        degree = {}
-        for e, w in members:
-            for v in e:
-                degree[v] = degree.get(v, 0) + w
-        for e, w in members:
-            scalar = hg._svh_pvalue(w, n, [degree[v] for v in e], binom)
-            assert result.pvalues[e] == scalar
+    result = svc(edges, weights=weights)
+    n = sum(weights)
+    degree = dict.fromkeys(range(15), 0)
+    for e, w in zip(edges, weights, strict=True):
+        for v in e:
+            degree[v] += w
+    for g, p in result.pvalues.items():
+        assert p == hg._svh_pvalue(result.counts[g], n, [degree[v] for v in g], binom)
 
 
 def _reference_greedy_node(n_edges, edges, neighbors, wterm):

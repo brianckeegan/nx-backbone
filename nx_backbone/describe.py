@@ -1151,8 +1151,8 @@ METHODS = {
     ),
     "statistically_validated_hypergraph": Method(
         "the statistically validated hypergraph (SVH)",
-        "which tests each hyperedge's multiplicity against a binomial null "
-        "model that preserves node activity within each order",
+        "which tests each hyperedge's multiplicity against a hypergeometric "
+        "null model that preserves node activity within each order",
         ("musciotto2021",), H, test=True, builtin_mtc="bh",
     ),
     "statistically_validated_cores": Method(

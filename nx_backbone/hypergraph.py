@@ -1551,6 +1551,74 @@ def _bh_threshold(pvalues, alpha, n_possible):
     return threshold
 
 
+def _intersection_pvalue(observed, n_instances, degrees):
+    """P(X >= observed) for the size X of the overlap of random sets.
+
+    Each set holds ``d`` of the *n_instances* instances, for ``d`` in *degrees*
+    (Musciotto et al. 2021, Eqs. 1-3).  The overlap of the first sets is
+    followed from set to set: an overlap of ``x`` becomes ``y`` with the
+    hypergeometric probability ``C(x, y) C(N - x, d - y) / C(N, d)``.
+    """
+    import numpy as np
+    from scipy.special import gammaln
+
+    n, total = observed, n_instances
+    first, *middle, last = sorted(degrees)
+
+    def log_ways(x, y, d):
+        """Log probability of ``y`` out of ``x``, and -inf if impossible."""
+        gone = x - y
+        rest = total - d - gone
+        with np.errstate(invalid="ignore"):
+            value = (
+                gammaln(x + 1.0) + gammaln(total - x + 1.0)
+                - gammaln(y + 1.0) - gammaln(d - y + 1.0)
+                - gammaln(gone + 1.0) - gammaln(rest + 1.0)
+                + gammaln(d + 1.0) + gammaln(total - d + 1.0)
+                - gammaln(total + 1.0)
+            )  # fmt: skip
+        return np.where((gone >= 0) & (rest >= 0) & (y <= d), value, -np.inf)
+
+    drop = 1e-14  # leave out unlikely overlaps, but not more than this share
+    while True:
+        size, mass, lost = np.array([first]), np.array([1.0]), 0.0
+        for d in middle:
+            # An overlap below n cannot grow back to n.
+            y = np.arange(n, min(size[-1], d) + 1)
+            step = max(1, _MAX_CELLS // len(y))
+            mass = np.sum(
+                [
+                    mass[i : i + step]
+                    @ np.exp(log_ways(size[i : i + step, None], y, d))
+                    for i in range(0, len(size), step)
+                ],
+                axis=0,
+            )
+            low = int(np.searchsorted(np.cumsum(mass), drop, side="right"))
+            high = int(np.searchsorted(np.cumsum(mass[::-1]), drop, side="right"))
+            keep = slice(low, max(low, len(mass) - high))
+            lost += mass[:low].sum() + mass[keep.stop :].sum()
+            size, mass = y[keep], mass[keep]
+            if not len(size):
+                break
+        if len(size):
+            # The n-th instance shared with the last set is the j-th of x with
+            # the probability of n - 1 in the first j - 1, then one more.
+            j = np.arange(n, size[-1] + 1)
+            nth = np.exp(log_ways(j - 1, np.array(n - 1), last))
+            nth *= (last - n + 1) / (total - j + 1)
+            pvalue = float(mass @ np.cumsum(nth)[size - n])
+        else:
+            pvalue = 0.0
+        if drop == 0 or lost <= 1e-10 * pvalue:
+            return min(pvalue, 1.0)
+        drop = 1e-10 * pvalue / (3 * len(degrees))
+
+
+# The largest array of transition probabilities made at once.
+_MAX_CELLS = 2_000_000
+
+
 def _svh_pvalue(observed, n_instances, degrees, binom):
     """Upper-tail p-value P(X >= observed) with X ~ Binomial(N, prod d_i / N)."""
     p = 1.0
@@ -1607,9 +1675,16 @@ def statistically_validated_hypergraph(
     order: with ``N`` order-``k`` instances and node activities ``d_i`` (number
     of order-``k`` instances containing node ``i``), the probability of seeing a
     group co-occur at least ``n`` times is ``P(X >= n)`` for
-    ``X ~ Binomial(N, prod_i d_i / N)``.  P-values are validated with a
+    the number ``X`` of instances that all members share if each node's ``d_i``
+    instances are drawn at random from the ``N``.  This is the exact
+    distribution of the paper (Eqs. 1-3), an iterated hypergeometric; for a
+    pair it is the hypergeometric distribution.  P-values are validated with a
     Benjamini-Hochberg FDR at level *alpha* (corrected for the number of
     possible order-``k`` hyperedges).
+
+    Hypergraphx approximates this distribution by
+    ``Binomial(N, prod_i d_i / N)``.  Its p-values are close to the exact ones
+    unless some nodes take part in a large share of the instances.
 
     Unlike :func:`mdl_hypergraph_backbone` (an information-theoretic, parameter-
     free method), this is a statistical hypothesis test requiring a significance
@@ -1659,8 +1734,6 @@ def statistically_validated_hypergraph(
     >>> isinstance(result.validated, list)
     True
     """
-    from scipy.stats import binom
-
     _check_alpha(alpha)
     edges, mult = _normalize_multiplicities(hyperedges, weights)
     result = ValidatedHypergraph(alpha=alpha, method="svh")
@@ -1688,12 +1761,10 @@ def statistically_validated_hypergraph(
             for node in e:
                 degree[node] = degree.get(node, 0) + w
 
-        pvals = _svh_pvalues(
-            [w for _, w in members],
-            n_instances,
-            [[degree[n] for n in e] for e, _ in members],
-            binom,
-        )
+        # Groups with the same counts have the same p-value.
+        tests = [(w, tuple(sorted(degree[v] for v in e))) for e, w in members]
+        table = {t: _intersection_pvalue(t[0], n_instances, t[1]) for t in set(tests)}
+        pvals = [table[t] for t in tests]
         n_possible = math.comb(len(order_nodes), order)
         threshold = _bh_threshold(pvals, alpha, n_possible)
 
@@ -1913,7 +1984,7 @@ _COMPLEXITY = {
     "statistically_validated_hypergraph": {
         "time": "O(sum_e |e| + m log m)",
         "space": "O(m + n)",
-        "notes": "m=hyperedges, n=nodes; per-order binomial tests with FDR.",
+        "notes": "m=hyperedges, n=nodes; per-order hypergeometric tests with FDR.",
     },
     "statistically_validated_cores": {
         "time": "O(sum_e 2^|e|)",
