@@ -424,7 +424,7 @@ def strongest_n_ties(
     >>> sorted(boolean_filter(H, "strongest_n_ties_keep").edges())
     [('a', 'b')]
     """
-    if n < 1:
+    if not n >= 1:  # also refuses NaN
         raise ValueError("n must be >= 1")
     if rule not in ("either", "both"):
         raise ValueError(f"rule must be 'either' or 'both', got {rule!r}")
@@ -841,7 +841,7 @@ def node_degree_filter(G: nx.Graph, min_degree: int = 1) -> nx.Graph:
     >>> sorted(boolean_filter(H, "node_degree_keep").edges())
     [(1, 2)]
     """
-    if min_degree < 0:
+    if not min_degree >= 0:  # also refuses NaN
         raise ValueError("min_degree must be >= 0")
     H = G.copy()
     keep_nodes = {n for n, deg in G.degree() if deg >= min_degree}
