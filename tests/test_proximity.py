@@ -117,6 +117,12 @@ class TestSelfLoops:
             for u, v in plain.edges():
                 assert H[u][v][attr] == P[u][v][attr], attr
 
+    def test_self_loops_score_zero(self, looped):
+        # A node shares all its neighbors with itself, which would beat every edge.
+        for func, attr in [*NEIGHBORHOOD_SCORES, (local_path_index, "lp")]:
+            for G in (looped, looped.to_directed()):
+                assert func(G)[0][0][attr] == 0, attr
+
     def test_local_path_index_ignores_self_loops(self, looped):
         plain = looped.copy()
         plain.remove_edge(0, 0)
