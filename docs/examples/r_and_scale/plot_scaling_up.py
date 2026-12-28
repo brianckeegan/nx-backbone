@@ -25,11 +25,9 @@ your machine will take on your data.
 import contextlib
 import os
 import platform
-import re
 import time
 import tracemalloc
 from datetime import date
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import networkx as nx
@@ -45,7 +43,6 @@ from _figures.tutorial import TutorialFigures
 
 # sphinx_gallery_end_ignore
 
-DOCS = Path(nb.__file__).resolve().parents[1] / "docs"  # this repository's docs
 # sphinx_gallery_start_ignore
 # Light and dark SVG pairs, from the docs' tutorial figure helper.
 figures = TutorialFigures("scaling_up")
@@ -168,8 +165,7 @@ print(
 #        :func:`~nx_backbone.edge_betweenness_filter`,
 #        :func:`~nx_backbone.h_backbone`,
 #        :func:`~nx_backbone.glab_filter`
-#      - Time grows about with m squared on sparse graphs; a backend can
-#        help some of them
+#      - Time grows about with m squared on sparse graphs
 #    * - ``O(n_a^2 n_f)``
 #      - The projection models, :func:`~nx_backbone.sdsm`,
 #        :func:`~nx_backbone.fixedfill`, ...;
@@ -448,10 +444,10 @@ figures.show(
 #
 # NetworkX can hand an algorithm to a *backend*, a separately installed
 # package such as nx-parallel (several CPU cores) or nx-cugraph (an NVIDIA
-# GPU). No backend implements a backbone method itself, but the
-# shortest-path methods spend their time in NetworkX algorithms that
-# backends do implement, such as edge betweenness. Listing a backend in
-# ``nx.config.backend_priority`` lets those inner calls run on it:
+# GPU). No backend implements a backbone method itself, but
+# :func:`~nx_backbone.edge_betweenness_filter` and
+# :func:`~nx_backbone.h_backbone` run edge betweenness on a backend if you
+# list one in ``nx.config.backend_priority``:
 #
 # .. code-block:: python
 #
@@ -459,95 +455,9 @@ figures.show(
 #    with nx.config.backend_priority(algos=["parallel"]):
 #        H = nb.edge_betweenness_filter(G)
 #
-# These timings were *not* measured in this build: they are the committed
-# measurements in :doc:`/user_guide/backends`, read from that page here. They
-# were recorded on 2026-11-01 with ``scripts/benchmark_backends.py`` on a
-# 4-CPU machine (Python 3.13, NetworkX 3.7, nx-parallel 0.4), on a
-# 1,000-node Barabási-Albert graph, best of 3 runs.
-
-table = (DOCS / "user_guide" / "backends.rst").read_text(encoding="utf-8")
-backend_rows = [
-    (name, float(nx_s), float(par_s))
-    for name, nx_s, par_s in re.findall(
-        r"^``(\w+)``\s+([\d.]+)\s+([\d.]+)\s+[\d.]+\s+\S+\s*$", table, flags=re.M
-    )
-]
-for name, nx_s, par_s in backend_rows:
-    print(f"{name:26s} NetworkX {nx_s:5.2f} s   nx-parallel {par_s:5.2f} s")
-
-
-# sphinx_gallery_start_ignore
-def draw_backends(mode):
-    p = style.palette(mode)
-    base, parallel = style.categorical(2, mode)
-    fig, ax = plt.subplots(figsize=(6.4, 3.2), layout="constrained")
-    rows = sorted(backend_rows, key=lambda r: r[1] / r[2])
-    for y, (_name, nx_s, par_s) in enumerate(rows):
-        ax.plot([nx_s, par_s], [y, y], color=p.hairline, lw=2.0, zorder=1)
-        ax.scatter(nx_s, y, s=46, marker="o", c=base, edgecolors=p.surface, zorder=3)
-        ax.scatter(
-            par_s, y, s=50, marker="s", c=parallel, edgecolors=p.surface, zorder=3
-        )
-        ax.annotate(
-            f"{nx_s / par_s:.1f}x",
-            (max(nx_s, par_s), y),
-            xytext=(8, 0),
-            textcoords="offset points",
-            va="center",
-            fontsize=8,
-            color=p.ink,
-        )
-    ax.set_yticks(range(len(rows)), [r[0] for r in rows])
-    ax.tick_params(axis="y", labelcolor=p.ink)
-    ax.set_xlim(0, max(max(r[1], r[2]) for r in rows) * 1.18)
-    ax.set_ylim(-0.6, len(rows) - 0.4)
-    ax.set_xlabel("Seconds (committed measurement, not run in this build)")
-    ax.set_title("NetworkX alone and with nx-parallel, 1,000 nodes")
-    ax.grid(True, axis="x")
-    ax.spines["left"].set_visible(False)
-    handles = [
-        plt.Line2D(
-            [], [], marker="o", linestyle="", color=base, label="NetworkX alone"
-        ),
-        plt.Line2D(
-            [],
-            [],
-            marker="s",
-            linestyle="",
-            color=parallel,
-            label="With nx-parallel",
-        ),
-    ]
-    fig.legend(handles=handles, loc="outside lower center", ncols=2)
-    return fig
-
-
-figures.show(
-    draw_backends,
-    "scaling_up_backends",
-    width="85%",
-    alt=(
-        "Dot plot with one row per method, comparing seconds without and with "
-        "nx-parallel, each row labeled with its speed-up. Edge betweenness and "
-        "the h-backbone are several times faster with nx-parallel; GLAB is "
-        "about the same either way."
-    ),
-    caption=(
-        "The committed nx-parallel measurements from "
-        ":doc:`Backends </user_guide/backends>` (circles: NetworkX alone; "
-        "squares: with "
-        "nx-parallel). The label on each row is the NetworkX time divided by "
-        "the nx-parallel time."
-    ),
-)
-# sphinx_gallery_end_ignore
-
-# %%
-# Only the methods built on edge betweenness gain: nx-parallel implements
-# edge betweenness, but not the single-source search that GLAB runs once per
-# node. The results were the same with and
-# without the backend, up to the last bits of the betweenness sums. Measure
-# on your own graphs and hardware before relying on a speed-up.
+# Try it before you rely on it. Without a backend, these methods search with
+# SciPy, which was faster than nx-parallel on our machine with 4 CPUs.
+# :doc:`/user_guide/backends` has the measurements.
 #
 # Memory tips
 # -----------
@@ -556,9 +466,9 @@ figures.show(
 #   :func:`~nx_backbone.threshold_filter` on a scored graph is cheap.
 #   Keep the scored graph and try several alphas on it.
 # - **Avoid all-pairs memory on big graphs.**
-#   :func:`~nx_backbone.doubly_stochastic_filter` and
-#   :func:`~nx_backbone.local_path_index` use memory that grows with
-#   n squared (see :doc:`/user_guide/complexity`).
+#   :func:`~nx_backbone.local_path_index`, and
+#   :func:`~nx_backbone.doubly_stochastic_filter` with ``smoothing``, use
+#   memory that grows with n squared (see :doc:`/user_guide/complexity`).
 # - **Know what a scorer returns.** :func:`~nx_backbone.sdsm` and
 #   :func:`~nx_backbone.fdsm` return every pair of agents with its
 #   p-value, ``n_a (n_a - 1) / 2`` edges (for the sparse incidence above,

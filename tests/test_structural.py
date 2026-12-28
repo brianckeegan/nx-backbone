@@ -5,11 +5,13 @@ rejection, empty graphs, mixed labels, no input mutation) is covered by
 ``test_api_contract.py``.
 """
 
+import contextlib
 import itertools
 import math
 import random
 import warnings
 from fractions import Fraction
+from types import SimpleNamespace
 
 import networkx as nx
 import numpy as np
@@ -17,14 +19,17 @@ import pytest
 
 import nx_backbone as nb
 from nx_backbone import (
+    _paths,
     boolean_filter,
     doubly_stochastic_filter,
     edge_betweenness_filter,
     effective_resistance_sparsifier,
+    glab_filter,
     global_sparsification,
     global_threshold_filter,
     h_backbone,
     high_salience_skeleton,
+    hybrid,
     local_scaling_backbone,
     maximum_spanning_tree_backbone,
     metric_backbone,
@@ -2040,10 +2045,114 @@ def test_shortest_path_backbones_match_networkx(case):
 def test_searches_in_blocks_give_the_same_result(monkeypatch):
     G = nx.les_miserables_graph()
     whole = high_salience_skeleton(G), metric_backbone(G)
-    distances = structural._distances_from_each
     n = len(G)
-    monkeypatch.setattr(structural, "_BLOCK", 5 * n)
-    assert sum(1 for _ in distances(n, *structural._length_arrays(G, "weight"))) == n
+    monkeypatch.setattr(_paths, "_BLOCK", 5 * n)
+    arrays = structural._inverse_lengths(G, "weight")
+    assert sum(1 for _ in _paths.distances_from_each(n, *arrays)) == n
     parts = high_salience_skeleton(G), metric_backbone(G)
     for a, b in zip(whole, parts, strict=True):
         assert nx.utils.graphs_equal(a, b)
+
+
+def _random_lengths(case, directed):
+    """Small random graphs with the weights of ``_LENGTH_CASES[case]``."""
+    rng = random.Random(case)
+    for seed in range(25):
+        G = nx.gnp_random_graph(rng.randint(0, 12), 0.35, seed=seed, directed=directed)
+        for *_, data in G.edges(data=True):
+            data["weight"] = _LENGTH_CASES[case](rng)
+        yield G
+
+
+@pytest.mark.parametrize("directed", [False, True])
+@pytest.mark.parametrize("case", _LENGTH_CASES)
+def test_edge_betweenness_matches_networkx(case, directed):
+    for G in _random_lengths(case, directed):
+        P = G.copy()
+        for u, v, data in G.edges(data=True):
+            data["length"] = 1 / float(data["weight"])
+            if not math.isfinite(1 / float(data["weight"])):
+                P.remove_edge(u, v)
+            else:
+                P[u][v]["length"] = data["length"]
+        for weight, paths, length in (("weight", P, "length"), (None, G, None)):
+            H = edge_betweenness_filter(G, weight=weight)
+            expected = nx.edge_betweenness_centrality(paths, weight=length)
+            for u, v, score in H.edges(data="edge_betweenness"):
+                other_way = 0 if directed else expected.get((v, u), 0)
+                known = expected.get((u, v), other_way)
+                assert score == pytest.approx(known, abs=1e-12)
+
+
+@pytest.mark.parametrize("directed", [False, True])
+@pytest.mark.parametrize("case", _LENGTH_CASES)
+def test_glab_involvement_matches_the_search_from_each_node(case, directed):
+    def length(u, v, data):
+        return 1.0 / float(data["weight"])
+
+    for G in _random_lengths(case, directed):
+        G.add_edges_from([(0, 0, {"weight": 1})] if len(G) else [])
+        for by in (length, None):
+            with contextlib.suppress(_paths.NotComputable):
+                found = list(hybrid._involvements(G, list(G), by))
+                for i, shares in zip(G, found, strict=True):
+                    assert shares == pytest.approx(hybrid._involvement(G, i, by))
+
+
+def test_paths_counted_in_blocks_are_the_same(monkeypatch):
+    G = nx.les_miserables_graph()
+    methods = (edge_betweenness_filter, h_backbone, glab_filter)
+    whole = [method(G) for method in methods]
+    monkeypatch.setattr(_paths, "_BLOCK", 1)  # one node at a time
+    for method, H in zip(methods, whole, strict=True):
+        for (*_, a), (*_, b) in zip(
+            method(G).edges(data=True), H.edges(data=True), strict=True
+        ):
+            assert a == pytest.approx(b)
+
+
+def test_too_many_paths_are_left_to_networkx():
+    G = nx.Graph()  # 1,100 squares in a row: 2 ** 1100 paths from end to end
+    for i in range(0, 3300, 3):
+        G.add_edges_from([(i, i + 1), (i, i + 2), (i + 1, i + 3), (i + 2, i + 3)])
+    arrays = _paths.length_arrays(G, [(u, v, 1.0) for u, v in G.edges()])
+    with np.errstate(over="ignore"), pytest.raises(_paths.NotComputable):
+        list(_paths.path_dependencies(len(G), *arrays, [0]))
+
+
+def test_edge_betweenness_runs_on_a_backend_that_is_set_up(monkeypatch, request):
+    if request.config.nx_test_backend:
+        pytest.skip("runs under a test backend already")
+    G = nx.karate_club_graph()
+    methods = (edge_betweenness_filter, h_backbone)
+    default = [method(G) for method in methods]
+    calls = []
+    original = nx.edge_betweenness_centrality
+
+    def spy(*args, **kwargs):
+        calls.append(kwargs)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(nx, "edge_betweenness_centrality", spy)
+    assert [len(method(G)) for method in methods] == [34, 34] and not calls
+    # A list with an unknown name is refused, so replace how the list is read.
+    config = SimpleNamespace(backend_priority=SimpleNamespace(algos=["gpu"]))
+    monkeypatch.setattr(nx, "config", config)
+    found = [getattr(m, "orig_func", m)(G) for m in methods]
+    assert len(calls) == 2
+    for A, B in zip(default, found, strict=True):
+        for (*_, a), (*_, b) in zip(
+            A.edges(data=True), B.edges(data=True), strict=True
+        ):
+            assert a == pytest.approx(b)
+
+
+def test_edge_betweenness_breaks_ties_by_name_despite_rounding():
+    G = nx.star_graph(30)  # every edge has the same betweenness
+    H = edge_betweenness_filter(G, s=0.2, weight=None)
+    names = sorted((sorted((str(u), str(v))) for u, v in G.edges()), reverse=True)
+    kept = [
+        sorted((str(u), str(v)))
+        for u, v in boolean_filter(H, "edge_betweenness_keep").edges()
+    ]
+    assert sorted(kept, reverse=True) == names[:6]

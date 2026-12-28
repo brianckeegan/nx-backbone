@@ -196,16 +196,55 @@ def _node_importance(G, degree, length, c):
     link ``(i, j)`` seen from *i*, where ``I_ij`` is the involvement over
     the links leaving *i* in *G* (its successors if *G* is directed).
     """
+    from nx_backbone._paths import NotComputable
+
+    sources = [i for i in G if degree[i] >= 2]
+    try:
+        involvements = _involvements(G, sources, length)
+    except NotComputable:
+        involvements = [_involvement(G, i, length) for i in sources]
     si = {}
-    for i in G:
-        if degree[i] < 2:
-            continue
-        involvement = _involvement(G, i, length)
+    for i, involvement in zip(sources, involvements, strict=True):
         exponent = (degree[i] - 1) ** c
         for j, inv in involvement.items():
             if j != i:  # not a self-loop
                 si[(i, j)] = max(0.0, 1.0 - inv) ** exponent
     return si
+
+
+def _involvements(G, sources, length):
+    """:func:`_involvement` of all *sources*, searched together by SciPy.
+
+    The paths from *i* that leave via *j* are those that use the edge
+    ``(i, j)``, so the involvement is a share that ``path_dependencies`` gives.
+    """
+    from nx_backbone import _paths
+
+    edges = (
+        (u, v, 1.0 if length is None else length(u, v, data))
+        for u, v, data in G.edges(data=True)
+        if u != v
+    )
+    nodes, index = list(G), {v: i for i, v in enumerate(G)}
+    tails, heads, lengths = _paths.length_arrays(G, edges)
+    found = {i: dict.fromkeys(G[i], 0.0) for i in sources}
+    for root, edge, share in _paths.path_dependencies(
+        len(G), tails, heads, lengths, [index[i] for i in sources], rel_tol=1e-9
+    ):
+        leaves = tails[edge] == root
+        for i, j, x in zip(
+            root[leaves].tolist(),
+            heads[edge[leaves]].tolist(),
+            share[leaves].tolist(),
+            strict=True,
+        ):
+            found[nodes[i]][nodes[j]] = x
+    # Every path ends somewhere: together, the shares count the nodes reached.
+    for involvement in found.values():
+        reachable = round(math.fsum(involvement.values()))
+        for j in involvement if reachable else ():
+            involvement[j] /= reachable
+    return found.values()
 
 
 def _involvement(G, source, length):
