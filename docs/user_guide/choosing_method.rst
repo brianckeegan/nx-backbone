@@ -66,7 +66,8 @@ These need a step or a method of their own first.
      - The same methods as above, if the tables below say *yes* under **Directed**. Keep
        the graph directed: the tests then tell what a node sends from what it receives. To find flows that are not returned, use
        :func:`~nx_backbone.direction_filter`. See :doc:`directed_graphs`.
-   * - Two kinds of nodes: people and events, authors and papers
+   * - Two kinds of nodes: people and events, authors and papers (a
+       :term:`two-mode network`)
      - :func:`~nx_backbone.sdsm`. It projects the network onto one kind of node
        and tests whether two of them share more than their degrees explain. See
        :doc:`../tutorials/bipartite_backbone`.
@@ -100,8 +101,8 @@ These need a step or a method of their own first.
 Choosing a statistical method
 -----------------------------
 
-A significance test compares each weight with a null model, and its p-value
-answers only the question that this model asks. So choose the question first:
+A significance test compares each weight with a :term:`null model`, a random version of
+the network, and its :term:`p-value` answers only the question that this model asks. So choose the question first:
 
 .. list-table::
    :header-rows: 1
@@ -135,8 +136,8 @@ answers only the question that this model asks. So choose the question first:
 Is the network sparse?
 ~~~~~~~~~~~~~~~~~~~~~~
 
-In most networks, most pairs of nodes have no link at all, and this decides
-which p-values you can use as they are.
+In most networks, most pairs of nodes have no link at all (they are
+:term:`sparse <sparse network>`), and this decides which p-values you can use as they are.
 
 The disparity filter looks only at the links that exist. The marginal likelihood,
 noise-corrected, hypergeometric, covariate and ECM filters give the probability of
