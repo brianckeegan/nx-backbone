@@ -22,7 +22,9 @@ from __future__ import annotations
 
 import importlib
 import json
+import math
 import os
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Literal, overload
 
 import networkx as nx
@@ -30,7 +32,7 @@ import networkx as nx
 from nx_backbone.hypergraph import _sorted_labels
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable, Iterable, Mapping
+    from collections.abc import Hashable, Iterable
     from typing import IO, Any
 
     from nx_backbone._typing import Hyperedge, Hyperedges
@@ -230,8 +232,8 @@ def write_hif(
     Raises
     ------
     ValueError
-        If *weights* does not match *hyperedges* in length, or *network_type*
-        is not a valid HIF network type.
+        If *weights* does not match *hyperedges* in length or has a value that
+        is not finite, or *network_type* is not a valid HIF network type.
     networkx.NetworkXNotImplemented
         If *network_type* is ``"directed"`` (hyperedges here are undirected).
 
@@ -258,6 +260,9 @@ def write_hif(
         weights = list(weights)
         if len(weights) != len(raw):
             raise ValueError("weights must have the same length as hyperedges")
+        for w in weights:
+            if isinstance(w := _to_builtin(w), float) and not math.isfinite(w):
+                raise ValueError(f"weights must be finite; got {w!r}")
 
     incidences = []
     node_records: dict[Hashable, dict[str, Any]] = {}
@@ -357,7 +362,7 @@ def read_hif(
     >>> [sorted(e) for e in edges], weights
     ([[1, 2, 3], [3, 4]], [2, 1])
     """
-    if isinstance(source, dict):
+    if isinstance(source, Mapping):
         hif = source
     elif isinstance(source, (str, os.PathLike)):
         with open(source, encoding="utf-8") as handle:
