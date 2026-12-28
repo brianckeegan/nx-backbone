@@ -166,3 +166,15 @@ The results are in the ``breakup_*.csv`` files in `docs/_data
         H = nb.threshold_filter(scored, "disparity_pvalue", alpha)
         left = max(map(len, nx.connected_components(H)), default=0)
         print(alpha, H.number_of_edges(), round(left / full, 2))
+
+.. code-block:: none
+
+    0.5 2348 0.81
+    0.2 1223 0.64
+    0.1 781 0.53
+    0.05 493 0.44
+    0.01 177 0.25
+
+Each row has the cutoff, the number of edges kept, and the share of the airports that are
+still in the largest component. At 0.05, 493 of the 4,140 edges are left, and they still join
+44% of the airports. Nothing breaks at once here: each stricter cutoff costs some airports.

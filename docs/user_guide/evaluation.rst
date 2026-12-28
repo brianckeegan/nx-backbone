@@ -62,7 +62,12 @@ side::
 
     results = nb.compare_backbones(G, backbones)
 
-The result maps each name to its measures. By default these are the three shares; pass
+    results["mst"]
+    # {'node_fraction': 1.0, 'edge_fraction': 0.299..., 'weight_fraction': 0.446...}
+
+The result maps each name to its measures. The spanning tree, for example, keeps 30% of the
+edges, and with them every character and 45% of the weight. By default the measures are
+the three shares; pass
 your own as functions of the original graph and the backbone.
 :func:`~nx_backbone.reachability` takes a single graph, so wrap it::
 
@@ -87,6 +92,12 @@ network falls among them::
     result = nb.check_null(G, "marginal_likelihood_filter", seed=1)
     result["edges"]
     # {'observed': 254, 'median': 463.0, 'low': 435.0, 'high': 483.5, ...}
+
+Half of the simulated networks have more edges than ``median`` and half have fewer; 95% lie
+between ``low`` and ``high``. Here the null expects about 463 edges and the network has 254,
+far outside that range: the same characters meet again and again. The other entries of
+``result`` compare the largest weight, the hubs, the clustering and the distances in the
+same way.
 
 It is not a test to pass. A null model is meant to miss what a backbone looks
 for, so the question is which differences there are, and whether they are what
@@ -132,6 +143,9 @@ edge the share of redraws that keep it::
     H = nb.bootstrap_support(G, "maximum_spanning_tree_backbone", seed=0)
     tree = nb.boolean_filter(H, "mst_keep")
     firm = nb.threshold_filter(tree, "bootstrap_support", 0.9, mode="above")
+
+Of the 76 edges of the tree, only 5 are in it in at least 90% of the redraws. The other
+places in the tree could have gone to another edge if a few events had gone differently.
 
 Use it for weights that count events; ``unit=`` sets the weight of one event.
 The support is not the probability that an edge is real, and it overstates how

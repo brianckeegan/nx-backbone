@@ -122,6 +122,9 @@ Collective classification - Link prediction
 Event chain diagram - Event chain methodology
 Network science - Network theory
 
+These are the pairs of articles that share more editors than their popularity explains. Of
+all the pairs, only six pass, and the two articles of each are about the same subject.
+
 What the methods keep
 ---------------------
 
@@ -396,8 +399,8 @@ Up to version 0.5.0, the package had another coauthorship network instead,
 236 articles and 6,391 people with an account. 80% of the people edited only one of
 the articles, and the most active 1% made 32% of the edits. The largest weights in the
 projection therefore point at popular articles: *A\* search algorithm* and *Dijkstra's
-algorithm* share 74 editors. The six pairs that ``sdsm`` keeps, listed above, are
-about the same subject instead.
+algorithm* share 74 editors. ``sdsm`` allows for that, and keeps the six pairs listed above
+instead.
 
 Articles have the day on which they were ``created``. An older article had more time
 to find editors, which ``sdsm`` does not know. :func:`~nx_backbone.load_events` has
