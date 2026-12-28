@@ -4,79 +4,140 @@ Coming from R backbone or netbone
 
 You have a backbone from the R package ``backbone`` or from the Python
 package ``netbone``, perhaps in a published paper or in a colleague's
-script, and you want the same result from ``nx-backbone``. This guide
-maps each of their functions to ours, says where the results match exactly
-and where they differ by design, names the options that reproduce R, and then
-reproduces one R backbone on the Davis Southern Women data, p-value by
-p-value.
+script, and you want the same result from ``nx-backbone``. This page puts the
+calls side by side, lists our function for each of theirs, and says where the
+results differ and which option gives R's result.
 
-R is not installed in the documentation build. Instead, the R results come
-from a *fixture*: a file of outputs that R ``backbone`` wrote once
-(``tests/fixtures/r_backbone.json``, made by
-``scripts/make_reference_fixtures.R``). The test suite compares against the
-same file on every change, so what this page shows is what the tests check.
+The code uses networks that come with NetworkX, so you can run it anywhere,
+without R. Only the last part, `Check against R's own output`_, needs a copy of
+this project's repository.
 """
 
 # %%
-# Why reproduce a reference at all
-# --------------------------------
+# The same backbone in R and in Python
+# ------------------------------------
 #
-# A backbone is a set of edges chosen by a test or a rule, so it is a result,
-# not a picture. Moving a project from one tool to another should not change
-# it. When two independent *implementations* (separately written programs) of
-# the same model agree on every p-value, that is good evidence that both are
-# right. When they disagree, you want to know whether it is a bug or a
-# documented *convention*: a choice the method leaves open, such as whether a
-# threshold keeps ``w > t`` or ``w >= t``.
+# A projection
+# ~~~~~~~~~~~~
 #
-# The R package is described by Neal (2022) and netbone by Yassin et al.
-# (2023). The versions checked here are pinned in the fixtures' metadata,
-# which the next cell reads.
+# The Davis Southern Women data records which of 14 social events each of 18
+# women attended. It is *bipartite*: there are two kinds of node, women
+# (the *agents*) and events (the *artifacts*), and edges only join a woman to
+# an event. Its *projection* joins two women by the number of events they
+# both attended, their *co-occurrence*. Most pairs of women share at least one
+# event, so the projection is dense, and a projection backbone asks which
+# co-occurrences are larger than chance.
+#
+# "Chance" is a *null model*. In the *fixed row* model (Neal et al., 2021)
+# each woman keeps her number of events, but which events she attends is
+# random. A pair is kept when its *p-value*, the probability of a co-occurrence
+# at least as large as the observed one under the null model, is below alpha.
+#
+# In R, with ``I`` the women-by-events incidence matrix (1 where a woman attended
+# an event, 0 elsewhere):
+#
+# .. code-block:: r
+#
+#    library(backbone)
+#    bb <- backbone_from_projection(I, model = "fixedrow", alpha = 0.05)
+#
+# In Python:
 
 import json
 import math
 from pathlib import Path
 
-import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
-from matplotlib.lines import Line2D
 
 import nx_backbone as nb
 
-# sphinx_gallery_start_ignore
-# isort: split
-from _figures import style
-from _figures.tutorial import TutorialFigures
+B = nx.davis_southern_women_graph()
+women = B.graph["top"]
+bb = nb.backbone_from_projection(B, agent_nodes=women, method="fixedrow", alpha=0.05)
 
+n_pairs = math.comb(len(women), 2)
+print(f"{bb.number_of_edges()} of {n_pairs} pairs kept; the five smallest p-values:")
+by_pvalue = sorted(bb.edges(data=True), key=lambda e: e[2]["fixedrow_pvalue"])
+for u, v, d in by_pvalue[:5]:
+    print(
+        f"{d['fixedrow_pvalue']:.3f}  {u} and {v}, {d['weight']:.0f} events in common"
+    )
+
+# sphinx_gallery_start_ignore
+assert bb.number_of_edges() == 17
 # sphinx_gallery_end_ignore
 
-# The fixtures live in the repository's tests/ folder.
-FIXTURES = Path(nb.__file__).resolve().parents[1] / "tests" / "fixtures"
-# sphinx_gallery_start_ignore
-# Figures are written as light and dark SVG pairs by the docs' tutorial
-# figure helper; the page shows the one that matches the reader's theme.
-figures = TutorialFigures("coming_from_r")
-# sphinx_gallery_end_ignore
+# %%
+# These are the 17 pairs that R keeps too. If you have the matrix from R, pass it
+# instead of the graph, with the names of its rows:
 
-R = json.loads((FIXTURES / "r_backbone.json").read_text(encoding="utf-8"))
-NETBONE = json.loads((FIXTURES / "netbone.json").read_text(encoding="utf-8"))
-meta = R["meta"]
-print(
-    f"R {meta['R']}, backbone {meta['backbone']}, fixture generated {meta['generated']}"
+incidence = nx.bipartite.biadjacency_matrix(B, row_order=women)
+from_matrix = nb.backbone_from_projection(
+    incidence, method="fixedrow", alpha=0.05, agent_labels=women
 )
-print(f"netbone {NETBONE['meta']['netbone']}")
+print(
+    "Same backbone from the matrix:", nx.utils.edges_equal(bb.edges, from_matrix.edges)
+)
+
+# sphinx_gallery_start_ignore
+assert nx.utils.edges_equal(bb.edges, from_matrix.edges)
+# sphinx_gallery_end_ignore
+
+# %%
+# A weighted network
+# ~~~~~~~~~~~~~~~~~~
+#
+# In R, with ``W`` the weighted adjacency matrix of the characters of
+# *Les Misérables*, first without and then with a correction for running one test
+# per edge:
+#
+# .. code-block:: r
+#
+#    backbone_from_weighted(W, model = "disparity", alpha = 0.05)
+#    backbone_from_weighted(W, model = "disparity", alpha = 0.05, mtc = "BH")
+#
+# In Python, where ``mtc`` stands for *multiple-testing correction*, as in R:
+
+G = nx.les_miserables_graph()
+plain = nb.backbone_from_weighted(G, method="disparity", alpha=0.05)
+corrected = nb.backbone_from_weighted(G, method="disparity", alpha=0.05, mtc="BH")
+print(f"{plain.number_of_edges()} of {G.number_of_edges()} edges without a correction")
+print(f"{corrected.number_of_edges()} with the Benjamini-Hochberg correction")
+
+# sphinx_gallery_start_ignore
+assert (plain.number_of_edges(), corrected.number_of_edges()) == (9, 0)
+# sphinx_gallery_end_ignore
+
+# %%
+# R keeps the same 9 edges, and none with the correction.
+#
+# How the arguments translate
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#
+# - The function has the same name. Both packages have one for each type of
+#   input: ``backbone_from_weighted``, ``backbone_from_unweighted`` and
+#   ``backbone_from_projection``.
+# - R's ``model=`` is our ``method=``.
+# - R's ``parameter=`` is our ``threshold=`` (global threshold) or ``s=``
+#   (sparsification).
+# - ``alpha``, ``signed``, ``mtc`` and ``missing_as_zero`` have the same names and
+#   meanings, but for projections ``missing_as_zero`` has another default
+#   (difference 1 below). ``mtc`` takes the names of R's ``p.adjust``
+#   (``"bonferroni"``, ``"holm"``, ``"BH"``, ...), except ``"hommel"``.
+# - The input is a NetworkX graph or, as in R, a matrix: an adjacency matrix for
+#   weighted and unweighted networks (read by :func:`~nx_backbone.to_graph`) and
+#   an agents-by-artifacts incidence matrix for projections, with
+#   ``agent_labels`` and ``artifact_labels`` for the names of rows and columns.
 
 # %%
 # The function map: R ``backbone`` 3.0
 # ------------------------------------
 #
-# R ``backbone`` 3.0 is organized by input type, and so are our wrappers.
-# The model is R's ``model=`` and our ``method=``; R's ``parameter=`` is our
-# ``threshold=`` (global threshold) or ``s=`` (sparsification). The
-# arguments ``alpha``, ``signed``, ``mtc`` and ``missing_as_zero`` have the
-# same names and meanings, and ``mtc`` takes R's ``p.adjust`` names
-# (``"bonferroni"``, ``"holm"``, ``"BH"``, ...).
+# The last column compares the results on small test networks, for which the
+# repository stores the output of R and netbone (`Check against R's own output`_).
+# "Difference" and "no option" refer to `Where the results differ from R`_. The R
+# package is described by Neal (2022).
 #
 # .. list-table::
 #    :header-rows: 1
@@ -84,13 +145,13 @@ print(f"netbone {NETBONE['meta']['netbone']}")
 #
 #    * - R ``backbone`` 3.0
 #      - nx-backbone
-#      - Agreement on the fixtures
+#      - Agreement
 #    * - ``backbone_from_weighted(W, model = "disparity")``
 #      - :func:`~nx_backbone.backbone_from_weighted` with
 #        ``method="disparity"``, or
 #        :func:`~nx_backbone.disparity_filter`
 #      - Equal p-values and backbones; the signed lower tail differs
-#        (convention 1 below)
+#        (no option)
 #    * - ``model = "mlf"``
 #      - :func:`~nx_backbone.marginal_likelihood_filter`
 #      - Equal, signed or not
@@ -99,27 +160,27 @@ print(f"netbone {NETBONE['meta']['netbone']}")
 #      - Equal, signed or not, including the signs of ties
 #    * - ``model = "global", parameter = t``
 #      - :func:`~nx_backbone.global_threshold_filter`
-#      - R keeps ``w > t``, we keep ``w >= t`` (convention 4)
+#      - Equal with a threshold just above ``t`` (difference 4)
 #    * - ``backbone_from_projection(I, model = "sdsm")``
 #      - :func:`~nx_backbone.backbone_from_projection`, or
 #        :func:`~nx_backbone.sdsm`
-#      - Equal with ``pvalue_method="rna"``; the default is the exact tail
+#      - Equal with ``pvalue_method="rna"`` (difference 2)
 #    * - ``model = "fixedfill"``, ``"fixedrow"``
 #      - :func:`~nx_backbone.fixedfill`,
 #        :func:`~nx_backbone.fixedrow`
 #      - Equal (both exact)
 #    * - ``model = "fixedcol"``
 #      - :func:`~nx_backbone.fixedcol`
-#      - We use the exact tail, R an approximation; same backbones
+#      - Different p-values, same backbones (no option)
 #    * - ``model = "fdsm"``
 #      - :func:`~nx_backbone.fdsm`
 #      - Equal within Monte Carlo error
 #    * - SDSM-EC (structural zeros and ones)
 #      - ``sdsm(prohibited=..., required=...)``
-#      - Different fit of the null model; same backbones
+#      - Different p-values, same backbones (no option)
 #    * - ``backbone_from_unweighted(U, model = "lspar", parameter = s)``
 #      - :func:`~nx_backbone.lspar`
-#      - Equal with ``convention="r"`` (convention 3)
+#      - Equal with ``convention="r"`` (difference 3)
 #    * - ``model = "degree"``
 #      - :func:`~nx_backbone.local_degree`
 #      - Equal
@@ -135,18 +196,12 @@ print(f"netbone {NETBONE['meta']['netbone']}")
 #      - :func:`~nx_backbone.describe_backbone`
 #      - Methods text and citations
 #
-# Our functions take a NetworkX graph or, like R, a matrix: an adjacency
-# matrix for the weighted and unweighted wrappers (through
-# :func:`~nx_backbone.to_graph`) and an agents-by-artifacts incidence
-# matrix for the projection models, with ``agent_labels`` and
-# ``artifact_labels`` for the row and column names.
-#
 # The function map: netbone
 # -------------------------
 #
-# netbone is a Python package with one function per method. Its p-values are
-# in a ``p_value`` column; ours are edge attributes on a copy of the graph
-# (``disparity_pvalue``, ``lans_pvalue``, ...), and a filter such as
+# netbone (Yassin et al., 2023) is a Python package with one function per method.
+# Its p-values are in a ``p_value`` column; ours are edge attributes on a copy of
+# the graph (``disparity_pvalue``, ``lans_pvalue``, ...), and a filter such as
 # :func:`~nx_backbone.threshold_filter` turns them into a backbone.
 #
 # .. list-table::
@@ -155,7 +210,7 @@ print(f"netbone {NETBONE['meta']['netbone']}")
 #
 #    * - netbone
 #      - nx-backbone
-#      - Agreement on the fixtures
+#      - Agreement
 #    * - ``disparity``, ``lans``, ``marginal_likelihood``
 #      - :func:`~nx_backbone.disparity_filter`,
 #        :func:`~nx_backbone.lans_filter`,
@@ -184,7 +239,7 @@ print(f"netbone {NETBONE['meta']['netbone']}")
 #      - Same h-strength edges; different bridge values
 #    * - ``mlam``
 #      - :func:`~nx_backbone.multiple_linkage_analysis`
-#      - A different fitting procedure; netbone's links are a subset of ours
+#      - A different fitting procedure; netbone's edges are a subset of ours
 #    * - ``doubly_stochastic``
 #      - :func:`~nx_backbone.doubly_stochastic_filter`
 #      - Not comparable: netbone's result depends on how edges are stored
@@ -195,44 +250,150 @@ print(f"netbone {NETBONE['meta']['netbone']}")
 # and in the Notes of each function's docstring.
 
 # %%
-# Four conventions, and the switches that reproduce R
-# ---------------------------------------------------
+# Where the results differ from R
+# -------------------------------
 #
-# Most models agree with R out of the box. Four conventions do not, and each
-# has a way to get R's answer:
+# Most models give R's result as they are. Where they do not, the method leaves a
+# choice open and the two packages made different ones. In four cases an option
+# gives you R's choice:
 #
 # 1. **Which pairs a projection tests.** R leaves a pair of agents that never
 #    co-occur untested by default (``missing_as_zero = FALSE``), so a
-#    multiple-testing correction counts fewer tests. We test every pair.
-#    Pass ``missing_as_zero=False`` to
-#    :func:`~nx_backbone.backbone_from_projection` to test only the
-#    pairs R tests.
-# 2. **The sign of an exact tie.** In a *signed* backbone each kept edge is
-#    marked significantly strong (``+1``) or significantly weak (``-1``).
-#    When the two tails are exactly equal, R signs the edge ``-1``. Since
-#    version 0.3.0 we do too, so there is nothing to set; older versions
-#    signed ties ``+1``.
-# 3. **lspar.** R's local sparsification ranks Jaccard similarities
-#    differently and keeps ``floor(d ** s)`` edges per node, with no minimum
-#    of one (Satuluri et al., 2011, describe the rule we use by default).
-#    Pass ``convention="r"`` to :func:`~nx_backbone.lspar`.
-# 4. **Global threshold.** R keeps ``w > t``;
-#    :func:`~nx_backbone.global_threshold_filter` keeps ``w >= t``, like
+#    multiple-testing correction counts fewer tests. We test every pair. Pass
+#    ``missing_as_zero=False`` to :func:`~nx_backbone.backbone_from_projection`
+#    to test only the pairs that R tests.
+# 2. **The p-values of the SDSM.** In the *stochastic degree sequence model*
+#    (SDSM; Neal, 2014) every agent and every artifact keeps its number of edges
+#    on average. R approximates the p-values of this model with the refined
+#    normal approximation (RNA). :func:`~nx_backbone.sdsm` computes them exactly
+#    by default, as long as that is affordable. Pass ``pvalue_method="rna"`` to
+#    reproduce R, and keep the default otherwise: on sparse data, where a pair's
+#    expected co-occurrence is tiny, the smallest p-values of the RNA are many
+#    orders of magnitude too small, and pairs of pure noise pass even a
+#    Benjamini-Hochberg correction (the section "Scale: sparse incidence
+#    matrices" of :doc:`/auto_examples/bipartite/plot_bipartite_projections`
+#    shows it).
+# 3. **The edges of local sparsification** (``lspar``). R ranks Jaccard
+#    similarities differently and keeps ``floor(d ** s)`` edges per node, with no
+#    minimum of one. We use the rule of Satuluri et al. (2011). Pass
+#    ``convention="r"`` to :func:`~nx_backbone.lspar`.
+# 4. **The global threshold.** R keeps ``w > t``, we keep ``w >= t``, like
 #    :func:`~nx_backbone.threshold_filter`. Pass
 #    ``threshold=math.nextafter(t, math.inf)``, the next number above ``t``.
 #
-# Some differences are kept on purpose and have no switch: the lower tail of
-# the signed disparity filter, the exact tail of ``fixedcol``, and how the
-# FDSM sampler mixes. They change p-values but, on the fixtures, never a
-# backbone at alpha = 0.05.
+# Four more differences have no option. They change p-values but, on the test
+# networks, never a backbone at alpha = 0.05:
 #
-# The next cell checks all four on the fixtures, one R backbone each: how
-# many edges R keeps, how many we keep with the defaults, and how many with
-# the switch. "Same edges" compares the edge sets themselves, signs
-# included, not only their sizes.
+# - the lower tail of the signed disparity filter: R calls an edge weak if it is
+#   weak for both of its nodes, we do if it is weak for either;
+# - the p-values of ``fixedcol``: exact here, the RNA in R;
+# - the p-values of ``fdsm``, which come from simulated networks that the two
+#   packages draw differently;
+# - the p-values of ``sdsm`` with prohibited or required edges (SDSM-EC), where
+#   the two packages fit the null model differently.
+#
+# The next cell runs our default and R's choice for each of the four options, with
+# the R call as a comment.
 
-women = R["davis"]["agents"]
-B = nx.davis_southern_women_graph()
+# R: backbone_from_projection(I, model = "fixedfill", alpha = 0.06, mtc = "bonferroni")
+fixedfill = {"method": "fixedfill", "alpha": 0.06, "mtc": "bonferroni"}
+pairs = nb.backbone_from_projection(B, women, **fixedfill)
+pairs_r = nb.backbone_from_projection(B, women, **fixedfill, missing_as_zero=False)
+
+# R: backbone_from_projection(I, model = "sdsm", alpha = 0.05)
+exact = nb.sdsm(B, women)
+rna = nb.sdsm(B, women, pvalue_method="rna")
+gap = max(
+    abs(p - rna.edges[u, v]["sdsm_pvalue"])
+    for u, v, p in exact.edges(data="sdsm_pvalue")
+)
+
+# R: backbone_from_unweighted(U, model = "lspar", parameter = 0.5)
+K = nx.karate_club_graph()
+lspar = nb.backbone_from_unweighted(K, method="lspar", s=0.5)
+lspar_r = nb.backbone_from_unweighted(K, method="lspar", s=0.5, convention="r")
+
+# R: backbone_from_weighted(W, model = "global", parameter = 2)
+above = math.nextafter(2, math.inf)
+heavy = nb.backbone_from_weighted(G, method="global", threshold=2)
+heavy_r = nb.backbone_from_weighted(G, method="global", threshold=above)
+
+print("Edges kept                     our default  R's choice")
+for name, ours, like_r in (
+    ("(1) Davis, fixedfill", pairs, pairs_r),
+    ("(3) Karate club, lspar", lspar, lspar_r),
+    ("(4) Les Misérables, global", heavy, heavy_r),
+):
+    print(f"{name:31}{ours.number_of_edges():11}{like_r.number_of_edges():12}")
+print(f"(2) Davis, sdsm: p-values change by at most {gap:.3f}")
+
+# sphinx_gallery_start_ignore
+assert [H.number_of_edges() for H in (pairs, pairs_r)] == [0, 1]
+assert [H.number_of_edges() for H in (lspar, lspar_r)] == [61, 38]
+assert [H.number_of_edges() for H in (heavy, heavy_r)] == [157, 107]
+# sphinx_gallery_end_ignore
+
+# %%
+# The choices matter. Of the 157 edges of *Les Misérables* that weigh at least 2,
+# 50 weigh exactly 2, and R drops them. One pair of women passes the Bonferroni
+# correction when only the pairs that co-occur count as tests, and none when all
+# do.
+#
+# Signed backbones, in which each kept edge is marked significantly strong
+# (``+1``) or significantly weak (``-1``), need no option for exact ties: an edge
+# whose p-values for "strong" and for "weak" are equal gets ``-1`` in both packages.
+
+# %%
+# A checklist for porting an R script
+# -----------------------------------
+#
+# 1. Pick the function by input type, as in R, and write ``model=`` as ``method=``
+#    (`How the arguments translate`_).
+# 2. Keep ``alpha``, ``signed`` and ``mtc`` as they are.
+# 3. Go through the four options in `Where the results differ from R`_ and add
+#    those that apply to your models.
+# 4. Compare the sets of edges, not only their number, as the next section does.
+
+# %%
+# Check against R's own output
+# ----------------------------
+#
+# Moving a project from one tool to another should not change its backbone. When
+# two programs written independently agree on every p-value of the same model,
+# that is good evidence that both are right.
+#
+# R is not installed where this documentation is built. The R results come from a
+# *fixture*, a file of outputs that R ``backbone`` wrote once. It is in the
+# repository but not in the installed package, so **from here on the code needs a
+# checkout of the repository**, installed from there:
+#
+# .. code-block:: text
+#
+#    git clone https://github.com/brianckeegan/nx-backbone
+#    cd nx-backbone
+#    pip install -e ".[viz]"
+#
+# The two figures also need the repository's ``docs`` folder on ``PYTHONPATH``.
+#
+# The fixture is ``tests/fixtures/r_backbone.json``, made by
+# ``scripts/make_reference_fixtures.R``. The test suite compares against the same
+# file on every change, so what you see here is what the tests check.
+
+FIXTURES = Path(nb.__file__).resolve().parents[1] / "tests" / "fixtures"
+R = json.loads((FIXTURES / "r_backbone.json").read_text(encoding="utf-8"))
+NETBONE = json.loads((FIXTURES / "netbone.json").read_text(encoding="utf-8"))
+meta = R["meta"]
+print(
+    f"R {meta['R']}, backbone {meta['backbone']}, fixture generated {meta['generated']}"
+)
+print(f"netbone {NETBONE['meta']['netbone']}")
+
+# %%
+# The same edges
+# ~~~~~~~~~~~~~~
+#
+# For each backbone from the sections above, and for a signed one, the next cell
+# compares R's set of edges with ours, signs included.
 
 
 def r_edges(entries, nodes):
@@ -244,132 +405,77 @@ def our_edges(H):
     return {(frozenset(e), H.edges[e].get("sign", 1)) for e in H.edges}
 
 
-def kept(H, attr):
-    return nb.boolean_filter(H, attr)
+davis, les, karate = R["davis"], R["les_miserables"], R["karate"]
+karate_nodes = [int(n) for n in karate["nodes"]]
+r_fixedfill = davis["missing_as_zero"]["fixedfill"]["false"]["0.06"]["bonferroni"]
+lans = nb.backbone_from_weighted(G, method="lans", alpha=0.05, signed=True)
 
-
-les = nx.les_miserables_graph()
-les_nodes = R["les_miserables"]["nodes"]
-karate = nx.Graph(nx.karate_club_graph().edges())  # binary, as R was given
-karate_nodes = [int(n) for n in R["karate"]["nodes"]]
-maz = R["davis"]["missing_as_zero"]["fixedfill"]["false"]
-
-rows = [
+checks = [
+    ("Davis, fixedrow", davis["fixedrow"]["backbones"]["none"], women, bb),
+    ("Davis, fixedfill, as R", r_fixedfill, women, pairs_r),
+    ("Karate, lspar, as R", karate["unweighted"]["lspar_0.5"], karate_nodes, lspar_r),
     (
-        "1. Davis, fixedfill, Bonferroni, alpha 0.06",
-        r_edges(maz["0.06"]["bonferroni"], women),
-        {
-            "B": B,
-            "agent_nodes": women,
-            "method": "fixedfill",
-            "alpha": 0.06,
-            "mtc": "bonferroni",
-        },
-        {"missing_as_zero": False},
-        nb.backbone_from_projection,
+        "Les Misérables, global, as R",
+        les["global"]["backbones"]["threshold_2"],
+        les["nodes"],
+        heavy_r,
     ),
     (
-        "2. Les Mis, signed LANS, alpha 0.05",
-        r_edges(R["les_miserables"]["lans"]["backbones"]["signed_none"], les_nodes),
-        {"G": les, "method": "lans", "signed": True},
-        None,
-        nb.backbone_from_weighted,
+        "Les Misérables, disparity",
+        les["disparity"]["backbones"]["none"],
+        les["nodes"],
+        plain,
     ),
     (
-        "3. Karate, lspar, s = 0.5",
-        r_edges(R["karate"]["unweighted"]["lspar_0.5"], karate_nodes),
-        {"G": karate, "s": 0.5},
-        {"convention": "r"},
-        lambda **kw: kept(nb.lspar(**kw), "sparsify_keep"),
+        "Les Misérables, disparity, BH",
+        les["disparity"]["backbones"]["BH"],
+        les["nodes"],
+        corrected,
     ),
     (
-        "4. Les Mis, global threshold, t = 2",
-        r_edges(R["les_miserables"]["global"]["backbones"]["threshold_2"], les_nodes),
-        {"G": les, "threshold": 2},
-        {"threshold": math.nextafter(2, math.inf)},
-        lambda **kw: kept(nb.global_threshold_filter(**kw), "global_threshold_keep"),
+        "Les Misérables, signed lans",
+        les["lans"]["backbones"]["signed_none"],
+        les["nodes"],
+        lans,
     ),
 ]
+print("Backbone                         R  ours  same edges")
+for label, entries, nodes, H in checks:
+    theirs, ours = r_edges(entries, nodes), our_edges(H)
+    same = "yes" if theirs == ours else "NO"
+    print(f"{label:30}{len(theirs):4}{len(ours):6}  {same}")
 
-
-def describe(edges):
-    neg = sum(s < 0 for _, s in edges)
-    return f"{len(edges)}" + (f" ({neg} signed -1)" if neg else "")
-
-
-for label, theirs, kwargs, switch, func in rows:
-    default = our_edges(func(**kwargs))
-    with_switch = our_edges(func(**{**kwargs, **switch})) if switch else default
-    print(label)
-    print(f"   R keeps {describe(theirs)}, our default {describe(default)}")
-    if switch:
-        name, value = next(iter(switch.items()))
-        print(f"   with {name}={value!r}: {describe(with_switch)}")
-    print(f"   same edges as R: {'yes' if with_switch == theirs else 'NO'}")
+# sphinx_gallery_start_ignore
+assert davis["agents"] == women
+for _, _entries, _nodes, _H in checks:
+    assert r_edges(_entries, _nodes) == our_edges(_H)
+# sphinx_gallery_end_ignore
 
 # %%
-# Row 2 has no switch because the tie rule is now the default: our signed
-# LANS backbone has the same edges and the same signs as R's, including the
-# ``-1`` links whose two tails tie.
+# The edges are the same in every row, and in the last one the signs are too.
 #
-# A worked example: Davis Southern Women in R and in Python
-# ---------------------------------------------------------
+# The same p-values
+# ~~~~~~~~~~~~~~~~~
 #
-# The Davis Southern Women data records which of 14 social events each of 18
-# women attended. It is *bipartite*: there are two kinds of node, women
-# (the *agents*) and events (the *artifacts*), and edges only join a woman to
-# an event. Its *projection* links two women by the number of events they
-# both attended, their *co-occurrence*. Of the 153 pairs of women, most share
-# at least one event, so the projection is dense, and the question a
-# projection backbone answers is which co-occurrences are larger than chance.
-#
-# "Chance" is a *null model*. In the *fixed row* model (Neal et al., 2021)
-# each woman keeps her number of events, but which events she attends is
-# random, so the co-occurrence of two women has a hypergeometric
-# distribution. A pair is kept when its observed co-occurrence is
-# improbably high under that distribution: its *p-value*, the probability
-# of a co-occurrence at least that large, is below alpha.
-#
-# In R, the backbone the fixture holds is
-#
-# .. code-block:: r
-#
-#    library(backbone)
-#    bb <- backbone_from_projection(I, model = "fixedrow", alpha = 0.05)
-#
-# where ``I`` is the women-by-events incidence matrix. In Python:
+# A backbone is only as convincing as the p-values behind it. The fixture also
+# stores R's p-value for every one of the 153 pairs of women, so we can compare
+# them one by one, for the fixed row model, which both packages compute exactly,
+# and for the SDSM, with the RNA and with our default.
 
-bb = nb.backbone_from_projection(B, agent_nodes=women, method="fixedrow", alpha=0.05)
-r_bb = r_edges(R["davis"]["fixedrow"]["backbones"]["none"], women)
-print(f"nx-backbone keeps {bb.number_of_edges()} pairs; R keeps {len(r_bb)}.")
-print("Same pairs:", our_edges(bb) == r_bb)
-
-# %%
-# The same pairs, but a backbone is only as convincing as the p-values behind
-# it. The fixture also stores R's p-value for every one of the 153 pairs, so
-# we can compare them one by one. We do it for two models: the fixed row
-# model, whose p-value both packages compute exactly, and the *stochastic
-# degree sequence model* (SDSM; Neal, 2014), whose p-value R approximates
-# with the refined normal approximation (RNA). Our
-# :func:`~nx_backbone.sdsm` computes the exact tail by default, on
-# inputs of any size while that is affordable, and takes
-# ``pvalue_method="rna"`` to match R.
-
-pairs = [(women[i], women[j]) for i, j in R["davis"]["pairs"]]
-cooccur = np.array(R["davis"]["cooccurrence"])
-never = cooccur == 0
+pair_list = [(women[i], women[j]) for i, j in davis["pairs"]]
+never = np.array(davis["cooccurrence"]) == 0
 
 
 def pvalues(H, attr):
-    return np.array([H.edges[e][attr] for e in pairs], dtype=float)
+    return np.array([H.edges[e][attr] for e in pair_list], dtype=float)
 
 
-r_fixedrow = np.array(R["davis"]["fixedrow"]["upper"], dtype=float)
-r_sdsm = np.array(R["davis"]["sdsm"]["upper"], dtype=float)
-# alpha > 1 keeps every pair, so each one has a p-value to compare.
+r_fixedrow = np.array(davis["fixedrow"]["upper"], dtype=float)
+r_sdsm = np.array(davis["sdsm"]["upper"], dtype=float)
+# alpha=None keeps every pair, so each one has a p-value to compare.
 ours_fixedrow = pvalues(nb.fixedrow(B, women, alpha=None), "fixedrow_pvalue")
-ours_rna = pvalues(nb.sdsm(B, women, pvalue_method="rna"), "sdsm_pvalue")
-ours_exact = pvalues(nb.sdsm(B, women), "sdsm_pvalue")
+ours_rna = pvalues(rna, "sdsm_pvalue")
+ours_exact = pvalues(exact, "sdsm_pvalue")
 
 panels = [
     ("fixedrow", r_fixedrow, ours_fixedrow, slice(None)),
@@ -379,7 +485,7 @@ panels = [
 for title, theirs, ours, which in panels:
     gap = np.max(np.abs(ours - theirs)[which])
     print(f"{title:28s} largest difference {gap:.1e}")
-print(f"{never.sum()} of {len(pairs)} pairs never co-occur.")
+print(f"{never.sum()} of {len(pair_list)} pairs never co-occur.")
 print(
     f"For those pairs R's RNA p-values run from {r_sdsm[never].min():.3f} to "
     f"{r_sdsm[never].max():.3f}; the exact value, ours, is "
@@ -392,6 +498,19 @@ print(
 
 
 # sphinx_gallery_start_ignore
+# The figure helper is part of the documentation, not of the package, so import it
+# only here: everything above runs without it.
+# isort: split
+import matplotlib.pyplot as plt  # noqa: E402
+from _figures import style  # noqa: E402
+from _figures.tutorial import TutorialFigures  # noqa: E402
+from matplotlib.lines import Line2D  # noqa: E402
+
+# Figures are written as light and dark SVG pairs by the docs' tutorial
+# figure helper; the page shows the one that matches the reader's theme.
+figures = TutorialFigures("coming_from_r")
+
+
 def draw_pvalues(mode):
     p = style.palette(mode)
     fig, axes = plt.subplots(
@@ -467,7 +586,7 @@ figures.show(
     thumbnail=True,
     alt=(
         "Three scatter plots of nx-backbone p-values against R backbone "
-        f"p-values for the {len(pairs)} pairs of Davis women. In the fixedrow "
+        f"p-values for the {len(pair_list)} pairs of Davis women. In the fixedrow "
         "panel and "
         "the sdsm panel with the RNA, every pair that co-occurs lies on the "
         "diagonal of equal p-values. In the default exact sdsm panel they "
@@ -488,25 +607,16 @@ figures.show(
 # %%
 # Reading the three panels from left to right:
 #
-# - **fixedrow**: both packages compute the hypergeometric tail exactly, and
-#   the p-values agree to rounding error.
+# - **fixedrow**: the p-values agree to rounding error.
 # - **sdsm with the RNA**: the same approximation, the same p-values, up to
 #   how precisely each package fits the null model's probabilities.
-# - **sdsm, default**: our exact tail differs from R's approximation by the
+# - **sdsm, default**: our exact p-values differ from R's approximation by the
 #   printed amount. On Davis this moves no pair across alpha = 0.05 (the
 #   counts of pairs below it are printed above), so the backbones are the
-#   same; on other data they need not be. On sparse data the gap is large:
-#   when a pair's expected co-occurrence is tiny, the RNA's far upper tail is
-#   many orders of magnitude too small, and pure-noise pairs pass even a
-#   Benjamini-Hochberg correction (the section "Scale: sparse incidence
-#   matrices" of
-#   :doc:`/auto_examples/bipartite/plot_bipartite_projections` shows it on a
-#   planted group; `issue #108
-#   <https://github.com/brianckeegan/nx-backbone/issues/108>`_). Use
-#   ``pvalue_method="rna"`` to reproduce R, and the default otherwise.
+#   same; on other data they need not be.
 #
 # The backbone itself
-# -------------------
+# ~~~~~~~~~~~~~~~~~~~
 #
 # Finally, here are the pairs the fixed row backbone keeps, drawn over the
 # full projection. Every pair in it is also in R's backbone, and the reverse.
@@ -568,22 +678,6 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# A checklist for porting an R script
-# -----------------------------------
-#
-# 1. Pick the wrapper by input type, as in R:
-#    :func:`~nx_backbone.backbone_from_weighted`,
-#    :func:`~nx_backbone.backbone_from_projection` or
-#    :func:`~nx_backbone.backbone_from_unweighted`; ``model=`` becomes
-#    ``method=``.
-# 2. Keep ``alpha``, ``signed`` and ``mtc`` as they are.
-# 3. For a projection with ``mtc``, add ``missing_as_zero=False`` to test the
-#    pairs R tests.
-# 4. For ``lspar``, add ``convention="r"``; for ``global``, use
-#    ``threshold=math.nextafter(t, math.inf)``.
-# 5. For ``sdsm`` p-values to the digit, add ``pvalue_method="rna"``.
-# 6. Compare edge sets, not only counts, as the table above does.
-#
 # Where next
 # ----------
 #
