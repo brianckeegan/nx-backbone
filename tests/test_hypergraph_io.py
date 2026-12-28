@@ -2,6 +2,7 @@
 
 import io
 import json
+import math
 import os
 import subprocess
 import sys
@@ -130,6 +131,17 @@ def test_write_hif_skips_empty_hyperedges():
 def test_write_hif_weight_length_checked():
     with pytest.raises(ValueError):
         nb.write_hif([(1, 2), (3, 4)], weights=[1])
+
+
+def test_write_hif_refuses_weights_that_json_cannot_hold():
+    for bad in (math.nan, math.inf, np.float32("nan")):
+        with pytest.raises(ValueError, match="weights must be finite"):
+            nb.write_hif([(1, 2), (2, 3)], weights=[1, bad])
+
+
+def test_read_hif_takes_any_mapping():
+    hif = nb.write_hif([(1, 2), (2, 3)], weights=[1, 2])
+    assert nb.read_hif(types.MappingProxyType(hif)) == nb.read_hif(hif)
 
 
 def test_read_hif_bad_source_raises():
