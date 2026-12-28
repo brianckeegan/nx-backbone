@@ -1,12 +1,10 @@
 Structural Methods
 ==================
 
-Examples in this module use ``nx.les_miserables_graph()``.
-These functions return scored full graphs. Extract final backbones with
-:func:`~nx_backbone.boolean_filter` on ``*_keep`` flags (or
-:func:`~nx_backbone.threshold_filter` for continuous scores such as
-``salience`` and ``ds_weight``).
-Complexity classes are provided in each function docstring.
+Each function returns the network with a flag or a score on every edge; filter it as a
+second step.
+:ref:`score-attributes` names the score of each method and the filter that goes with it,
+and :doc:`../user_guide/complexity` compares their running times.
 
 .. automodule:: nx_backbone.structural
    :no-members:

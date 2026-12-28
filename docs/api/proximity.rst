@@ -1,10 +1,10 @@
 Proximity Methods
 =================
 
-Examples in this module use ``nx.les_miserables_graph()``.
-Methods return scored full graphs; typical extraction uses
-:func:`~nx_backbone.fraction_filter` on similarity attributes.
-Complexity classes are provided in each function docstring.
+Each function returns the network with a score on every edge. High scores are strong, so
+filter with ``fraction_filter(H, name, 0.2, ascending=False)``.
+:ref:`score-attributes` names the score of each method,
+and :doc:`../user_guide/complexity` compares their running times.
 
 .. automodule:: nx_backbone.proximity
    :no-members:

@@ -2,7 +2,7 @@ Convert
 =======
 
 Turn a NumPy or SciPy sparse adjacency matrix, or a pandas edge-list
-``DataFrame``, into a NetworkX graph. The dispatch wrappers
+``DataFrame``, into a NetworkX graph. The :doc:`functions for one call <wrappers>`
 :func:`~nx_backbone.backbone`,
 :func:`~nx_backbone.backbone_from_weighted` and
 :func:`~nx_backbone.backbone_from_unweighted` accept these inputs

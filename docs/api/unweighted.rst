@@ -1,12 +1,9 @@
 Unweighted Sparsification
 =========================
 
-Examples in this module use the unweighted version of
-``nx.les_miserables_graph()``.
-Methods return scored full graphs with ``sparsify_score`` and
-``sparsify_keep``; apply :func:`~nx_backbone.boolean_filter` to
-extract sparse backbones.
-Complexity classes are provided in each function docstring.
+Each function returns the network with a flag, ``sparsify_keep``, and a score on every
+edge. Keep the flagged edges with ``boolean_filter(H, "sparsify_keep")``.
+:doc:`../user_guide/complexity` compares the running times.
 
 .. automodule:: nx_backbone.unweighted
    :no-members:

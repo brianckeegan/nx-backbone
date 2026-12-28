@@ -1,8 +1,7 @@
 Visualization
 =============
 
-Examples in this module use ``nx.les_miserables_graph()``.
-Complexity classes are provided in each function docstring.
+Draw a backbone over its network, or several backbones side by side.
 
 .. automodule:: nx_backbone.visualization
    :no-members:
