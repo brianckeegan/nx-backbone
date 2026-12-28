@@ -739,10 +739,10 @@ figures.show(
 backbone = nb.threshold_filter(scored_S, "disparity_pvalue", 0.05, mtc="bh")
 
 # %%
-# The payoff: local beats global
+# The same size, but other edges
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-# Is the disparity backbone better than a global cut of the same size? Pick
+# How does the disparity backbone differ from a global cut of the same size? Pick
 # the weight threshold that keeps about as many edges (ties at the threshold
 # can add a few more) and compare.
 

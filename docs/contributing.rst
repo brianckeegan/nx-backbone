@@ -174,6 +174,35 @@ seconds, without building the docs, with::
 
     python -m numpydoc lint nx_backbone/*.py
 
+.. _docs-style:
+
+Style of the documentation
+--------------------------
+
+The reader writes Python, has used NetworkX and had one statistics course, but has not
+read the papers on backbones. Many arrive from a search, in the middle of a page.
+
+- **Speak to the reader as "you"**, in the present tense. Write "Pass ``seed=``", not
+  "The user can pass" or "This tutorial demonstrates".
+- **Start with the task or the result.** Conditions, variants and mathematics come after.
+- **Use one word for one thing.** An *edge* joins two nodes; do not call it a link or a
+  tie. A *tie* is two equal values. A *graph* is the NetworkX object, a *network* what it
+  stands for. A *score* is any number that a method writes on an edge; a *p-value* is one
+  kind of score.
+- **Explain a term where a page first uses it**, in half a sentence, or link it to the
+  glossary.
+- **Say what printed output means**, in a sentence below it.
+- **Do not rank methods.** Say what a method keeps, when it fits and when it does not.
+  Back every statement about a result with a number that the build or a test computes.
+- **Explain a thing once.** One page has the full text; the others have a sentence and a
+  link.
+- **Leave the inside of the library out of tutorials**: old versions, issue numbers,
+  names of private functions, checks of the library itself. They belong in the changelog,
+  in ``docs/design`` or in a test.
+- Use American English, plain words and short sentences.
+
+Apply this to the pages you edit; no page needs a rewrite for it alone.
+
 Writing docs figures
 --------------------
 
