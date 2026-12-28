@@ -5,13 +5,13 @@ Hypergraph backbones: keeping the groups that matter
 Many social and biological records are lists of *groups*: who attended which
 meeting, which authors wrote which paper, which proteins form which complex.
 The usual first step turns every group into all of its pairs and analyzes the
-resulting graph. This tutorial is about the cases where that step throws away
-the thing you care about, and about the backbone methods that work on the
+resulting graph. This tutorial is about the cases where that step loses
+the information you need, and about the backbone methods that work on the
 groups directly.
 
-We follow one small, real dataset from start to finish: the 18 women and 14
+Most sections use one small, real dataset: the 18 women and 14
 social events of Davis, Gardner & Gardner's *Deep South* (1941), bundled with
-NetworkX as ``nx.davis_southern_women_graph()``. Along the way we
+NetworkX as ``nx.davis_southern_women_graph()``. In this tutorial you
 
 1. compare a group view and a pairwise view of the same events;
 2. extract the minimum description length (MDL) backbone of Kirkley, Felippe,
@@ -34,17 +34,17 @@ shorter, code-first reference to the same functions, see
 .. admonition:: In short
 
    - **Which groups describe the others?** Use the :ref:`MDL backbone <hg-mdl>`. If
-     the important groups of each person matter more than a short description, use its
-     :ref:`local variant <hg-local>`.
+     you need the important groups of each person more than a short description, use
+     its :ref:`local variant <hg-local>`.
    - **Which groups meet more often than chance?** Use the :ref:`statistically
      validated hypergraph <hg-validated>`, or the validated cores if a group always
-     meets with others present. Do not use them if groups hardly repeat, as in the
-     Davis data.
+     meets with others present. The first needs groups that repeat; in the Davis
+     data it finds nothing.
    - **Do you need a smaller hypergraph with the same cuts?** Use
      :func:`~nx_backbone.hypergraph_resistance_sparsifier`. Do not read what it keeps
      as important: it is :ref:`a random draw <hg-cuts>`.
    - **Is your question about pairs?** Then use a backbone of the :doc:`projection
-     </tutorials/bipartite_backbone>`. Do not project if the groups matter: the
+     </tutorials/bipartite_backbone>`. Do not project if you need the groups: the
      projection :ref:`cannot tell a trio from three pairs <hg-pairs>`.
    - For other data, see :doc:`/user_guide/choosing_method`.
 """
@@ -131,8 +131,8 @@ def _first_name(woman):
 # where a hyperedge is any group of nodes, of any size. The size of a
 # hyperedge is its **order**; an ordinary graph is a hypergraph whose
 # hyperedges all have order two. NetworkX has no hypergraph class, so
-# ``nx_backbone`` uses the simplest representation there is: a list of
-# hyperedges, each an iterable of node labels.
+# ``nx_backbone`` represents a hypergraph as a list of hyperedges, each an
+# iterable of node labels.
 #
 # In the Davis data each event is a hyperedge (the guest list) over the women.
 # NetworkX ships the data as a bipartite graph, so the guest lists are the
@@ -169,7 +169,7 @@ for guests, names in events_of.items():
 # nodes whenever they share at least one hyperedge. It is what you get when
 # you analyze co-attendance as a graph of women. The projection is not
 # reversible. A meeting of three people and three separate meetings of two
-# produce exactly the same triangle:
+# produce the same triangle:
 
 one_meeting = [("A", "B", "C")]
 three_meetings = [("A", "B"), ("B", "C"), ("A", "C")]
@@ -305,7 +305,7 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# The same loss happens at scale. In the Davis data most pairs of women
+# Real data lose the same information. In the Davis data most pairs of women
 # attended at least one event together, so the projection is close to a
 # complete graph, and every pair of co-attendees looks alike whether they met
 # at a small gathering or among a dozen other guests.
@@ -452,23 +452,22 @@ figures.show(
 # %%
 # Pairwise backbones of the projection, such as the bipartite projection
 # methods in :doc:`/tutorials/bipartite_backbone`, answer "which *pairs* are
-# tied more than expected?". The methods below answer a different question:
-# "which *groups* do we need?". Their output is a **sub-hypergraph**, a subset
-# of the original hyperedges.
+# connected more than expected?". The methods below select *groups* instead.
+# Their output is a **sub-hypergraph**, a subset of the original hyperedges.
 #
 # .. _hg-mdl:
 #
 # 2. The MDL backbone
 # -------------------
 #
-# Look at the guest lists and you see redundancy: some small events are
-# almost subsets of bigger ones. The MDL backbone of Kirkley, Felippe, Malizia
-# & Battiston (2026) turns that observation into a compression problem.
-# Imagine sending the hypergraph to someone, bit by bit. You choose a
-# **backbone** of **parent** hyperedges, which you send in full. Every other
-# hyperedge, a **child**, is sent as an edit of one parent it overlaps: say
-# how many nodes they share, which ones, and which outside nodes complete the
-# child. A child that nearly matches its parent is cheap to send.
+# The guest lists contain redundancy: some small events are almost subsets of
+# bigger ones. The MDL backbone of Kirkley, Felippe, Malizia & Battiston
+# (2026) treats this redundancy as a compression problem. Imagine sending the
+# hypergraph to someone, bit by bit. You choose a **backbone** of **parent**
+# hyperedges, which you send in full. Every other hyperedge, a **child**, is
+# sent as an edit of one parent it overlaps: say how many nodes they share,
+# which ones, and which outside nodes complete the child. A child that nearly
+# matches its parent is cheap to send.
 #
 # The **description length** :math:`L(G, B)` is the total number of bits
 # needed for hypergraph :math:`G` given backbone :math:`B`. It has two parts
@@ -490,11 +489,11 @@ for parent in result.backbone:
     print(f"  {label[parent]:>8} ({len(parent)} guests) encodes: {sent_from}")
 
 # %%
-# To see the trade-off, we can write the description length out ourselves.
-# With :math:`N` nodes and :math:`\ell` distinct orders, a parent :math:`p`
-# costs :math:`\log_2 \ell + \log_2 \binom{N}{|p|}` bits (its size, then which
-# nodes), and a child :math:`c` sent from parent :math:`p`, sharing
-# :math:`o = |c \cap p|` nodes, costs
+# The description length can be written out. With :math:`N` nodes and
+# :math:`\ell` distinct orders, a parent :math:`p` costs :math:`\log_2 \ell +
+# \log_2 \binom{N}{|p|}` bits (its size, then which nodes), and a child
+# :math:`c` sent from parent :math:`p`, sharing :math:`o = |c \cap p|` nodes,
+# costs
 #
 # .. math::
 #
@@ -504,7 +503,7 @@ for parent in result.backbone:
 # bits: its size, the size of the overlap, which parent nodes are shared, and
 # which outside nodes complete it. Each child goes to the overlapping parent
 # that sends it most cheaply. The functions below compute this for any choice
-# of parents, so that we can compare the library's choice with others.
+# of parents, so that you can compare the library's choice with others.
 
 n_nodes, n_orders = result.n_nodes, result.n_orders
 
@@ -688,8 +687,8 @@ figures.show(
 # length of the MDL backbone divided by that of sending everything. It lies
 # between 0 and 1. A value near 0 means the hypergraph is highly redundant; a
 # value of 1 means no backbone shortens the description. A poor backbone can
-# do worse than no backbone at all: the largest-first cover's ratio is above
-# 1. The MDL ratio is stored on the result, and
+# do worse than no backbone: the largest-first cover's ratio is above 1. The
+# MDL ratio is stored on the result, and
 # :func:`~nx_backbone.hypergraph_compression_ratio` returns it directly.
 
 print(f"eta = {result.compression_ratio:.3f}")
@@ -764,7 +763,7 @@ figures.show(
 
 # %%
 # **Weighted hypergraphs.** When hyperedges carry integer weights, such as how
-# many times a group met, ``weights=`` and a single knob ``gamma`` in
+# many times a group met, ``weights=`` and one parameter ``gamma`` in
 # :math:`(0, 1]` let the weights pull heavy hyperedges into the backbone;
 # ``gamma=1`` ignores them. :doc:`/tutorials/hypergraph_backbone` shows the
 # call.
@@ -786,9 +785,9 @@ print(
 # -------------------------
 #
 # The MDL backbone is *global*: an event is pruned whenever any overlapping
-# event, anywhere in the data, can send it cheaply. That can be unfair to a
-# woman whose only events are pruned. The **local** variant (Appendix E of the
-# paper) is the higher-order cousin of the disparity filter. Each woman's
+# event, anywhere in the data, can send it cheaply, so the backbone can keep
+# none of a woman's events. The **local** variant (Appendix E of the paper) is
+# the higher-order counterpart of the disparity filter. Each woman's
 # **neighborhood** is the set of events she attended. The MDL backbone is
 # found for every neighborhood on its own, so each woman "votes" for the
 # events in her neighborhood backbone. An **aggregation rule** then decides
@@ -953,26 +952,26 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Read Figure 5 row by row. An event that is the natural parent in many of
-# its guests' neighborhoods collects many votes; an event that sits almost
-# inside a bigger one collects few or none, whatever its size. The global
-# backbone (last column) can still drop an event that most of its guests
-# vote for, when an event elsewhere sends it cheaply; the majority rule keeps
-# such events. Choose the local backbone when each person's important groups
-# matter more than overall compression, and expect it to be denser and to
-# compress less than the global one.
+# In Figure 5, an event that is the natural parent in many of its guests'
+# neighborhoods collects many votes; an event that sits almost inside a bigger
+# one collects few or none, whatever its size. The global backbone (last
+# column) can still drop an event that most of its guests vote for, when an
+# event elsewhere sends it cheaply; the majority rule keeps such events.
+# Choose the local backbone when you need each person's important groups more
+# than overall compression, and expect it to be denser and to compress less
+# than the global one.
 #
 # .. _hg-validated:
 #
 # 4. Statistically validated hypergraphs and cores
 # ------------------------------------------------
 #
-# The MDL backbone asks which groups *explain the structure*. A different
-# question is which groups *recur more often than chance*. That needs
-# repeated observations, and in the Davis data no guest list repeats more
-# than twice. So for this section we generate a synthetic **meeting log**:
-# many small meetings drawn at random among colleagues, plus a few planted
-# groups that meet again and again:
+# The MDL backbone keeps the groups that *explain the structure*. To find the
+# groups that *recur more often than chance*, you need repeated observations,
+# and in the Davis data no guest list repeats more than twice. This section
+# therefore uses a synthetic **meeting log**: many small meetings drawn at
+# random among colleagues, plus a few planted groups that meet again and
+# again:
 #
 # - a pair, a trio and a quartet, each meeting several times on their own;
 # - a trio that meets several times too, but every time with a different
@@ -1135,15 +1134,14 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# The printout and Figure 6 show two things. First, repetition is judged
-# relative to the order: all three planted groups are validated, but the
-# quartet that met 5 times is far more surprising than the pair that met 8 times, because random pairs
-# overlap often while random quartets almost never do (compare the expected
-# counts in the table). Second, the trio that always came with a fourth
-# person is invisible to the SVH, since it never appears as a hyperedge of
-# its own.
+# Repetition is judged relative to the order: all three planted groups are
+# validated, but the quartet that met 5 times is far more surprising than the
+# pair that met 8 times, because random pairs overlap often while random
+# quartets almost never do (compare the expected counts in the table). The SVH
+# cannot find the trio that always came with a fourth person, since it never
+# appears as a hyperedge of its own.
 #
-# The **statistically validated cores** (SVC) close that gap. They test every
+# The **statistically validated cores** (SVC) can. They test every
 # *sub-group* of every hyperedge, counting how many meetings contain it, from
 # the largest order down; once a group is validated its subsets are not
 # tested again, so significance goes to the largest validated **core**.
@@ -1162,7 +1160,7 @@ assert frozenset(hidden_core) in svc.validated
 # sphinx_gallery_end_ignore
 
 # %%
-# The hidden trio is now found. SVC enumerates sub-groups, up to
+# The cores include the hidden trio. SVC enumerates sub-groups, up to
 # :math:`2^k` for a hyperedge of size :math:`k`, so on data with large
 # hyperedges set ``max_order`` (a guard, ``max_groups``, stops runaway
 # enumerations).
@@ -1170,7 +1168,7 @@ assert frozenset(hidden_core) in svc.validated
 # 5. Structural helpers
 # ---------------------
 #
-# Three cheap, parameter-light tools complete the picture. They return plain
+# Three more functions are cheap and have few parameters. They return plain
 # lists of hyperedges and need nothing beyond NetworkX.
 #
 # - :func:`~nx_backbone.maximal_hyperedges` keeps the **toplexes**,
@@ -1207,18 +1205,17 @@ for s in range(1, max(sizes) + 1):
 # 6. A smaller hypergraph with the same cuts
 # ------------------------------------------
 #
-# The methods so far ask which groups matter. Sometimes the question is
-# another: a hypergraph is too large to compute with, and you need a smaller
+# Sometimes a hypergraph is too large to compute with, and you need a smaller
 # one that gives nearly the same answers. If those answers depend on **cuts**, the
 # total weight of the hyperedges between one set of nodes and the rest, use
 # :func:`~nx_backbone.hypergraph_resistance_sparsifier` (Lee, 2023). It draws
 # hyperedges at random, more often those that hold parts of the hypergraph
 # together, and gives them new weights to make up for those not drawn.
 #
-# We test it where it should matter: three communities of 20 people with many
-# weighted meetings inside, and only six light pairs between them. The simple
-# alternative is to keep equally many of the heaviest hyperedges and scale
-# their weights up to the same total.
+# The test case is three communities of 20 people with many weighted meetings
+# inside, and only six light pairs between them. The simple alternative is to
+# keep equally many of the heaviest hyperedges and scale their weights up to
+# the same total.
 
 rng = random.Random(0)
 communities = [range(20), range(20, 40), range(40, 60)]
@@ -1322,8 +1319,8 @@ figures.show(
     ),
     caption=(
         f"Both ways keep {len(sparsifier)} of {len(weight_of)} hyperedges. The "
-        "heaviest hyperedges hold most cuts a little better, and lose the "
-        "communities' links to each other completely."
+        "heaviest hyperedges preserve most cuts a little better, but lose all "
+        "links between the communities."
     ),
 )
 # sphinx_gallery_end_ignore
@@ -1331,14 +1328,14 @@ figures.show(
 # %%
 # The heaviest hyperedges lose every link between the communities, because
 # all six are light. The sparsifier keeps them, with an error like that of its
-# other cuts. But look at those other cuts: here the heaviest hyperedges come
-# *closer*. So use the sparsifier if a weak link that matters could be hidden in
+# other cuts. On those other cuts the heaviest hyperedges come *closer* here.
+# So use the sparsifier if an important weak link could be hidden in
 # your hypergraph, and the heaviest hyperedges if you know there is none.
 #
-# Three warnings. Use the new weights; with the old ones every cut is too
-# small. Do not read the kept hyperedges as the important ones: they are a random draw,
-# and another ``seed`` gives others. And do not use it on a hypergraph as small as
-# the Davis data, where there is nothing to spare.
+# Use the new weights of the sparsifier; with the old ones every cut is too
+# small. Do not read the kept hyperedges as the important ones: they are a
+# random draw, and another ``seed`` gives others. Do not use it on a hypergraph
+# as small as the Davis data, where there is nothing to spare.
 #
 # 7. Moving hypergraphs in and out
 # --------------------------------
@@ -1415,7 +1412,7 @@ assert again.backbone == result.backbone
 # - :doc:`/tutorials/hypergraph_backbone`: the short, code-first reference
 #   for the same functions, including weighted MDL backbones.
 # - :doc:`/tutorials/bipartite_backbone`: backbones of the pairwise
-#   projection, for when the question really is about pairs.
+#   projection, for questions about pairs.
 # - :doc:`/user_guide/choosing_method` and :doc:`/user_guide/evaluation`:
 #   choosing among methods and judging the result.
 # - :doc:`/tutorials/index`: the other tutorials.

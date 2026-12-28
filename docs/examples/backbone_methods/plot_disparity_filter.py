@@ -7,10 +7,10 @@ which edges stand out for their nodes. This example scores the edges of a small
 network with the disparity filter, keeps the ones below a cutoff and draws them
 over the rest. To use it on your own network, replace ``G``.
 
-The disparity filter (Serrano et al., 2009) asks of each edge: does it take a
+The disparity filter (Serrano et al., 2009) tests whether an edge takes a
 larger share of a node's **strength**, the sum of the weights of the node's
-edges, than chance would give it? "Chance" here is a random split of the
-strength over the node's edges. The answer is a **p-value**, the probability of
+edges, than chance would give it. "Chance" here is a random split of the
+strength over the node's edges. The result is a **p-value**, the probability of
 a share at least this large under that random split. An edge has two ends and so
 two p-values, and the filter reports the smaller one.
 """
@@ -63,7 +63,7 @@ assert round(0.05 * G.number_of_edges()) == 13
 # %%
 # The 9 edges are the backbone. The last count repeats the filter with
 # ``mtc="bh"``, the Benjamini-Hochberg correction for running many tests at once,
-# and keeps nothing. `What this backbone tells you`_ comes back to that.
+# and keeps nothing (see `How to read this backbone`_).
 #
 # Draw the backbone over the network
 # ----------------------------------
@@ -90,8 +90,8 @@ style = {"horizontalalignment": "left", "verticalalignment": "bottom"}
 labels = nx.draw_networkx_labels(backbone, pos, ax=ax, font_size=9, **style)
 
 # %%
-# What this backbone tells you
-# ----------------------------
+# How to read this backbone
+# -------------------------
 #
 # **It is not a list of the heaviest edges.** Marius - Eponine has a weight of only
 # 5 and passes, because those 5 are 26% of Eponine's strength. Enjolras -
@@ -102,7 +102,7 @@ labels = nx.draw_networkx_labels(backbone, pos, ax=ax, font_size=9, **style)
 # edges have a p-value below 0.05. With one test per edge, about 13 (5% of 254) would
 # do so by chance alone, and after the correction for many tests 0 are left. So you
 # can say that these edges take the largest shares of their nodes' strength, compared
-# with a random split. You cannot say that any of them is more than chance.
+# with a random split, but not that any of them is more than chance.
 #
 # Where next
 # ----------
@@ -110,7 +110,8 @@ labels = nx.draw_networkx_labels(backbone, pos, ax=ax, font_size=9, **style)
 # - :doc:`/auto_examples/start_here/plot_hairball_to_backbone` works through the
 #   choice of the cutoff, the corrections and the checks, on this network and on a
 #   larger one where edges do pass the correction.
-# - :ref:`reading-pvalues` says what the p-value of an edge does and does not mean.
+# - :ref:`reading-pvalues` explains what the p-value of an edge does and does not
+#   mean.
 # - :func:`~nx_backbone.disparity_filter` has the formula and the options, such as
 #   directed graphs.
 #

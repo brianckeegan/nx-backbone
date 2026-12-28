@@ -4,9 +4,9 @@
 Networks from correlations
 ==========================
 
-You have many time series: stock returns, brain regions, sensors, gene
-expression over samples.  You correlate every pair and call the result a
-network.  Which of its links are worth keeping?
+You have many series, such as stock returns, brain regions, sensors, or gene
+expression over samples, and you correlate every pair to get a network.  This
+page is about which of its edges to keep.
 
 A correlation matrix raises problems that a network of counts does not:
 
@@ -17,10 +17,10 @@ A correlation matrix raises problems that a network of counts does not:
 - **indirect links**: if A drives B and B drives C, then A and C are
   correlated too.
 
-This page takes simulated series, so that we know the right answer, from the
-raw data to a backbone.  It shows what each step repairs, what it does not,
-and why the significance filters for counts are the wrong tool here.  Every
-number below is computed when the documentation is built.
+The example takes simulated series, so that the right answer is known, from
+the raw data to a backbone.  It shows what each step repairs, what it does
+not, and why the significance filters for counts are the wrong tool here.
+Every number below is computed when the documentation is built.
 
 .. admonition:: In short
 
@@ -46,8 +46,8 @@ number below is computed when the documentation is built.
 # Series with a known structure
 # -----------------------------
 #
-# Picture 40 gauges on four rivers, ten along each, that record the daily
-# change in water level.  Three things move a gauge:
+# The example has 40 gauges on four rivers, ten along each, that record the
+# daily change in water level.  Each gauge moves with:
 #
 # - the gauge just **upstream** of it, which is the only direct link;
 # - the **weather**, which moves all 40 gauges, some much more than others;
@@ -126,8 +126,8 @@ assert count_kinds(raw) == [36, 144, 600]
 # The strongest correlations are not the direct links
 # ---------------------------------------------------
 #
-# The usual shortcut is a cutoff: keep the strongest correlations.  We know
-# that there are 36 direct links, so keep 36, and then 100, with
+# The usual shortcut is a cutoff: keep the strongest correlations.  There
+# are 36 direct links, so keep 36, and then 100, with
 # :func:`~nx_backbone.global_sparsification`, which keeps a share of the
 # edges, the heaviest first.
 
@@ -166,7 +166,7 @@ assert _raw100[2] > 40
 #
 # The statistical filters of this package, such as
 # :func:`~nx_backbone.disparity_filter` and
-# :func:`~nx_backbone.marginal_likelihood_filter`, ask whether a weight is
+# :func:`~nx_backbone.marginal_likelihood_filter`, test whether a weight is
 # more than a node's fair share, or more events than two nodes' activity
 # explains.  A correlation is neither:
 #
@@ -178,8 +178,8 @@ assert _raw100[2] > 40
 #   these filters asks for.
 # - It can be negative, which they refuse.
 #
-# Nothing stops you from running them when all correlations happen to be
-# positive, as here.  The answer then depends on a unit that you make up:
+# They do run when all correlations happen to be positive, as here, but the
+# answer then depends on a unit that you make up:
 
 positive = raw.copy()
 assert min(w for *_, w in positive.edges(data="weight")) > 0
@@ -198,9 +198,9 @@ assert kept < 10
 # sphinx_gallery_end_ignore
 
 # %%
-# The p-values are arithmetic without a meaning.  The tools below start
-# from what a correlation matrix is instead.  They take the matrix, not a
-# graph, and :func:`~nx_backbone.correlation_filter` needs to know how many
+# These p-values have no meaning.  The next two functions are made for
+# correlation matrices.  They take the matrix, not a graph, and
+# :func:`~nx_backbone.correlation_filter` needs to know how many
 # observations it came from.
 #
 # .. _cn-groups:
@@ -318,10 +318,10 @@ assert _filt36[0] < _raw36[0]
 # sphinx_gallery_end_ignore
 
 # %%
-# The links between rivers are gone.  But look at the direct links: there are
-# *fewer* than in the raw matrix.  Three modes describe which river a gauge is
-# on, and hardly say where on the river it is, so all gauges of a river look
-# alike.  The filter finds **groups**.  It is the right input for community
+# The links between rivers are gone, but there are also *fewer* direct links
+# than in the raw matrix.  Three modes describe which river a gauge is on, and
+# hardly say where on the river it is, so all gauges of a river look alike.
+# The filter finds **groups**: its result is the right input for community
 # detection and the wrong one for finding who is linked to whom.
 #
 # .. _cn-direct:
@@ -330,8 +330,8 @@ assert _filt36[0] < _raw36[0]
 # -----------------------------------
 #
 # The **partial correlation** of two series is what is left of their
-# correlation when all the other series are held fixed.  Once we know the
-# level at gauge 2, gauge 1 says nothing more about gauge 3, so their partial
+# correlation when all the other series are held fixed.  Once you know the
+# level at gauge 2, gauge 1 adds nothing about gauge 3, so their partial
 # correlation is close to zero.
 #
 # :func:`~nx_backbone.partial_correlation_filter` computes it for every pair.
@@ -405,17 +405,16 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# The 36 strongest partial correlations are the 36 direct links.  The next 64
-# are noise.  A partial correlation tells you the *order* of the
-# pairs; it does not tell you where to stop.  The gap in the right panel does
-# here, but a gap this clear is a gift of the simulation: 500 observations of
-# 40 series, and strong links.  With few observations per series, the function
-# may do no better than plain correlations, or worse; its Notes have the
-# measurements.
+# The 36 strongest partial correlations are the 36 direct links, and the next
+# 64 are noise.  Partial correlations give the *order* of the pairs, but no
+# cutoff.  The gap in the right panel gives one here, but it is this clear
+# because the simulation has 500 observations of 40 series, and strong links.
+# With few observations per series, the function may do no better than plain
+# correlations, or worse; its Notes have the measurements.
 #
-# Two limits come with the idea itself.  A partial correlation is not a
-# cause, and has no direction.  And only the series in your matrix are held
-# fixed: a driver that you did not measure still links whatever it moves.
+# A partial correlation is not a cause, and has no direction.  Only the
+# series in your matrix are held fixed: a driver that you did not measure
+# still links whatever it moves.
 #
 # .. _cn-fixed-size:
 #
@@ -469,16 +468,16 @@ assert _fixed["filtered", "spanning tree"][0] < 15
 # sphinx_gallery_end_ignore
 
 # %%
-# These graphs compare correlations *locally*, so the weather does them much
-# less harm.  On the raw matrix, the planar graphs hold nearly every direct
+# These graphs compare correlations *locally*, so the weather affects them
+# much less.  On the raw matrix, the planar graphs hold nearly every direct
 # link, and even the spanning tree finds more of them than the 36 strongest
-# correlations do.  The input still matters: the tree finds every direct link
-# in the partial correlations, and loses most of them after
+# correlations do.  The result still depends on the input: the tree finds
+# every direct link in the partial correlations, and loses most of them after
 # :func:`~nx_backbone.correlation_filter`, which has blurred them.
 #
 # All of these graphs also hold links that are not direct, because their size
-# is a matter of geometry and not of evidence.  Give them series that have
-# nothing to do with one another, and they return a graph of the same size:
+# is set by geometry and not by evidence.  Series that have nothing to do
+# with one another give a graph of the same size:
 
 unrelated = np.random.default_rng(1).normal(size=(N, DAYS))
 C0 = np.corrcoef(unrelated).round(9)
@@ -590,15 +589,16 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# That is why the check on the last line above should come first.  With
-# ``remove_global_mode=False``, :func:`~nx_backbone.correlation_filter` says
+# So run the check on the last line above first.  With
+# ``remove_global_mode=False``, :func:`~nx_backbone.correlation_filter` shows
 # whether any mode is stronger than noise.  If none is, there is no network to
 # draw.
 #
-# Not a lucky draw?
-# -----------------
+# The same over 20 other simulations
+# ----------------------------------
 #
-# One simulation proves little.  Here are the averages over 20 others:
+# The results above come from one simulation.  Here are the averages over 20
+# others:
 
 rows = []
 for seed in range(1, 21):
@@ -638,11 +638,11 @@ assert 2 <= lost.sum() <= 8 and rows[lost, 5].mean() > 5 > rows[~lost, 5].mean()
 # sphinx_gallery_end_ignore
 
 # %%
-# The picture holds, with one failure to know about.  In some of the
-# simulations the pattern of one river fell below the noise bound, and
-# :func:`~nx_backbone.correlation_filter` threw it out with the noise.  A
-# strong common factor hides weak groups.  If you expect a group that the
-# filter does not show, that is not evidence against it.
+# The averages agree with the first simulation, but the filter can fail.  In
+# some of the simulations the pattern of one river fell below the noise
+# bound, and :func:`~nx_backbone.correlation_filter` removed it with the
+# noise.  A strong common factor hides weak groups, so if you expect a group
+# that the filter does not show, that is not evidence against it.
 #
 # .. _cn-steps:
 #
@@ -664,8 +664,8 @@ assert 2 <= lost.sum() <= 8 and rows[lost, 5].mean() > 5 > rows[~lost, 5].mean()
 #      have at least a few observations per series.
 #    - *What does the whole matrix look like?*  A spanning tree, or
 #      :func:`~nx_backbone.triangulated_maximally_filtered_graph` for more
-#      detail, on the raw matrix.  Neither needs a cutoff, and neither can
-#      tell you that there is nothing there.
+#      detail, on the raw matrix.  Neither needs a cutoff, and neither shows
+#      when there is nothing to find.
 #
 # 4. **Say how the size was chosen.**  A share kept, a number of edges or a
 #    planar graph is a choice, not a significance level.  Nothing on this page

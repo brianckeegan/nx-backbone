@@ -5,10 +5,10 @@ The stricter a backbone, the fewer edges it has, until the network breaks. This 
 the methods of the :doc:`benchmark <network_benchmark>` stricter step by step, on the same
 :doc:`thirteen networks <datasets>`, and follows the *largest component*: the largest set of
 nodes that are all joined by paths. Use it to see how strict you can be before a network
-breaks. It describes; it does not rank.
+breaks. It does not rank the methods.
 
-What we found
--------------
+Main results
+------------
 
 - **Shortest paths hold a network together the longest, and then it breaks at once.**
   :func:`~nx_backbone.high_salience_skeleton` needs 10% of the edges, in the median network,

@@ -3419,8 +3419,8 @@ def edge_persistence_hmm(
     nearly every step, fix the miss rate (``params={"beta": 0.05}``, say)
     and let the gaps be read as inactivity.  Fix ``alpha`` likewise if you
     know the rate of stray observations.  If you do not know them, report
-    the fitted values with the backbone.  Fixing ``beta`` is not a cure-all:
-    the transitions are still fitted and shared, and when most of the edges
+    the fitted values with the backbone.  Fixing ``beta`` does not
+    solve everything: the transitions are still fitted and shared, and when most of the edges
     in the fit are persistent they come out slow enough that a flickering
     edge can still read as active.  By default the model assumes one chain for
     all edges; when the edges are of different kinds, use *n_classes* (below)

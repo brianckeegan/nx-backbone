@@ -1,10 +1,11 @@
 Validating a Backbone
 =====================
 
-You have a backbone. Before you use it: is it more than what chance gives in hundreds of
-tests, does the null model fit, and would another method have kept the same edges? This
-tutorial takes the Les Misérables co-appearance network (77 characters, 254 weighted
-edges) through these checks, and ends with the paragraph for your methods section.
+Before you use a backbone, check whether it is more than what chance gives in hundreds
+of tests, whether the null model fits, and whether another method would have kept the
+same edges. This tutorial takes the Les Misérables co-appearance network (77 characters,
+254 weighted edges) through these checks, and ends with the paragraph for your methods
+section.
 
 .. seealso::
 
@@ -24,9 +25,10 @@ Every code block on this page is tested, so the printed output is what you will 
 -------------------------------------
 
 A statistical backbone runs one hypothesis test per edge. At
-:math:`\alpha = 0.05`, about 5% of edges are expected to pass even if
-*no* edge is truly significant: here, roughly :math:`0.05 \times 254
-\approx 13` false positives. A multiple-testing correction adjusts the
+:math:`\alpha = 0.05`, at least 5% of edges are expected to pass even if
+*no* edge is truly significant: here, :math:`0.05 \times 254 \approx 13` false
+positives or more. (The disparity filter takes the smaller of two p-values for each
+edge, so more than 5% pass.) A multiple-testing correction adjusts the
 p-values for the number of tests before they are compared with
 :math:`\alpha`. :func:`~nx_backbone.threshold_filter` applies one with
 its ``mtc`` argument (the corrections of R's ``p.adjust``, see
@@ -49,8 +51,8 @@ bonferroni: 0 edges
       holm: 0 edges
         bh: 0 edges
 
-The uncorrected backbone keeps 9 edges, fewer than the 13 that chance alone
-would produce, and no correction keeps any. The smallest p-values show why:
+The uncorrected backbone keeps 9 edges, fewer than the 13 or more that chance
+alone would produce, and no correction keeps any. The smallest p-values show why:
 
 >>> pvalues = sorted(d["disparity_pvalue"] for _, _, d in scored.edges(data=True))
 >>> [round(p, 4) for p in pvalues[:5]]
@@ -58,10 +60,9 @@ would produce, and no correction keeps any. The smallest p-values show why:
 >>> [round(p, 3) for p in sorted(nb.adjust_pvalues(pvalues, "bh"))[:5]]
 [0.096, 0.096, 0.684, 0.717, 0.72]
 
-Even the strongest evidence does not survive 254 tests. On this small
-network, the disparity filter's null model leaves too little power for any
-edge to be significant, so the 9-edge backbone should not be reported as a
-set of significant edges.
+Even the smallest p-value does not survive 254 tests. On this small network, the
+disparity filter's null model leaves too little power for any edge to be significant, so
+the 9-edge backbone should not be reported as a set of significant edges.
 
 Correction matters less for a method with more power. The marginal
 likelihood filter tests each edge against both endpoints' strengths at
@@ -86,7 +87,7 @@ of characters, so the correction must count every pair (:ref:`choosing-sparse`):
 Use this one for an analysis. The rest of this page keeps the larger backbone, because
 it has more to compare.
 
-Over a range of :math:`\alpha`, the two filters behave very differently:
+The two filters behave differently over a range of :math:`\alpha`:
 
 .. page-figure:: validating_backbones/edges-vs-alpha
 
@@ -99,9 +100,9 @@ overall structure.
 2. Does the null model resemble the network?
 --------------------------------------------
 
-Every p-value compares an edge with a null model. How far is that model
-from Les Misérables? :func:`~nx_backbone.check_null` draws networks from it
-and computes the same statistics on each:
+Every p-value compares an edge with a null model. To see how far that model is from Les
+Misérables, use :func:`~nx_backbone.check_null`, which draws networks from it and
+computes the same statistics on each:
 
 >>> check = nb.check_null(G, "marginal_likelihood_filter", seed=1)
 >>> for name, r in check.items():
@@ -118,12 +119,13 @@ The first column is the network and the range holds 95% of 100 simulations.
 The null spreads the 820 co-appearances over far more pairs than
 ever meet, and none of its pairs meets as often as the closest one here.
 
-This is not a failed test. The null assumes that characters meet in
-proportion to how often they appear, and a backbone is a search for exceptions
-to that. It does change how to read a p-value: a small one says "these two
-meet more often than if everyone mixed", which is true of many pairs in a story
-with scenes and families. The enhanced configuration model also knows how
-*many* others each character meets:
+Some misfit is expected: the null assumes that characters meet in proportion to how
+often they appear, and a backbone is a search for exceptions to that. Here the misfit
+remains when the backbone is removed (:ref:`cv-null`), and it changes how to read a
+p-value: a small one is evidence that two characters meet more often than if
+everyone mixed, which is true of many pairs in a story with scenes and families. The
+enhanced configuration model also takes into account how *many* others each character
+meets:
 
 >>> ecm = nb.check_null(G, "ecm_filter", seed=1)
 >>> for name in ["edges", "max_weight", "transitivity"]:
@@ -142,9 +144,9 @@ either null.
 
 .. page-figure:: validating_backbones/check-null
 
-A statistic can be any function of a graph. This one asks how many edges the
-marginal likelihood filter would keep at 0.05 in networks from each null, where
-there is nothing to find:
+A statistic can be any function of a graph. This one counts the edges that the marginal
+likelihood filter would keep at 0.05 in networks from each null, where there is nothing
+to find:
 
 >>> def kept(H):
 ...     scored = nb.marginal_likelihood_filter(H)
@@ -155,10 +157,9 @@ there is nothing to find:
 marginal_likelihood_filter: 41, observed 126
 ecm_filter: 102, observed 126
 
-If the filter's own null held, about 41 edges would pass. In networks that
-only share the degrees and strengths of this one, 102 do: most of the 126
-edges say that characters have few and strong edges, not that these edges
-are special.
+If the filter's own null held, about 41 edges would pass. In networks that only share
+the degrees and strengths of this one, 102 do: most of the 126 edges show that
+characters have few and strong edges, not that these edges are special.
 
 3. Comparing methods
 --------------------
@@ -219,10 +220,9 @@ How to read the columns:
   (:func:`~nx_backbone.ks_degree`, :func:`~nx_backbone.ks_weight`);
   lower means the distribution is better preserved.
 
-No single row wins. The metric backbone preserves connectivity and the
-degree distribution but keeps almost two-thirds of the edges; the
-statistical backbones are sparser but fragment the network. See
-:doc:`../user_guide/evaluation` for more on each measure.
+The metric backbone preserves connectivity and the degree distribution but keeps almost
+two-thirds of the edges; the statistical backbones are sparser but fragment the network.
+See :doc:`../user_guide/evaluation` for more on each measure.
 
 4. Robustness: the edges every method keeps
 -------------------------------------------
@@ -238,8 +238,7 @@ every backbone it is given:
 >>> core.number_of_edges(), core.number_of_nodes()
 (73, 65)
 
-Counting how many backbones contain each edge shows how stable the result
-is, rather than a single yes-or-no answer:
+Counting how many backbones contain each edge shows how stable the result is:
 
 >>> from collections import Counter
 >>> votes = Counter()
@@ -254,10 +253,9 @@ one and deserve less weight in any interpretation.
 .. page-figure:: validating_backbones/vote-counts
    :width: 70%
 
-Varying a parameter of a single method is less informative: backbones at
-several values of :math:`\alpha` are nested, so their consensus is simply
-the strictest one. Vary the null model (as above) or the correction
-instead:
+For a consensus, vary the null model, as above. The backbones of a single method at
+several values of :math:`\alpha`, or with and without a correction, are nested, so their
+consensus is the strictest one. For those choices, compare the sizes:
 
 >>> for alpha in [0.01, 0.05, 0.1]:
 ...     sizes = [
@@ -272,8 +270,9 @@ alpha=0.1: 155 uncorrected, 126 with BH
 A backbone whose size changes this much with :math:`\alpha` should be
 reported with its sensitivity, not as a single number.
 
-These votes compare methods. To see which edges hang on a few co-appearances, redraw the
-counts with :func:`~nx_backbone.bootstrap_support`; see :doc:`../user_guide/evaluation`.
+These votes compare methods. To see which edges depend on a few co-appearances, redraw
+the counts with :func:`~nx_backbone.bootstrap_support`; see
+:doc:`../user_guide/evaluation`.
 
 5. Signed backbones
 -------------------
@@ -290,10 +289,10 @@ what to watch when you report one.
 >>> [(u, v, d["weight"]) for u, v, d in signed_bb.edges(data=True) if d["sign"] < 0]
 [('Valjean', 'Bossuet', 1)]
 
-Valjean has the largest strength in the network (158) and Bossuet one of
-the larger ones (66), so the null model, which pairs endpoints in
-proportion to their strengths, expects them to co-appear about six times.
-They co-appear once, so the edge is significantly weak: they met less often than expected.
+Valjean has the largest strength in the network (158) and Bossuet one of the larger ones
+(66), so the null model, which pairs endpoints in proportion to their strengths, expects
+them to co-appear about six times. They co-appear once, so the edge is significantly
+weak.
 
 Keep the sign when analyzing the backbone, and compare it explicitly
 (:func:`~nx_backbone.boolean_filter` would keep both signs, because ``-1`` counts as
@@ -317,8 +316,9 @@ A methods section should name the method and its null model, give
 :math:`\alpha` and the correction, say how much of the network was kept
 and cite the method and the software.
 :func:`~nx_backbone.describe_backbone` writes that paragraph from the
-same arguments you passed to the filter (its version number comes from the
-installed package):
+arguments you passed to the filter (its version number comes from the
+installed package). This example describes the larger backbone of this page. For the one
+that counts every pair, pass ``backbone=strict`` and ``n_tests=pairs``:
 
 >>> bb = backbones["mlf (BH)"]
 >>> print(nb.describe_backbone(

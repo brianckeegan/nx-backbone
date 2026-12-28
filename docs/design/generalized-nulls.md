@@ -18,12 +18,12 @@
 2. Give `disparity_filter` one principled extra parameter: the Dirichlet concentration (`a = 1/c`). This is the large-strength limit of the Pólya filter. `a=1` is the current filter, and `a="ml"` fits it.
 3. Make the count unit explicit (`unit=`) for the count-based nulls (MLF, ECM, NC), and stop coercing non-integer weights silently.
 4. Later, once GloSS is merged, let it take a user-supplied scipy distribution in place of its empirical weight law. The paper's own null is "i.i.d. weights from a given law", so this swap is coherent.
-5. Do not add a generic `distribution_filter`. With a global fit it is just a relabeled global threshold. With a per-node fit it is miscalibrated at typical degrees, as the simulations below show.
+5. Do not add a generic `distribution_filter`. With a global fit it is a global threshold under another name. With a per-node fit it is miscalibrated at typical degrees, as the simulations below show.
 
 **Scope and provenance.**
-- This was evaluated on `main`. The checkout advanced to `81f90fb` while I worked; that commit adds `missing_as_zero=` to the weighted scorers and `deviation="cod"` to MLA. The re-run checks gave identical numbers.
-- `polya_filter` and `gloss_filter` are **not on main**. They exist only on the branches `claude/issue-42-polya-filter` and `claude/issue-43-gloss-filter`. I read their docstrings there and describe them as pending work.
-- Every numerical claim marked "(checked)" comes from simulation scripts run during the research (not committed; the #55 calibration harness is their tested successor). They were run with Python 3, SciPy 1.18.1, NumPy 2.5.3 and scikit-learn 1.9.1. scikit-learn is installed in this environment, but it is not a dependency of the package.
+- The evaluation used `main` up to `81f90fb`, which adds `missing_as_zero=` to the weighted scorers and `deviation="cod"` to MLA. The checks gave the same numbers before and after that commit.
+- `polya_filter` and `gloss_filter` were not on `main` at that time (#42, #43). This note describes them as pending work, from their docstrings.
+- Every numerical claim marked "(checked)" comes from simulation scripts run during the research (not committed; the #55 calibration harness is their tested successor). They were run with Python 3, SciPy 1.18.1, NumPy 2.5.3 and scikit-learn 1.9.1. scikit-learn is not a dependency of the package.
 
 ---
 
@@ -90,7 +90,7 @@ Legend:
 
 ### Facts behind the table (all checked)
 
-**Disparity is exact only for exponential weights.** On an 8-regular graph with i.i.d. weights, I measured the per-endpoint rejection rate at nominal 0.05:
+**Disparity is exact only for exponential weights.** On an 8-regular graph with i.i.d. weights, the per-endpoint rejection rate at nominal 0.05 was:
 
 | Weight law | P(p ≤ 0.05) |
 |---|---|
@@ -131,7 +131,7 @@ This changes the hypothesis being tested, so it needs a derivation.
 |---|---|---|
 | Disparity's uniform split, Beta(1,k−1) | **Yes.** Symmetric-Dirichlet shares give Beta(c, (k−1)c) per share. Generative reading: i.i.d. Gamma(c, θ) weights conditioned on node strength; θ cancels, so the method stays scale-free. It is the s→∞ limit of Pólya with a = 1/c (cited). Only the **symmetric** one-parameter family is admissible: exchangeable links force E[share] = 1/k, so d = (k−1)c. A general "share distribution" Beta(c, d) is not admissible (§5). | Proposal P2 |
 | MLF's binomial over unit edges | **Partly.** For overdispersed counts, use a beta-binomial with a global intra-class correlation ρ: `W_uv ~ BetaBin(T, p_uv(1−ρ)/ρ, (1−p_uv)(1−ρ)/ρ)`. This keeps E[W_uv] = T p_uv, so strengths are preserved in expectation, and inflates the variance by `1+(T−1)ρ`. A negative binomial is the Poisson-limit analogue. **Neither is in Dianati 2016.** This would be a new method and needs its own write-up. The Pólya filter already provides a per-node overdispersion family. | P6 (defer) |
-| ECM's geometric weights | **Yes, as a separate model.** The continuous maximum-entropy model with degree and strength constraints gives a conditional **exponential** weight (derivation in P5). Gemmetto et al. assume integers ("without loss of generality"). Continuous variants exist in the literature (e.g. Gabrielli et al. 2019; Parisi et al. 2020 "CReMa"), but I did **not read** them, so treat that pointer as **unverified**. | P5 (research) |
+| ECM's geometric weights | **Yes, as a separate model.** The continuous maximum-entropy model with degree and strength constraints gives a conditional **exponential** weight (derivation in P5). Gemmetto et al. assume integers ("without loss of generality"). Continuous variants exist in the literature (e.g. Gabrielli et al. 2019; Parisi et al. 2020 "CReMa"), but they were not read for this note, so treat that pointer as unverified. | P5 (research) |
 | NC's binomial with Beta prior | Coscia & Neffke fix the prior's moments from a hypergeometric argument. Another prior family would be a different method. The only sound generalization is to make the count unit explicit. | P3 |
 | GloSS's empirical P_obs | **Already general.** Radicchi et al. state the null for any weight law ("once their distribution is defined one can always assign to each weight a proper likelihood"). A user-supplied parametric law fits naturally. | P4 |
 | Pólya | Already a one-parameter family that tolerates heterogeneity. Nothing to add beyond the continuous Beta limit (P2). | — |
@@ -227,7 +227,7 @@ def transform_weights(G, transformer, weight="weight", out=None):
 
 ### P2 — Dirichlet-concentration disparity, `disparity_filter(..., a=1.0)` (Priority: HIGH)
 
-`a = 1/c` is the Pólya reinforcement parameter, so `disparity_filter(G, a=a)` is the large-strength limit of `polya_filter(G, a=a)`. That naming ties the two methods together. I recommend `a` over `concentration` for consistency with the Pólya branch. Avoid `alpha`, which already means the significance level elsewhere in the library.
+`a = 1/c` is the Pólya reinforcement parameter, so `disparity_filter(G, a=a)` is the large-strength limit of `polya_filter(G, a=a)`. That naming ties the two methods together. `a` is better than `concentration` for consistency with the Pólya branch. Avoid `alpha`, which already means the significance level elsewhere in the library.
 
 **Formula.** For an endpoint with degree k ≥ 2, strength s and x = min(w/s, 1), with c = 1/a:
 
@@ -253,7 +253,7 @@ l(c) = Σ_i [ lnΓ(k_i c) − k_i lnΓ(c) + (c − 1) Σ_j ln(w_ij / s_i) ]
 **Justification and citations**
 - Serrano et al. eq. 1 is the k = c = 1 member.
 - Marcaccioli & Livan (Methods) identify the disparity null as the Dirichlet limit of their beta-binomial.
-- The Gamma–Dirichlet construction gives the generative reading: i.i.d. Gamma(c) weights conditioned on strength. This is standard probability; I verified it numerically rather than taking it from a cited source.
+- The Gamma–Dirichlet construction gives the generative reading: i.i.d. Gamma(c) weights conditioned on strength. This is standard probability, checked numerically here and not taken from a cited source.
 - Interpretation: c < 1 (a > 1) tolerates more heterogeneity and gives sparser backbones. On Les Mis, â = 0.525 (ĉ = 1.90) and the backbone has 19 edges at p < 0.05, against 9 at a = 1 (checked).
 
 **Tests that must not change:**
@@ -307,11 +307,11 @@ noise_corrected_filter(..., unit=1)
   - Lattice truncation for heavy tails.
   - O(k_max² L²) cost.
   - Gemmetto et al.'s critique of GloSS (weights decoupled from topology, so expected strength ∝ degree) applies whatever law is used, and must be stated.
-- **Note (my derivation, unverified, not checked numerically).** For Gamma(c, θ) weights the one-endpoint posterior is P2's Beta. With both endpoints, θ no longer cancels: the posterior ∝ w^(c−1)(s_i−w)^((k_i−1)c−1)(s_j−w)^((k_j−1)c−1)e^(w/θ). So the two-endpoint GloSS with a Gamma law is not scale-free. Check this before documenting it.
+- **Note (derived here, not checked numerically).** For Gamma(c, θ) weights the one-endpoint posterior is P2's Beta. With both endpoints, θ no longer cancels: the posterior ∝ w^(c−1)(s_i−w)^((k_i−1)c−1)(s_j−w)^((k_j−1)c−1)e^(w/θ). So the two-endpoint GloSS with a Gamma law is not scale-free. Check this before documenting it.
 
 ### P5 — Continuous-weight ECM (Priority: LOW-MEDIUM, research first)
 
-This is the maximum-entropy model with ⟨k_i⟩ and ⟨s_i⟩ constraints over w ∈ {0} ∪ (0, ∞), with Lebesgue reference measure on w > 0 (my derivation):
+This is the maximum-entropy model with ⟨k_i⟩ and ⟨s_i⟩ constraints over w ∈ {0} ∪ (0, ∞), with Lebesgue reference measure on w > 0 (derived here):
 
 ```
 Z_ij = 1 + x_i x_j / (β_i + β_j)
@@ -322,7 +322,7 @@ p-value = p_ij · exp(−(β_i + β_j) w_ij)
 
 - Rescaling w → c·w maps β → β/c and x → x/√c, leaving the p-values unchanged. So unlike the integer ECM it has **no unit dependence**.
 - API: `ecm_filter(..., weights="integer" | "continuous")`, default `"integer"`.
-- The result depends on the choice of reference measure. The continuous ECM literature (Gabrielli et al. 2019; Parisi et al. 2020) is **unverified by me** and must be read before implementing.
+- The result depends on the choice of reference measure. The continuous ECM literature (Gabrielli et al. 2019; Parisi et al. 2020) was not read for this note and must be read before implementing.
 - **Validation:** sample from the fitted model and run SBC, plus a constraint-reproduction test like the existing `test_fit_reproduces_degrees_and_strengths`.
 - **Risks:** a new solver and its convergence; users mixing the two modes.
 
@@ -369,7 +369,7 @@ Register the new parameters (`a`, `unit`, `weight_distribution`, and recorded tr
    - leave-one-out plug-ins are anti-conservative (0.147 at k = 4);
    - the exactly calibrated fix (leave-one-out predictive t) is an outlier test for location-scale families, not a network null.
 
-   LANS already gives the nonparametric per-node version honestly.
+   LANS already is the nonparametric per-node version.
 3. **Asymmetric or arbitrary "share distributions" in disparity** (Beta(c, d) with d ≠ (k−1)c, or a user-chosen Beta). Exchangeable links require E[share] = 1/k, and only the symmetric Dirichlet is consistent with shares summing to 1.
 4. **Continuous transforms before count nulls** (log, Box-Cox, Yeo-Johnson, quantile, scaling before MLF, ECM, NC, Pólya-exact, SVH, MDL weights). They destroy the unit-count semantics; on Les Mis, log1p moves MLF from 126 to 45 edges. Use `unit=` (P3) for genuine unit changes.
 5. **`KBinsDiscretizer` (or any binning) to "integerize" weights for count nulls.** Bin codes are ordinal labels, not event counts, and code 0 becomes a zero weight.

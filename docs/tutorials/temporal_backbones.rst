@@ -118,9 +118,9 @@ The cutoffs above are choices. With ``null=``, both functions also test their
 score and add a p-value, so the cutoff becomes a significance level and a
 correction for the number of edges.
 
-``observation_fraction(null="configuration")`` asks whether an edge is
-observed in more steps than the activity of its endpoints explains. Every step
-is compared with random networks that have that step's degrees:
+``observation_fraction(null="configuration")`` tests whether an edge is observed in more
+steps than the activity of its endpoints explains. Every step is compared with random
+networks that have that step's degrees:
 
 >>> H = nb.observation_fraction(snaps, null="configuration")
 >>> B = nb.threshold_filter(H, "obs_pvalue", 0.05, mtc="bh",
@@ -128,10 +128,10 @@ is compared with random networks that have that step's degrees:
 >>> sorted(tuple(sorted(e)) for e in B.edges) == sorted(block + flicker)
 True
 
-``persistence(null="permutation")`` asks whether an edge's observations
-cluster in time more than they would in a random order of its steps. It is a
-runs test, and does not depend on how often the edge is observed, so it finds
-the block edges and not the flicker:
+``persistence(null="permutation")`` tests whether an edge's observations cluster in time
+more than they would in a random order of its steps. It is a runs test, and does not
+depend on how often the edge is observed, so it finds the block edges and not the
+flicker:
 
 >>> P = nb.persistence(snaps, null="permutation")
 >>> B = nb.threshold_filter(P, "persistence_pvalue", 0.05, mtc="bh",
@@ -139,7 +139,7 @@ the block edges and not the flicker:
 >>> sorted(tuple(sorted(e)) for e in B.edges)
 [(0, 1), (2, 3), (4, 5), (6, 7), (8, 9)]
 
-The two questions are different, and so are their limits:
+The two tests have different limits:
 
 - **Contacts that last several steps** break the first test: one long contact
   counts as many observations. Use bins (``freq=``) several times longer than
@@ -266,11 +266,10 @@ absent.
 >>> round(MH.graph["temporal"]["hmm"]["unobserved_active_share"], 2)
 0.35
 
-If you know that an active tie is recorded in nearly every step, fix the miss
-rate with ``params={"beta": ...}``. That is not a cure-all: the switching
-rates are still fitted and shared, and with no noise left, the block makes
-them so slow that even a 1% miss rate leaves the flicker with more active
-steps than the block:
+If you know that an active edge is recorded in nearly every step, fix the miss rate with
+``params={"beta": ...}``. That is not enough here, because the switching rates are still
+fitted and shared, and with no noise left, the block makes them so slow that even a 1%
+miss rate leaves the flicker with more active steps than the block:
 
 >>> for beta in (0.05, 0.01):
 ...     MB = nb.edge_persistence_hmm(
@@ -295,10 +294,9 @@ which class it belongs to is inferred along with the rest:
 >>> {MC.edges[e]["hmm_class"] for e in block}, {MC.edges[e]["hmm_class"] for e in flicker}
 ({0}, {1})
 
-The flicker edges are now explained by fast switching (spells of about two
-steps) instead of misses. ``hmm_n_active`` still cannot tell them from the
-block, because both really were seen in ten steps; the longest active run,
-``hmm_max_run``, can:
+The flicker edges are now explained by fast switching (spells of about two steps)
+instead of misses. ``hmm_n_active`` still cannot tell them from the block, because both
+were seen in ten steps; the longest active run, ``hmm_max_run``, can:
 
 >>> mean(MC, block, "hmm_n_active"), mean(MC, flicker, "hmm_n_active")
 (10.0, 10.0)
@@ -373,12 +371,11 @@ pools each edge's evidence over neighboring steps with a Kalman smoother, so
 an edge that is moderately significant in several consecutive steps can be
 detected where each step alone is too noisy.
 
-A new example: a fixed stochastic block model with three blocks of 10 nodes
-(each pair linked with probability 0.3 within a block and 0.05 across), whose
-edge weights are drawn afresh in every one of 20 steps from an exponential
-distribution with mean 1. Five planted edges inside the first block are
-**rising**: their mean weight is 1 up to step 9 and then grows by 1 per
-step, to 11 at step 19.
+For a new example, take a fixed stochastic block model with three blocks of 10 nodes
+(each pair linked with probability 0.3 within a block and 0.05 across), whose edge
+weights are drawn afresh in every one of 20 steps from an exponential distribution with
+mean 1. Five planted edges inside the first block are **rising**: their mean weight is 1
+up to step 9 and then grows by 1 per step, to 11 at step 19.
 
 >>> rng = random.Random(7)
 >>> pairs = [
@@ -445,14 +442,13 @@ makes its tests on top of the disparity filter somewhat conservative.
 exact binomial p-values are discrete, so it needs ``discrete="raw"``, which is
 also conservative.
 
-Three cautions apply (see the Notes of
-:func:`~nx_backbone.kalman_backbone`). The p-values are exact when no
-step carries signal, but a signal in some steps also raises the smoothed
-score in nearby steps (temporal leakage; ``mode="filter"`` uses only past
-steps). Confounders that persist over time make the tests anti-conservative,
-so check that each edge's ``kalman_innovations`` look like noise. And the
-per-step p-values are many tests, one per edge and step: correct them within
-each step, or use the edge-level ``kalman_pvalue``.
+The p-values are exact when no step carries signal, but a signal in some steps also
+raises the smoothed score in nearby steps (temporal leakage; ``mode="filter"`` uses only
+past steps). Confounders that persist over time make the tests anti-conservative, so
+check that each edge's ``kalman_innovations`` look like noise. The per-step p-values are
+many tests, one per edge and step: correct them within each step, or use the edge-level
+``kalman_pvalue``. The Notes of :func:`~nx_backbone.kalman_backbone` describe these
+limits.
 
 Describing the result
 ---------------------

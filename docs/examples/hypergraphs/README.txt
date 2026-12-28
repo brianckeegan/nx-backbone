@@ -1,5 +1,5 @@
 Hypergraph Backbones
 ====================
 
-Narrative tutorials for networks whose interactions involve groups, not just
-pairs.
+Narrative tutorials for networks whose interactions can join more than two
+nodes at once.

@@ -23,7 +23,7 @@ The edits of Wikipedia also come with their dates, from :func:`~nx_backbone.load
 24744
 
 :func:`~nx_backbone.dataset_info` says what the weights measure, where the data come
-from and what we changed. ``G.graph`` holds the same record.
+from and what was changed. ``G.graph`` holds the same record.
 
 >>> G.graph["weight"]
 'Seats on scheduled flights between two airports, both directions'
@@ -218,7 +218,7 @@ Sources
 -------
 
 Please cite the source of a network that you use. Each has its own license, and the license
-of ``nx-backbone`` does not cover it. "None stated" means that we found no license at the
+of ``nx-backbone`` does not cover it. "None stated" means that no license was found at the
 source: ask its authors before you redistribute the data. If you are the author of one of
 these networks and want it changed or removed, please `open an issue
 <https://github.com/brianckeegan/nx-backbone/issues>`_.
@@ -403,7 +403,7 @@ algorithm* share 74 editors. ``sdsm`` allows for that, and keeps the six pairs l
 instead.
 
 Articles have the day on which they were ``created``. An older article had more time
-to find editors, which ``sdsm`` does not know. :func:`~nx_backbone.load_events` has
+to find editors, which ``sdsm`` does not take into account. :func:`~nx_backbone.load_events` has
 the date of each edit, and the :ref:`temporal guide <temporal-wikipedia>` uses it to
 compare articles only in the years when both existed.
 
@@ -432,8 +432,8 @@ only full committees, or to merge a committee over the years.
 
 Senators often keep their seats: 59% of the pairs of a senator and a committee last
 for more than one Congress. A test such as ``sdsm`` counts each Congress as new
-evidence, and does not know that some senators never served together, so its p-values
-are too small. In a single Congress, hardly any pair passes a correction for multiple
+evidence, and does not take into account that some senators never served together, so its
+p-values are too small. In a single Congress, hardly any pair passes a correction for multiple
 tests.
 
 Up to version 0.5.0, this was a network of the years 1993 to 2017 whose source does

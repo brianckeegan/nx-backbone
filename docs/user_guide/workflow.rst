@@ -1,7 +1,7 @@
 Workflow
 ========
 
-Every backbone is made in two steps: score the edges, then filter them. This page
+Almost every backbone is made in two steps: score the edges, then filter them. This page
 shows the two steps and the attribute each method adds. To get a graph from your data,
 see :doc:`your_data`. To choose the method, see :doc:`choosing_method`.
 
@@ -28,7 +28,7 @@ Score, then filter
 Which attribute to filter
 -------------------------
 
-A method's name for its score decides the second step.
+The kind of score that a method adds decides the second step.
 
 .. csv-table:: P-values: keep the low ones, ``threshold_filter(H, name, 0.05)``
    :header: Method, Attribute, It also adds
@@ -179,7 +179,7 @@ A backbone around chosen nodes
 
 The methods of this package treat all nodes alike. If you start from particular
 nodes (genes, organizations, characters) and ask how they are connected,
-NetworkX has what you need. **Path methods read a weight as a length, so invert
+use NetworkX. **Path methods read a weight as a length, so invert
 strengths first**; otherwise they route through the weakest edges::
 
     chosen = ["Valjean", "Marius", "Fantine", "Gavroche", "Napoleon"]
@@ -207,7 +207,7 @@ left out. The tree is an approximation, at most twice as long as the shortest
 one. NetworkX 3.4 and 3.5 return longer trees than later releases (by 15% in the
 simulations below); ``method="kou"`` avoids that, but is slow there.
 
-**All shortest routes between them** show the alternatives that a tree hides::
+**All shortest routes between them** include the alternatives that a tree leaves out::
 
     routes = nx.edge_betweenness_centrality_subset(H, chosen, chosen, weight="length")
     nx.set_edge_attributes(H, {e: x > 0 for e, x in routes.items()}, "on_route")

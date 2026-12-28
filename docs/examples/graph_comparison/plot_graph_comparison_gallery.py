@@ -2,13 +2,13 @@
 Comparing backbone methods side by side
 =======================================
 
-What does each method do to the same network? This page draws the backbones of
-*Les Misérables* (77 characters, linked by the chapters they share) as small
+This page draws the backbones of
+*Les Misérables* (77 characters, joined by the chapters they share) as small
 panels, grouped by the question that the methods answer. A character sits at the
 same place in every panel, so all differences are differences in the edges kept.
 
-Use it to see what a kind of method does, not to pick the prettiest panel. To
-choose, start from your question: :doc:`/user_guide/choosing_method`.
+Use it to see what a kind of method does. To choose a method, start from your
+question: :doc:`/user_guide/choosing_method`.
 """
 
 # sphinx_gallery_thumbnail_path = "_static/example_figures/graph_comparison/thumbnail.png"
@@ -118,9 +118,10 @@ def show_panels(family, backbones, thumbnail=False):
 #
 # All these methods compare the weights with a model of chance, and most are cut at
 # the same p < 0.05. They still keep very different numbers of edges, because
-# their models of chance differ. The top row looks at one node's edges at a
-# time. The second row uses the strengths of both ends; the ECM and GloSS also
-# know the links. The last row chooses without a cutoff, or uses paths.
+# their models of chance differ. The methods in the top row compare the edges of
+# one node at a time. Those in the second row use the strengths of both ends; the
+# ECM and GloSS also use the degrees. Those in the last row choose without a
+# cutoff, or use paths.
 #
 # The cutoff is for the comparison only. In a sparse network like this one, the
 # marginal likelihood and ECM filters keep many edges by chance at a plain 0.05:
@@ -158,7 +159,7 @@ for name, scored, pvalue in [
 # What keeps the network in one piece?
 # ------------------------------------
 #
-# These methods keep paths, not heavy edges, so weak edges that link the
+# These methods keep paths, not heavy edges, so weak edges that connect the
 # outskirts stay. All of them keep all 77 characters. The metric backbone keeps
 # every distance, and needs the most edges for it. A spanner lets
 # distances double, and a spanning tree keeps only the connections. Edge collapse also
@@ -189,13 +190,13 @@ show_panels("connected", connected)
 # Which are the strongest edges?
 # ------------------------------
 #
-# The top row looks at the whole network: one cutoff for every edge, an
-# h-index, and the s-core, the characters who stay strongly tied to each other.
-# The outskirts disappear. The second row compares the edges at each node, so
-# weakly tied characters keep edges too. The last row has three ideas of its
-# own: rescale the weights so that all characters have the same total, keep the
-# characters that matter most for the division into communities, and add strong edges
-# as long as the network can be drawn without crossings.
+# The methods in the top row apply one rule to the whole network: one cutoff for
+# every edge, an h-index, and the s-core, the characters who stay strongly
+# connected to each other. The outskirts disappear. Those in the second row compare
+# the edges at each node, so weakly connected characters keep edges too. Those in
+# the last row rescale the weights so that all characters have the same total, keep
+# the characters that contribute most to the division into communities, or add strong
+# edges as long as the network can be drawn without crossings.
 
 with warnings.catch_warnings():
     # The doubly stochastic scaling does not converge on this network.
@@ -224,12 +225,12 @@ show_panels("strongest", strongest)
 # Which edges are inside groups?
 # ------------------------------
 #
-# These methods ignore the weights and look at the links around an edge. The
+# These methods ignore the weights and use the edges around an edge. The
 # first four are cut at the same share, 30% of the edges. They keep the
-# tight groups at the edge of the network and drop the bridges, the
+# tight groups at the margin of the network and drop the bridges, the
 # opposite of the connected backbones above. ``lspar`` keeps a share of every
-# node's edges, so it leaves nobody out. ``local_degree`` prefers the edges to hubs
-# and ignores groups.
+# node's edges, so every character keeps an edge. ``local_degree`` prefers the
+# edges to hubs and ignores groups.
 
 groups = {
     "jaccard": top(nb.jaccard_backbone(G), "jaccard"),
@@ -251,7 +252,7 @@ show_panels("groups", groups)
 # - Methods for directed networks: see
 #   :doc:`/auto_examples/directed_signed/plot_directed_signed`.
 # - :func:`~nx_backbone.effective_resistance_sparsifier`, which gives its
-#   edges new weights. A picture would hide what it does.
+#   edges new weights, and these would not show in a drawing.
 # - :func:`~nx_backbone.covariate_filter`, which needs a second variable, such
 #   as distance.
 #

@@ -1,7 +1,7 @@
 Evaluating Backbones
 ====================
 
-A backbone is a choice, and these are the questions to ask about it before you use it.
+Ask these questions about a backbone before you use it.
 
 .. list-table::
    :header-rows: 1
@@ -18,7 +18,7 @@ A backbone is a choice, and these are the questions to ask about it before you u
    * - Is the backbone related to another network?
      - :func:`~nx_backbone.qap_test`
 
-None of them says that a backbone is *right*. That takes a network where the truth is
+None of them shows that a backbone is *right*, which takes a network where the truth is
 known; see :doc:`/auto_examples/validation/plot_compare_validate_report`. The tutorial
 :doc:`../tutorials/validating_backbones` runs all the steps on one network, with
 multiple-testing corrections and consensus between methods.
@@ -85,7 +85,7 @@ your own as functions of the original graph and the backbone.
 Does the null model fit?
 ------------------------
 
-A p-value is only as good as the model behind it. :func:`~nx_backbone.check_null`
+If the null model does not fit, its p-values can mislead. :func:`~nx_backbone.check_null`
 simulates networks from the null that a method fits, and shows where the observed
 network falls among them::
 
@@ -99,9 +99,8 @@ far outside that range: the same characters meet again and again. The other entr
 ``result`` compare the largest weight, the hubs, the clustering and the distances in the
 same way.
 
-It is not a test to pass. A null model is meant to miss what a backbone looks
-for, so the question is which differences there are, and whether they are what
-you mean to test:
+Expect some differences, because a null model is meant to miss what a backbone
+looks for. See which ones there are, and whether they are what you mean to test:
 
 .. list-table::
    :header-rows: 1
@@ -111,7 +110,8 @@ you mean to test:
      - What it can mean
    * - fewer edges and larger weights
      - The null spreads weight over too many pairs. Counts that come in
-       bursts do this too, with nothing to find, and make p-values too small.
+       bursts look the same, even with nothing to find, and make p-values too
+       small.
        Try :func:`~nx_backbone.covariate_filter`, which estimates the bursts and
        needs no covariate for it (``covariate_filter(G, {})``), or
        :func:`~nx_backbone.ecm_filter`, which also keeps the degrees.
@@ -163,7 +163,7 @@ Is it related to another network?
    backbone with the graph it came from. They share their edges by
    construction, so the test rejects even when the graph is pure noise.
 
-:func:`~nx_backbone.qap_test` asks whether a backbone is related to a network
+:func:`~nx_backbone.qap_test` tests whether a backbone is related to a network
 measured independently of it, such as friendship, geography or an earlier
 period. It relabels the nodes of one network at random, many times, and
 reports the share of relabelings with a correlation at least as strong as the

@@ -13,8 +13,8 @@ What a weight must be
   example with :func:`~nx_backbone.transform_weights`.
 - **Positive.** Leave out pairs that never met instead of giving them a weight of 0.
   Most methods refuse negative weights.
-- **Counts of events or something else?** Trips, messages and shared papers are counts.
-  Some tests are made for counts only: :doc:`choosing_method` says which, and
+- **A count of events, for some tests.** Trips, messages and shared papers are counts.
+  :doc:`choosing_method` says which tests are made for counts only, and
   :doc:`weight_transforms` what the unit does.
 
 A table of edges
@@ -33,8 +33,6 @@ nodes. Name the columns::
     )                                    # or pd.read_csv("trips.csv")
     G = nb.to_graph(edges, source="from", target="to", weight="trips")
 
-.. page-figure:: your_data/log-to-graph
-
 The edges keep the name of the column, so tell each method which attribute to read::
 
     scored = nb.disparity_filter(G, weight="trips")
@@ -52,6 +50,8 @@ order before that::
     log["trips"] = 1
     log[["from", "to"]] = [sorted(pair) for pair in log[["from", "to"]].values]
     counts = log.groupby(["from", "to"], as_index=False).sum()  # a-b: 2, a-c: 1
+
+.. page-figure:: your_data/log-to-graph
 
 An adjacency matrix
 -------------------
@@ -164,7 +164,7 @@ too heavy in the sum::
 For the parallel edges of a multigraph, use
 ``nb.multigraph_to_weighted(MG, aggregate="sum")``. Convert the weights to one
 unit first (hours and minutes, for example): in a raw sum, the layer with the
-largest numbers decides everything.
+largest numbers dominates.
 
 If there is no common unit (calls and euros), score each layer with the method
 and the ``unit=`` that suit it, and combine the p-values of each pair with
@@ -241,7 +241,7 @@ pairs found, and in parentheses the percentage of the kept edges that are false
   events (a call log and the billing data made from it), neither adding nor
   Fisher's method is valid, as the last row shows: use one of the layers.
 - P-values of counts are discrete, and combining them is stricter than the level
-  you choose. That is part of what it loses against adding.
+  you choose. That is part of the reason why it finds less than adding does.
 
 To ask instead which edges are in the backbone of *every* layer, use
 :func:`~nx_backbone.consensus_backbone`; for layers in time order, see

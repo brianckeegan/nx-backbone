@@ -2,23 +2,23 @@
 Bipartite projections and their backbones
 =========================================
 
-Many social networks are never observed as ties between people. What we see
-instead is **two-mode data**: people attend events, legislators sponsor
-bills, authors write papers. To study the people, we *project* the two-mode
+Many social networks are never observed as edges between people. The records
+are **two-mode data** instead: people attend events, legislators sponsor
+bills, authors write papers. To study the people, you *project* the two-mode
 data onto them: two people are linked when they share at least one event,
 bill or paper.
 
 A projection is easy to make and hard to read. It links far more pairs than
-any real social relationship would, because a single crowded event ties
-everyone who came. This tutorial asks one question and works through it on
+any real social relationship would, because a single crowded event links
+everyone who came. This tutorial works through one question on
 the Davis Southern Women data that ships with NetworkX: **which
-co-occurrences are more frequent than we would expect by chance?** It follows
+co-occurrences are more frequent than you would expect by chance?** It follows
 the reasoning of Neal (2014), Neal, Domagalski & Sagan (2021) and Neal's
 Backbone 3.0 paper (2026), and goes from the raw data to a signed backbone,
 through edge constraints, to the settings that match the R ``backbone`` package
 and a run on a large sparse matrix.
 
-This page is the narrative. For short recipes of each call, see the how-to
+For short recipes of each call, see the how-to
 tutorial :doc:`/tutorials/bipartite_backbone`.
 
 .. admonition:: In short
@@ -31,7 +31,7 @@ tutorial :doc:`/tutorials/bipartite_backbone`.
      p-values :ref:`have a floor <bp-floor>`.
    - **Do not use the fixed models where both people and events differ in degree.**
      Each :ref:`ignores one of the two or both <bp-nulls>`.
-   - **If some people could not attend some events,** say so with ``prohibited=``. It
+   - **If some people could not attend some events,** pass ``prohibited=``. It
      :ref:`changes the p-values in both directions <bp-constraints>`.
    - **Do not read the raw projection as a social network.** It :ref:`links nearly
      every pair <bp-raw>`, often only through a crowded event. For data that are not
@@ -137,7 +137,7 @@ def bare(ax):
 # For their study *Deep South* (1941), Davis, Gardner and Gardner recorded
 # which women in a Southern town attended which social events. In the language of
 # the R ``backbone`` package, the women are **agents** and the events are
-# **artifacts**: we want ties among agents, and artifacts are what they share.
+# **artifacts**: you want edges among agents, and artifacts are what they share.
 # The data is a **bipartite graph** (edges only run between a woman and an
 # event) or, equivalently, an **incidence matrix** with one row per woman, one
 # column per event, and a 1 where she attended.
@@ -267,8 +267,7 @@ figures.show(
     caption=(
         "The Davis Southern Women data as an incidence matrix and as a "
         "bipartite graph. The margins give each woman's number of events and "
-        "each event's number of women: these degrees drive everything that "
-        "follows."
+        "each event's number of women."
     ),
 )
 # sphinx_gallery_end_ignore
@@ -282,7 +281,7 @@ figures.show(
 # Project the matrix onto the women: the **co-occurrence** of two women is the
 # number of events both attended, the entries of :math:`A A^\top`. The
 # simplest projection links every pair with a co-occurrence of at least one.
-# Look at the margins of the matrix first. A few events drew most of the
+# The margins of the matrix show that a few events drew most of the
 # women, and a woman who goes out a lot shares events with nearly everyone.
 # Neither says anything about whom she *chose* to spend time with.
 
@@ -305,9 +304,9 @@ print(f"pairs whose shared events all drew at least half the women: {only_crowde
 
 # %%
 # Nearly every pair is linked, and many links rest only on crowded events. A
-# **backbone** keeps the ties that are stronger than expected. To say what is
-# expected, we need two choices: how to weight the projection, and which null
-# model to compare it with.
+# **backbone** keeps the edges that are stronger than expected. It takes two
+# choices: how to weight the projection, and which null model to compare it
+# with.
 #
 # Projection weights
 # ------------------
@@ -327,7 +326,7 @@ print(f"pairs whose shared events all drew at least half the women: {only_crowde
 #   walk.
 #
 # The formulas and calls are in the :doc:`how-to tutorial
-# </tutorials/bipartite_backbone>`; here we look at what they do to the data.
+# </tutorials/bipartite_backbone>`; the table shows what they do to the data.
 
 PROJECTIONS = [
     ("simple", "Simple"),
@@ -428,7 +427,7 @@ figures.show(
     ),
     caption=(
         "The same co-attendance data under five projection weights. Stronger "
-        "ties sit at the high end of the color scale; each panel's strongest "
+        "edges are at the high end of the color scale; each panel's strongest "
         "pair is named above "
         "it. The table above lists the rank of the simple and hyperbolic "
         "strongest pairs under each weighting."
@@ -437,13 +436,13 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# The weightings change *which* ties look strongest: a pair that shares many
+# The weightings change *which* edges look strongest: a pair that shares many
 # crowded events leads the simple projection but drops under the hyperbolic
-# weight. Yet none of them says whether a tie is stronger than chance. A weight
-# is a description; to *test* it, we compare each co-occurrence with its
-# distribution under a null model of the incidence matrix. In
-# ``nx-backbone`` the projection weight is only what the returned edges
-# carry (``projection=``); the test always uses the co-occurrence counts.
+# weight. None of them shows whether an edge is stronger than chance. For
+# that, a test compares each co-occurrence with its distribution under a null
+# model of the incidence matrix. In ``nx-backbone`` the projection weight is
+# only what the returned edges carry (``projection=``); the test always uses
+# the co-occurrence counts.
 #
 # .. _bp-nulls:
 #
@@ -481,7 +480,7 @@ figures.show(
 # the main consideration between the two, makes the SDSM R's default, and
 # advises against the three fixed models, which "are known to perform worse".
 #
-# Let us see how the five compare on Davis, with the FDSM as the reference.
+# The next table compares the five on Davis, with the FDSM as the reference.
 
 FDSM_TRIALS = 1000
 t0 = time.perf_counter()
@@ -586,9 +585,9 @@ figures.show(
 
 # %%
 # The SDSM tracks the FDSM closely but sits above it: on a matrix this small
-# it keeps no pair at :math:`\alpha = 0.05`, which is Neal et al.'s
-# "conservative" in action. The fixed fill and fixed column models ignore the
-# women's degrees, so they reward the women who simply went out more; the
+# it keeps no pair at :math:`\alpha = 0.05`, an example of what Neal et al.
+# call "conservative". The fixed fill and fixed column models ignore the
+# women's degrees, so they favor the women who went out more; the
 # fixed row model ignores the events' sizes and so cannot discount crowded
 # events.
 #
@@ -618,18 +617,17 @@ print(
 #
 # FDSM p-values are estimated from ``trials`` sampled matrices as
 # :math:`(\text{count} + 1) / (\text{trials} + 1)`, so none can fall below the
-# **floor** :math:`1/(\text{trials} + 1)`. On Davis the floor does not bind.
-# It does once we correct for multiple testing. With :math:`m` pairs,
-# Bonferroni and Holm need a p-value below :math:`\alpha / m`, so with fewer
-# than about :math:`m / \alpha` trials *no pair can pass, whatever the data*.
+# **floor** :math:`1/(\text{trials} + 1)`. On Davis the floor does not bind
+# until you correct for multiple testing. With :math:`m` pairs, Bonferroni and
+# Holm need a p-value below :math:`\alpha / m`, so with fewer than about
+# :math:`m / \alpha` trials *no pair can pass, whatever the data*.
 #
-# To see it, plant a group of agents who share a block of artifacts in an
-# otherwise random incidence matrix, and score it with more and more trials.
-# :func:`~nx_backbone.fdsm` records its resolution: the graph holds the
-# number of trials (``"fdsm_trials"``) and the floor
-# (``"fdsm_pvalue_floor"``), and each pair has its Monte Carlo standard error
-# (``"fdsm_pvalue_se"``) and a 95% upper confidence bound on its exact
-# p-value (``"fdsm_pvalue_upper"``).
+# The example plants a group of agents who share a block of artifacts in an
+# otherwise random incidence matrix, and scores it with more and more trials.
+# :func:`~nx_backbone.fdsm` records its resolution: the graph holds the number
+# of trials (``"fdsm_trials"``) and the floor (``"fdsm_pvalue_floor"``), and
+# each pair has its Monte Carlo standard error (``"fdsm_pvalue_se"``) and a
+# 95% upper confidence bound on its exact p-value (``"fdsm_pvalue_upper"``).
 
 rng = np.random.default_rng(2)
 R = (rng.random((48, 80)) < 0.08).astype(np.int8)
@@ -762,8 +760,8 @@ figures.show(
     "floor",
     alt=(
         f"Log-log line chart of p-value against FDSM trials for a {R.shape[0]} "
-        f"by {R.shape[1]} planted-block matrix. The smallest FDSM p-value sits "
-        "exactly on the falling floor line 1/(trials + 1) at every trial "
+        f"by {R.shape[1]} planted-block matrix. The smallest FDSM p-value is "
+        "on the falling floor line 1/(trials + 1) at every trial "
         "count. A horizontal dashed line marks alpha/m, which the floor only "
         f"reaches at about {needed:,} trials; a horizontal orange line marks "
         "the smallest SDSM p-value."
@@ -779,15 +777,14 @@ figures.show(
 
 # %%
 # The FDSM's smallest p-value is never a measurement here: it is the floor,
-# shared by a whole group of pairs at once. A family-wise correction then
-# keeps nothing. The BH correction compares the :math:`k`-th smallest p-value
-# with :math:`k\alpha/m`, so it keeps the pairs tied at the floor all together
-# or not at all, depending on how many are tied, not on how strong each tie
-# is; it does not warn, because enough ties could pass. Either use enough
-# trials (the warning's count only lets the floor drop below
-# :math:`\alpha/m`; resolving the pairs near it takes about a hundred times
-# more), refine the pairs at the floor, or use the SDSM, whose analytic
-# p-values have no floor.
+# shared by a whole group of pairs at once, so a family-wise correction keeps
+# nothing. The BH correction compares the :math:`k`-th smallest p-value with
+# :math:`k\alpha/m`, so it keeps the pairs tied at the floor all together or
+# not at all, depending on how many are tied, not on how strong each pair is;
+# it does not warn, because enough ties could pass. Either use enough trials
+# (the warning's count only lets the floor drop below :math:`\alpha/m`;
+# resolving the pairs near it takes about a hundred times more), refine the
+# pairs at the floor, or use the SDSM, whose analytic p-values have no floor.
 #
 # Refining the pairs at the floor
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -849,26 +846,25 @@ assert all(
 # sphinx_gallery_end_ignore
 
 # %%
-# The planted pairs now have p-values below the floor, most of them far
-# below :math:`\alpha/m`, so Holm keeps those. They are also far below the
-# SDSM's:
-# the two nulls differ in their far tails. The SDSM draws every tie
+# The planted pairs now have p-values below the floor, most of them far below
+# :math:`\alpha/m`, so Holm keeps those. They are also far below the SDSM's,
+# because the two nulls differ in their far tails. The SDSM draws every cell
 # independently with the degrees matched only on average, which leaves much
 # more room for two agents to share most of their artifacts than the FDSM,
 # which fixes every degree exactly. Each refined pair runs its own particle
-# system, so refinement suits the tens or hundreds of pairs at the floor,
-# not all :math:`m` pairs.
+# system, so refinement suits the tens or hundreds of pairs at the floor, not
+# all :math:`m` pairs.
 #
 # Signed backbones of the projection
 # ----------------------------------
 #
-# So far each test was **one-tailed**: it asks whether two women co-attend
+# So far each test was **one-tailed**: it checks whether two women co-attend
 # *more* than expected. A **two-tailed** test also finds pairs who co-attend
 # significantly *less* than expected, women who seem to avoid each other's
 # events. With ``signed=True`` the stored p-value is two-sided and each edge
-# gets a ``"sign"``: ``+1`` for a significantly strong tie, ``-1`` for a
+# gets a ``"sign"``: ``+1`` for a significantly strong edge, ``-1`` for a
 # significantly weak one. A pair that never co-attends can still be
-# significantly weak, so a signed backbone can contain ties the projection
+# significantly weak, so a signed backbone can contain edges the projection
 # does not.
 
 H_signed = nb.fdsm(B, women, trials=FDSM_TRIALS, seed=42, signed=True)
@@ -962,24 +958,23 @@ figures.show(
     alt=(
         f"Left: an {n_women} by {n_women} matrix of the women with {n_pos} "
         f"pairs marked + on blue (significantly strong) and {n_neg} pairs "
-        "marked − on red (significantly weak). Right: the same ties drawn as "
-        "a network over faint lines for every tested pair, positive ties solid "
-        "blue and negative ties dashed red."
+        "marked − on red (significantly weak). Right: the same edges drawn as "
+        "a network over faint lines for every tested pair, positive edges solid "
+        "blue and negative edges dashed red."
     ),
     caption=(
         f"A signed FDSM backbone of the Davis projection at alpha = {ALPHA} "
-        "(two-sided). Positive ties are blue with a + (solid lines); negative "
-        "ties are red with a − (dashed lines)."
+        "(two-sided). Positive edges are blue with a + (solid lines); negative "
+        "edges are red with a − (dashed lines)."
     ),
 )
 # sphinx_gallery_end_ignore
 
 # %%
-# The negative ties are as informative as the positive ones: they mark women
-# who move in different circles. A one-tailed backbone would show only the
-# strong ties within each circle. Signed backbones are available for
-# :func:`~nx_backbone.sdsm`, :func:`~nx_backbone.fdsm` and the
-# three fixed models, and through
+# The negative edges mark women who move in different circles. A one-tailed
+# backbone would show only the strong edges within each circle. Signed
+# backbones are available for :func:`~nx_backbone.sdsm`,
+# :func:`~nx_backbone.fdsm` and the three fixed models, and through
 # :func:`~nx_backbone.backbone_from_projection` with ``signed=True``.
 #
 # .. _bp-constraints:
@@ -989,12 +984,11 @@ figures.show(
 #
 # Every null model so far lets any woman attend any event. Real data often has
 # **structural zeros** and **ones**: a person who joined an organization late
-# could not have attended its early meetings, and a host had to attend her
-# own party. Treating such cells as free makes the null model wrong in a
-# predictable way. The **SDSM with edge constraints** (SDSM-EC; Neal & Neal,
-# 2023) fixes them: ``prohibited`` cells have null probability 0 and
-# ``required`` cells have probability 1, and the BiCM is fitted on the
-# remaining cells.
+# could not have attended its early meetings, and a host had to attend her own
+# party. Treating such cells as free makes the null model wrong. The **SDSM
+# with edge constraints** (SDSM-EC; Neal & Neal, 2023) fixes them:
+# ``prohibited`` cells have null probability 0 and ``required`` cells have
+# probability 1, and the BiCM is fitted on the remaining cells.
 #
 # Suppose, as a thought experiment, that the women who first appear at the
 # largest event or later had only then arrived in town, so they *could not*
@@ -1168,9 +1162,9 @@ figures.show(
 # move in both directions. Once the late arrivals *could not* have gone to
 # the early events, their attendance is concentrated on fewer events, so two
 # late arrivals meeting there is less surprising, while a late arrival meeting
-# a woman who was free to attend everything can become more surprising. The hosts' attendance stops
-# counting as evidence of anything. The constraints change the question, not
-# just the answer, so they must come from knowledge of how the data was
+# a woman who was free to attend everything can become more surprising. The
+# hosts' attendance stops counting as evidence. The constraints change the
+# question that is tested, so they must come from knowledge of how the data was
 # produced, never from the data itself.
 #
 # Contradictory constraints
@@ -1220,15 +1214,15 @@ except nx.NetworkXError as err:
 # Which pairs are tested: ``missing_as_zero``
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 #
-# One convention changes results without changing any p-value: which pairs
-# count as tests. R ``backbone_from_projection`` by default
-# (``missing_as_zero = FALSE``) tests only pairs that co-occur at least once.
-# ``nx-backbone`` by default tests every pair, including those that never
-# co-occur. Without a correction and without ``signed=True`` the two give the
-# same backbone, because a pair that never co-occurs has an upper-tail p-value
-# of 1. With a multiple-testing correction, fewer tests make the correction
-# less strict, and with ``signed=True`` a pair that never co-occurs can be
-# significantly weak. Pass ``missing_as_zero=False`` to reproduce R's default.
+# Which pairs count as tests changes the result without changing any p-value.
+# R ``backbone_from_projection`` by default (``missing_as_zero = FALSE``)
+# tests only pairs that co-occur at least once. ``nx-backbone`` by default
+# tests every pair, including those that never co-occur. Without a correction
+# and without ``signed=True`` the two give the same backbone, because a pair
+# that never co-occurs has an upper-tail p-value of 1. With a multiple-testing
+# correction, fewer tests make the correction less strict, and with
+# ``signed=True`` a pair that never co-occurs can be significantly weak. Pass
+# ``missing_as_zero=False`` to reproduce R's default.
 #
 # The table compares the two settings at alpha = 0.06, because at 0.05 no pair
 # survives a correction under either of them.
@@ -1285,9 +1279,9 @@ assert float(f"{np.abs(p_exact - p_rna)[co].max():.3f}") == 0.017  # quoted abov
 # only practical for a few thousand agents.
 #
 # The run below plants a group of agents who share a block of artifacts in
-# sparse random matrices and asks the SDSM for a backbone with the BH
+# sparse random matrices and extracts an SDSM backbone with the BH
 # correction (Benjamini & Hochberg, 1995), which millions of tests make
-# necessary. A matrix this sparse needs care with the tail: each pair's
+# necessary. A matrix this sparse needs care with the tail, because each pair's
 # expected co-occurrence is tiny, far from the normal shape the RNA assumes.
 # Compare the default (``pvalue_method="auto"``, exact here) with the RNA
 # that R ``backbone`` uses:

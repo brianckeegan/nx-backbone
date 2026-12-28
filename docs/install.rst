@@ -114,8 +114,8 @@ only the standard library.
 The version floors below are the oldest releases that pass the round-trip
 tests in ``tests/test_hypergraph_interop.py``: hyperedges, weights, and node
 labels survive ``from_X(to_X(h))`` and ``to_X(from_X(H))``, and each library's
-own HIF reader and writer exchange files with ours. The "Interop" CI workflow
-runs these tests against the latest releases on every pull request and weekly;
+own HIF reader and writer exchange files with those of this package. The
+"Interop" CI workflow runs these tests against the latest releases on every pull request and weekly;
 it is not a required check, so an upstream release cannot block unrelated
 work.
 

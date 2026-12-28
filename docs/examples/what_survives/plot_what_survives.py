@@ -2,17 +2,17 @@
 What should survive?
 ====================
 
-A backbone throws edges away. The question that decides which method to use
-is what must *not* be thrown away with them. This page takes four answers
+A backbone drops edges, and which method to use depends on what the backbone
+must still preserve without them. This page takes four properties
 (distances, diffusion, components and holes, and dense cores), pairs each with
-a method made for it, and measures all methods on all four.
+methods made for it, and measures all methods on all four.
 
-The opponent is the simplest backbone there is: keep the heaviest edges. For
-each method we cut the weights so that exactly as many edges remain. A
-method earns its place only if it preserves its property better than that.
+Each method is compared with the simplest backbone, a weight cut that keeps the
+heaviest edges, at the same number of edges. A method is worth using only if it
+preserves its property better than that.
 
-No method here tests anything. An edge that survives is useful for the
-property in question. It is not significant.
+No method here is a statistical test. An edge that survives is useful for the
+property in question, but that does not make it significant.
 
 .. admonition:: In short
 
@@ -40,9 +40,9 @@ property in question. It is not significant.
 # Six backbones of one network
 # ----------------------------
 #
-# The network is *Les Misérables* again: 77 characters, joined by the number
-# of chapters they share. A larger weight means closer, so an edge of weight
-# :math:`w` has length :math:`1/w`.
+# The network is *Les Misérables*: 77 characters, where the weight of an edge
+# is the number of chapters two of them share. A larger weight means closer,
+# so an edge of weight :math:`w` has length :math:`1/w`.
 
 import random
 
@@ -87,13 +87,11 @@ for name, H in backbones.items():
     print(f"{name:<16}{H.number_of_edges():>4} of {G.number_of_edges()} edges")
 
 # %%
-# Two of them need a remark.
-#
 # **The sparsifier changes the weights.** It draws edges at random and gives
 # each one drawn a new weight, so that the total is right on average. The new
 # weights are in ``"resistance_weight"``; ``"weight"`` still holds the old
-# ones, which no longer add up. Everything computed on a sparsifier must be
-# told to use the new ones:
+# ones, which no longer add up to the original total. Pass the new ones to
+# everything you compute on a sparsifier:
 
 sparse = backbones["Sparsifier"]
 for name, H, weight in [
@@ -108,7 +106,7 @@ for name, H, weight in [
 
 # %%
 # **The s-core needs a threshold.** The *s*-core is what remains after
-# removing, again and again, every character whose ties to the others still
+# removing, again and again, every character whose edges to the others still
 # present add up to no more than *s*. No level is right by itself, so look
 # for a gap in the scores and cut inside it:
 
@@ -177,8 +175,9 @@ figures.show(
         + f". The first three reach every character, the s-core only {len(core)}."
     ),
     caption=(
-        "One network, four purposes. The first three reach every character. "
-        f"The s-core drops all but {len(core)} and keeps every tie among those."
+        "Four backbones of one network, each for a different purpose. The first "
+        "three reach every character. "
+        f"The s-core drops all but {len(core)} and keeps every edge among those."
     ),
 )
 # sphinx_gallery_end_ignore
@@ -216,13 +215,13 @@ def distances_kept(H, weight="weight"):
 # %%
 # **Diffusion error.** Put something on one node and let it spread along the
 # edges, faster along heavier ones, for a time *t*. The matrix
-# :math:`e^{-tL}`, with *L* the graph Laplacian, says where it is then, for
+# :math:`e^{-tL}`, with *L* the graph Laplacian, gives where it is then, for
 # every starting node. The error is the size of the difference between the two
-# matrices, relative to that of the full network: 0 is perfect. We scale the
-# weights of each backbone up to the original total, since otherwise
-# everything would just be slower. The unit of time is the inverse of the mean
-# strength, and we use three units, as the docstring of
-# :func:`~nx_backbone.adaptive_flow_backbone` does.
+# matrices, relative to that of the full network: 0 is perfect. The weights of
+# each backbone are scaled up to the original total, since otherwise
+# everything would be slower. The unit of time is the inverse of the mean
+# strength, and the time here is three units, as in the docstring of
+# :func:`~nx_backbone.adaptive_flow_backbone`.
 
 total = G.size(weight="weight")
 unit_of_time = len(nodes) / (2 * total)
@@ -244,9 +243,9 @@ def diffusion_error(H, weight="weight", time=3):
 
 # %%
 # **Components and holes changed.** A hole is a cycle that is not filled in by
-# triangles. The full network has one component and three holes. We count how
-# many of either a backbone adds or loses. A character left without an edge is
-# a component of its own.
+# triangles. The full network has one component and three holes. The measure
+# counts how many of either a backbone adds or loses. A character left without an
+# edge is a component of its own.
 
 
 def components_and_holes(H):
@@ -306,10 +305,10 @@ assert len(core) == 22
 # The result
 # ----------
 #
-# The weight cut needs one more decision. Many edges have the same small
-# weight, so a cut at an exact number of edges must choose among equals. We
-# choose at random and average over 20 choices. The sparsifier is random too,
-# and gets the average over 20 seeds.
+# Many edges have the same small weight, so a weight cut at an exact number of
+# edges must choose among equals. The code below chooses at random and averages
+# over 20 choices. The sparsifier is random too, and gets the average over 20
+# seeds.
 
 
 def weight_cut(k, rng):
@@ -469,30 +468,27 @@ figures.show(
     caption=(
         "Each method against the weight cut with as many edges; the values are "
         "in the table above. Shaded rows are the methods made for the measure. "
-        "All of them beat the weight cut there, the sparsifier only just."
+        "All of them beat the weight cut there, the sparsifier by little."
     ),
 )
 # sphinx_gallery_end_ignore
 
 # %%
-# Every method beats the weight cut on the property it was made for, one of
-# them only just. Beyond that, the methods fall into two camps.
+# Every method beats the weight cut on the property it was made for, the
+# sparsifier by little.
 #
-# **Those that hold the network together** (all but the *s*-core) beat the
-# weight cut on distances, diffusion and shape alike. The reason is the same
-# each time: characters with only light ties. The weight cut leaves them with
-# no edge at all, so they are out of reach. That is also why the methods in
-# this camp partly stand in for each other. The adaptive flow keeps nearly
-# every distance, and the metric backbone keeps diffusion at least as well,
-# with more edges.
+# **The methods that keep the network connected, or nearly so** (all but the
+# *s*-core; some draws of the sparsifier fall into two pieces) beat the weight cut on distances, diffusion and shape alike, because the weight cut
+# leaves the characters with only light edges without any edge, and so out of
+# reach. For the same reason these methods can partly replace each other. The
+# adaptive flow keeps nearly every distance, and the metric backbone keeps
+# diffusion at least as well, with more edges.
 #
-# **The s-core** is the reverse. It finds the core by definition and is
-# the worst of all on the other three, because it drops everyone else.
-# The others damage the core. Inside a dense group most ties are redundant for
-# distances, flow or holes, so those are the ties they remove. Edge collapse
+# **The s-core** finds the core by definition and is the worst of all on the
+# other three measures, because it drops everyone else. The other methods
+# damage the core: inside a dense group most edges are redundant for
+# distances, flow or holes, so those are the edges they remove. Edge collapse
 # goes furthest and turns a dense group almost into a tree.
-#
-# Three results did not come out as neatly.
 #
 # - The **metric backbone** is not bad at anything here. It is also the
 #   largest of the six, with 163 of 254 edges. The
@@ -500,14 +496,14 @@ figures.show(
 #   exact distances for that, but no distance more than doubles, as it
 #   guarantees.
 # - The **weight cut finds the core too**, if it may keep enough edges. The
-#   *s*-core wins only at its own, smaller size, where the weight cut loses
-#   all the students of 1817: their ties weigh 3 to 5, but there are many of
-#   them.
-# - The **sparsifier** beats the weight cut by little. This network is the
-#   wrong place for it: with 254 edges there is hardly anything to sample
-#   from. It is meant for networks with many more than :math:`n \ln n` edges,
-#   which would be 334 here. Its new weights did not help either. The old
-#   ones, scaled up to the original total, did slightly better:
+#   *s*-core does better only at its own, smaller size, where the weight cut
+#   loses all the students of 1817: their edges weigh 3 to 5, but there are many
+#   of them.
+# - The **sparsifier** beats the weight cut by little. It is meant for
+#   networks with many more than :math:`n \ln n` edges, which would be 334
+#   here, and with 254 edges there is hardly anything to sample from. Its new
+#   weights did not help either. The old ones, scaled up to the original
+#   total, did slightly better:
 
 old = np.mean([diffusion_error(H, "weight") for H in drawn])
 new = np.mean([diffusion_error(H, "resistance_weight") for H in drawn])
@@ -533,19 +529,20 @@ for _ in range(20):
 # sphinx_gallery_end_ignore
 
 # %%
-# Rescaling works because the measure compares the shape of the spread and not
-# its speed. For anything that depends on the weights as they are, such as a
-# total, a cut or a node's strength, the new weights are the right ones: they
-# are correct on average, and the old ones are too small.
+# The old weights work after scaling because the measure compares the shape of
+# the spread and not its speed. For anything that depends on the weights as
+# they are, such as a total, a cut or a node's strength, the new weights are
+# the right ones: they are correct on average, and the old ones are too small.
 #
 # .. _ws-time:
 #
 # How much the answer depends on time
 # -----------------------------------
 #
-# "Diffusion" is not one property. After a short time only the nearest, heavy
-# ties matter. After a long time what matters is whether the network is in one
-# piece. Compare the adaptive flow with the weight cut of its size:
+# What a backbone must keep for diffusion depends on the time. After a short time
+# the spread depends only on the nearest, heavy edges, and after a long time on
+# whether the network is connected. Compare the adaptive flow with the weight cut
+# of its size:
 
 flow = backbones["Adaptive flow"]
 cuts = [weight_cut(flow.number_of_edges(), rng) for _ in range(20)]
@@ -565,16 +562,16 @@ assert curves[3][1] > 2.5 * curves[3][0]
 # sphinx_gallery_end_ignore
 
 # %%
-# At the shortest time the heaviest edges do better. The adaptive flow pays
-# off once the process has had time to leave its neighborhood.
+# At the shortest time the heaviest edges do better. The adaptive flow does better
+# once the process has had time to leave its neighborhood.
 #
 # .. _ws-both:
 #
 # When two things must survive
 # ----------------------------
 #
-# Distances and cores can be had together: keep an edge if either method does.
-# This is safe for these two properties. Putting edges of the network back
+# To preserve distances and cores together, keep an edge if either method does.
+# This is safe for these two properties, because putting edges of the network back
 # into the metric backbone cannot change a distance, and putting them back
 # into the *s*-core cannot change the core.
 
@@ -627,17 +624,15 @@ assert 0 < _both["Shape changed"] < 6
 #
 # If you cannot say what you will compute, start with the metric backbone. It
 # has no parameter, keeps every node, and did well on all four measures here,
-# at the price of being the largest. Check first that a larger weight means
-# closer in your data
-# (:doc:`What your weights mean
+# but it is the largest of the six. Check first that a larger weight means
+# closer in your data (:doc:`What your weights mean
 # </auto_examples/weight_meaning/plot_what_your_weights_mean>`). If you will
 # compute several things, test them as this page does: write each as a
 # function of the backbone, and compare it with a weight cut of the same size.
 # If the method does not beat that, use the weight cut, which is easier to
 # explain.
 #
-# If the question is instead which ties are stronger than chance, none of
-# these methods answers it.
+# None of these methods finds the edges that are stronger than chance.
 # :doc:`How large should the backbone be?
 # </auto_examples/backbone_size/plot_backbone_size>` shows the difference.
 #

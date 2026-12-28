@@ -24,9 +24,9 @@ take the first row.
    * - Your goal
      - Start with
    * - The edges that are heavier than chance
-     - :func:`~nx_backbone.disparity_filter`. It works for any positive weights
-       and for sparse networks. `Choosing a statistical method`_ says when
-       another test is better.
+     - :func:`~nx_backbone.disparity_filter`. It works for any positive weights,
+       but an edge between nodes with few edges can hardly pass.
+       `Choosing a statistical method`_ says when another test is better.
    * - A smaller network that behaves like the whole one
      - Name what must not change: distances, diffusion, cuts, cores. Each has a
        method that preserves it; see `What must survive?`_
@@ -64,7 +64,8 @@ These need a step or a method of their own first.
      - Start with
    * - Edges with a direction: trade, messages, citations
      - The same methods as above, if the tables below say *yes* under **Directed**. Keep
-       the graph directed: the tests then tell what a node sends from what it receives. To find flows that are not returned, use
+       the graph directed: the tests then separate what a node sends from what it
+       receives. To find flows that are not returned, use
        :func:`~nx_backbone.direction_filter`. See :doc:`directed_graphs`.
    * - Two kinds of nodes: people and events, authors and papers (a
        :term:`two-mode network`)
@@ -102,7 +103,8 @@ Choosing a statistical method
 -----------------------------
 
 A significance test compares each weight with a :term:`null model`, a random version of
-the network, and its :term:`p-value` answers only the question that this model asks. So choose the question first:
+the network, so what its :term:`p-value` means depends on that model. Choose the question
+first:
 
 .. list-table::
    :header-rows: 1
@@ -155,8 +157,8 @@ With these methods, count every pair as a test::
     backbone = nb.threshold_filter(H, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs)
 
 In a dense network this makes little difference. In a sparse one it costs
-:term:`power` and can leave nothing; then use the disparity filter instead. It does not
-repair a null model that does not fit. The tutorial's
+:term:`power` and can leave nothing; then use the disparity filter instead. The
+correction does not repair a null model that does not fit. The tutorial's
 section on :ref:`sparse-networks` shows both sides in figures.
 
 .. _choosing-null-fits:
@@ -165,7 +167,7 @@ Does the null model fit?
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
 The marginal likelihood filter assumes that weights count independent events. Few
-real counts do: messages come in threads, and trips in habits. The table shows
+real counts do: messages come in threads, and people repeat their trips. The table shows
 what happens then, for simulated networks of 150 nodes in which 25 edges were made
 six times as heavy, with the correction above at 10% (12 networks per number):
 
@@ -187,12 +189,12 @@ six times as heavy, with the correction above at 10% (12 networks per number):
      - 39% / 22%
 
 The disparity filter, corrected over the edges at the same 10%, kept 0% to 9%
-false edges in all six settings, but found only 1% to 26% of the heavy ones. There
-is no free choice: check the null with :func:`~nx_backbone.check_null`
-(:ref:`check-null`), and use the test with more power only if the null fits.
+false edges in all six settings, but found only 1% to 26% of the heavy ones. Check
+the null with :func:`~nx_backbone.check_null` (:ref:`check-null`), and use the test with
+more power only if the null fits.
 :ref:`cv-null` works through an example where it does not, and shows that
 ``covariate_filter(G, {})``, which estimates how much the events come in bursts, then
-keeps almost none of that noise.
+keeps almost nothing: neither the noise nor the planted edges.
 
 When another test is better
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -200,7 +202,7 @@ When another test is better
 - **Only the order of the weights means something** (ratings, ranks):
   :func:`~nx_backbone.lans_filter`. The heaviest edge of every node has a p-value
   of 0, so it is always kept, signal or not.
-- **Nodes have few but heavy edges**, and the network is dense:
+- **Some nodes have few edges for their strength**, and the network as a whole is dense:
   :func:`~nx_backbone.ecm_filter`, whose null also keeps the degrees.
 - **You want the size of the effect, not only a p-value**:
   :func:`~nx_backbone.noise_corrected_filter`, which adds a lift score with a
@@ -216,17 +218,18 @@ When another test is better
 
 The tutorial :ref:`tutorial-statistical-nulls` runs several of them on one network
 and shows what each choice does. If you already know why some edges are heavy, such as
-groups or distance, :ref:`tutorial-adapting-nulls` shows how to tell the null model.
+groups or distance, :ref:`tutorial-adapting-nulls` shows how to build that into the null
+model.
 
 .. _choosing-survive:
 
 What must survive?
 ------------------
 
-Every sparser network keeps some properties and loses others. These methods
-promise something. None of them tests significance, and none separates signal from
-noise. :doc:`/auto_examples/what_survives/plot_what_survives` measures how well
-they keep their promises, against simply keeping the heaviest edges.
+Every sparser network keeps some properties and loses others. Each of these methods is
+made to keep a certain property. None of them tests significance or separates signal
+from noise. :doc:`/auto_examples/what_survives/plot_what_survives` measures how well they
+do it, compared with keeping the heaviest edges.
 
 .. list-table::
    :header-rows: 1
@@ -249,12 +252,12 @@ they keep their promises, against simply keeping the heaviest edges.
        It did better than the other methods tried at an equal number of edges.
    * - Cuts, in a dense network that is too large to compute with
      - :func:`~nx_backbone.effective_resistance_sparsifier`. **Use its new
-       weights**, stored in ``"resistance_weight"``: with the old ones it
-       preserves nothing. It draws edges at random, so set ``seed``. A sparse
+       weights**, stored in ``"resistance_weight"``: with the old ones,
+       cuts, totals and node strengths come out too small. It draws edges at random, so set ``seed``. A sparse
        network has too few edges to spare.
    * - Components, and the holes around empty regions
      - :func:`~nx_backbone.edge_collapse_backbone`. Every dense group shrinks to
-       almost a tree, so never use it before community detection.
+       almost a tree, so do not use it before community detection.
    * - Dense, strong cores
      - :func:`~nx_backbone.s_core_backbone`, which drops the nodes outside them.
    * - Every node's strongest edges
@@ -275,7 +278,7 @@ they keep their promises, against simply keeping the heaviest edges.
 How many edges to keep
 ----------------------
 
-Four different things can set the size of a backbone. Say which one you used.
+The table lists what can set the size of a backbone. Say which one you used.
 :doc:`/auto_examples/backbone_size/plot_backbone_size` tries them all on one
 network, and on networks with nothing to find.
 
@@ -318,14 +321,14 @@ It is empty, or almost
 ~~~~~~~~~~~~~~~~~~~~~~
 
 - **The correction is stricter than your data allow.** The disparity filter keeps 9
-  edges at 0.05, and none with ``mtc="bh"``. This is a result: no edge stands out
+  edges at 0.05, and none with ``mtc="bh"``, so no edge stands out
   enough to be called significant. You can report the backbone without a correction as a
   description, or use a method that makes no claim about significance, such as
   :func:`~nx_backbone.fraction_filter`.
 - **The nodes have few edges.** For the disparity filter, an edge must carry 95% of the
   weight of a node with two edges to pass at 0.05, 78% with three edges, and 53% with
-  five. A node with one edge says nothing. In a sparse network, choose a method from
-  `What must survive?`_ instead.
+  five. A node with one edge says nothing. If most nodes have only a few edges, choose a
+  method from `What must survive?`_ instead.
 - **The weights are shares or have a large unit.** Tests for counts read a weight of 0.2
   as a fifth of an event, so nothing can stand out. Give them the counts, or use the
   disparity filter, which does not depend on the unit (:doc:`weight_transforms`).
@@ -343,7 +346,7 @@ It keeps almost everything
   ``n_tests`` to the number of pairs (:ref:`choosing-sparse`).
 - **The null model does not fit,** for example because events come in bursts. Check it
   with :func:`~nx_backbone.check_null` (:ref:`choosing-null-fits`).
-- **The method keeps what it promises, not a small network.** The metric backbone keeps
+- **The method does not aim for a small network.** The metric backbone keeps
   every edge on a shortest path, here 163 of 254. :func:`~nx_backbone.spanner_backbone`
   keeps 86.
 - **A score was cut on the wrong side.** Small p-values and distances are strong; for

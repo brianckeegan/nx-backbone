@@ -1,14 +1,14 @@
 Benchmark: Methods Across Networks
 ==================================
 
-What do different kinds of methods keep, and do they agree? This page runs 16 methods
-from five classes on the :doc:`thirteen networks <datasets>` that ship with the package. It
-describes; it does not rank. Which method is right depends on what the backbone is for, and
+This page runs 16 methods from five classes on the :doc:`thirteen networks <datasets>` that
+ship with the package, and compares what they keep and how far they agree. It does not rank
+the methods. Which one is right depends on what the backbone is for, and
 :doc:`choosing_method` starts from there. :doc:`network_breakup` makes the methods
 stricter step by step, and :doc:`network_drawings` shows the same networks as pictures.
 
-What we found
--------------
+Main results
+------------
 
 - **Two pairs of methods are nearly the same choice.**
   :func:`~nx_backbone.noise_corrected_filter` and
@@ -30,13 +30,13 @@ What we found
 - **A cutoff can fail on a network in many pieces.** Salience is a share of *all* nodes, so
   in ``social_networks_journal``, where the largest piece has 839 of the 2,232 linked authors,
   no edge reaches the usual 0.5.
-- **Weights that differ little leave a method nothing to work with.** In
+- **Many methods need weights that differ more.** In
   ``shakespeare_sonnets``, every pair is linked, with a similarity between 0.46 and 0.92. No
   detour is shorter than the direct edge, so :func:`~nx_backbone.metric_backbone` keeps all
   edges and :func:`~nx_backbone.high_salience_skeleton` gives them all the same score. The
-  disparity, noise-corrected and marginal likelihood filters keep none at 0.05. What still
-  works is to compare the edges of each node with each other
-  (:func:`~nx_backbone.lans_filter`), or to choose the number of edges yourself.
+  disparity, noise-corrected and marginal likelihood filters keep none at 0.05. You can
+  still compare the edges of each node with each other
+  (:func:`~nx_backbone.lans_filter`), or choose the number of edges yourself.
 - **Speed rarely matters at this size.** The two methods that search shortest paths from
   every node are the slowest: on the power grid, :func:`~nx_backbone.high_salience_skeleton`
   took 6 seconds and :func:`~nx_backbone.metric_backbone` 5 seconds. Every other method took
@@ -49,8 +49,8 @@ All methods choose among the same edges, those of one undirected weighted graph 
 network. In a directed network, the weights of the two directions are added up. A bipartite
 network is projected, so that two nodes are linked by the number of neighbors they share. In a
 hypergraph, two nodes are linked by the number of times they occur in a group together. The
-methods for bipartite networks and hypergraphs get the original data, and we count the pairs
-that they keep.
+methods for bipartite networks and hypergraphs get the original data, and the pairs that
+they keep are counted.
 
 .. list-table::
    :header-rows: 1
@@ -109,12 +109,12 @@ that they keep.
      - chooses its size
 
 The significance levels are not corrected for the number of tests, which is the default of the
-filters but not what we advise for a report (see
+filters. For a report, correct them (see
 :doc:`/auto_examples/statistical_nulls/plot_statistical_nulls`). Some networks have weights
 that are not counts. The two methods that need counts run anyway, with a warning, and on
 those networks their p-values mean little.
 
-Four measures say what is left:
+Four measures describe what is left:
 
 - **Nodes:** the share of nodes with at least one edge.
 - **Weight:** the share of the total weight.
@@ -128,8 +128,8 @@ Four measures say what is left:
 With the usual settings
 -----------------------
 
-The methods keep very different numbers of edges, and those that keep more look better on
-every measure.
+The methods keep very different numbers of edges, and those that keep more tend to look
+better.
 
 .. page-figure:: network_benchmark/usual
 

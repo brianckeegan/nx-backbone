@@ -17,7 +17,7 @@ Backbone extraction algorithms for complex networks, built on [NetworkX](https:/
 A backbone keeps the edges of a network that matter for a question and drops the rest. A
 method scores every edge of a NetworkX graph, and a filter keeps the edges that pass. There
 are methods for weighted, unweighted, directed, bipartite and temporal networks, and for
-hypergraphs.
+hypergraphs, where a method returns the groups to keep.
 
 **[Documentation](https://www.brianckeegan.com/nx-backbone/)** · [Quickstart](https://www.brianckeegan.com/nx-backbone/quickstart.html) ·
 [Choosing a method](https://www.brianckeegan.com/nx-backbone/user_guide/choosing_method.html) ·
@@ -88,7 +88,7 @@ To use your own network, read it with pandas: `G = nb.to_graph(pd.read_csv("edge
 columns `source`, `target` and `weight`
 ([more](https://www.brianckeegan.com/nx-backbone/quickstart.html#your-own-network)).
 
-This test is for weights that count independent events.
+The marginal likelihood filter is for weights that count independent events.
 [Choosing a method](https://www.brianckeegan.com/nx-backbone/user_guide/choosing_method.html) leads from your data and your
 question to one method, and says when not to use it.
 
@@ -103,9 +103,9 @@ question to one method, and says when not to use it.
 | [Which groups of any size matter?](https://www.brianckeegan.com/nx-backbone/tutorials/hypergraph_backbone.html) | `mdl_hypergraph_backbone`, `statistically_validated_hypergraph` |
 | [What lasts in a network over time?](https://www.brianckeegan.com/nx-backbone/tutorials/temporal_backbones.html) | `flatten_temporal`, `persistence` |
 
-The [API reference](https://www.brianckeegan.com/nx-backbone/api/index.html) lists every function. If you know the methods of
-[netbone](https://gitlab.liris.cnrs.fr/coregraphie/netbone) or of R's
-[backbone](https://doi.org/10.1371/journal.pone.0349258), they are here too: see the
+The [API reference](https://www.brianckeegan.com/nx-backbone/api/index.html) lists every function. The methods of
+[netbone](https://gitlab.liris.cnrs.fr/coregraphie/netbone) and of R's
+[backbone](https://doi.org/10.1371/journal.pone.0349258) are here too: see the
 [guide for R users](https://www.brianckeegan.com/nx-backbone/auto_examples/r_and_scale/plot_coming_from_r.html), and the method
 by method lists for [netbone](docs/design/yassin-2025-coverage.md) and
 [backbone 3.0](docs/design/backbone-3.0-coverage.md).

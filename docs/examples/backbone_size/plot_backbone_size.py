@@ -2,11 +2,11 @@
 How large should the backbone be?
 =================================
 
-A scoring method ranks the edges of a network. Somebody still has to say
+A scoring method ranks the edges of a network. You still have to choose
 where to stop, and that choice can change the backbone as much as the choice
-of method. This page takes one network and asks six rules how many edges
-to keep. Their answers run from 16 to 175 of its 254 edges, and none of them
-is a mistake: each rule answers a different question.
+of method. This page applies six rules to one network. They keep between 16 and
+175 of its 254 edges, and none of them is wrong: each rule has a different
+purpose.
 
 1. :ref:`One ranking, three places to stop <bs-ranking>`: a significance
    level, a fixed share, and a cutoff chosen so that the network stays
@@ -26,12 +26,12 @@ Every number below is computed when the page is built.
      advance, with a correction. It is the only one of the six rules that :ref:`kept
      nothing in every network without structure <bs-nothing>`.
    - **To keep the network connected,** use :func:`~nx_backbone.select_threshold` or a
-     structural method. Do not read the result as strong ties: these rules return
+     structural method that guarantees it. Do not read the result as strong edges: these rules return
      :ref:`a full-sized backbone from pure chance <bs-nothing>` too.
    - **To show where the weight is concentrated,** use
      :func:`~nx_backbone.mdl_backbone`, on counts. Do not rely on its single edges:
      most of them are :ref:`close calls <bs-close>`.
-   - **To compare networks at the same density,** keep a fixed share. It :ref:`says
+   - **To compare networks at the same density,** keep a fixed share. It :ref:`shows
      nothing about any edge <bs-ranking>` except that others scored worse.
    - :ref:`Section 5 <bs-choose>` says how to report each rule. To choose the method
      itself, see :doc:`/user_guide/choosing_method`.
@@ -73,15 +73,15 @@ print(f"{n_nodes} characters, {n_edges} edges among {n_pairs} possible pairs")
 # 1. One ranking, three places to stop
 # ------------------------------------
 #
-# Start with a single score, so that only the stopping rule differs. The
+# This section uses a single score, so that only the stopping rule differs. The
 # :func:`~nx_backbone.marginal_likelihood_filter` gives each edge a p-value:
 # how surprising its weight would be if every co-appearance picked its two
 # characters at random, in proportion to how often each appears. Small
-# p-values come first in the ranking. Now stop at:
+# p-values come first in the ranking. The three rules stop at:
 #
 # - **a significance level**: p < 0.05 after the Benjamini-Hochberg
 #   correction. The method tests every *pair* of characters, and a pair that
-#   never meets is one of the tests, so we count all of them with ``n_tests``;
+#   never meets is one of the tests, so ``n_tests`` is the number of all pairs;
 # - **a fixed share**: the best 20% of the edges;
 # - **a connectivity cutoff**: :func:`~nx_backbone.select_threshold` finds the
 #   strictest cutoff at which all characters are still connected.
@@ -205,23 +205,23 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# The three numbers look alike in a methods section: "edges with p below x".
-# They mean different things.
+# The three numbers look alike in a methods section ("edges with p below x"),
+# but they mean different things.
 #
-# - The **significance level** was fixed before we saw the data. It limits the
+# - The **significance level** was fixed before looking at the data. It limits the
 #   expected share of false edges among those kept, as far as the null model
 #   fits.
-# - The **fixed share** was our choice. It says nothing about any edge except
-#   that others scored worse.
+# - The **fixed share** is your own choice. It shows nothing about any edge
+#   except that others scored worse.
 # - The **connectivity cutoff** was computed from the same p-values that it
-#   then judges. **It is not a significance level**, although it is a number
-#   between 0 and 1 compared with p-values. It controls no error rate, and
+#   is then compared with. **It is not a significance level**, although it is a
+#   number between 0 and 1 compared with p-values. It controls no error rate, and
 #   it would control none if it had come out at 0.01. A single character sets
 #   it: the one whose best edge has the largest p-value.
 #
-# The connectivity rule works on any score. On the raw weights it is no help
-# here, because some characters appear with others in one chapter only.
-# Keeping them connected means keeping every edge:
+# The connectivity rule works on any score. On the raw weights it does not help
+# here, because some characters appear with others in one chapter only, and
+# keeping them connected means keeping every edge:
 
 t = nb.select_threshold(G, "weight", mode="above")
 H = nb.threshold_filter(G, "weight", t, mode="above")
@@ -232,19 +232,19 @@ assert H.number_of_edges() == n_edges
 # sphinx_gallery_end_ignore
 
 # %%
-# ``min_component=0.9`` asks for 90% of the largest piece instead of all of
-# it, so that a few loosely attached nodes do not decide for the others.
+# With ``min_component=0.9``, only 90% of the largest piece must stay connected,
+# so a few loosely attached nodes do not set the cutoff for the others.
 #
 # .. _bs-own:
 #
 # 2. Methods that choose their own size
 # -------------------------------------
 #
-# Other methods have no cutoff to set. That does not make their size neutral.
-# Each optimizes something, and the size follows from what it optimizes.
+# Other methods have no cutoff to set. Their size is not neutral either: it
+# follows from what each method optimizes.
 #
-# - :func:`~nx_backbone.mdl_backbone` looks for the **shortest description**
-#   of the weights. At each node it asks whether describing the heavy edges
+# - :func:`~nx_backbone.mdl_backbone` finds the **shortest description**
+#   of the weights. At each node it checks whether describing the heavy edges
 #   apart from the others saves bits, and keeps the heavy ones if it does. It
 #   needs counts.
 # - :func:`~nx_backbone.edge_collapse_backbone` removes every edge that it can
@@ -347,23 +347,22 @@ figures.show(
 # The shortest description is the smallest. Its 16 edges join only 12
 # characters, and half of them belong to Valjean, the protagonist: a node
 # repays a separate description only if it has many edges with very uneven
-# weights. It is a summary of where the weight is concentrated, not a map of
-# the network.
+# weights. This backbone summarizes where the weight is concentrated.
 #
-# The two structural methods reach everybody by design. Even a tree that
-# connects 77 characters needs 76 edges, so the size of such a backbone says
-# more about the number of nodes than about the strength of its ties.
+# The two structural methods reach every character by design. Even a tree that
+# connects 77 characters needs 76 edges, so the size of such a backbone depends
+# more on the number of nodes than on the strength of its edges.
 #
 # .. _bs-nothing:
 #
 # 3. What each rule keeps when there is nothing to find
 # -----------------------------------------------------
 #
-# A direct way to learn what a rule means is to give it a network without any
-# structure. We take the same characters and deal out the same number of
-# co-appearances at random: each one picks a pair with a chance proportional
-# to the product of the two characters' totals. Popular characters still
-# meet often, and no pair is special.
+# To learn what a rule's result means, apply it to a network without any
+# structure. The code below takes the same characters and deals out the same
+# number of co-appearances at random: each one picks a pair with a chance
+# proportional to the product of the two characters' totals. Popular characters
+# still meet often, and no pair is special.
 
 
 def shuffled_network(G, rng):
@@ -468,39 +467,36 @@ figures.show(
     ),
     caption=(
         "Edges kept of the real network and of shuffled networks, in which "
-        "every tie is due to chance. Only the significance level and the "
+        "every edge is due to chance. Only the significance level and the "
         "shortest description come down to zero or close to it."
     ),
 )
 # sphinx_gallery_end_ignore
 
 # %%
-# Only two of the six rules can answer "nothing here":
+# Only two of the six rules can find that there is nothing to keep:
 #
-# - The **significance level** kept no edge in any shuffled network. That is
-#   what it is for.
-# - The **shortest description** kept a handful at most. It has no error rate
-#   to promise, but a split must save more bits than it costs.
+# - The **significance level** kept no edge in any shuffled network.
+# - The **shortest description** kept a handful at most. It controls no error
+#   rate, but a split must save more bits than it costs.
 # - The other four returned full-sized backbones of pure chance. The fixed
 #   share must, whatever the data. The connectivity cutoff and the two
-#   structural methods keep what holds a network together, and a random
-#   network has that too.
+#   structural methods keep the edges that connect a network, and a random
+#   network has such edges too.
 #
-# So a large backbone from the last four is no evidence of strong ties. That
-# is not a defect. A route map is useful whether or not any road is
-# surprising. It is a defect only if the text then speaks of significant
-# edges.
+# So a large backbone from the last four is no evidence of strong edges. It is
+# still useful for what the rule preserves, such as connections, but do not call
+# its edges significant.
 #
-# One caution about the winner. The shuffled networks are drawn from the null
-# model of the marginal likelihood filter, so they suit it. The real network
-# does not follow that model: it has 254 edges, where the shuffled ones have
-# far more, because co-appearances pile up on the same pairs. The 24
-# significant edges are surprising *under that null model*, and another null
-# would select others.
+# The shuffled networks are drawn from the null model of the marginal
+# likelihood filter, so they suit it. The real network does not follow that
+# model: it has 254 edges, where the shuffled ones have far more, because
+# co-appearances pile up on the same pairs. The 24 significant edges are
+# surprising *under that null model*, and another null would select others.
 # :func:`~nx_backbone.check_null` makes this comparison for any network, and
 # :doc:`Statistical null models side by side
 # </auto_examples/statistical_nulls/plot_statistical_nulls>` compares the
-# nulls themselves.
+# nulls.
 
 print(f"edges: {n_edges} real, {null_edges:.0f} on average when shuffled")
 
@@ -510,12 +506,12 @@ print(f"edges: {n_edges} real, {null_edges:.0f} on average when shuffled")
 # 4. Which kept edges are close calls
 # -----------------------------------
 #
-# Every rule draws a sharp line, and some edges lie next to it. If the
-# weights are counts, :func:`~nx_backbone.bootstrap_support` shows which. It
-# redraws every count from a Poisson distribution around the observed one,
-# repeats the whole recipe, and reports for each edge the share of redraws in
-# which it was kept. The recipe can be any function that flags edges, so the
-# stopping rule is repeated too:
+# Some edges lie close to the cutoff of a rule. If the weights are counts,
+# :func:`~nx_backbone.bootstrap_support` shows which. It redraws every count
+# from a Poisson distribution around the observed one, repeats the whole
+# recipe, and reports for each edge the share of redraws in which it was kept.
+# The recipe can be any function that flags edges, so the stopping rule is
+# repeated too:
 
 
 def flagged(rule):
@@ -642,21 +638,20 @@ figures.show(
     caption=(
         "The edges of the shortest description, with their weights, and the "
         "dropped edges with at least as much support as the weakest of them. "
-        f"Only {n_firm} of {len(_mdl_kept)} survive half of the redraws."
+        f"Only {n_firm} of {len(_mdl_kept)} are kept in at least half of the redraws."
     ),
 )
 # sphinx_gallery_end_ignore
 
 # %%
-# The smallest backbone is the least stable one. Only three of its edges, the
-# ties that join Cosette with Valjean and with Marius, and Valjean with
+# The smallest backbone is the least stable one. Only three of its edges, those
+# that join Cosette with Valjean and with Marius, and Valjean with
 # Javert, are kept in at least half of the redraws. The other 13 depend on a
 # few chapters more or less, and some dropped edges had as much support. Rely
 # on the three and treat the rest as examples.
 #
-# The significant edges are much steadier. Their close calls are on the other
-# side of the line. These are the edges that the rule dropped, but kept in at
-# least half of the redraws:
+# The significant edges are much steadier. The close calls of this rule are edges
+# that it dropped, but kept in at least half of the redraws:
 
 H = support["Significance level"]
 for u, v, data in H.edges(data=True):
@@ -665,22 +660,22 @@ for u, v, data in H.edges(data=True):
 
 # %%
 # Most of them belong to one circle, the four students and their girlfriends
-# of 1817. The backbone holds a single tie of that circle, with a weight of 5,
+# of 1817. The backbone holds a single edge of that circle, with a weight of 5,
 # and leaves out the others, many with a weight of 4. That is a difference of
 # one chapter, so do not read anything into it.
 #
-# Three limits. The support measures how much a backbone depends on chance in
-# the counts. It is not the probability that a tie is real. It is not
-# comparable between rules either: a rule that keeps every edge supports them
-# all. And it is too high for the edges that were kept, which were kept
-# partly because their counts happened to be large.
+# The support measures how much a backbone depends on chance in the counts. It
+# is not the probability that an edge is real. It is not comparable between
+# rules either, because a rule that keeps every edge supports them all. For
+# the edges in the backbone it is too high, because they were kept partly
+# because their counts happened to be large.
 #
 # .. _bs-choose:
 #
 # 5. Which rule to use, and what to call it
 # -----------------------------------------
 #
-# Choose the rule from the sentence you want to write.
+# Choose the rule by the sentence you want to write.
 #
 # .. list-table::
 #    :header-rows: 1
@@ -689,12 +684,12 @@ for u, v, data in H.edges(data=True):
 #    * - You want to say
 #      - Use
 #      - Report it as
-#    * - "These ties are stronger than chance."
+#    * - "These edges are stronger than chance."
 #      - A level fixed in advance, with a correction
 #      - Significant at that level, under the named null model
 #    * - "This is the skeleton that holds the network together."
 #      - :func:`~nx_backbone.select_threshold`, or a structural method
-#      - A connectivity or structural criterion, never significance
+#      - A connectivity or structural criterion, not significance
 #    * - "The weight is concentrated here."
 #      - :func:`~nx_backbone.mdl_backbone`, on counts
 #      - The shortest description; no error rate
@@ -703,14 +698,13 @@ for u, v, data in H.edges(data=True):
 #      - The share, and why that share
 #
 # If you have no such sentence yet, start with the significance level. It is
-# the only rule here that can both find nothing and say how often it is wrong,
-# provided that its null model fits.
-# If it leaves too little for the analysis you planned, do not raise the level
-# until the picture looks right. Say that few ties are significant, and use a
-# structural method for the part of the analysis that needs a connected
-# network.
+# the only rule here that can both find nothing and control its error rate,
+# provided that its null model fits. If it leaves too little for the analysis
+# you planned, do not raise the level until the picture looks right. Report
+# that few edges are significant, and use a structural method for the part of
+# the analysis that needs a connected network.
 #
-# Whichever you choose, report the number of edges, the rule and the reason,
+# With every rule, report the number of edges, the rule and the reason,
 # and repeat the main result with a second rule. A finding that holds at 24
 # edges and at 175 hardly depends on where you stopped.
 #

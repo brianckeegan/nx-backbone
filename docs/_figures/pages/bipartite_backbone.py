@@ -74,7 +74,7 @@ def _caption() -> str:
         "of women shares (the incidence times its transpose). "
         f"{s['edges']} of the {s['pairs']} pairs ({s['density']:.0%}) share at "
         "least one event, so the projection is nearly complete: the null "
-        "models below decide which of those counts are more than the women's "
+        "models below test which of those counts are more than the women's "
         "and the events' degrees would produce."
     )
 

@@ -2,18 +2,18 @@
 Structural and proximity backbones
 ==================================
 
-A statistical backbone, such as the disparity filter, asks of every edge:
-*is this weight larger than chance would give?*  It answers with a p-value,
-and the backbone is the set of edges that pass a significance level.  It
-promises nothing about the shape of what is left: the backbone can fall apart
-into pieces, lose nodes, or keep a hub and nothing around it.
+A statistical backbone, such as the disparity filter, tests whether the weight
+of each edge is larger than chance would give.  The test gives a p-value, and
+the backbone is the set of edges that pass a significance level.  Nothing is
+guaranteed about its shape: the backbone can fall apart into pieces, lose
+nodes, or keep a hub and nothing around it.
 
-The methods in this tutorial ask a different question.  A **structural
-backbone** keeps the edges that a property of the whole network needs: every
-node still reachable, the drawing still flat, every shortest route still
-there.  Each comes with a **guarantee**, a property the backbone has by
-construction, whatever the data.  A **proximity score** asks whether the two
-endpoints of an edge share neighbors, which needs no weights at all.
+The methods in this tutorial do something else.  A **structural backbone**
+keeps the edges that a property of the whole network needs: every node still
+reachable, the drawing still flat, every shortest route still there.  Each
+comes with a **guarantee**, a property the backbone has by construction,
+whatever the data.  A **proximity score** measures how much the neighbors of
+an edge's two endpoints overlap, which needs no weights.
 
 This tutorial works through one case study, the co-appearance network of the
 characters of *Les Misérables*, in five steps:
@@ -130,10 +130,10 @@ def edge_set(H):
 #
 # Each node is a character of Victor Hugo's novel, and an edge joins two
 # characters who appear together; its ``weight`` counts how often they do.
-# A higher weight therefore means a *stronger* tie.  ``U`` is the same graph
-# with the weights dropped, which section 4 uses.  Every network figure puts
-# each character in the same place, so the backbones can be compared at a
-# glance.
+# A higher weight therefore means a *stronger* relationship.  ``U`` is the
+# same graph with the weights dropped, which section 4 uses.  Every network
+# figure puts each character in the same place, so that you can compare the
+# backbones.
 
 G = nx.les_miserables_graph()
 U = nx.Graph()
@@ -172,7 +172,7 @@ print(f"weights from {min(weights)} to {max(weights)}, {len(set(weights))} disti
 #   that every node's edges sum to one, then adds edges from the largest
 #   rescaled weight down until the network is connected.  Its ``ds_keep``
 #   flag therefore marks a connected backbone, provided the rescaling
-#   converges; section 5 explains why we pass ``smoothing=1e-4`` here.
+#   converges; section 5 explains the ``smoothing=1e-4`` in the code below.
 # - The **high-salience skeleton** (Grady et al., 2012) keeps edges that lie
 #   on the shortest-path trees of at least half of the nodes.
 # - The **h-backbone** (Zhang et al., 2018) keeps edges that are heavy *or*
@@ -252,8 +252,7 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# The picture shows sizes; the guarantees need checking.  The table below
-# tests each backbone, at build time, for four properties:
+# The table below checks each backbone for four properties:
 #
 # - **Connected**: every node of the network is still reachable from every
 #   other one (a backbone that drops a node fails this).
@@ -339,28 +338,26 @@ Table(
 )
 
 # %%
-# Read the table as a menu of promises (the ultrametric backbone is also a
-# subset of the metric one, which the next line checks).
+# The ultrametric backbone is also a subset of the metric one, which the
+# next line checks.
 
 ultra_edges = edge_set(guarantee_backbones["Ultrametric backbone"])
 metric_edges = edge_set(guarantee_backbones["Metric backbone"])
 print(f"ultrametric backbone inside the metric backbone: {ultra_edges <= metric_edges}")
 
 # %%
-# If you need a connected skeleton with as few edges as possible, the MST is
-# the answer.  If you will run
-# shortest-path analyses (closeness, betweenness, routing) on the backbone,
-# the metric backbone is the one that leaves them unchanged.  The ultrametric
-# backbone sits between the two: it contains *every* maximum spanning tree
-# (section 3 shows why that matters).  The PMFG keeps more structure than a
-# tree, triangles in particular, while staying planar.
+# If you need a connected skeleton with as few edges as possible, use the
+# MST.  If you will run shortest-path analyses (closeness, betweenness,
+# routing) on the backbone, use the metric backbone, which leaves them
+# unchanged.  The ultrametric backbone sits between the two: it contains
+# *every* maximum spanning tree (section 3 shows why that matters).  The PMFG
+# keeps more structure than a tree, triangles in particular, while staying
+# planar.
 #
-# The disparity filter, by contrast, guarantees none of these.  That is not a
-# defect: it answers a different question, and its edges are the ones whose
-# weights would be surprising under its null model.  When you need both, a
-# simple combination is the union of a significance backbone and an MST: it
-# is connected and still contains every significant edge (the last row of
-# the table).
+# The disparity filter guarantees none of these.  Its edges are the ones
+# whose weights would be surprising under its null model.  When you need
+# both, take the union of a significance backbone and an MST: it is connected
+# and still contains every significant edge (the last row of the table).
 
 # %%
 # .. _sp-distances:
@@ -368,15 +365,15 @@ print(f"ultrametric backbone inside the metric backbone: {ultra_edges <= metric_
 # 2. Weights as strengths or as distances
 # ---------------------------------------
 #
-# The metric backbone, the ultrametric backbone and the salience all walk
-# along *paths*, so they need a length for every edge.  This library takes
-# the weight as a **strength** (more co-appearances, a closer tie) and uses
-# the distance 1/weight.  That is right for counts, flows and similarities.
-# It is wrong when the weight already *is* a length: a travel time, a
-# physical distance, a dissimilarity.
+# The metric backbone, the ultrametric backbone and the salience all use
+# *paths*, so they need a length for every edge.  This library takes the
+# weight as a **strength** (more co-appearances, a closer relationship) and
+# uses the distance 1/weight.  That is right for counts, flows and
+# similarities, and wrong when the weight already *is* a length: a travel
+# time, a physical distance, a dissimilarity.
 #
-# The same numbers can give opposite answers.  In the small network below,
-# read the labels first as strengths, then as distances.  To make the
+# The same numbers can give different backbones.  In the small network
+# below, read the labels first as strengths, then as distances.  To make the
 # library treat them as distances, pass their reciprocal as the weight.
 
 toy = nx.Graph()
@@ -478,13 +475,15 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Read as strengths, A–C is a weak tie (distance 1) while the detour through
-# B is two strong ties (distance 1/5 + 1/5), so A–C is redundant.  Read as
-# distances, A–C is the short hop and it stays; now the long edge C–E is the
-# one with a shorter detour, through D.  If your weights are lengths, invert
-# them first, as above.  :func:`~nx_backbone.transform_weights` records
-# such a transform for :func:`~nx_backbone.describe_backbone`, and
-# :doc:`/user_guide/weight_transforms` lists which methods care.
+# Read as strengths, A–C is a weak edge (distance 1) while the detour
+# through B is two strong edges (distance 1/5 + 1/5), so A–C is redundant.
+# Read as distances, A–C is the short hop and it stays; now the long edge
+# C–E is the one with a shorter detour, through D.  If your weights are
+# lengths, invert them first, as above.
+# :func:`~nx_backbone.transform_weights` records such a transform for
+# :func:`~nx_backbone.describe_backbone`, and
+# :doc:`/user_guide/weight_transforms` lists which methods a transform
+# changes.
 #
 # Salience follows the same convention.  The **salience** of an edge is the
 # share of nodes whose shortest-path tree (the union of the shortest paths
@@ -511,8 +510,8 @@ Table(
 
 # %%
 # On *Les Misérables* salience is rarely in between: most edges are on
-# almost every shortest-path tree or on almost none.  That is why the
-# threshold of 0.5 used in section 1 is not a delicate choice.  Check the
+# almost every shortest-path tree or on almost none, so the backbone changes
+# little if you move the threshold of 0.5 used in section 1.  Check the
 # shape of the distribution on your own network before relying on it.
 
 salience = [s for *_, s in nb.high_salience_skeleton(G).edges(data="salience")]
@@ -601,8 +600,8 @@ figures.show(
 # :func:`~nx_backbone.fraction_filter` keeps an exact number of edges,
 # so it breaks ties at its cut by input order, as its documentation says.
 #
-# We measure this directly.  Each method runs on the original graph and on
-# five rebuilds with shuffled nodes and edges (and edges stored in random
+# To measure this, each method runs on the original graph and on five
+# rebuilds with shuffled nodes and edges (and edges stored in random
 # orientation); the chart counts the edges that change.
 
 
@@ -726,21 +725,21 @@ Table(
 )
 
 # %%
-# What to do about it:
+# To avoid the dependence on order, or to report it:
 #
-# - **Need a tree-like, connected backbone?**  Prefer the ultrametric
-#   backbone to a single maximum spanning tree.  An edge belongs to *some*
-#   maximum spanning tree exactly when no route between its endpoints has a
-#   shorter longest step, which is the ultrametric backbone's rule, so it is
-#   the union of all maximum spanning trees and does not depend on order.
-#   The check below confirms that every tree the rebuilds produced lies
-#   inside it.
-# - **Need a fixed number of edges?**  ``fraction_filter`` must break ties
+# - **For a tree-like, connected backbone**, prefer the ultrametric backbone
+#   to a single maximum spanning tree.  An edge belongs to *some* maximum
+#   spanning tree exactly when no route between its endpoints has a shorter
+#   longest step, which is the ultrametric backbone's rule, so it is the
+#   union of all maximum spanning trees and does not depend on order.  The
+#   check below confirms that every tree the rebuilds produced lies inside
+#   it.
+# - **For a fixed number of edges**, ``fraction_filter`` must break ties
 #   somewhere.  If ties at the cut matter, use
-#   :func:`~nx_backbone.threshold_filter` at the score of the last kept
-#   edge instead: it keeps all tied edges, so it may keep a few more.
-# - **PMFG and the modularity backbone**: report the order you used, or run a
-#   few shuffles and keep the edges they agree on with
+#   :func:`~nx_backbone.threshold_filter` at the score of the last kept edge
+#   instead: it keeps all tied edges, so it may keep a few more.
+# - **For the PMFG and the modularity backbone**, report the order you used,
+#   or run a few shuffles and keep the edges they agree on with
 #   :func:`~nx_backbone.consensus_backbone`.
 
 ultrametric = edge_set(guarantee_backbones["Ultrametric backbone"])
@@ -782,12 +781,12 @@ print(
 # 4. Proximity scores for unweighted graphs
 # -----------------------------------------
 #
-# Without weights there is nothing to test against a null model of weights,
-# but there is still structure.  An edge whose endpoints share many
-# neighbors is **embedded** in a dense group; an edge whose endpoints share
-# none is a **bridge** between groups.  A **proximity score** measures this
-# overlap.  Writing :math:`N(u)` for the neighbors of *u* and :math:`k_z` for
-# the degree of a node *z*:
+# A network without weights cannot be tested against a null model of weights,
+# but its edges still differ in where they lie.  An edge whose endpoints
+# share many neighbors is **embedded** in a dense group; an edge whose
+# endpoints share none is often a **bridge** between groups.  A **proximity score**
+# measures this overlap.  Writing :math:`N(u)` for the neighbors of *u* and
+# :math:`k_z` for the degree of a node *z*:
 #
 # - **Jaccard** (Jaccard, 1901):
 #   :math:`|N(u) \cap N(v)| \,/\, |N(u) \cup N(v)|`, the share of the two
@@ -800,9 +799,9 @@ print(
 #   penalty for being a hub yourself.
 #
 # Keeping the top 30% of edges by each score with
-# :func:`~nx_backbone.fraction_filter` gives three backbones of equal
-# size.  Plotting each edge's score against the degree of its better-connected
-# endpoint shows what each one rewards.
+# :func:`~nx_backbone.fraction_filter` gives three backbones of equal size.
+# Plotting each edge's score against the degree of its better-connected
+# endpoint shows which edges each one favors.
 
 proximity = {
     "Jaccard": ("jaccard", nb.jaccard_backbone(U)),
@@ -1095,14 +1094,14 @@ figures.show(
 # -------------------------------
 #
 # Weights are hard to compare across nodes of very different strength: a
-# weight of 5 is most of a minor character's ties and a small part of the
+# weight of 5 is most of a minor character's strength and a small part of the
 # hero's.  The doubly stochastic filter (Slater, 2009) removes that
-# difference.  It rescales the weight matrix until every row and every
-# column sums to one, a **doubly stochastic** matrix, by the
-# **Sinkhorn–Knopp** iteration: divide each row by its sum, then each column
-# by its sum, and repeat.  The rescaled weight is stored as ``ds_weight``.  A
-# second stage then adds edges from the largest ``ds_weight`` down until the
-# network is connected and flags them ``ds_keep``.
+# difference.  It rescales the weight matrix until every row and every column
+# sums to one, a **doubly stochastic** matrix, by the **Sinkhorn–Knopp**
+# iteration: divide each row by its sum, then each column by its sum, and
+# repeat.  The rescaled weight is stored as ``ds_weight``.  A second stage
+# then adds edges from the largest ``ds_weight`` down until the network is
+# connected and flags them ``ds_keep``.
 #
 # The iteration converges only if the matrix has *total support*, which
 # sparse networks often lack.  Two leaves (nodes of degree one) hanging off

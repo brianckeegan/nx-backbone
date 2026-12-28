@@ -1,9 +1,9 @@
 Comparing Multiple Methods
 ==========================
 
-Would another method have given a different backbone? This tutorial builds several
-backbones of one network and compares them in two ways: what each keeps of the network,
-and whether they keep the same edges.
+To see whether another method would have given a different backbone, build several
+backbones of one network. Then compare what each keeps of the network, and whether they
+keep the same edges.
 
 .. seealso::
 
@@ -58,10 +58,10 @@ Any function of the original graph and the backbone can be a measure.
     for name, row in results.items():
         print(f"{name:16s}", *(f"{value:8.1%}" for value in row.values()))
 
-Which measure matters depends on what comes next. Paths and diffusion need a high
-**reachability**, the share of node pairs that are still joined. A picture needs few
-**edges**. If every **node** must appear in the result, look at the share of nodes. See
-:doc:`/user_guide/evaluation` for the other measures.
+Which measure to look at depends on what you do with the backbone next. Paths and
+diffusion need a high **reachability**, the share of node pairs that are still joined. A
+picture needs few **edges**. If every **node** must appear in the result, look at the
+share of nodes. See :doc:`/user_guide/evaluation` for the other measures.
 
 Sizes differ here, and most measures grow with size. To compare the *choice* of edges,
 give every method the same number of them. This works for methods with a score::
@@ -78,7 +78,7 @@ give every method the same number of them. This works for methods with a score::
         ),
     }
 
-A share of the edges is not a significance level: do not call these backbones
+A share of the edges is not a significance level, so do not call these backbones
 significant.
 
 Do they keep the same edges?
@@ -105,6 +105,6 @@ Edges that every method keeps
 
 .. page-figure:: comparing_methods/consensus
 
-A consensus is a cautious choice, not a proof. It cannot be larger than its smallest
-member, and methods that share an assumption can agree on the same mistake. Combine
-methods that ask different questions, and report which ones you used.
+A consensus is a cautious choice, because it cannot be larger than its smallest member.
+It is not a proof: methods that share an assumption can agree on the same mistake.
+Combine methods that test different things, and report which ones you used.

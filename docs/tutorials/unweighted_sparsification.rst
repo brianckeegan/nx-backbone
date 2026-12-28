@@ -1,8 +1,8 @@
 Unweighted Graph Sparsification
 ================================
 
-Your network has no weights, or you do not trust them? The methods of
-:mod:`~nx_backbone.unweighted` choose edges from the shape of the network alone.
+If your network has no weights, or you do not trust them, use the methods of
+:mod:`~nx_backbone.unweighted`. They choose edges from the shape of the network alone.
 
 .. seealso::
 

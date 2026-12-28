@@ -24,7 +24,7 @@
   lift is constant, with δ estimated and the exposure taken from the same counts, **and** (b) burst
   onsets are ranked better than the best existing score by at least 0.05 AP.
 
-After a first small run I added rows and conditions (the gentler wavelet threshold, regime changes,
+After a first small run, rows and conditions were added (the gentler wavelet threshold, regime changes,
 larger bursts, rolling sums, the window test). The criteria did not change.
 
 ## 1. Sources: what was and was not read

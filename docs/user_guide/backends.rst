@@ -59,7 +59,7 @@ No backend implements a ``backbone_*`` function yet, so
 
 A backend can still run the NetworkX algorithms that the backbone methods call, such as
 ``edge_betweenness_centrality`` (``edge_betweenness_filter``, ``h_backbone``). Without a backend,
-these two search with SciPy instead, which was faster on our machine with 4 CPUs (see below).
+these two search with SciPy instead, which was faster on a machine with 4 CPUs (see below).
 List the backend in ``nx.config.backend_priority``; the
 backbone function runs its own code, and each NetworkX algorithm that
 the backend implements runs on the backend:
@@ -109,7 +109,7 @@ Method                       0.5.0  Now    nx-parallel
 backend does not change them. The other two use a backend if you list one: with 3,000
 nodes, nx-parallel took 15 instead of 4.4 seconds for ``edge_betweenness_filter`` and 7.3
 instead of 4.4 for ``h_backbone``. A machine with many more CPUs, or a GPU, may still
-be faster with a backend. We have not measured that, so try both.
+be faster with a backend. That has not been measured, so try both.
 
 The scores of a backend can differ in the last bits, because it adds them up in a
 different order.

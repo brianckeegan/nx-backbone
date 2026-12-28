@@ -2,13 +2,12 @@
 Scaling up to large networks
 ============================
 
-Every method in ``nx-backbone`` runs in a blink on Les Misérables (77
-nodes). A network with a hundred thousand nodes is different: some methods
-still take seconds, others would take days or run out of memory. This guide
-explains which is which and what to do about it, in four steps: start from
-sparse data, choose a method whose cost grows slowly, know what the ECM
-solver does on large graphs, and use a NetworkX backend where it helps. It
-ends with tips for keeping memory in check.
+Every method in ``nx-backbone`` is fast on Les Misérables (77 nodes). On a
+network with a hundred thousand nodes, some methods still take seconds, and
+others would take days or run out of memory. This guide shows how to handle a
+large network in four steps: start from sparse data, choose a method whose
+cost grows slowly, know what the ECM solver does on large graphs, and use a
+NetworkX backend where it helps. It ends with tips for using less memory.
 
 The timings below are measured while the documentation is built, on small
 graphs, so that the build stays fast. They show how cost *grows*, not what
@@ -30,11 +29,11 @@ your machine will take on your data.
 """
 
 # %%
-# Two words first. A network has *n* nodes and *m* edges. A method's
-# *complexity*, such as ``O(n + m)``, says how its running time (or memory)
-# grows with n and m: double the edges of an ``O(m)`` method and it takes
-# about twice as long; double them for an ``O(n m)`` method and it takes
-# about four times as long, because n grows too.
+# A network has *n* nodes and *m* edges. A method's *complexity*, such as
+# ``O(n + m)``, says how its running time (or memory) grows with n and m:
+# double the edges of an ``O(m)`` method and it takes about twice as long;
+# double them for an ``O(n m)`` method and it takes about four times as
+# long, because n grows too.
 
 import contextlib
 import os
@@ -101,10 +100,10 @@ print(
 )
 
 # %%
-# How much memory does each form take? ``tracemalloc``, from the Python
-# standard library, counts the bytes Python allocates while the graph is
-# built. A NetworkX graph keeps a dictionary per node and per edge, which is
-# flexible but costs far more per edge than the three arrays of a sparse
+# To compare the memory that each form takes, ``tracemalloc``, from the
+# Python standard library, counts the bytes Python allocates while the graph
+# is built. A NetworkX graph keeps a dictionary per node and per edge, which
+# is flexible but costs far more per edge than the three arrays of a sparse
 # matrix.
 
 tracemalloc.start()
@@ -122,7 +121,7 @@ print(
 
 # %%
 # The graph is still the convenient form to work in, and it is what every
-# method returns. The point is to never go through a dense matrix on the way.
+# method returns. Do not go through a dense matrix to build it.
 #
 # The same holds for bipartite data. The projection models,
 # :func:`~nx_backbone.backbone_from_projection` and the functions it
@@ -157,7 +156,7 @@ print(
 # ---------------------------------------
 #
 # The methods fall into a few cost classes. The full list, with memory, is
-# in :doc:`/user_guide/complexity`; the summary:
+# in :doc:`/user_guide/complexity`; in summary:
 #
 # .. list-table::
 #    :header-rows: 1
@@ -193,13 +192,13 @@ print(
 #      - :func:`~nx_backbone.local_path_index`
 #      - Small graphs only
 #
-# Complexity classes hide constants, so here is the real thing: three
-# methods, one from each of the first three rows, timed on the seeded
-# Barabási-Albert graph of the benchmark suite (``benchmarks/``) at
-# doubling sizes. To keep the build short, each method stops growing once a
-# single run takes more than a third of a second. Each time is the best of
-# up to three runs. Multithreaded linear algebra is limited to one thread
-# when ``threadpoolctl`` is installed, because on a busy machine competing
+# Complexity classes hide constants, so the next cell times three methods,
+# one from each of the first three rows, on the seeded Barabási-Albert graph
+# of the benchmark suite (``benchmarks/``) at doubling sizes. To keep the
+# build short, each method stops growing once a single run takes more than a
+# third of a second. Each time is the best of up to three runs.
+# Multithreaded linear algebra is limited to one thread when
+# ``threadpoolctl`` is installed, because on a busy machine competing
 # threads make the ECM fit much slower and its timing erratic.
 
 try:
@@ -343,27 +342,27 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# The shortest-path methods are the ones to plan for. A slope near 2 means
-# that ten times more edges take about a hundred times longer, so a method
-# that takes a second at a few thousand edges takes minutes at tens of
-# thousands and hours beyond that. The local statistical filters grow about
-# in proportion to the edges.
+# Plan ahead for the shortest-path methods. A slope near 2 means that ten
+# times more edges take about a hundred times longer, so a method that takes
+# a second at a few thousand edges takes minutes at tens of thousands and
+# hours beyond that. The local statistical filters grow about in proportion
+# to the edges.
 #
 # .. _su-ecm:
 #
 # The ECM solver on large graphs
 # ------------------------------
 #
-# The enhanced configuration model (ECM; Gemmetto et al., 2017) is the
-# statistical null that keeps both each node's degree and its strength (the
-# sum of its edge weights). Fitting it means solving for two numbers per
-# node.
+# The enhanced configuration model (ECM; Gemmetto et al., 2017) is the null
+# model that keeps each node's degree and strength (the sum of its edge
+# weights). Fitting it means solving for two numbers per node.
 #
 # Two nodes with the same degree and the same strength get the same numbers
-# in the fitted model, so :func:`~nx_backbone.ecm_filter` solves for
-# one pair of numbers per *class* of such nodes instead of per node. This is
+# in the fitted model, so :func:`~nx_backbone.ecm_filter` solves for one
+# pair of numbers per *class* of such nodes instead of per node. This is
 # exact, not an approximation, and its cost depends on the number of classes
-# C rather than on n. How many classes do real-sized graphs have?
+# C rather than on n. The next cell counts the classes in graphs of growing
+# size:
 
 class_counts = []
 for size in [250, 500, 1000, 2000, 5000, 10000, 20000]:
@@ -437,8 +436,8 @@ figures.show(
     caption=(
         "Distinct (degree, strength) classes in the seeded Barabási-Albert "
         "graphs, against the number of nodes. The gray line is one class per "
-        "node, the cost before classes were used. The printed output above "
-        "gives every value."
+        "node, the cost of solving for each node separately. The printed output "
+        "above gives every value."
     ),
 )
 # sphinx_gallery_end_ignore
@@ -452,10 +451,9 @@ figures.show(
 # is then fixed by four numbers (out- and in-degree and strength), and fits
 # more slowly.
 #
-# Weights matter too: the ECM treats weights as counts, so a graph whose
-# weights take many distinct values has more classes. The ``unit=``
-# argument of :func:`~nx_backbone.ecm_filter` says how much weight one
-# count is.
+# The ECM treats weights as counts, so a graph whose weights take many
+# distinct values has more classes. The ``unit=`` argument of
+# :func:`~nx_backbone.ecm_filter` says how much weight one count is.
 #
 # NetworkX backends
 # -----------------
@@ -474,7 +472,7 @@ figures.show(
 #        H = nb.edge_betweenness_filter(G)
 #
 # Try it before you rely on it. Without a backend, these methods search with
-# SciPy, which was faster than nx-parallel on our machine with 4 CPUs.
+# SciPy, which was faster than nx-parallel on a machine with 4 CPUs.
 # :doc:`/user_guide/backends` has the measurements.
 #
 # Memory tips

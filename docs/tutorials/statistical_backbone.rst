@@ -39,8 +39,8 @@ counts.
 Disparity filter
 ~~~~~~~~~~~~~~~~
 
-The disparity filter (Serrano et al., 2009) asks whether an edge takes a larger
-share of a node's strength than a random split of that strength would give it::
+The disparity filter (Serrano et al., 2009) tests whether an edge takes a larger share
+of a node's strength than a random split of that strength would give it::
 
     H = nb.disparity_filter(G)
 
@@ -52,7 +52,7 @@ share of a node's strength than a random split of that strength would give it::
     backbone = nb.threshold_filter(H, "disparity_pvalue", 0.05)
     print(f"Disparity backbone: {backbone.number_of_edges()} edges")
 
-The whole distribution of p-values shows how much the threshold matters:
+The distribution of all p-values shows how many edges another threshold would keep:
 
 .. page-figure:: statistical_backbone/pvalues
 
@@ -77,9 +77,9 @@ sparser backbones.
 LANS filter
 ~~~~~~~~~~~
 
-Locally Adaptive Network Sparsification (Foti et al., 2011) uses only the order of
-each node's weights, so it assumes no distribution. The price: every node's
-heaviest edge has a p-value of 0 and is kept, whether or not it means anything::
+Locally Adaptive Network Sparsification (Foti et al., 2011) uses only the order of each
+node's weights, so it assumes no distribution. But every node's heaviest edge has a
+p-value of 0 and is kept, whether or not it means anything::
 
     H = nb.lans_filter(G)
     backbone = nb.threshold_filter(H, "lans_pvalue", 0.05)
@@ -88,8 +88,8 @@ heaviest edge has a p-value of 0 and is kept, whether or not it means anything::
 Do two nodes interact more than their activity explains?
 --------------------------------------------------------
 
-These tests read weights as counts of events and give the probability of a weight
-over all pairs of nodes. So the correction must count every pair as a test, not only the
+These tests read weights as counts of events and give the probability of a weight over
+all pairs of nodes, so the correction must count every pair as a test, not only the
 edges (:ref:`choosing-sparse` explains why)::
 
     n = G.number_of_nodes()
@@ -110,15 +110,17 @@ at random, in proportion to their strengths::
 .. warning::
 
    Events that come in bursts break this null model, and then the filter keeps
-   noise, even after a correction over all pairs. In simulated networks whose
-   weights had nothing to do with their nodes, it kept a fifth or more of the
-   edges with nothing to find (:ref:`choosing-null-fits`). Compare the network
+   noise, even after a correction over all pairs. In simulated networks with
+   bursts, 7% of the edges it kept were false at a mean degree of 5, and 67% at
+   25. In simulated networks whose weights had nothing to do with their nodes, it
+   kept a fifth or more of the edges with nothing to find
+   (:ref:`choosing-null-fits`). Compare the network
    with the null first (:ref:`check-null`)::
 
        check = nb.check_null(G, "marginal_likelihood_filter", seed=1)
        print(check["edges"]["observed"], check["edges"]["median"])
 
-   Far fewer edges and larger weights than the null expects are the sign.
+   The sign of bursts is far fewer edges and larger weights than the null expects.
 
 Noise-corrected filter
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -190,8 +192,8 @@ example every pair is linked, so correcting over the edges corrects over all pai
     backbone = nb.threshold_filter(H, "covariate_pvalue", 0.05, mtc="bh")
     H.graph["covariate_coefficients"]  # change of log weight per unit of distance
 
-It pays off in dense networks. In a simulated one of mean degree 6 it was no better
-than the marginal likelihood filter.
+It helps in dense networks. In a simulated one of mean degree 6 it was no better than
+the marginal likelihood filter.
 
 ECM filter
 ~~~~~~~~~~
@@ -204,8 +206,9 @@ takes the longest to compute, and its p-values suffer most from sparsity::
     backbone = nb.threshold_filter(H, "ecm_pvalue", 0.05, mtc="bh", n_tests=pairs)
     print(f"ECM backbone: {backbone.number_of_edges()} edges")
 
-This keeps nothing. A plain 0.05 keeps 72 edges, 28% of them. That is no finding: in
-networks simulated from the model itself, with nothing to find, about 23% pass.
+This keeps nothing. A plain 0.05 keeps 72 edges, 28% of them, but that is no finding,
+because about 23% pass in networks simulated from the model itself, with nothing to
+find.
 
 Is a weight extreme for this network?
 -------------------------------------
@@ -223,9 +226,9 @@ It is the most conservative method here: on Les Misérables it keeps 3 edges.
 Is a flow returned?
 -------------------
 
-:func:`~nx_backbone.direction_filter` is for directed counts. It takes the total
-weight of a pair as given and asks whether one direction has more of it than the
-two nodes' overall roles, as senders and receivers, explain::
+:func:`~nx_backbone.direction_filter` is for directed counts. It takes the total weight
+of a pair as given and tests whether one direction has more of it than the two nodes'
+overall roles, as senders and receivers, explain::
 
     # Everyone sends 20 letters to everyone, except between a and b.
     D = nx.DiGraph((u, v, {"weight": 20}) for u in "abcd" for v in "abcd" if u != v)
@@ -302,7 +305,7 @@ Comparing the methods
 ---------------------
 
 :func:`~nx_backbone.compare_backbones` puts the backbones side by side. The sizes differ
-because the questions do.
+because the methods test different things.
 
 .. warning::
 

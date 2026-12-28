@@ -4,19 +4,18 @@
 What your weights mean: transforms, units, and nulls
 ====================================================
 
-Before a backbone method can decide which edges matter, it has to read each
-edge's **weight**, the number attached to the edge.  Every weighted method
-reads that number in a particular way: as a count of events, as a strength
-whose size only matters relative to its neighbors, or as a distance.  Hand a
-method weights of the wrong kind and it still returns a backbone, with no
+Every weighted method reads an edge's **weight**, the number attached to the
+edge, in a particular way: as a count of events, as a strength
+whose size only matters relative to its neighbors, or as a distance.  If you
+pass weights of the wrong kind, the method still returns a backbone, with no
 error, but the backbone answers a different question.
 
-These choices often change a backbone more than the choice of method does.
-This tutorial takes one network and follows the decision through:
+How you read and transform the weights often changes a backbone more than the
+choice of method does.  This tutorial takes one network and shows:
 
 1. how to tell whether your weights are counts, strengths or distances, and
    which methods assume which;
-2. how a backbone moves when the same weights are transformed;
+2. how a backbone changes when the same weights are transformed;
 3. why the count-based null models need ``unit=`` when the weights are not
    counts of single events;
 4. when the disparity filter's uniform null model is wrong, and what the
@@ -24,9 +23,9 @@ This tutorial takes one network and follows the decision through:
 5. how to check that a test is calibrated, by running it on data with no
    structure.
 
-It is not a tour of the null models: the
-:ref:`statistical-nulls tutorial <tutorial-statistical-nulls>` compares them
-side by side, and :doc:`/user_guide/weight_transforms` is the reference for
+The :ref:`statistical-nulls tutorial <tutorial-statistical-nulls>` compares the
+null models side by side, and :doc:`/user_guide/weight_transforms` is the
+reference for
 :func:`~nx_backbone.transform_weights` and ``unit=``.  Every number below is
 computed when the documentation is built.
 
@@ -55,16 +54,16 @@ computed when the documentation is built.
 # The network
 # -----------
 #
-# The Les Misérables co-appearance network that ships with NetworkX links two
+# The Les Misérables co-appearance network that ships with NetworkX joins two
 # characters when they appear in the same chapter of the novel.  The weight
-# counts the chapters they share.  We use it throughout because we know
-# exactly what its weights are, which is the point of this tutorial.
+# counts the chapters they share, so it is clear what the weights of this network
+# mean.
 #
-# Two terms recur.  A node's **degree** is its number of links, and its
-# **strength** is the sum of their weights.  A statistical method gives each
-# edge a **p-value**: the probability, under the method's **null model** (its
-# description of weights with no structure), of a weight at least as extreme
-# as the one observed.  We keep edges with a p-value below 0.05.
+# A node's **degree** is its number of edges, and its **strength** is the sum
+# of their weights.  A statistical method gives each edge a **p-value**: the
+# probability, under the method's **null model** (its description of weights
+# with no structure), of a weight at least as extreme as the one observed.
+# This page keeps edges with a p-value below 0.05.
 
 import math
 import warnings
@@ -117,7 +116,7 @@ print(f"{G.number_of_nodes()} characters, {G.number_of_edges()} edges")
 # Counts, strengths, or distances?
 # --------------------------------
 #
-# Most weights are one of three kinds.
+# Most weights are one of three kinds:
 #
 # - A **count** is a number of events: messages sent, chapters shared, trips
 #   taken.  Counts are whole numbers, and they add up: two observation
@@ -131,9 +130,9 @@ print(f"{G.number_of_nodes()} characters, {G.number_of_edges()} edges")
 # - A **distance** (or cost) is a magnitude where larger means *farther*:
 #   travel time, a dissimilarity, a price of reaching someone.
 #
-# Three questions sort most data.  Are the weights whole numbers that count
-# something?  Would observing for twice as long roughly double them?  Does a
-# larger weight mean a closer tie or a weaker one?  A quick profile of the
+# To find the kind of your weights, ask three questions.  Are the weights whole
+# numbers that count something?  Would observing for twice as long roughly double
+# them?  Does a larger weight mean closer or farther?  A profile of the
 # weights helps with the first:
 
 
@@ -155,10 +154,10 @@ assert all(float(x).is_integer() for x in _w) and min(_w) >= 1
 
 # %%
 # Every weight is a whole number of chapters, and more shared chapters means
-# a closer tie: these weights are counts, and counts are also strengths.
+# closer: these weights are counts, and counts are also strengths.
 #
-# Each method, in turn, reads a weight in one of four ways.  The full table,
-# method by method, is in :doc:`/user_guide/weight_transforms`; in short:
+# Each method reads a weight in one of four ways (the full table,
+# method by method, is in :doc:`/user_guide/weight_transforms`):
 #
 # - **As a count.**  :func:`~nx_backbone.marginal_likelihood_filter`,
 #   :func:`~nx_backbone.ecm_filter`,
@@ -179,14 +178,13 @@ assert all(float(x).is_integer() for x in _w) and min(_w) >= 1
 #   edge is a short one.  The ultrametric backbone does too, but uses only the
 #   order of those distances.
 #
-# The last group is where a distance does the most damage.  Suppose the same
-# network arrived as distances, say "chapters apart per shared chapter",
-# :math:`d = 1/w`, and we passed them to
-# :func:`~nx_backbone.metric_backbone` as they are.  The **metric backbone**
-# (Simas et al., 2021) keeps an edge when no indirect path between its
-# endpoints is shorter than the edge itself.  Reading :math:`d` as a
-# proximity, the method takes :math:`1/d = w` as the distance, so the
-# closest pairs become the farthest.
+# A distance does the most damage in the last group.  Suppose the same network
+# arrived as distances, say "chapters apart per shared chapter",
+# :math:`d = 1/w`, and you passed them to :func:`~nx_backbone.metric_backbone` as
+# they are.  The **metric backbone** (Simas et al., 2021) keeps an edge when no
+# indirect path between its endpoints is shorter than the edge itself.
+# Reading :math:`d` as a proximity, the method takes :math:`1/d = w` as the
+# distance, so the closest pairs become the farthest.
 
 
 def metric_edges(H):
@@ -251,19 +249,18 @@ figures.show(
         "The metric backbone of the same network, read correctly (left) and "
         f"with distances passed as weights (right).  Only {len(right & misread)} "
         f"edges are in both; inverting the distances first with "
-        "``transform_weights`` gives back the left backbone exactly."
+        "``transform_weights`` gives back the left backbone."
     ),
     thumbnail=True,
 )
 # sphinx_gallery_end_ignore
 
 # %%
-# Nothing failed: both calls returned a backbone of plausible size.
-# :func:`~nx_backbone.transform_weights` did warn that ``1/w`` reverses the
-# order of the weights, which is the one signal that something changed
-# meaning.  If your data are distances, convert them to proximities before
-# any method that reads weights as proximities, and check the direction
-# again before an order-based method such as
+# Neither call failed, and both returned a backbone of plausible size. The one
+# signal is the warning of :func:`~nx_backbone.transform_weights` that ``1/w``
+# reverses the order of the weights. If your data are distances, convert them
+# to proximities before any method that reads weights as proximities, and
+# check the direction again before an order-based method such as
 # :func:`~nx_backbone.maximum_spanning_tree_backbone`.
 #
 # .. _wm-transforms:
@@ -271,18 +268,18 @@ figures.show(
 # Transforms: one network, many backbones
 # ---------------------------------------
 #
-# Even with the direction right, the *scale* of a strength is a choice.  Is a
-# tie with 16 shared chapters twice as close as one with 8, four times, or
-# only a little closer?  A **transform** answers that by replacing each
+# Even with the direction right, the *scale* of a strength is a choice.  An
+# edge with 16 shared chapters could count as twice as close as one with 8, four
+# times, or only a little closer.  A **transform** sets this by replacing each
 # weight :math:`w` with :math:`f(w)`.  The power family :math:`w^\lambda`
-# covers the usual answers: :math:`\lambda = 1` leaves the weights alone,
+# covers the usual choices: :math:`\lambda = 1` leaves the weights alone,
 # :math:`\lambda = 1/2` (a square root) compresses large weights, small
 # :math:`\lambda` behaves like a logarithm, and :math:`\lambda > 1`
 # stretches them.  Every positive :math:`\lambda` keeps the order of the
 # weights.
 #
-# We transform the weights with each :math:`\lambda` and extract three
-# backbones that read weights in three different ways: the metric backbone
+# The code below transforms the weights with each :math:`\lambda` and extracts
+# three backbones that read weights in three different ways: the metric backbone
 # (distances :math:`1/w`), the disparity filter (shares) and LANS (order
 # within each node).
 
@@ -342,7 +339,7 @@ SWEEP_SERIES = {
 # sphinx_gallery_end_ignore
 
 # %%
-# The three behave very differently:
+# The chart shows the sizes over all powers:
 
 # sphinx_gallery_start_ignore
 
@@ -405,7 +402,7 @@ figures.show(
     ),
     caption=(
         "Backbone size under :math:`w^\\lambda`.  Every positive power keeps the "
-        "order of the weights, so LANS never moves; the metric backbone and the "
+        "order of the weights, so LANS does not change; the metric backbone and the "
         "disparity filter move in opposite directions.  Exact values for four "
         "common transforms are in the table above."
     ),
@@ -414,7 +411,7 @@ figures.show(
 
 # %%
 # - **LANS** compares each weight only with the other weights of the same
-#   node, so any order-keeping transform leaves it exactly where it was.
+#   node, so a transform that keeps the order does not change it.
 # - The **disparity filter** tests whether an edge carries an unusually
 #   large share of a node's strength.  Stretching the weights makes the
 #   heaviest edge's share larger, so more edges pass; compressing them evens
@@ -427,10 +424,10 @@ figures.show(
 #   one, which compares the edge with the longest step of the best path; at
 #   the right of the chart the two backbones are identical.
 #
-# So the metric backbone is not one backbone but a family indexed by how
-# you scale the weights, running from the whole graph to the ultrametric
+# The metric backbone is therefore a family of backbones, indexed by how
+# you scale the weights, from the whole graph to the ultrametric
 # backbone.  Where along that range the original weights fall depends on the
-# data.  Here is how the edges themselves move:
+# data.  The drawings show the edges for three of the powers:
 
 # sphinx_gallery_start_ignore
 SHOWN = [0.5, 1.0, 4.0]
@@ -469,17 +466,16 @@ figures.show(
     caption=(
         "The metric backbone of :math:`w^\\lambda` for three powers.  The "
         "backbones are nested: compressing the weights adds edges, stretching "
-        "them removes edges, and the strongest ties stay throughout."
+        "them removes edges, and the strongest edges stay throughout."
     ),
 )
 # sphinx_gallery_end_ignore
 
 # %%
-# A transform is therefore a modeling decision, not preprocessing.  Choose
-# it from what a weight means (is 16 chapters twice as close as 8?), not from
-# which backbone looks best, and report it:
-# :func:`~nx_backbone.transform_weights` records it in
-# ``H.graph["weight_transforms"]`` and
+# A transform is therefore a modeling decision, not preprocessing.  Choose it
+# by what a weight means (is 16 chapters twice as close as 8?), not by which
+# backbone looks best, and report it: :func:`~nx_backbone.transform_weights`
+# records it in ``H.graph["weight_transforms"]`` and
 # :func:`~nx_backbone.describe_backbone` puts it in the methods text.
 #
 # .. _wm-units:
@@ -487,21 +483,22 @@ figures.show(
 # Units: what is one event?
 # -------------------------
 #
-# The count-based null models ask whether an edge has more events than its
-# endpoints' activity predicts.  The answer depends on how many events there
+# The count-based null models test whether an edge has more events than its
+# endpoints' activity predicts.  The result depends on how many events there
 # are: a share that could be chance over 3 events is convincing over 300.  So
-# these methods need to know what *one* event is, and the ``unit=`` argument
-# tells them: the model uses ``weight / unit`` events.  The default,
+# these methods need to know what *one* event is.  You set it with the ``unit=``
+# argument, and the model uses ``weight / unit`` events.  The default,
 # ``unit=1``, takes the weights themselves as counts.
 #
-# To see why that matters, imagine Les Misérables' co-appearances logged as
-# time on the page instead: each shared chapter as a quarter of an hour, so
-# the weights are in hours (0.25, 0.5, ...), or as 15 minutes, so the weights
-# are in minutes.  The data are the same; only the unit changed.  We run two
-# count models, the noise-corrected filter (Coscia and Neffke, 2017) and the
-# ECM filter (Gemmetto et al., 2017), and, for contrast, the disparity filter,
-# which reads shares.  A plain 0.05 is enough to see what the unit does; for a
-# backbone to use, correct the first two over all pairs (:ref:`sparse-networks`).
+# Suppose that the co-appearances of Les Misérables were logged as time on the
+# page instead: each shared chapter as a quarter of an hour, so the weights
+# are in hours (0.25, 0.5, ...), or as 15 minutes, so the weights are in
+# minutes.  The data are the same; only the unit changed.  The code below runs
+# two count models, the noise-corrected filter (Coscia and Neffke, 2017) and
+# the ECM filter (Gemmetto et al., 2017), and, for contrast, the disparity
+# filter, which reads shares.  A plain 0.05 is enough to see what the unit
+# does; for a backbone to use, correct the first two over all pairs
+# (:ref:`sparse-networks`).
 
 RECORDINGS = {
     "chapters, unit=1": (G, 1),
@@ -622,37 +619,37 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# With the default ``unit=1``, recording in hours divides the evidence by
-# four and recording in minutes multiplies it by fifteen: the count models
-# keep far fewer edges in hours and far more in minutes, from the same data.
-# Setting ``unit=`` to the weight of one event (0.25 hours or 15 minutes)
-# gives back exactly the backbone of the chapter counts.  The disparity
-# filter never moves, because shares do not depend on the unit.  The scorers
-# warn when ``weight / unit`` is not a whole number, as for the hours with
-# ``unit=1``; a warning-free run in minutes is wrong all the same, because
-# 15 is a whole number of *something*, just not of events.
+# With the default ``unit=1``, recording in hours divides the evidence by four
+# and recording in minutes multiplies it by fifteen: the count models keep far
+# fewer edges in hours and far more in minutes, from the same data.  Setting
+# ``unit=`` to the weight of one event (0.25 hours or 15 minutes) gives back
+# the backbone of the chapter counts.  The disparity filter does not change,
+# because shares do not depend on the unit.  The scorers warn when
+# ``weight / unit`` is not a whole number, as for the hours with ``unit=1``.  A run in
+# minutes with ``unit=1`` gives no warning, because 15 is a whole number, but
+# it is wrong all the same: it counts minutes, not events.
 #
-# What if the weights are real-valued with no natural event, such as hours
-# of contact with no fixed granularity?  Then ``unit=`` is a modeling
-# decision: the amount of weight you are willing to treat as one independent
-# observation.  The
-# :ref:`statistical-nulls tutorial <tutorial-statistical-nulls>` shows how
-# far the backbone moves as that unit changes.  If no unit is defensible, a
-# share-based or order-based method avoids the question.
+# If the weights are real-valued with no natural event, such as hours of
+# contact with no fixed granularity, ``unit=`` is a modeling decision: the
+# amount of weight you are willing to treat as one independent observation.
+# The :ref:`statistical-nulls tutorial <tutorial-statistical-nulls>` shows how
+# much the backbone changes with that unit.  If no unit is defensible, use a
+# share-based or order-based method, which needs none.
 #
 # .. _wm-uniform-null:
 #
 # The disparity filter's null: when uniform shares are wrong
 # ----------------------------------------------------------
 #
-# The disparity filter (Serrano et al., 2009) has no unit, but it has an
+# The disparity filter (Serrano et al., 2009) needs no unit, but it makes an
 # assumption about the *shape* of the weights.  Its null model splits a
 # node's strength at random points, which is what you would see if the
 # node's weights were independent draws from an exponential distribution.
-# Real weights may be more uneven than that (a few very heavy ties) or more
-# even.  Then the uniform null is wrong.  With uneven weights, edges look
+# Real weights may be more uneven than that (a few very heavy edges) or more
+# even, and then the uniform null is wrong.  With uneven weights, edges look
 # significant because the weights are heavy-tailed in general, not because
-# those edges stand out; with even weights, real standouts are missed.
+# those edges stand out; with even weights, the test misses edges that do stand
+# out.
 #
 # ``disparity_filter(G, a=...)`` generalizes the null to weights drawn from
 # a Gamma distribution with shape :math:`1/a`: ``a=1`` is the original
@@ -660,12 +657,12 @@ figures.show(
 # more even ones, and ``a="ml"`` fits *a* to the network by maximum
 # likelihood.  :doc:`/user_guide/weight_transforms` gives the formulas.
 #
-# The cleanest way to see when the uniform null is wrong is to give it data
-# with no structure at all, where every edge is noise and a calibrated test
-# at 0.05 keeps about 5% of them.  We build stars: a center with between 2 and
-# 12 leaves, whose weights are independent Gamma draws, with a random scale
-# per star.  Each leaf has only one link, so each edge's p-value is the test
-# at its center, and one edge per star gives independent tests.
+# To check when the uniform null is wrong, run the filter on data
+# with no structure, where every edge is noise and a calibrated test
+# at 0.05 keeps about 5% of them.  The code below builds stars: a center with
+# between 2 and 12 leaves, whose weights are independent Gamma draws, with a
+# random scale per star.  Each leaf has only one edge, so each edge's p-value is
+# the test at its center, and one edge per star gives independent tests.
 
 SHAPES = {
     "uneven (shape 0.3)": 0.3,
@@ -803,7 +800,7 @@ figures.show(
     ),
     caption=(
         "Disparity filter on stars with no structure.  With uneven weights the "
-        "uniform null calls too many edges significant, and with even weights "
+        "uniform null makes too many edges significant, and with even weights "
         "too few; fitting *a* brings each case back to about 5% "
         f"({n_tests} tests per point; sampling error about +/- "
         f"{noise_band:.1%})."
@@ -817,7 +814,7 @@ figures.show(
 # uniform null keeps far too many, and with even weights almost none, while
 # ``a="ml"`` recovers the true *a* and holds its level in all three.
 #
-# What does that mean for real data?  The karate club network's weights are
+# The karate club network is an example with real data.  Its weights are
 # based on the number of contexts in which two members interacted: small
 # whole numbers, far more even than exponential.
 
@@ -841,17 +838,17 @@ assert kept_fitted.number_of_edges() > kept_uniform.number_of_edges()
 # Under the uniform null, nothing on the karate club is significant: its
 # shares are so even that no edge can stand out against a null that expects
 # exponential spread.  The fitted null judges each edge against the
-# network's own, much smaller, spread.  Which is right depends on the
+# network's own, much smaller, spread.  Which null to use depends on your
 # question.  The fitted null treats the network's typical unevenness as
 # noise, so it finds edges that are heavy *for this network*; the uniform
 # null takes exponential spread as the benchmark, whatever the network.
-# Either way, report *a*.
+# Report *a* with either one.
 #
-# One caveat applies to both: the filter tests each edge from both of its
-# endpoints and keeps the smaller p-value.  Each endpoint test can be
-# calibrated while the edge test is not, because an edge gets two chances.
-# On random 8-regular graphs with exponential weights, where the uniform null
-# holds exactly at every node:
+# With both nulls, the filter tests each edge from both of its endpoints and
+# keeps the smaller p-value.  Each endpoint test can be calibrated while the
+# edge test is not, because an edge gets two chances.  On random 8-regular
+# graphs with exponential weights, where the uniform null holds exactly at
+# every node:
 
 rng = np.random.default_rng(7)
 or_rates = []
@@ -868,17 +865,16 @@ assert 0.065 < np.mean(or_rates) < 0.095
 # sphinx_gallery_end_ignore
 
 # %%
-# That is above 5% with nothing to find, and a multiple-testing correction
-# does not remove it.  The same holds for every filter that tests an edge
-# from both ends.
+# The share is above 5% although there is nothing to find, and a multiple-testing
+# correction does not remove the excess.  The same holds for every filter that
+# tests an edge from both ends.
 #
 # Checking calibration on data with no structure
 # ----------------------------------------------
 #
-# The star experiment is an instance of a general check.  A test is
-# **calibrated** when, on data drawn from its own null model, its p-values
-# are uniform: a share *t* of them fall below *t*, for every *t*.  The
-# recipe:
+# The same experiment works for any test.  A test is **calibrated**
+# when, on data drawn from its own null model, its p-values are uniform: a
+# share *t* of them fall below *t*, for every *t*.  To check this:
 #
 # 1. simulate data from the method's null model, with no structure in it;
 # 2. run the method as you would on real data;
@@ -886,8 +882,8 @@ assert 0.065 < np.mean(or_rates) < 0.095
 #
 # If the share is larger, the test is **anti-conservative**: it finds
 # structure in noise.  If it is smaller, the test is conservative: valid,
-# but with less power.  Look at more than 0.05, because a test can be fine
-# there and badly wrong at the small thresholds that a multiple-testing
+# but with less power.  Check other thresholds than 0.05 too, because a test can be
+# fine there and badly wrong at the small thresholds that a multiple-testing
 # correction uses.
 #
 # Two optional p-values of this library fail the check on data with small
@@ -910,7 +906,7 @@ assert 0.065 < np.mean(or_rates) < 0.095
 # Run this check on any method before you trust its p-values on a new kind
 # of data, with simulated data that look like yours: the same size, the
 # same density, the same range of degrees and counts.  It takes a few lines
-# and seconds, and it catches both a wrong null model, as with the stars, and a
+# and seconds, and it detects a wrong null model, as with the stars, and a
 # poor approximation of the right one, as with these two options.
 #
 # .. _wm-deciding:

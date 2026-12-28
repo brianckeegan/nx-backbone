@@ -2,8 +2,8 @@ Directed Graphs
 ===============
 
 In a directed network, *u* → *v* and *v* → *u* are two edges with their own weights.
-That raises three questions: is an edge heavy, is it returned, and does the whole flow
-run along a hierarchy? This page says which method answers which, what the tests
+You can ask whether an edge is heavy, whether it is returned, and whether the whole flow
+runs along a hierarchy. This page says which method to use for each, what the tests
 compare, and what to do when a method takes undirected graphs only.
 
 .. seealso:: :doc:`/auto_examples/directed_signed/plot_directed_signed`, a narrative tutorial that works through these questions on data, with figures.
@@ -36,8 +36,8 @@ What the tests compare
 
 An edge can be a large share of what its source sends, or of what its target
 receives. The tests of one node's edges (:func:`~nx_backbone.disparity_filter`,
-:func:`~nx_backbone.lans_filter`, :func:`~nx_backbone.polya_filter`) look from both
-ends and keep the smaller p-value, so an edge can be significant from either end::
+:func:`~nx_backbone.lans_filter`, :func:`~nx_backbone.polya_filter`) test an edge
+from both ends and keep the smaller p-value, so it can be significant from either end::
 
     import networkx as nx
     import nx_backbone as nb
@@ -77,9 +77,9 @@ does not pass, and a light edge can. To ask for both, filter twice::
     one_sided = nb.threshold_filter(H, "direction_pvalue", 0.05)
     heavy_and_one_sided = nb.threshold_filter(one_sided, "disparity_pvalue", 0.05)
 
-It needs cycles to learn from. An edge that is on no directed cycle gets a p-value of 1,
-because the roles alone can explain it, so the test has nothing to say about acyclic
-graphs. It assumes independent events, and rejects too often when they come in bursts.
+An edge that is on no directed cycle gets a p-value of 1, because the roles alone can
+explain it, so the test finds nothing in an acyclic graph. It assumes independent events,
+and rejects too often when they come in bursts.
 
 Hierarchy or circulation?
 -------------------------
