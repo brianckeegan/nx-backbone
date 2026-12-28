@@ -2083,11 +2083,20 @@ def _per_distinct(func, k, a, b, base):
     return tuple(None if x is None else np.asarray(x)[inverse] for x in out)
 
 
+def _certain_tails(i, j, k):
+    """Pair tails without artifacts: no pair ever shares one."""
+    import numpy as np
+
+    return np.ones(len(i)), np.ones(len(i))
+
+
 def _fixedfill_tails(inc, *, signed=False):
     """Pair tails under the fixed-fill model (identical for every pair)."""
     na, nf = inc.R.shape
-    if na < 2 or nf == 0:
+    if na < 2:
         return None
+    if nf == 0:
+        return _certain_tails
     pmf = _fixedfill_pmf(na, nf, int(inc.R.sum()))
     return lambda i, j, k: _pmf_tails(pmf, k)
 
@@ -2098,8 +2107,10 @@ def _fixedrow_tails(inc, *, signed=False):
     from scipy import stats as sp_stats
 
     na, nf = inc.R.shape
-    if na < 2 or nf == 0:
+    if na < 2:
         return None
+    if nf == 0:
+        return _certain_tails
     deg, _ = _degrees(inc.R)
 
     def hypergeom_tails(k, di, dj):
@@ -2126,8 +2137,10 @@ def _fixedcol_tails(inc, *, signed=False):
     import numpy as np
 
     na, nf = inc.R.shape
-    if na < 2 or nf == 0:
+    if na < 2:
         return None
+    if nf == 0:
+        return _certain_tails
     _, col_deg = _degrees(inc.R)
     col_sums = col_deg.astype(float)
     pair_prob = np.clip(col_sums * (col_sums - 1) / (na * (na - 1)), 0.0, 1.0)

@@ -2195,6 +2195,15 @@ def test_matrix_default_labels_and_constraints():
     _same_graph(nb.backbone(M, alpha=0.5), backbone_from_projection(M, alpha=0.5))
 
 
+@pytest.mark.parametrize("name", ["fixedfill", "fixedrow", "fixedcol"])
+def test_every_pair_is_scored_without_artifacts(name):
+    for shape in ((3, 0), (3, 2)):
+        H = getattr(nb, name)(np.zeros(shape, dtype=int), alpha=None)
+        assert H.number_of_edges() == 3
+        assert {d[f"{name}_pvalue"] for *_, d in H.edges(data=True)} == {1.0}
+        assert {d["weight"] for *_, d in H.edges(data=True)} == {0.0}
+
+
 def test_agent_nodes_inferred_by_scorers(davis_southern_women_graph):
     B = davis_southern_women_graph
     women = [n for n, d in B.nodes(data=True) if d["bipartite"] == 0]
