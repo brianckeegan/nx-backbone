@@ -13,6 +13,20 @@ ends with tips for keeping memory in check.
 The timings below are measured while the documentation is built, on small
 graphs, so that the build stays fast. They show how cost *grows*, not what
 your machine will take on your data.
+
+.. admonition:: In short
+
+   - **For many edges,** use a method such as the disparity filter, whose time grows
+     :ref:`about in proportion to the edges <su-cost>`.
+   - **Do not plan on the shortest-path methods**, such as edge betweenness or the
+     metric backbone, for very large networks: ten times more edges take :ref:`about a
+     hundred times longer <su-cost>`.
+   - **The ECM filter works on large networks** if many nodes share the same degree
+     and strength. Its cost :ref:`depends on the number of such classes <su-ecm>`, so
+     do not expect a fast fit where the weights take many distinct values.
+   - **Do not build a dense matrix.** Pass :ref:`a sparse one or a graph <su-sparse>`.
+   - Speed does not say which method fits your question; for that, see
+     :doc:`/user_guide/choosing_method`.
 """
 
 # %%
@@ -60,6 +74,8 @@ def weighted_graph(n, m=3, max_weight=20, seed=0):
 
 
 # %%
+# .. _su-sparse:
+#
 # Start from sparse data
 # ----------------------
 #
@@ -135,6 +151,8 @@ print(
 )
 
 # %%
+# .. _su-cost:
+#
 # Choose a method whose cost grows slowly
 # ---------------------------------------
 #
@@ -330,6 +348,8 @@ figures.show(
 # that takes a second at a few thousand edges takes minutes at tens of
 # thousands and hours beyond that. The local statistical filters grow about
 # in proportion to the edges.
+#
+# .. _su-ecm:
 #
 # The ECM solver on large graphs
 # ------------------------------

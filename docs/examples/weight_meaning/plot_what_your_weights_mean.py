@@ -29,6 +29,24 @@ It is not a tour of the null models: the
 side by side, and :doc:`/user_guide/weight_transforms` is the reference for
 :func:`~nx_backbone.transform_weights` and ``unit=``.  Every number below is
 computed when the documentation is built.
+
+.. admonition:: In short
+
+   - **Your weights count events:** use a count model, such as the noise-corrected
+     filter, with ``unit=`` set to the weight of one event. Do not leave ``unit=1`` on
+     hours or minutes: you get :ref:`another backbone <wm-units>`, sometimes without a
+     warning.
+   - **Only relative size matters:** use the disparity filter (shares) or LANS
+     (order). Do not trust the default null model of the disparity filter if the
+     weights are :ref:`far more even or uneven than it assumes <wm-uniform-null>`.
+   - **Your weights are distances:** invert them before the metric backbone and the
+     other methods based on paths. Passed as they are, they give :ref:`a wrong
+     backbone and no error <wm-kinds>`.
+   - **Do not pick a transform by its result.** The metric backbone and the disparity
+     filter :ref:`move in opposite directions <wm-transforms>` under the same
+     transform.
+   - The :ref:`list at the end <wm-deciding>` has all the steps, and
+     :doc:`/user_guide/choosing_method` leads from your data to a method.
 """
 
 # sphinx_gallery_thumbnail_path = "_static/example_figures/weight_meaning/thumbnail.png"
@@ -94,6 +112,8 @@ def jaccard(a, b):
 print(f"{G.number_of_nodes()} characters, {G.number_of_edges()} edges")
 
 # %%
+# .. _wm-kinds:
+#
 # Counts, strengths, or distances?
 # --------------------------------
 #
@@ -245,6 +265,8 @@ figures.show(
 # any method that reads weights as proximities, and check the direction
 # again before an order-based method such as
 # :func:`~nx_backbone.maximum_spanning_tree_backbone`.
+#
+# .. _wm-transforms:
 #
 # Transforms: one network, many backbones
 # ---------------------------------------
@@ -460,6 +482,8 @@ figures.show(
 # ``H.graph["weight_transforms"]`` and
 # :func:`~nx_backbone.describe_backbone` puts it in the methods text.
 #
+# .. _wm-units:
+#
 # Units: what is one event?
 # -------------------------
 #
@@ -615,6 +639,8 @@ figures.show(
 # :ref:`statistical-nulls tutorial <tutorial-statistical-nulls>` shows how
 # far the backbone moves as that unit changes.  If no unit is defensible, a
 # share-based or order-based method avoids the question.
+#
+# .. _wm-uniform-null:
 #
 # The disparity filter's null: when uniform shares are wrong
 # ----------------------------------------------------------
@@ -886,6 +912,8 @@ assert 0.065 < np.mean(or_rates) < 0.095
 # same density, the same range of degrees and counts.  It takes a few lines
 # and seconds, and it catches both a wrong null model, as with the stars, and a
 # poor approximation of the right one, as with these two options.
+#
+# .. _wm-deciding:
 #
 # Deciding what your weights mean
 # -------------------------------

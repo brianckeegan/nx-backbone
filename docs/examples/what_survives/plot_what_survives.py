@@ -3,25 +3,9 @@ What should survive?
 ====================
 
 A backbone throws edges away. The question that decides which method to use
-is what must *not* be thrown away with them. This page takes four answers,
-pairs each with a method made for it, and measures all methods on all four:
-
-.. list-table::
-   :header-rows: 1
-   :widths: 34 66
-
-   * - What must survive
-     - Method
-   * - Distances
-     - :func:`~nx_backbone.metric_backbone`, or
-       :func:`~nx_backbone.spanner_backbone` for a smaller one
-   * - Diffusion and random walks
-     - :func:`~nx_backbone.adaptive_flow_backbone`, or
-       :func:`~nx_backbone.effective_resistance_sparsifier`
-   * - Components and holes
-     - :func:`~nx_backbone.edge_collapse_backbone`
-   * - Dense cores
-     - :func:`~nx_backbone.s_core_backbone`
+is what must *not* be thrown away with them. This page takes four answers
+(distances, diffusion, components and holes, and dense cores), pairs each with
+a method made for it, and measures all methods on all four.
 
 The opponent is the simplest backbone there is: keep the heaviest edges. For
 each method we cut the weights so that exactly as many edges remain. A
@@ -29,6 +13,25 @@ method earns its place only if it preserves its property better than that.
 
 No method here tests anything. An edge that survives is useful for the
 property in question. It is not significant.
+
+.. admonition:: In short
+
+   - **Distances:** :func:`~nx_backbone.metric_backbone`, or
+     :func:`~nx_backbone.spanner_backbone` for a smaller backbone. Do not use the
+     spanner for :ref:`dense groups <ws-result>`.
+   - **Diffusion and random walks:** :func:`~nx_backbone.adaptive_flow_backbone`, but
+     not for :ref:`very short times <ws-time>`. On this small network
+     :func:`~nx_backbone.effective_resistance_sparsifier` gains :ref:`little over a
+     weight cut <ws-result>`.
+   - **Components and holes:** :func:`~nx_backbone.edge_collapse_backbone`. Do not use
+     it for dense groups, which it :ref:`turns almost into trees <ws-result>`.
+   - **Dense cores:** :func:`~nx_backbone.s_core_backbone`. Do not use it for anything
+     about the nodes outside the core, which it :ref:`leaves without an edge
+     <ws-result>`. Together with the metric backbone it :ref:`keeps distances too
+     <ws-both>`.
+   - The :ref:`table at the end <ws-recommendations>` goes from what you will compute
+     to a method. If you want edges that are stronger than chance, see
+     :doc:`/user_guide/choosing_method`.
 """
 
 # sphinx_gallery_thumbnail_path = "_static/example_figures/what_survives/thumbnail.png"
@@ -298,6 +301,8 @@ assert len(core) == 22
 # sphinx_gallery_end_ignore
 
 # %%
+# .. _ws-result:
+#
 # The result
 # ----------
 #
@@ -533,6 +538,8 @@ for _ in range(20):
 # total, a cut or a node's strength, the new weights are the right ones: they
 # are correct on average, and the old ones are too small.
 #
+# .. _ws-time:
+#
 # How much the answer depends on time
 # -----------------------------------
 #
@@ -561,6 +568,8 @@ assert curves[3][1] > 2.5 * curves[3][0]
 # At the shortest time the heaviest edges do better. The adaptive flow pays
 # off once the process has had time to leave its neighborhood.
 #
+# .. _ws-both:
+#
 # When two things must survive
 # ----------------------------
 #
@@ -584,6 +593,8 @@ assert 0 < _both["Shape changed"] < 6
 # It is not safe for components and holes. An edge put back can open a new
 # hole or close an old one, and this union still has holes that differ from
 # the network's.
+#
+# .. _ws-recommendations:
 #
 # Recommendations
 # ---------------

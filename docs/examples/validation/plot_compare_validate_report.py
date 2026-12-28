@@ -28,6 +28,23 @@ asks what each of those checks can and cannot tell you:
 It assumes you know the score-then-filter workflow and what a p-value and a
 multiple-testing correction are; "Start here" introduces both. Every number
 and figure below is computed when the documentation is built.
+
+.. admonition:: In short
+
+   - **Do not take agreement between methods for evidence.** The two backbones that
+     agree most here :ref:`miss more than half of the planted edges <cv-truth>`. Use a
+     :ref:`consensus <cv-votes>` to grade edges, not to replace a choice.
+   - **If your counts are independent events,** the marginal likelihood filter keeps
+     few false edges. Do not use it on events that come in bursts: then :ref:`half of
+     the edges it keeps here are false <cv-null>`. Check with
+     :func:`~nx_backbone.check_null`.
+   - **If a small share of false edges is acceptable,** correct with
+     Benjamini-Hochberg; if not even one is, with Bonferroni, which :ref:`finds far
+     fewer true edges <cv-alpha>`.
+   - **Do not trust one spanning tree or planar graph if weights tie.** The edges
+     :ref:`change with the order of the input <cv-order>`.
+   - Use the :ref:`checklist <cv-checklist>` when you report, and
+     :doc:`/user_guide/choosing_method` before you start.
 """
 
 # sphinx_gallery_thumbnail_path = "_static/example_figures/validation/thumbnail.png"
@@ -1714,6 +1731,8 @@ assert "seed=42" in text and "order" not in text.split("\n\n")[0]
 # sphinx_gallery_end_ignore
 
 # %%
+# .. _cv-checklist:
+#
 # A checklist for the methods section
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #

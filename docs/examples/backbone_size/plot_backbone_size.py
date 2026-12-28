@@ -19,6 +19,22 @@ is a mistake: each rule answers a different question.
 
 It assumes you know what a p-value and a correction for multiple tests are.
 Every number below is computed when the page is built.
+
+.. admonition:: In short
+
+   - **To say that edges are stronger than chance,** use a significance level fixed in
+     advance, with a correction. It is the only one of the six rules that :ref:`kept
+     nothing in every network without structure <bs-nothing>`.
+   - **To keep the network connected,** use :func:`~nx_backbone.select_threshold` or a
+     structural method. Do not read the result as strong ties: these rules return
+     :ref:`a full-sized backbone from pure chance <bs-nothing>` too.
+   - **To show where the weight is concentrated,** use
+     :func:`~nx_backbone.mdl_backbone`, on counts. Do not rely on its single edges:
+     most of them are :ref:`close calls <bs-close>`.
+   - **To compare networks at the same density,** keep a fixed share. It :ref:`says
+     nothing about any edge <bs-ranking>` except that others scored worse.
+   - :ref:`Section 5 <bs-choose>` says how to report each rule. To choose the method
+     itself, see :doc:`/user_guide/choosing_method`.
 """
 
 # sphinx_gallery_thumbnail_path = "_static/example_figures/backbone_size/thumbnail.png"

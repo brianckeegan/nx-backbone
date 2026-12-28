@@ -26,6 +26,24 @@ because we planted it, and reads its backbones end to end:
 6. pointers to signed bipartite projections and to matching R.
 
 Every number below is computed when the documentation is built.
+
+.. admonition:: In short
+
+   - **Which edges matter to the sender or to the receiver?** Use the disparity filter
+     or LANS. They test both ends, and :ref:`each end alone misses edges
+     <ds-two-ends>`.
+   - **Which edges are heavier than the activity of both nodes explains?** Use the
+     marginal likelihood filter, which :ref:`tests each ordered pair once
+     <ds-two-ends>`.
+   - **Which flows are not returned?** Use :func:`~nx_backbone.direction_filter`. Do
+     not use it on an acyclic network, where it :ref:`finds nothing <ds-returned>`.
+     For the hierarchy of all flows, use :func:`~nx_backbone.hodge_decomposition`,
+     which :ref:`describes and does not test <ds-hierarchy>`.
+   - **Which edges are lighter than expected?** Pass ``signed=True``. "Weak" means
+     :ref:`something else under each null model <ds-tails>`. Do not read a -1 from
+     LANS as avoidance: many of them are :ref:`ties <ds-sign>`.
+   - See also the :ref:`checklist <ds-checklist>` at the end and
+     :doc:`/user_guide/choosing_method`.
 """
 
 # sphinx_gallery_thumbnail_path = "_static/example_figures/directed_signed/thumbnail.png"
@@ -167,6 +185,8 @@ assert reciprocal > 0
 # sphinx_gallery_end_ignore
 
 # %%
+# .. _ds-two-ends:
+#
 # Two ends of a directed edge
 # ---------------------------
 #
@@ -592,6 +612,8 @@ assert all(
 # sphinx_gallery_end_ignore
 
 # %%
+# .. _ds-returned:
+#
 # Is the flow returned?
 # ---------------------
 #
@@ -639,6 +661,8 @@ assert D["List"]["Visitor"]["direction_pvalue"] == 1
 #
 # The test assumes that messages choose their direction independently. A long
 # thread in one direction breaks this, and then too many edges pass.
+#
+# .. _ds-hierarchy:
 #
 # Hierarchy or circulation?
 # -------------------------
@@ -771,6 +795,8 @@ for name, H in [("planted line", line), ("research group", G)]:
 # are. For the edges that go around instead, use ``part="cyclic"``.
 
 # %%
+# .. _ds-tails:
+#
 # Strong and weak: the two tails
 # ------------------------------
 #
@@ -1088,6 +1114,8 @@ figures.show(
 # people). Neither is "the" weak tie of the network; each answers its own
 # question. LANS calls far more edges weak. To see why, we need the sign
 # rule itself.
+#
+# .. _ds-sign:
 #
 # How each scorer assigns a sign
 # ------------------------------
@@ -1524,6 +1552,8 @@ for e, (source, target) in ends.items():
 # The other R conventions (which pairs a projection tests, ``lspar``, and
 # the global threshold) and a worked comparison against R's own output are
 # in :doc:`/auto_examples/r_and_scale/plot_coming_from_r`.
+#
+# .. _ds-checklist:
 #
 # A checklist for directed and signed backbones
 # ---------------------------------------------

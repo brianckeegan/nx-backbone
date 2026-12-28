@@ -20,6 +20,22 @@ and a run on a large sparse matrix.
 
 This page is the narrative. For short recipes of each call, see the how-to
 tutorial :doc:`/tutorials/bipartite_backbone`.
+
+.. admonition:: In short
+
+   - **To start, and for large data,** use the SDSM. It has no simulation and
+     :ref:`runs on sparse matrices <bp-scale>`. It is conservative: on the small Davis
+     data it :ref:`keeps no pair <bp-nulls>`.
+   - **If every degree must stay exact,** use the FDSM. Do not combine it with a
+     multiple-testing correction unless you use enough trials or ``refine=``: its
+     p-values :ref:`have a floor <bp-floor>`.
+   - **Do not use the fixed models where both people and events differ in degree.**
+     Each :ref:`ignores one of the two or both <bp-nulls>`.
+   - **If some people could not attend some events,** say so with ``prohibited=``. It
+     :ref:`changes the p-values in both directions <bp-constraints>`.
+   - **Do not read the raw projection as a social network.** It :ref:`links nearly
+     every pair <bp-raw>`, often only through a crowded event. For data that are not
+     two-mode, see :doc:`/user_guide/choosing_method`.
 """
 
 # sphinx_gallery_thumbnail_path = "_static/example_figures/bipartite/thumbnail.png"
@@ -258,6 +274,8 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
+# .. _bp-raw:
+#
 # Why the raw projection overstates ties
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 #
@@ -427,6 +445,8 @@ figures.show(
 # ``nx-backbone`` the projection weight is only what the returned edges
 # carry (``projection=``); the test always uses the co-occurrence counts.
 #
+# .. _bp-nulls:
+#
 # Null models
 # -----------
 #
@@ -591,6 +611,8 @@ print(
 )
 
 # %%
+# .. _bp-floor:
+#
 # Monte Carlo resolution: the FDSM p-value floor
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 #
@@ -960,6 +982,8 @@ figures.show(
 # three fixed models, and through
 # :func:`~nx_backbone.backbone_from_projection` with ``signed=True``.
 #
+# .. _bp-constraints:
+#
 # SDSM-EC: when some cells cannot vary
 # ------------------------------------
 #
@@ -1245,6 +1269,8 @@ assert float(f"{np.abs(p_exact - p_rna)[co].max():.3f}") == 0.017  # quoted abov
 # pairs that co-occur keeps at least as many. Choose ``missing_as_zero=False``
 # when you want R's numbers, and keep the default when a pair that never
 # co-occurs is as much a test as any other.
+#
+# .. _bp-scale:
 #
 # Scale: sparse incidence matrices
 # --------------------------------

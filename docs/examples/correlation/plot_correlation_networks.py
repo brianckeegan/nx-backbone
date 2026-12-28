@@ -21,6 +21,23 @@ This page takes simulated series, so that we know the right answer, from the
 raw data to a backbone.  It shows what each step repairs, what it does not,
 and why the significance filters for counts are the wrong tool here.  Every
 number below is computed when the documentation is built.
+
+.. admonition:: In short
+
+   - **Which series are linked directly?** Use
+     :func:`~nx_backbone.partial_correlation_filter`, then a cutoff. Its strongest
+     edges here are :ref:`exactly the direct links <cn-direct>`. Do not expect that
+     with few observations per series.
+   - **Which series form groups?** Use :func:`~nx_backbone.correlation_filter`. Do not
+     use it to find who is linked to whom: it finds :ref:`fewer direct links
+     <cn-groups>` than the raw correlations do.
+   - **What does the whole matrix look like?** Use a spanning tree or a planar graph.
+     Do not take it as evidence of a structure: unrelated series give a graph of
+     :ref:`the same size <cn-fixed-size>`.
+   - **Do not use the filters for counts and shares**, such as the disparity filter.
+     Their p-values :ref:`have no meaning for correlations <cn-not-counts>`.
+   - The :ref:`steps at the end <cn-steps>` are for your own data, and
+     :doc:`/user_guide/choosing_method` covers other kinds of data.
 """
 
 # sphinx_gallery_thumbnail_path = "_static/example_figures/correlation/thumbnail.png"
@@ -142,6 +159,8 @@ assert _raw100[2] > 40
 # strongest, nearly half join two different rivers: gauges that both follow
 # the weather closely outrank neighbors that do not.
 #
+# .. _cn-not-counts:
+#
 # Why not a significance filter?
 # ------------------------------
 #
@@ -183,6 +202,8 @@ assert kept < 10
 # from what a correlation matrix is instead.  They take the matrix, not a
 # graph, and :func:`~nx_backbone.correlation_filter` needs to know how many
 # observations it came from.
+#
+# .. _cn-groups:
 #
 # Remove the noise and the common factor
 # --------------------------------------
@@ -303,6 +324,8 @@ assert _filt36[0] < _raw36[0]
 # alike.  The filter finds **groups**.  It is the right input for community
 # detection and the wrong one for finding who is linked to whom.
 #
+# .. _cn-direct:
+#
 # Separate direct from indirect links
 # -----------------------------------
 #
@@ -393,6 +416,8 @@ figures.show(
 # Two limits come with the idea itself.  A partial correlation is not a
 # cause, and has no direction.  And only the series in your matrix are held
 # fixed: a driver that you did not measure still links whatever it moves.
+#
+# .. _cn-fixed-size:
 #
 # A backbone of fixed size
 # ------------------------
@@ -618,6 +643,8 @@ assert 2 <= lost.sum() <= 8 and rows[lost, 5].mean() > 5 > rows[~lost, 5].mean()
 # :func:`~nx_backbone.correlation_filter` threw it out with the noise.  A
 # strong common factor hides weak groups.  If you expect a group that the
 # filter does not show, that is not evidence against it.
+#
+# .. _cn-steps:
 #
 # What to do with your own series
 # -------------------------------
