@@ -1,6 +1,16 @@
 nx-backbone
 ===========
 
+.. image:: _static/logo-light.svg
+   :class: only-light
+   :width: 100%
+   :alt: The name nx-backbone in blue ties, inside a network of thin gray ties.
+
+.. image:: _static/logo-dark.svg
+   :class: only-dark
+   :width: 100%
+   :alt: The name nx-backbone in blue ties, inside a network of thin gray ties.
+
 **Backbone extraction algorithms for complex networks, built on NetworkX.**
 
 Many networks have too many links to see or to study. A *backbone* keeps the links that
