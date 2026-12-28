@@ -31,6 +31,7 @@ from __future__ import annotations
 import math
 import operator
 from dataclasses import dataclass, field
+from fractions import Fraction
 from itertools import combinations
 from typing import TYPE_CHECKING
 
@@ -188,6 +189,11 @@ def _normalize_hyperedges(hyperedges, weights):
             raise ValueError("weights must have the same length as hyperedges")
         if not all(1.0 <= w < math.inf for w in weights):  # also rejects NaN
             raise ValueError("weights must be finite and >= 1")
+        if len(weights) * max(weights, default=0) > 1e300:
+            raise ValueError(
+                "weights are too large to compute description lengths; divide "
+                "them by a constant"
+            )
 
     edges = []
     out_weights = []
@@ -269,7 +275,8 @@ class HypergraphBackbone:
     compression_ratio : float
         Inverse compression ratio ``eta = L(G, B*) / L(G, G)`` in ``[0, 1]``.
         Smaller means more redundant structure was removed.  For a local
-        backbone this is ``eta^(local)`` (Eq. (E4)).
+        backbone this is ``eta^(local)`` (Eq. (E4)), which can exceed 1:
+        a union of neighborhood backbones need not compress the hypergraph.
     n_hyperedges : int or None
         Number of distinct (deduplicated, non-empty) input hyperedges, or
         ``None`` if unknown (then derived from *backbone* and *assignment*).
@@ -1542,7 +1549,10 @@ def _bh_threshold(pvalues, alpha, n_possible):
     n = len(pvalues)
     if n == 0:
         return 0.0
-    bonf = alpha / n_possible if n_possible > 0 else alpha
+    try:
+        bonf = alpha / n_possible if n_possible > 0 else alpha
+    except OverflowError:  # n_possible does not fit in a float
+        bonf = float(Fraction(alpha) / n_possible)
     threshold = 0.0
     for rank, p in enumerate(sorted(pvalues), start=1):
         kv = rank * bonf

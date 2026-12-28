@@ -320,6 +320,14 @@ def test_duplicate_weighted_hyperedges_sum_weights():
     assert result.weighted is True
 
 
+def test_mdl_refuses_weights_beyond_its_range():
+    for prior in ("poisson", "geometric"):
+        with pytest.raises(ValueError, match="too large to compute description"):
+            mdl_hypergraph_backbone(
+                [(1, 2), (3, 4)], weights=[1e308, 1e308], prior=prior
+            )
+
+
 # ---------------------------------------------------------------------------
 # Validation
 # ---------------------------------------------------------------------------
@@ -525,6 +533,14 @@ def test_weight_codelength_degenerate_means_and_bad_prior():
 
 def test_bh_threshold_empty():
     assert _bh_threshold([], 0.05, 10) == 0.0
+
+
+def test_svh_with_more_possible_groups_than_a_float_holds():
+    groups = [tuple(range(1000)), tuple(range(1000, 2000))]
+    result = statistically_validated_hypergraph(groups)
+    assert result.validated == []
+    assert all(0 <= p <= 1 for p in result.pvalues.values())
+    assert _bh_threshold([0.0], 0.05, math.comb(1030, 515)) > 0
 
 
 def test_backbone_len_and_empty_hyperedges_skipped():

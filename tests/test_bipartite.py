@@ -1490,6 +1490,15 @@ def test_backbone_from_weighted_strongest_n_ties(les_miserables_weighted, wrappe
         wrapper(G, method="strongest_n_ties", n=0)
 
 
+def test_backbone_from_weighted_passes_the_backend_on(les_miserables_weighted):
+    G = les_miserables_weighted
+    expected = nb.backbone_from_weighted(G, "disparity")
+    H = nb.backbone_from_weighted(G, "disparity", backend="networkx")
+    assert dict(H.edges) == dict(expected.edges)
+    with pytest.raises(ImportError, match="no_such_backend"):
+        nb.backbone_from_weighted(G, "disparity", backend="no_such_backend")
+
+
 def _weighted_scorers_with_pvalues():
     """Function names of the weighted scorers with p-values and no other input."""
     for name, entry in nb.describe.METHODS.items():
@@ -1561,6 +1570,12 @@ def test_backbone_from_weighted_multidigraph_auto_collapse():
     backbone_graph = backbone_from_weighted(G, method="global", threshold=2)
     assert isinstance(backbone_graph, nx.DiGraph)
     assert list(backbone_graph.edges()) == [(0, 1)]
+
+
+def test_backbone_refuses_a_method_that_is_not_text():
+    for data in (nx.path_graph(3), np.eye(3)):
+        with pytest.raises(ValueError, match="Unknown method 123"):
+            nb.backbone(data, method=123)
 
 
 def test_backbone_from_unweighted_dispatch(karate):
@@ -1727,6 +1742,15 @@ def test_projection_hand_computed():
         P = bipartite_projection(_tiny(), TINY_AGENTS, method=method)
         got = {"".join(sorted((u, v))): w for u, v, w in P.edges(data="weight")}
         assert got == pytest.approx(expected, rel=1e-12), method
+
+
+def test_backbone_from_projection_warns_about_weight():
+    B = nx.davis_southern_women_graph()
+    expected = backbone_from_projection(B)
+    with pytest.warns(DeprecationWarning, match="weight has no effect") as caught:
+        H = backbone_from_projection(B, weight="w")
+    assert caught[0].filename == __file__
+    assert set(H.edges) == set(expected.edges)
 
 
 def test_projection_functions_match_dispatch():
@@ -2063,6 +2087,18 @@ def test_adjust_array_matches_adjust_pvalues():
         )
 
 
+def test_fastball_checks_its_input():
+    with pytest.raises(ValueError, match="n_swaps must be >= 0"):
+        nb.fastball(np.zeros((0, 3)), n_swaps=-1)
+    with pytest.warns(UserWarning, match="entries other than 0 and 1") as caught:
+        R = nb.fastball([[5, 0], [-1, 1]], n_swaps=0)
+    assert caught[0].filename == __file__
+    assert R.tolist() == [[1, 0], [0, 1]]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        nb.fastball([[1.0, 0.0], [False, True]], seed=1)
+
+
 def test_invalid_mtc_raises(davis_southern_women_graph, davis_women_nodes):
     with pytest.raises(ValueError, match="unknown multiple-testing correction"):
         backbone_from_projection(
@@ -2181,6 +2217,21 @@ def test_matrix_input_projections_and_bicm(
         assert (agents, artifacts) == (agents0, artifacts0), kind
 
 
+def test_bicm_keeps_the_order_of_an_unlabeled_matrix():
+    M = np.triu(np.ones((12, 13), dtype=int))
+    M[2, :2] = 1
+    P, agents, artifacts = nb.bicm(M, return_labels=True)
+    assert (agents, artifacts) == (list(range(12)), list(range(13)))
+    np.testing.assert_allclose(P.sum(axis=1), M.sum(axis=1), atol=1e-6)
+    np.testing.assert_allclose(P.sum(axis=0), M.sum(axis=0), atol=1e-6)
+    np.testing.assert_array_equal(nb.bicm(M), P)
+    # One labeled side is sorted by its labels, the other keeps its order.
+    names = [f"a{i}" for i in range(12)]
+    Q, agents, _ = nb.bicm(M, return_labels=True, agent_labels=names)
+    assert agents == sorted(names)
+    np.testing.assert_allclose(Q, P[[names.index(a) for a in agents]], atol=1e-9)
+
+
 def test_matrix_default_labels_and_constraints():
     M = np.array([[1, 1, 0, 0], [1, 0, 1, 0], [0, 1, 1, 1], [1, 1, 1, 0]])
     B = nx.Graph()
@@ -2193,6 +2244,15 @@ def test_matrix_default_labels_and_constraints():
     _same_graph(H, H0)
     # backbone() routes a matrix to the projection backbone.
     _same_graph(nb.backbone(M, alpha=0.5), backbone_from_projection(M, alpha=0.5))
+
+
+@pytest.mark.parametrize("name", ["fixedfill", "fixedrow", "fixedcol"])
+def test_every_pair_is_scored_without_artifacts(name):
+    for shape in ((3, 0), (3, 2)):
+        H = getattr(nb, name)(np.zeros(shape, dtype=int), alpha=None)
+        assert H.number_of_edges() == 3
+        assert {d[f"{name}_pvalue"] for *_, d in H.edges(data=True)} == {1.0}
+        assert {d["weight"] for *_, d in H.edges(data=True)} == {0.0}
 
 
 def test_agent_nodes_inferred_by_scorers(davis_southern_women_graph):

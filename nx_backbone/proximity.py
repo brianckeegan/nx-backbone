@@ -1160,8 +1160,10 @@ def _transport_cost(supply, demand, cost):
     from scipy.sparse.csgraph import maximum_flow
 
     m, n = cost.shape
-    if m == 1 or n == 1:
-        return int(supply @ cost @ demand) // int(supply.sum())
+    if m == 1:
+        return int(cost[0] @ demand)
+    if n == 1:
+        return int(supply @ cost[:, 0])
     total = int(supply.sum())
     u = cost.min(axis=1)
     price = cost - u[:, None]

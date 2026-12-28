@@ -42,6 +42,19 @@ def test_fraction_measures(weighted_triangle):
     assert weight_fraction(E, E) == 0.0
 
 
+def test_fractions_count_only_what_both_graphs_have():
+    G = nx.Graph([(0, 1, {"weight": 10})])
+    H = nx.Graph([(0, 1, {"weight": 10}), (0, 2, {"weight": 5}), (3, 4, {"weight": 1})])
+    assert nb.node_fraction(G, H) == 1.0
+    assert nb.edge_fraction(G, H) == 1.0
+    assert nb.weight_fraction(G, H) == 1.0
+    assert nb.weight_fraction(G, H, weight=None) == 1.0
+    M = nx.MultiGraph([(0, 1), (0, 1), (1, 2)])
+    kept = nx.MultiGraph([(0, 1), (0, 1), (0, 1)])
+    assert nb.edge_fraction(M, kept) == pytest.approx(2 / 3)
+    assert nb.edge_fraction(M, nx.Graph([(0, 1), (0, 2)])) == pytest.approx(1 / 3)
+
+
 def test_ks_identical_graphs_is_zero(weighted_triangle):
     assert ks_degree(nx.complete_graph(5), nx.complete_graph(5)) == 0.0
     assert ks_weight(weighted_triangle, weighted_triangle) == 0.0
@@ -464,6 +477,21 @@ def test_qap_ignores_labels_order_scale_and_self_loops():
         np.testing.assert_allclose(
             result.null_distribution, expected.null_distribution, atol=1e-12
         )
+
+
+def test_qap_with_weights_near_the_largest_float():
+    G, H = nx.gnm_random_graph(9, 20, seed=1), nx.gnm_random_graph(9, 20, seed=2)
+    huge = []
+    for i, X in enumerate((G, H)):
+        rng = random.Random(i)
+        for *_, d in X.edges(data=True):
+            d["weight"] = rng.uniform(1, 1.9)
+        huge.append(X.copy())
+        for *_, d in huge[-1].edges(data=True):
+            d["weight"] *= 2.0**1023
+    options = {"weight": "weight", "n_permutations": 20, "seed": 3}
+    expected, result = nb.qap_test(G, H, **options), nb.qap_test(*huge, **options)
+    assert result[:2] == expected[:2]
 
 
 def test_qap_handles_negative_zero_and_complete_weights():

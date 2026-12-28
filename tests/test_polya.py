@@ -191,6 +191,17 @@ def test_approximation_is_clipped_to_one():
     assert H["c"][0]["polya_pvalue"] == 1.0
 
 
+def test_approximation_with_small_a_or_very_unequal_weights():
+    star = nx.Graph()
+    star.add_weighted_edges_from([(0, 1, 1.5), (0, 2, 1.0), (0, 3, 1.0)])
+    H = nb.polya_filter(star, a=1e-4)  # the approximation exceeds e^709
+    assert H[0][1]["polya_pvalue"] == 1.0
+    star = nx.Graph()
+    star.add_weighted_edges_from([(0, 1, 2**54), (0, 2, 1)])
+    H = nb.polya_filter(star, a=1, approximate=True)  # (1 - w / s)^(k - 1)
+    assert H[0][1]["polya_pvalue"] == pytest.approx(1 / (2**54 + 1))
+
+
 def test_non_integer_weights_use_approximation():
     G = star([2.5, 1.25, 1.0])
     H = nb.polya_filter(G, a=1.5)

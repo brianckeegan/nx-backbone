@@ -2,6 +2,7 @@
 
 import copy
 import doctest
+import math
 import warnings
 from collections import Counter
 from datetime import datetime, timedelta
@@ -697,6 +698,26 @@ def test_pandas_frequencies():
     assert [e for *_, e in ends] == [ts("2024-04-01")]
 
 
+def test_negative_and_nan_steps_raise():
+    M = nx.MultiGraph([("a", "b", {"time": 1})])
+    for bad in (
+        {"duration": -1},
+        {"duration": math.nan},
+        {"duration": 1, "gap": math.nan},
+    ):
+        with pytest.raises(ValueError, match="must be positive"):
+            nb.spans_from_events(M, **bad)
+    with pytest.raises(ValueError, match="must be positive"):
+        nb.snapshots_from_events(M, freq=math.nan)
+    pd = pytest.importorskip("pandas")
+    M = nx.MultiGraph([("a", "b", {"time": pd.Timestamp("2024-03-15")})])
+    for back in ("-1MS", "-1D", pd.DateOffset(months=-1)):
+        with pytest.raises(ValueError, match="must be positive"):
+            nb.spans_from_events(M, duration=back)
+    (span,) = nb.spans_from_events(M, duration="1MS").edges(data="end")
+    assert span[2] == pd.Timestamp("2024-04-01")
+
+
 def test_event_table_round_trips():
     pd = pytest.importorskip("pandas")
     M = nx.MultiDiGraph()
@@ -734,6 +755,19 @@ def test_event_table_columns_named_key_or_by_number():
     numbered = df.set_axis([0, 1, 2, 3], axis=1)
     M = nb.from_event_table(numbered, source=0, target=1, time=2, edge_attrs=True)
     assert [d for *_, d in M.edges(data=True)] == [{2: t, 3: 7} for t in range(3)]
+
+
+def test_event_table_names():
+    pytest.importorskip("pandas")
+    M = nx.MultiGraph([("a", "b", {"time": 0, "w": 5, "weight": 7})])
+    for clash in ({"time": "source"}, {"source": "time"}, {"target": "source"}):
+        M.edges["a", "b", 0]["source"] = 1
+        with pytest.raises(ValueError, match="Two columns would be named"):
+            nb.to_event_table(M, edge_attrs=False, **clash)
+    df = nb.to_event_table(M, edge_attrs="weight")
+    assert list(df.columns) == ["source", "target", "time", "weight"]
+    back = nb.from_event_table(df, edge_attrs="weight")
+    assert list(back.edges(data=True)) == [("a", "b", {"time": 0, "weight": 7})]
 
 
 def test_event_table_validation():

@@ -55,7 +55,8 @@ def node_fraction(original: nx.Graph, backbone: nx.Graph) -> float:
     """Compute the fraction of original nodes that appear in the backbone.
 
     Only nodes that have at least one edge in the respective graph are
-    counted.  Isolated nodes are ignored.
+    counted.  Isolated nodes are ignored, and so are nodes of the backbone
+    that *original* lacks.
 
     Parameters
     ----------
@@ -89,11 +90,27 @@ def node_fraction(original: nx.Graph, backbone: nx.Graph) -> float:
     orig_nodes_with_edges = {n for n in original.nodes() if original.degree(n) > 0}
     if len(orig_nodes_with_edges) == 0:
         return 0.0
-    return len(bb_nodes_with_edges) / len(orig_nodes_with_edges)
+    shared = bb_nodes_with_edges & orig_nodes_with_edges
+    return len(shared) / len(orig_nodes_with_edges)
+
+
+def _shared_edges(original, backbone):
+    """The edges ``(u, v, data)`` of *backbone* that *original* also has."""
+    if original.is_multigraph() and backbone.is_multigraph():
+        for u, v, key, data in backbone.edges(keys=True, data=True):
+            if original.has_edge(u, v, key):
+                yield u, v, data
+        return
+    for u, v, data in backbone.edges(data=True):
+        if original.has_edge(u, v):
+            yield u, v, data
 
 
 def edge_fraction(original: nx.Graph, backbone: nx.Graph) -> float:
     """Compute the fraction of original edges preserved in the backbone.
+
+    Edges of the backbone that *original* lacks are ignored.  Parallel edges
+    are matched by their keys.
 
     Parameters
     ----------
@@ -124,15 +141,16 @@ def edge_fraction(original: nx.Graph, backbone: nx.Graph) -> float:
     """
     if original.number_of_edges() == 0:
         return 0.0
-    return backbone.number_of_edges() / original.number_of_edges()
+    shared = sum(1 for _ in _shared_edges(original, backbone))
+    return shared / original.number_of_edges()
 
 
-def _edge_weights(G, weight, func_name):
+def _edge_weights(edges, weight, func_name):
     """The weight of every edge, or 1 for each if *weight* is ``None``."""
     if weight is None:
-        return [1] * G.number_of_edges()
+        return [1 for _ in edges]
     values = []
-    for u, v, data in G.edges(data=True):
+    for u, v, data in edges:
         if weight not in data:
             raise nx.NetworkXError(
                 f"{func_name}: edge ({u!r}, {v!r}) has no {weight!r} attribute; "
@@ -149,6 +167,8 @@ def weight_fraction(
 ) -> float:
     """Compute the fraction of total edge weight preserved in the backbone.
 
+    Edges of the backbone that *original* lacks are ignored.
+
     Parameters
     ----------
     original : graph
@@ -162,8 +182,8 @@ def weight_fraction(
     Returns
     -------
     fraction : float
-        Fraction in [0, 1].  Returns 0.0 if *original* has zero total
-        weight.
+        Fraction in [0, 1], if the shared edges have the same weights in both
+        graphs.  Returns 0.0 if *original* has zero total weight.
 
     Raises
     ------
@@ -190,8 +210,12 @@ def weight_fraction(
     >>> 0.0 < weight_fraction(G, H) <= 1.0
     True
     """
-    total_orig = sum(_edge_weights(original, weight, "weight_fraction"))
-    total_bb = sum(_edge_weights(backbone, weight, "weight_fraction"))
+    total_orig = sum(
+        _edge_weights(original.edges(data=True), weight, "weight_fraction")
+    )
+    total_bb = sum(
+        _edge_weights(_shared_edges(original, backbone), weight, "weight_fraction")
+    )
     return total_bb / total_orig if total_orig != 0 else 0.0
 
 
@@ -335,8 +359,8 @@ def ks_weight(
     import numpy as np
     from scipy import stats as sp_stats
 
-    orig_w = np.array(_edge_weights(original, weight, "ks_weight"))
-    bb_w = np.array(_edge_weights(backbone, weight, "ks_weight"))
+    orig_w = np.array(_edge_weights(original.edges(data=True), weight, "ks_weight"))
+    bb_w = np.array(_edge_weights(backbone.edges(data=True), weight, "ks_weight"))
     if len(orig_w) == 0 or len(bb_w) == 0:
         return 1.0
     stat, _ = sp_stats.ks_2samp(orig_w, bb_w)
@@ -1392,7 +1416,7 @@ class _PairValues(NamedTuple):
 def _pair_values(G, name, index, weight, statistic, n_pairs):
     import numpy as np
 
-    from nx_backbone.structural import _check_weights
+    from nx_backbone.structural import _check_weights, _exponent
 
     if weight is not None:
         _check_weights(G, weight, "qap_test")
@@ -1406,7 +1430,8 @@ def _pair_values(G, name, index, weight, statistic, n_pairs):
         source.append(i)
         target.append(j)
         value.append(1.0 if weight is None else float(data[weight]))
-    x = np.array(value, dtype=float)
+    # A correlation does not depend on the unit of the weights.
+    x = np.ldexp(np.array(value, dtype=float), -_exponent(value))
     n_absent = n_pairs - len(x)
     if len(x) == 0 or (x.min() == x.max() and (n_absent == 0 or x[0] == 0)):
         raise nx.NetworkXError(
@@ -1455,8 +1480,9 @@ _COMPLEXITY = {
         "space": "O(1)",
     },
     "reachability": {
-        "time": "O(n + m)",
+        "time": "O(n (n + m))",
         "space": "O(n)",
+        "notes": "n=|V|, m=|E|. O(n + m) time for undirected graphs.",
     },
     "ks_degree": {
         "time": "O(n)",

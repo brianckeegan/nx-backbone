@@ -924,3 +924,12 @@ def test_complexity_page_matches_the_docstrings():
         if page.get(name) != registry.get(name)
     }
     assert not changed, f"(page, registry): {changed}"
+
+
+def test_docstrings_state_the_complexity_at_most_once():
+    twice = [
+        name
+        for name in nb.__all__
+        if (getattr(nb, name).__doc__ or "").count("complexity estimate is") > 1
+    ]
+    assert not twice

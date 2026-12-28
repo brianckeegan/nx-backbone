@@ -1770,7 +1770,8 @@ def bicm(
         Probability matrix of shape ``(n_agents, n_artifacts)`` where
         ``P[i, k]`` is the estimated probability of an edge between
         agent ``i`` and artifact ``k``.  Rows and columns are ordered by
-        ``str`` of their labels.
+        ``str`` of their labels, or as in *B* if *B* is an array without
+        labels.
     (P, agents, artifacts) : tuple
         Returned when ``return_labels=True``.
 
@@ -1812,14 +1813,25 @@ def bicm(
     >>> bool(np.allclose(P.sum(axis=1), degrees, atol=1e-6))
     True
     """
+    import numpy as np
+
     check_solver(max_iter, tol)
     inc = _incidence(B, agent_nodes, agent_labels, artifact_labels)
     Q, row_class, col_class = _bicm_classes(
         *_degrees(inc.R), tol=tol, max_iter=max_iter
     )
     P = Q[row_class][:, col_class]
+    agents, artifacts = inc.agents, inc.artifacts
+    if not isinstance(B, nx.Graph) and not hasattr(B, "columns"):
+        # Without labels the result has the order of the matrix.
+        if agent_labels is None:
+            P = P[np.argsort(agents)]
+            agents = sorted(agents)
+        if artifact_labels is None:
+            P = P[:, np.argsort(artifacts)]
+            artifacts = sorted(artifacts)
     if return_labels:
-        return P, inc.agents, inc.artifacts
+        return P, agents, artifacts
     return P
 
 
@@ -1892,6 +1904,11 @@ def fastball(
     ValueError
         If *matrix* is not two-dimensional or *n_swaps* is negative.
 
+    Warns
+    -----
+    UserWarning
+        If *matrix* has entries other than 0 and 1.
+
     See Also
     --------
     fdsm
@@ -1917,15 +1934,23 @@ def fastball(
     if M.ndim != 2:
         raise ValueError("matrix must be two-dimensional")
 
+    if n_swaps is not None and n_swaps < 0:
+        raise ValueError("n_swaps must be >= 0")
+
     R = (M > 0).astype(int)
+    if (R != M).any():
+        warnings.warn(
+            "fastball: the matrix has entries other than 0 and 1; entries above 0 "
+            "count as 1, all others as 0.",
+            UserWarning,
+            stacklevel=2,
+        )
     n_rows, n_cols = R.shape
     if n_rows == 0 or n_cols == 0:
         return R.copy()
 
     if n_swaps is None:
         n_swaps = max(1, n_rows * 5)
-    if n_swaps < 0:
-        raise ValueError("n_swaps must be >= 0")
 
     rng = as_generator(seed)
     row_sets = [set(np.flatnonzero(R[i]).tolist()) for i in range(n_rows)]
@@ -2083,11 +2108,20 @@ def _per_distinct(func, k, a, b, base):
     return tuple(None if x is None else np.asarray(x)[inverse] for x in out)
 
 
+def _certain_tails(i, j, k):
+    """Pair tails without artifacts: no pair ever shares one."""
+    import numpy as np
+
+    return np.ones(len(i)), np.ones(len(i))
+
+
 def _fixedfill_tails(inc, *, signed=False):
     """Pair tails under the fixed-fill model (identical for every pair)."""
     na, nf = inc.R.shape
-    if na < 2 or nf == 0:
+    if na < 2:
         return None
+    if nf == 0:
+        return _certain_tails
     pmf = _fixedfill_pmf(na, nf, int(inc.R.sum()))
     return lambda i, j, k: _pmf_tails(pmf, k)
 
@@ -2098,8 +2132,10 @@ def _fixedrow_tails(inc, *, signed=False):
     from scipy import stats as sp_stats
 
     na, nf = inc.R.shape
-    if na < 2 or nf == 0:
+    if na < 2:
         return None
+    if nf == 0:
+        return _certain_tails
     deg, _ = _degrees(inc.R)
 
     def hypergeom_tails(k, di, dj):
@@ -2126,8 +2162,10 @@ def _fixedcol_tails(inc, *, signed=False):
     import numpy as np
 
     na, nf = inc.R.shape
-    if na < 2 or nf == 0:
+    if na < 2:
         return None
+    if nf == 0:
+        return _certain_tails
     _, col_deg = _degrees(inc.R)
     col_sums = col_deg.astype(float)
     pair_prob = np.clip(col_sums * (col_sums - 1) / (na * (na - 1)), 0.0, 1.0)
@@ -2698,6 +2736,15 @@ def backbone_from_projection(
             "'sdsm', 'fdsm', 'fixedfill', 'fixedrow', 'fixedcol'."
         )
     check_alpha(alpha, optional=True)
+    if method_l == "sdsm" and "weight" in kwargs:
+        from nx_backbone.statistical import _external_stacklevel
+
+        warnings.warn(
+            "backbone_from_projection: weight has no effect and is deprecated; "
+            "leave it out.",
+            DeprecationWarning,
+            stacklevel=_external_stacklevel(),
+        )
     inc = _incidence(B, agent_nodes, agent_labels, artifact_labels)
     # Score every pair, then threshold uniformly so ``mtc`` sees every test.
     return _score_pairs(
@@ -2818,9 +2865,11 @@ def backbone_from_weighted(
         If *kwargs* holds an argument that *method* does not take.
     ValueError
         If *method* is unknown, *alpha* is outside [0, 1] for a method with
-        p-values, ``method="global"`` lacks ``threshold``, *signed* or
-        *missing_as_zero* is ``True`` for a method that does not have it, an
-        option of the method is invalid, or a non-graph *G* is invalid (see
+        p-values, ``method="global"`` lacks ``threshold``,
+        *missing_as_zero* is ``True`` for a method that does not have it, or
+        *signed* is ``True`` for a method with scores that does not have it
+        (methods that only mark edges to keep ignore *signed*), an option of
+        the method is invalid, or a non-graph *G* is invalid (see
         :func:`~nx_backbone.to_graph`).
 
     Warns
@@ -2900,7 +2949,9 @@ def backbone_from_weighted(
         )
     scorer, key = getattr(nb, name), SCORE_KEYS[name]
     options = set(inspect.signature(scorer).parameters)
-    own = {"G", "weight", "signed", "missing_as_zero", "backend", "backend_kwargs"}
+    if hasattr(scorer, "backends"):  # NetworkX passes the call to a backend
+        options |= {"backend", "backend_kwargs"}
+    own = {"G", "weight", "signed", "missing_as_zero"}
     if unknown := [k for k in kwargs if k not in options - own]:
         raise TypeError(
             f"backbone_from_weighted() with method={method!r} got unexpected "
@@ -3087,7 +3138,9 @@ def backbone(G: GraphInput, method: str | None = None, **kwargs: Any) -> nx.Grap
     """
     from nx_backbone.convert import _is_dataframe, to_graph
 
-    method_l = method.lower() if isinstance(method, str) else None
+    if method is not None and not isinstance(method, str):
+        raise ValueError(f"Unknown method {method!r}")
+    method_l = None if method is None else method.lower()
     weight = kwargs.get("weight", "weight")
     if method_l is None and _is_dataframe(G):
         source = kwargs.get("source", "source")

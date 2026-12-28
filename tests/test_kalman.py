@@ -555,3 +555,10 @@ def test_too_short_half_life_raises_value_error():
     for h in (1e-3 * 0.95, 1e-4, 1e-300):
         with pytest.raises(ValueError, match="too short"):
             kal.half_life_to_q(h)
+
+
+def test_n_sim_must_be_a_whole_number():
+    S = [nx.Graph([(0, 1, {"weight": 1}), (1, 2, {"weight": 3})])] * 3
+    for bad in (99.9, 0, -5):
+        with pytest.raises(ValueError, match="n_sim must be a positive integer"):
+            nb.kalman_backbone(S, "disparity", n_sim=bad, seed=0)

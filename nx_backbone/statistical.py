@@ -229,6 +229,18 @@ def _absent_dyads(G, func_name):
     ]
 
 
+def _add_certain_edges(G, H, weight, func_name, pvalue_attr, signed, extra=()):
+    """Add every absent pair of *G*, whose counts are all 0, with p-value 1."""
+    _add_zero_edges(
+        H,
+        _absent_dyads(G, func_name),
+        weight,
+        lambda u, v: (1.0, 1.0, dict(extra)),
+        pvalue_attr,
+        signed,
+    )
+
+
 def _add_zero_edges(H, dyads, weight, tails, pvalue_attr, signed):
     """Add each scored absent dyad to *H* as a weight-0 edge.
 
@@ -506,7 +518,9 @@ def disparity_filter(
         # OR rule: strong/weak if significant from either endpoint.
         return min(hi_u, hi_v), min(lo_u, lo_v)
 
-    dyads = _absent_dyads(G, "disparity_filter") if missing_as_zero else []
+    # Without edges no pair can be tested.
+    tested = missing_as_zero and G.number_of_edges() > 0
+    dyads = _absent_dyads(G, "disparity_filter") if tested else []
 
     for u, v, data in H.edges(data=True):
         p_hi, p_lo = tails(u, v, python_number(data[weight]))
@@ -1271,15 +1285,18 @@ def marginal_likelihood_filter(
     _validate_unit(unit)
     H = G.copy()
     _validate_weights(H, weight)
+    name, key = "marginal_likelihood_filter", "ml_pvalue"
 
     if G.number_of_edges() == 0:
+        if missing_as_zero:
+            _add_certain_edges(G, H, weight, name, key, signed)
         return H
 
     _warn_non_integer_counts(
         G,
         weight,
         unit,
-        "marginal_likelihood_filter",
+        name,
         "they are rounded to the nearest integer, and a count below 0.5 "
         "becomes 0 (upper-tail p-value 1).",
     )
@@ -1316,8 +1333,10 @@ def marginal_likelihood_filter(
         else:
             data["ml_pvalue"] = float(p_hi)
 
-    if missing_as_zero and T > 0:
-        dyads = _absent_dyads(G, "marginal_likelihood_filter")
+    if missing_as_zero and T == 0:
+        _add_certain_edges(G, H, weight, name, key, signed)
+    elif missing_as_zero:
+        dyads = _absent_dyads(G, name)
         absent = tails(dyads, [0] * len(dyads))
         _add_zero_edges(
             H, dyads, weight, lambda u, v: (*next(absent), {}), "ml_pvalue", signed
@@ -1614,6 +1633,9 @@ def hypergeometric_filter(
     label = _node_groups(G, groups)
 
     if G.number_of_edges() == 0:
+        if missing_as_zero:
+            name, key = "hypergeometric_filter", "hypergeometric_pvalue"
+            _add_certain_edges(G, H, weight, name, key, signed)
         return H
 
     _warn_non_integer_counts(
@@ -2137,6 +2159,10 @@ def covariate_filter(
     _validate_weights(H, weight)
     if G.number_of_edges() == 0:
         _covariate_tables(G, covariates)  # errors do not wait for the first edge
+        if missing_as_zero:
+            name, key = "covariate_filter", "covariate_pvalue"
+            extra = {"covariate_expected": 0.0}
+            _add_certain_edges(G, H, weight, name, key, signed, extra)
         return H
     _warn_non_integer_counts(
         G,
@@ -2486,6 +2512,8 @@ def ecm_filter(
     _validate_weights(H, weight)
 
     if G.number_of_edges() == 0:
+        if missing_as_zero:
+            _add_certain_edges(G, H, weight, "ecm_filter", "ecm_pvalue", signed)
         return H
 
     _warn_non_integer_counts(
@@ -3675,7 +3703,9 @@ def lans_filter(
         # OR rule: strong/weak if significant from either side of the edge.
         return min(above_u, above_v), min(below_u, below_v)
 
-    dyads = _absent_dyads(G, "lans_filter") if missing_as_zero else []
+    # Without edges no pair can be tested.
+    tested = missing_as_zero and G.number_of_edges() > 0
+    dyads = _absent_dyads(G, "lans_filter") if tested else []
 
     for u, v, data in H.edges(data=True):
         p_hi, p_lo = tails(u, v, data[weight])
@@ -4621,12 +4651,14 @@ def _polya_approx_pvalue(w, k, s, a):
 
     if w >= s:
         return 0.0
+    # The share of the other links.  1 - w / s can round to 0 when w is large.
+    log_rest = math.log((s - w) / s) if w > s / 2 else math.log1p(-w / s)
     log_p = (
         -gammaln(1.0 / a)
-        + (k - 1) / a * math.log1p(-w / s)
+        + (k - 1) / a * log_rest
         + (1.0 / a - 1.0) * math.log(w * k / (s * a))
     )
-    return min(math.exp(log_p), 1.0)
+    return math.exp(min(log_p, 0.0))
 
 
 def _polya_ml_estimate(rows):
@@ -4749,6 +4781,8 @@ def gloss_filter(
         A NetworkX graph.
     weight : string, optional (default="weight")
         Edge attribute key used as the weight.  All weights must be positive.
+        They are read as 64-bit floats, so whole numbers above ``2**53``
+        (about 9e15) are rounded.
     resolution : float or None, optional (default=None)
         Spacing of the lattice on which the weights are placed to compute
         the convolutions.  If ``None``, integer weights use the largest
@@ -4955,6 +4989,8 @@ def _gloss_lattice_message(steps):
 
 def _check_gloss_lattice(w, steps, free):
     """Raise if convolving up to *free* weights on *steps* steps is infeasible."""
+    if free < 2:
+        return  # nothing to convolve
     length = free * steps
     if length > _GLOSS_MAX_LENGTH or length * (free - 1) * steps > 2 * _GLOSS_MAX_WORK:
         raise ValueError(_gloss_lattice_message(steps))
@@ -4978,6 +5014,14 @@ def _gloss_log_windows(free, strength, values, logp):
         return out
     order = active[np.argsort(free[active], kind="stable")]
     d_max = int(free[order[-1]])
+    if d_max < 2:
+        # At most one free weight: no convolution, and the grid can be huge.
+        rest = strength[active, None] - values
+        at = np.minimum(np.searchsorted(values, rest), len(values) - 1)
+        one = np.where(values[at] == rest, logp[at], -np.inf)
+        none = np.where(rest == 0, 0.0, -np.inf)
+        out[active] = np.where(free[active, None] == 0, none, one)
+        return out
     bounds = np.searchsorted(free[order], np.arange(d_max + 2))
     pmf = np.zeros(int(values[-1]) + 1)
     pmf[values] = np.exp(logp)

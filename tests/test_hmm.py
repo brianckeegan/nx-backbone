@@ -967,3 +967,23 @@ def test_edge_persistence_hmm_errors():
     for err, f in bad:
         with pytest.raises(err):
             f()
+
+
+@pytest.mark.filterwarnings("ignore:HMM identifiability")
+def test_edge_persistence_hmm_checks_options():
+    import numpy as np
+
+    S = [nx.Graph([("a", "b"), ("b", "c")]), nx.Graph([("a", "b")])] * 4
+    hmm = nb.edge_persistence_hmm
+    with pytest.raises(ValueError, match="sign only apply with observe='keep'"):
+        hmm(S, sign=-1)
+    with pytest.raises(ValueError, match="min_weight only applies with weight="):
+        hmm(S, min_weight=2)
+    with pytest.raises(ValueError, match="edge_persistence_hmm runs a static"):
+        hmm(S, method="sdsm", observe="keep")
+    for bad in (True, 1.5, np.bool_(True), 0):
+        with pytest.raises(ValueError, match="min_steps must be a positive"):
+            hmm(S, min_steps=bad)
+    expected = dict(hmm(S, min_steps=2).edges)
+    assert dict(hmm(S, min_steps=np.int64(2), n_classes=np.int8(1)).edges) == expected
+    assert dict(hmm(S, min_steps=2, params={"pi1": None}).edges) == expected

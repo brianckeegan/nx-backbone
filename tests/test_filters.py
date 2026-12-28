@@ -438,6 +438,17 @@ class TestFractionFilter:
         assert fraction_filter(G, "s", 0.01).number_of_edges() == 1
 
 
+@pytest.mark.parametrize("kind", ["float16", "float32", "float64"])
+def test_fraction_filter_drops_every_kind_of_nan(kind):
+    np = pytest.importorskip("numpy")
+    number = getattr(np, kind)
+    G = nx.Graph()
+    G.add_edge(0, 1, score=number("nan"))
+    G.add_edge(1, 2, score=number(0.5))
+    kept = fraction_filter(G, "score", 1.0, ascending=True)
+    assert list(kept.edges()) == [(1, 2)]
+
+
 def test_filters_copy_any_attribute_name():
     # #153: attributes named "key" (or like another argument of add_edge) and
     # non-string names raised TypeError.

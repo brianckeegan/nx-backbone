@@ -244,7 +244,11 @@ def _width(freq, name="freq", allow_zero=False):
         try:
             nanos = offset.nanos
         except (ValueError, TypeError, AttributeError):
-            return offset  # a calendar offset: months, anchored weeks, ...
+            # A calendar offset: months, anchored weeks, ...
+            day = pd.Timestamp(2001, 6, 13)  # not the start or end of a period
+            if day + offset < day:
+                raise ValueError(f"{name} must be positive; got {freq!r}.") from None
+            return offset
         if nanos < 0 or (nanos == 0 and not allow_zero):
             raise ValueError(f"{name} must be positive; got {freq!r}.")
         if nanos % 1000:
@@ -256,7 +260,8 @@ def _width(freq, name="freq", allow_zero=False):
             f"frequency string such as '1D'; got {freq!r}."
         )
     zero = timedelta(0) if isinstance(freq, timedelta) else 0
-    if freq < zero or (freq == zero and not allow_zero):
+    # ``not freq >= zero`` also refuses NaN.
+    if not freq >= zero or (freq == zero and not allow_zero):
         raise ValueError(f"{name} must be positive; got {freq!r}.")
     return freq
 
@@ -1697,7 +1702,7 @@ def from_event_table(
     end: str | None = None,
     weight: str | None = None,
     directed: bool = False,
-    edge_attrs: bool | Sequence[str] | None = None,
+    edge_attrs: bool | str | Sequence[str] | None = None,
 ) -> nx.MultiGraph:
     """Return events (or spans) from a pandas table with one row per event.
 
@@ -1711,14 +1716,16 @@ def from_event_table(
         Column holding each event's time, or each span's start when *end*
         is given.  It becomes the edge attribute of the same name.
     end : str or None, optional (default=None)
-        Column holding each span's end.  If given, the result is spans with
-        ``start=time`` and ``end=end``.
+        Column holding each span's end.  If given, the result is spans whose
+        edge attributes have the names of the two columns.  Functions that
+        read spans expect ``"start"`` and ``"end"``; for other columns, pass
+        them the names, such as ``start="time"``.
     weight : str or None, optional (default=None)
         Column copied to the edge attribute of the same name.
     directed : bool, optional (default=False)
         Return a :class:`~networkx.MultiDiGraph` (``source`` to ``target``)
         instead of a :class:`~networkx.MultiGraph`.
-    edge_attrs : bool, sequence of str or None, optional (default=None)
+    edge_attrs : bool, str, sequence of str or None, optional (default=None)
         Further columns to copy as edge attributes; ``True`` copies every
         other column.
 
@@ -1764,6 +1771,8 @@ def from_event_table(
             f"from_event_table expects a pandas DataFrame; got {type(df).__name__}."
         )
     required = [source, target, time] + ([end] if end is not None else [])
+    if isinstance(edge_attrs, str):
+        edge_attrs = [edge_attrs]
     if edge_attrs is True:
         extra = [c for c in df.columns if c not in required and c != weight]
     elif not edge_attrs:
@@ -1808,7 +1817,7 @@ def to_event_table(
     time: str = "time",
     start: str = "start",
     end: str = "end",
-    edge_attrs: bool | Sequence[str] = True,
+    edge_attrs: bool | str | Sequence[str] = True,
 ) -> pd.DataFrame:
     """Return events or spans as a pandas table with one row per edge.
 
@@ -1823,9 +1832,9 @@ def to_event_table(
         Edge attribute (and column) holding an event's time.
     start, end : str, optional (default="start", "end")
         Edge attributes (and columns) holding a span's start and end.
-    edge_attrs : bool or sequence of str, optional (default=True)
+    edge_attrs : bool, str or sequence of str, optional (default=True)
         Edge attributes to write as further columns: ``True`` for all,
-        ``False`` for none, or a list of names.
+        ``False`` for none, or one or more names.
 
     Returns
     -------
@@ -1839,7 +1848,8 @@ def to_event_table(
     ImportError
         If pandas is not installed.
     ValueError
-        If an edge attribute is named like the *source* or *target* column.
+        If an edge attribute, such as the time, is named like the *source* or
+        *target* column.
 
     See Also
     --------
@@ -1867,6 +1877,14 @@ def to_event_table(
     form = temporal_form(T, time=time, start=start, end=end)
     M = T if isinstance(T, nx.Graph) else events_from_snapshots(T, time=time)
     fixed = [start, end] if form == "spans" else [time]
+    names = [source, target, *fixed]
+    if clash := sorted({c for c in names if names.count(c) > 1}):
+        raise ValueError(
+            f"Two columns would be named {clash[0]!r}; rename the columns with "
+            "source= and target=."
+        )
+    if isinstance(edge_attrs, str):
+        edge_attrs = [edge_attrs]
     rows = []
     order: dict[str, None] = {}
     for u, v, d in M.edges(data=True):
@@ -2023,6 +2041,8 @@ class _Table:
 
     def above(self, min_weight):
         """The present mask restricted to weights above *min_weight*."""
+        if min_weight != min_weight:
+            raise ValueError("min_weight must be a number; got NaN.")
         return self.present & (self.weights > min_weight)
 
 
@@ -2072,16 +2092,26 @@ def _runs(table, mask, skip):
     return n_runs.tolist(), max_run.tolist(), share.tolist()
 
 
-def _scored_graph(table, keep, attrs, method, parameters, weight):
+def _scored_graph(table, keep, attrs, method, parameters, weight, *, unused=False):
     """The union of the edges *keep*, with their score attributes.
 
     The union comes from :func:`flatten_temporal` of the steps, so nodes,
     node and graph attributes, and each edge's summed *weight*, ``n_obs``,
     ``first`` and ``last`` follow its conventions; edge *j* (``keep[j]``
     true) then gets ``attrs[j]``, and the other edges are removed.
+
+    *unused* says that the method did not read the weights: then weights that
+    are text count as 1, as missing ones do.
     """
     steps = table.steps
-    H = flatten_temporal(dict(zip(steps.times, steps.graphs)), weight=weight)
+    text = unused and any(
+        isinstance(w, str) for G in steps.graphs for *_, w in G.edges(data=weight)
+    )
+    H = flatten_temporal(
+        dict(zip(steps.times, steps.graphs)),
+        weight=weight,
+        aggregate="count" if text else "sum",
+    )
     for j, (u, v) in enumerate(table.ends):
         if keep[j]:
             H.edges[u, v].update(attrs[j])
@@ -2359,7 +2389,13 @@ def observation_fraction(
                 d["obs_pvalue"] = p
         parameters["null"] = null
     return _scored_graph(
-        table, n, attrs, "observation_fraction", parameters, weight or "weight"
+        table,
+        n,
+        attrs,
+        "observation_fraction",
+        parameters,
+        weight or "weight",
+        unused=weight is None,
     )
 
 
@@ -2587,7 +2623,20 @@ def persistence(
             if a:
                 d["persistence_pvalue"] = runs_pvalue(k, a, b)
         parameters["null"] = null
-    return _scored_graph(table, n, attrs, "persistence", parameters, weight or "weight")
+    return _scored_graph(
+        table,
+        n,
+        attrs,
+        "persistence",
+        parameters,
+        weight or "weight",
+        unused=weight is None,
+    )
+
+
+def _is_whole(n):
+    """Whether *n* is a Python or NumPy integer, not a truth value."""
+    return hasattr(n, "__index__") and type(n).__name__ not in ("bool", "bool_")
 
 
 def _resolve_scorer(method, key, caller="backbone_stability"):
@@ -2957,6 +3006,8 @@ def weight_trend(
         :mod:`nx_backbone.temporal`).
     weight : str, optional (default="weight")
         Edge attribute holding the weight; a missing weight counts as 1.
+        Weights are read as 64-bit floats, so whole numbers above ``2**53``
+        (about 9e15) are rounded.
     pvalue : bool, optional (default=False)
         Also report ``weight_slope_pvalue``, the two-sided p-value of the
         ordinary least-squares t-test of the slope.  It is
@@ -3495,9 +3546,9 @@ def edge_persistence_hmm(
 
     if observe not in _OBSERVE:
         raise ValueError(f"observe must be one of {_OBSERVE}; got {observe!r}.")
-    if isinstance(min_steps, bool) or not isinstance(min_steps, int) or min_steps < 1:
+    if not _is_whole(min_steps) or min_steps < 1:
         raise ValueError(f"min_steps must be a positive integer; got {min_steps!r}.")
-    if isinstance(n_classes, bool) or not isinstance(n_classes, int) or n_classes < 1:
+    if not _is_whole(n_classes) or n_classes < 1:
         raise ValueError(f"n_classes must be a positive integer; got {n_classes!r}.")
     if n_classes > 1 and {"a01", "a10"} <= set(params or ()):
         raise ValueError(
@@ -3510,12 +3561,15 @@ def edge_persistence_hmm(
     if observe == "presence":
         options = {"method": method, "key": key, "threshold": threshold}
         options.update(mode=mode, mtc=None if mtc == "none" else mtc)
+        options["sign"] = None if sign == 1 else sign
         given = [k for k, v in options.items() if v is not None]
         given += sorted(method_kwargs)
         if given:
             raise ValueError(
                 f"{', '.join(given)} only apply with observe='keep' or 'pvalue'."
             )
+        if weight is None and min_weight != 0:
+            raise ValueError("min_weight only applies with weight=.")
         parameters.update(weight=weight, min_weight=min_weight)
         bin_weight = weight or "weight"
     else:
@@ -3525,7 +3579,7 @@ def edge_persistence_hmm(
             raise ValueError("min_weight only applies with observe='presence'.")
         if weight is not None:
             method_kwargs["weight"] = weight
-        name, func, key = _resolve_scorer(method, key)
+        name, func, key = _resolve_scorer(method, key, "edge_persistence_hmm")
         if observe == "keep":
             flag, cut, side = _cut_settings(key, threshold, mode, mtc, sign)
             parameters.update(
@@ -3642,7 +3696,13 @@ def edge_persistence_hmm(
     )
     keep = [True] * len(table.ends)
     H = _scored_graph(
-        table, keep, attrs, "edge_persistence_hmm", parameters, bin_weight
+        table,
+        keep,
+        attrs,
+        "edge_persistence_hmm",
+        parameters,
+        bin_weight,
+        unused=observe == "presence" and weight is None,
     )
     # Diagnostic (#112): how much of the decoded activity was never seen.
     active = (fit["path"] == 1) & elig
@@ -4161,8 +4221,9 @@ def kalman_backbone(
         _kalman._process_variance(q, None, 1)  # validates q
     if half_life is not None:
         _kalman.half_life_to_q(half_life)  # validates half_life
-    if int(n_sim) < 1:
+    if n_sim != int(n_sim) or n_sim < 1:
         raise ValueError(f"n_sim must be a positive integer; got {n_sim!r}.")
+    n_sim = int(n_sim)
 
     weight = bound.get("weight", "weight")
     steps = _steps(

@@ -154,6 +154,18 @@ def test_weights():
     assert _curvature(G, weight="big") == pytest.approx(expected, abs=1e-7)
 
 
+def test_large_whole_weights_do_not_overflow():
+    # Moving all the mass costs about 5e9; its square does not fit in 64 bits.
+    G = nx.Graph()
+    G.add_weighted_edges_from([("x", "u", 20_000_000), ("u", "v", 1), ("v", "y", 4)])
+    H = nb.ricci_curvature_backbone(G, idleness=0.05, weight="weight")
+    assert H["u"]["v"]["ricci_curvature"] == pytest.approx(-1.52, abs=1e-6)
+    P = nx.Graph()
+    P.add_weighted_edges_from([(0, 1, 1_996_000), (1, 2, 2_000), (2, 3, 1_996_000)])
+    H = nb.ricci_curvature_backbone(P, idleness=0.001, weight="weight")
+    assert H[1][2]["ricci_curvature"] == pytest.approx(-1.994)
+
+
 def test_relabeling_and_order_do_not_matter():
     G = nx.Graph(nx.karate_club_graph().edges)
     expected = _curvature(G)

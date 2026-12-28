@@ -576,6 +576,7 @@ def _add_edge(H, G, u, v, key, data):
 
 
 def _is_score(val):
+    val = python_number(val)  # np.float32 is not a float
     return val is not None and not (isinstance(val, float) and math.isnan(val))
 
 

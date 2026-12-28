@@ -1237,7 +1237,7 @@ METHODS = {
         "which tests each edge in every step with a static backbone method, "
         "smooths the probit-transformed p-values of each edge over time with "
         "a local-level Kalman filter and Rauch-Tung-Striebel smoother, and "
-        "tests the smoothed series against its exact null distribution",
+        "tests the smoothed series against its null distribution",
         ("kalman1960", "rauch1965"), TEMPORAL, test=True,
     ),
 }  # fmt: skip
@@ -1394,8 +1394,9 @@ def _resolve(method):
     key = ALIASES.get(key, key)
     if key in METHODS:
         return key, METHODS[key]
-    if name in EXCLUDED:
-        raise ValueError(f"{name!r} is {EXCLUDED[name]}.")
+    for excluded, reason in EXCLUDED.items():
+        if excluded.lower() == key:
+            raise ValueError(f"{name!r} is {reason}.")
     raise ValueError(
         f"Unknown method {name!r}. See nx_backbone.describe.METHODS "
         "for the described methods."
@@ -1478,7 +1479,14 @@ def _size_sentence(entry, original, backbone, weight):
     if backbone is None:
         return ""
     if entry.kind == H:
+        if isinstance(original, nx.Graph) or isinstance(backbone, nx.Graph):
+            raise TypeError(
+                "original and backbone of a hypergraph method are collections of "
+                "hyperedges (or a result object), not graphs"
+            )
         kept = _hyperedges(backbone)
+        if entry.label == METHODS["statistically_validated_cores"].label:
+            return f"The method validated {len(kept)} groups of nodes."
         if original is None:
             return f"The backbone contains {len(kept)} hyperedges."
         total = _hyperedges(original)
@@ -1713,11 +1721,17 @@ def _temporal_sentences(name, params, original, backbone, md):
                 code = f"freq={freq!r}"
                 text += f" binned with {f'`{code}`' if md else code}"
         sentences.append(text + ".")
-    sentences.append(
-        "An absent edge counted as an observed zero only in the steps in which "
-        "both of its endpoints were present (its eligible steps); in the other "
-        "steps it was treated as unknown."
-    )
+    if meta.get("kalman", {}).get("absent") == "unknown":
+        sentences.append(
+            "An absent edge was treated as unknown, also in the steps in which "
+            "both of its endpoints were present."
+        )
+    else:
+        sentences.append(
+            "An absent edge counted as an observed zero only in the steps in which "
+            "both of its endpoints were present (its eligible steps); in the other "
+            "steps it was treated as unknown."
+        )
     stored = meta.get("parameters", {})
     null = _null(name, params, original, backbone)
     params.pop("null", None)
@@ -1783,11 +1797,6 @@ def _kalman_sentences(fit):
             "the largest standardized smoothed score over its steps against "
             "a simulated null distribution, with a Bonferroni bound over the "
             "steps for scores beyond every simulated one."
-        )
-    if fit.get("absent") == "unknown":
-        sentences.append(
-            "For this method, steps in which an eligible edge was absent were "
-            "treated as unknown instead."
         )
     return sentences
 
@@ -2049,7 +2058,9 @@ def describe_backbone(
             raise ValueError(f"{name} has no signed (two-tailed) variant")
 
     keys = list(entry.refs)
-    if name == "sdsm" and ({"prohibited", "required"} & params.keys()):
+    if name == "sdsm" and any(
+        params.get(k) is not None for k in ("prohibited", "required")
+    ):
         keys.append("neal2023")
     method_cites = "; ".join(REFERENCES[k].cite() for k in keys)
     model_sentences, model_keys, params = _model_sentences(
@@ -2097,6 +2108,8 @@ def describe_backbone(
         )
     if entry.test:
         unit = {H: "Hyperedges", B: "Agent pairs"}.get(entry.kind, "Edges")
+        if name == "statistically_validated_cores":
+            unit = "Groups of nodes"
         mtc_cite = "; ".join(REFERENCES[k].cite() for k in mtc_keys)
         mtc_cite = f" ({mtc_cite})" if mtc_cite else ""
         if alpha is None:
