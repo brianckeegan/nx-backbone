@@ -1,8 +1,8 @@
 Unweighted Graph Sparsification
 ================================
 
-This tutorial demonstrates methods for sparsifying unweighted graphs using the
-:mod:`~nx_backbone.unweighted` module.
+Your network has no weights, or you do not trust them? The methods of
+:mod:`~nx_backbone.unweighted` choose edges from the shape of the network alone.
 
 .. seealso::
 
