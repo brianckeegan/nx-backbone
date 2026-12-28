@@ -890,7 +890,8 @@ def noise_corrected_filter(
     doubled strengths above, which doubles every expected weight.  For a
     directed graph the default ``nc_pvalue`` equals the p-value of
     :func:`~nx_backbone.marginal_likelihood_filter` on integer
-    weights.  For an undirected graph the two differ only in counting a
+    weights, except for self-loops, to which that filter gives 1.  For an
+    undirected graph the two differ only in counting a
     pair as two cells of :math:`n_{..} = 2W` trials or one of :math:`W`;
     on Les Misérables and the karate club they keep the same edges at 0.05.
 
