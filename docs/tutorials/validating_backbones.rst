@@ -278,15 +278,10 @@ counts with :func:`~nx_backbone.bootstrap_support`; see :doc:`../user_guide/eval
 5. Signed backbones
 -------------------
 
-The tests above are one-tailed: they keep edges that are *stronger* than the
-null model expects. With ``signed=True``, the disparity, noise-corrected,
-marginal likelihood, hypergeometric, covariate, ECM and LANS filters (and the bipartite
-null models ``sdsm``, ``fdsm``, ``fixedfill``, ``fixedrow`` and ``fixedcol``) run a
-two-tailed test. An edge can then be significantly strong *or* significantly weak, and
-each scored edge gets a ``sign`` attribute: ``+1`` for stronger than
-expected, ``-1`` for weaker. An edge whose upper and lower tails are exactly
-equal (for example the only edge of a degree-1 node under LANS) is signed
-``-1``, as in R ``backbone``.
+The tests above keep edges that are *stronger* than the null model expects. With
+``signed=True`` they also find edges that are *weaker*, and give each edge a ``sign``, ``+1``
+or ``-1``. :doc:`/auto_examples/directed_signed/plot_directed_signed` explains signed backbones; here is
+what to watch when you report one.
 
 >>> signed = nb.marginal_likelihood_filter(G, signed=True)
 >>> signed_bb = nb.threshold_filter(signed, "ml_pvalue", 0.05)
@@ -298,10 +293,7 @@ equal (for example the only edge of a degree-1 node under LANS) is signed
 Valjean has the largest strength in the network (158) and Bossuet one of
 the larger ones (66), so the null model, which pairs endpoints in
 proportion to their strengths, expects them to co-appear about six times.
-They co-appear once, so the edge is significantly weak. A negative edge is a statement about an *expected*
-relationship that did not happen, which is why signed backbones are
-popular for bipartite projections (for example, legislators who co-sponsor
-less often than chance).
+They co-appear once, so the edge is significantly weak: they met less often than expected.
 
 Keep the sign when analyzing the backbone, and compare it explicitly
 (:func:`~nx_backbone.boolean_filter` would keep both signs, because ``-1`` counts as
