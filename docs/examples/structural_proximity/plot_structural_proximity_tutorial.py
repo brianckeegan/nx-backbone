@@ -23,7 +23,7 @@ co-appearance network of the characters of *Les Misérables*, in five steps:
 
 1. guarantees versus significance;
 2. weights as strengths or as distances;
-3. ties, and which methods still depend on input order;
+3. ties, and which methods depend on input order;
 4. proximity scores and sparsifiers for unweighted graphs;
 5. the doubly stochastic filter and its convergence.
 
@@ -44,7 +44,6 @@ and :doc:`/tutorials/unweighted_sparsification`.
 # script and notebook you can download at the end). The small ``Table``
 # class below turns a list of rows into HTML; it is not part of the library.
 
-import heapq
 import html
 import math
 import random
@@ -56,12 +55,13 @@ import numpy as np
 from matplotlib.lines import Line2D
 
 import nx_backbone as nb
-from nx_backbone.describe import METHODS, REFERENCES
 
 # sphinx_gallery_start_ignore
 # isort: split
 from _figures import style
 from _figures.tutorial import TutorialFigures
+
+from nx_backbone.describe import METHODS, REFERENCES
 
 # The figures go through the docs' tutorial figure helper
 # (docs/_figures/tutorial.py): in the docs build the files are linked from
@@ -559,21 +559,19 @@ figures.show(
 # the method can only take one.  Integer weights, like the counts here, tie
 # often.
 #
-# Version 0.3.0 removed this dependence from several methods (issues #60 and
-# #64 on GitHub):
+# Most of the methods below do not depend on order, because they treat tied edges
+# alike or break the tie by name:
 #
-# - :func:`~nx_backbone.strongest_n_ties` used to break ties at each
-#   node's cutoff by adjacency order.  Now a node selects *every* edge tied
-#   with its *n*-th strongest, so it can select more than *n*; this is the
-#   rule :func:`~nx_backbone.lspar` and
-#   :func:`~nx_backbone.local_degree` use.
+# - with :func:`~nx_backbone.strongest_n_ties`, a node selects *every* edge
+#   tied with its *n*-th strongest, so it can select more than *n*;
+#   :func:`~nx_backbone.lspar` and :func:`~nx_backbone.local_degree` do the
+#   same;
 # - :func:`~nx_backbone.global_sparsification` and
-#   :func:`~nx_backbone.edge_betweenness_filter` break ties by the
-#   string form of the endpoints, now taken in sorted order, so the result no
-#   longer depends on how an edge was stored (it can still depend on the node
-#   labels).
+#   :func:`~nx_backbone.edge_betweenness_filter` break ties by the names of
+#   the endpoints, so the result can depend on the node labels but not on the
+#   order.
 #
-# Others still depend on order, for reasons their definitions make hard to
+# Others do depend on order, for reasons their definitions make hard to
 # avoid: the PMFG adds edges one at a time and takes tied edges in edge
 # order; a maximum spanning tree is not unique when weights tie; the
 # modularity backbone (Rajeh et al., 2022) ranks nodes by their contribution
@@ -584,8 +582,7 @@ figures.show(
 #
 # We measure this directly.  Each method runs on the original graph and on
 # five rebuilds with shuffled nodes and edges (and edges stored in random
-# orientation); the chart counts the edges that change.  For comparison, the
-# first row re-implements the pre-0.3.0 ``strongest_n_ties`` rule.
+# orientation); the chart counts the edges that change.
 
 
 def rebuild(H, seed):
@@ -600,23 +597,11 @@ def rebuild(H, seed):
     return R
 
 
-def strongest_n_ties_before_0_3(H, n=2):
-    """The old rule: per node, the n heaviest edges, ties by adjacency order."""
-    kept = set()
-    for u in H:
-        nbrs = [(d.get("weight", 0), v) for v, d in H[u].items()]
-        kept |= {
-            frozenset((u, v)) for _, v in heapq.nlargest(n, nbrs, key=lambda x: x[0])
-        }
-    return kept
-
-
 def unweighted(H):
     return nx.Graph(H.edges())
 
 
 order_cases = {
-    "strongest_n_ties (n=2), rule before 0.3.0": strongest_n_ties_before_0_3,
     "strongest_n_ties (n=2)": lambda H: edge_set(
         nb.boolean_filter(nb.strongest_n_ties(H, n=2), "strongest_n_ties_keep")
     ),
@@ -702,7 +687,7 @@ figures.show(
     ),
     caption=(
         f"Figure 4. Order dependence on Les Misérables: {n_dependent} of "
-        f"{len(order_rows)} rows change when the graph is rebuilt in another order."
+        f"{len(order_rows)} methods change when the graph is rebuilt in another order."
     ),
 )
 # sphinx_gallery_end_ignore
@@ -1111,109 +1096,16 @@ print(f"nodes with two or more leaves attached: {', '.join(crowded)}")
 # scores slightly, since part of each node's unit sum now goes to non-edges,
 # so keep it small relative to the weights; ``netbone`` uses ``1e-4``.
 #
-# To see the convergence, the code below repeats the library's iteration and
-# records the largest deviation of a row or column sum from one after each
-# step.  It checks that it ends on the library's own ``ds_weight``.
+# Run the filter without a pseudocount and with two sizes of it, and record
+# whether it warns that the iteration did not converge:
 
-MAX_ITER, TOL = 1000, 1e-8
-nodes = list(G)
-A = nx.to_numpy_array(G, nodelist=nodes, weight="weight")
-
-
-def sinkhorn_trace(smoothing):
-    M = A + smoothing * (1 - np.eye(len(A)))
-    active = M.sum(axis=1) > 0
-    D, trace = M.copy(), []
-    for _ in range(MAX_ITER):
-        D = D / D.sum(axis=1, keepdims=True)
-        D = D / D.sum(axis=0, keepdims=True)
-        rs, cs = D.sum(axis=1)[active], D.sum(axis=0)[active]
-        trace.append(max(np.abs(rs - 1).max(), np.abs(cs - 1).max()))
-        if np.allclose(rs, 1, rtol=0, atol=TOL) and np.allclose(
-            cs, 1, rtol=0, atol=TOL
-        ):
-            break
-    return trace, np.sqrt(D) * np.sqrt(D.T)
-
-
+MAX_ITER = 1000  # the default
 ds_runs = {}
 for smoothing in (0.0, 1e-6, 1e-4):
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        H = nb.doubly_stochastic_filter(
-            G, smoothing=smoothing, max_iter=MAX_ITER, tol=TOL
-        )
-    trace, D = sinkhorn_trace(smoothing)
-    idx = {n: i for i, n in enumerate(nodes)}
-    assert all(
-        math.isclose(d, D[idx[u], idx[v]], rel_tol=1e-9, abs_tol=1e-300)
-        for u, v, d in H.edges(data="ds_weight")
-    )
-    ds_runs[smoothing] = {"trace": trace, "warned": bool(caught), "scored": H}
-
-
-# sphinx_gallery_start_ignore
-def draw_convergence(mode):
-    p = style.palette(mode)
-    colors = style.categorical(len(ds_runs), mode)
-    fig, ax = plt.subplots(figsize=(7.5, 3.6))
-    for color, (smoothing, run) in zip(colors, ds_runs.items()):
-        it = np.arange(1, len(run["trace"]) + 1)
-        label = f"smoothing = {smoothing:g}"
-        ax.plot(it, run["trace"], color=color, label=label)
-        ax.annotate(
-            label,
-            (it[-1], run["trace"][-1]),
-            xytext=(5, 4),
-            textcoords="offset points",
-            va="bottom",
-            color=p.ink,
-        )
-    ax.axhline(TOL, color=p.muted, linewidth=0.75)
-    ax.text(MAX_ITER * 1.24, TOL, f"tol = {TOL:g}", color=p.muted, ha="right", va="top")
-    ax.set_yscale("log")
-    ax.set_xlim(0, MAX_ITER * 1.25)
-    ax.set_ylim(TOL / 10, None)
-    ax.set_xlabel("Sinkhorn–Knopp iteration")
-    ax.set_ylabel("Largest |row or column sum − 1|")
-    ax.grid(True)
-    fig.legend(loc="lower center", ncols=len(ds_runs), bbox_to_anchor=(0.5, -0.03))
-    fig.tight_layout(rect=(0, 0.07, 1, 1))
-    return fig
-
-
-figures.show(
-    draw_convergence,
-    "convergence",
-    alt=(
-        "Line chart on a logarithmic vertical axis: the largest deviation of a "
-        "row or column sum from one, against the Sinkhorn–Knopp iteration, for "
-        "three smoothing values. Each line is labeled at its end. A horizontal "
-        "line marks the tolerance; only lines that reach it converged."
-    ),
-    caption=(
-        "Figure 8. Convergence of Sinkhorn–Knopp on Les Misérables. "
-        + " ".join(
-            f"smoothing={sm:g}: "
-            + (
-                f"stops after {len(r['trace'])} iterations."
-                if not r["warned"]
-                else f"no convergence in {MAX_ITER} iterations."
-            )
-            for sm, r in ds_runs.items()
-        )
-    ),
-)
-# sphinx_gallery_end_ignore
-
-# %%
-# Without smoothing the deviation stalls far above the tolerance and the
-# function warns.  ``ds_weight`` then holds the last iterate, whose entries
-# for the unsupported edges shrink toward zero, some all the way to exactly
-# 0.  An edge of weight 0 cannot join two components, so the second stage
-# can no longer connect the network, as the function's Notes explain.  A
-# pseudocount repairs this; the smaller it is, the more iterations it needs
-# (raise ``max_iter`` if the function still warns):
+        H = nb.doubly_stochastic_filter(G, smoothing=smoothing, max_iter=MAX_ITER)
+    ds_runs[smoothing] = {"warned": bool(caught), "scored": H}
 
 rows = []
 for smoothing, run in ds_runs.items():
@@ -1223,7 +1115,6 @@ for smoothing, run in ds_runs.items():
         [
             f"{smoothing:g}",
             yes_no(not run["warned"]),
-            len(run["trace"]),
             sum(d == 0 for *_, d in H.edges(data="ds_weight")),
             backbone.number_of_edges(),
             yes_no(nx.is_connected(backbone)),
@@ -1233,7 +1124,6 @@ Table(
     [
         "smoothing",
         "Converged",
-        "Iterations",
         "ds_weight = 0",
         "ds_keep edges",
         "ds_keep connected",
@@ -1242,7 +1132,25 @@ Table(
     caption=f"The doubly stochastic filter on Les Misérables (max_iter={MAX_ITER}).",
 )
 
+# sphinx_gallery_start_ignore
+assert [run["warned"] for run in ds_runs.values()] == [True, True, False]
+assert not nx.is_connected(nb.boolean_filter(ds_runs[0.0]["scored"], "ds_keep"))
+for _s in (1e-6, 1e-4):
+    assert nx.is_connected(nb.boolean_filter(ds_runs[_s]["scored"], "ds_keep"))
+_zeros = [d for *_, d in ds_runs[0.0]["scored"].edges(data="ds_weight") if d == 0]
+assert _zeros
+# sphinx_gallery_end_ignore
+
 # %%
+# Without smoothing, ``ds_weight`` holds the last iterate, whose entries for
+# the unsupported edges shrink toward zero, some all the way to exactly 0.  An
+# edge of weight 0 cannot join two components, so the second stage can no
+# longer connect the network, as the function's Notes explain.  A pseudocount
+# repairs this.  The smaller it is, the more iterations it needs: at ``1e-6``
+# the function still warns, and you would have to raise ``max_iter``.  `A design
+# note <https://github.com/brianckeegan/nx-backbone/blob/main/docs/design/tutorial-checks.md#4-convergence-of-sinkhorn-knopp>`__ follows the convergence step
+# by step.
+#
 # Where next
 # ----------
 #
@@ -1261,11 +1169,11 @@ Table(
 # References
 # ----------
 #
-# The citations above are the library's own: each is taken from
-# ``nx_backbone.describe.REFERENCES``, the bibliography that
-# :func:`~nx_backbone.describe_backbone` uses, and checked against it
-# here.
+# :func:`~nx_backbone.describe_backbone` returns the citations of any method
+# that you use.
 
+# sphinx_gallery_start_ignore
+# The citations in the text are the library's own, from its bibliography.
 cited = {
     "tumminello2005": "Tumminello et al., 2005",
     "simas2021": "Simas et al., 2021",
@@ -1317,3 +1225,4 @@ class ReferenceList:
 
 
 ReferenceList(sorted(cited))
+# sphinx_gallery_end_ignore

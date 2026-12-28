@@ -22,7 +22,7 @@ because we planted it, and reads its backbones end to end:
    under a local and a joint null model;
 4. a signed backbone of the network, read edge by edge;
 5. how each scorer assigns a sign, including exact ties, which are signed
-   -1, and the lower tail of the signed LANS test;
+   -1, and why LANS has so many of them;
 6. pointers to signed bipartite projections and to matching R.
 
 Every number below is computed when the documentation is built.
@@ -40,7 +40,6 @@ Every number below is computed when the documentation is built.
 # download.
 
 import math
-from fractions import Fraction
 
 import matplotlib.pyplot as plt
 import networkx as nx
@@ -51,6 +50,8 @@ import nx_backbone as nb
 
 # sphinx_gallery_start_ignore
 # isort: split
+from fractions import Fraction
+
 from _figures import style
 from _figures.tutorial import TutorialFigures
 from matplotlib.lines import Line2D
@@ -239,10 +240,8 @@ assert ends["List", "Visitor"][1][0] < ALPHA <= ends["List", "Visitor"][0][0]
 
 # %%
 # The library computes both tests and keeps the *smaller* p-value, so an
-# edge is kept when it is significant to *either* end (this page checks
-# that for every edge when it is built). The :func:`~nx_backbone.disparity_filter` docstring describes this
-# rule, following Serrano et al.: the source is tested on its out-links and
-# the target on its in-links.
+# edge is kept when it is significant to *either* end, following Serrano et
+# al.: the source is tested on its out-links and the target on its in-links.
 # :func:`~nx_backbone.lans_filter` (Foti et al., 2011) does the same with
 # its nonparametric test: it compares the edge with the source's other
 # out-links and with the target's other in-links.
@@ -578,17 +577,12 @@ assert U["Admin"]["Lead"]["weight"] in (
 # distribution built from *both* margins at once, the source's out-strength
 # and the target's in-strength (the ECM also uses the degrees), so a
 # directed edge gets one test and there is no OR rule. On directed integer
-# weights the noise-corrected filter's default p-value is the marginal
-# likelihood p-value, as its docstring says, which we check here:
-
-MLF = nb.marginal_likelihood_filter(G)
-NC = nb.noise_corrected_filter(G)
-print(
-    "largest |MLF - noise-corrected| p-value difference:",
-    f"{max(abs(MLF.edges[e]['ml_pvalue'] - NC.edges[e]['nc_pvalue']) for e in G.edges):.1e}",
-)
+# weights such as these, the noise-corrected filter's default p-value equals the
+# marginal likelihood p-value, so the two keep the same edges.
 
 # sphinx_gallery_start_ignore
+MLF = nb.marginal_likelihood_filter(G)
+NC = nb.noise_corrected_filter(G)
 assert all(
     math.isclose(
         MLF.edges[e]["ml_pvalue"], NC.edges[e]["nc_pvalue"], rel_tol=1e-9, abs_tol=1e-12
@@ -1110,9 +1104,7 @@ figures.show(
 #
 # So an edge whose two tails are **exactly equal** is signed -1. This is the
 # rule of R ``backbone`` 3.0.4 (Neal, 2022), whose ``.retain`` takes
-# ``upper < lower`` as positive; ``nx-backbone`` adopted it in version 0.3.0
-# (`#84 <https://github.com/brianckeegan/nx-backbone/pull/84>`__). The tails
-# themselves differ by scorer:
+# ``upper < lower`` as positive. The tails themselves differ by scorer:
 #
 # .. list-table::
 #    :header-rows: 1
@@ -1163,12 +1155,49 @@ figures.show(
 # The signed backbone keeps every such edge, with p-value 0 and sign -1.
 # Directed networks produce many of them, because a node's out-degree and
 # in-degree are each smaller than its total degree, and because a sender
-# such as a mailing list often sends the same amount to everyone. We
-# recompute the
-# LANS tails from their definition, with exact fractions, and check them
-# against the library:
+# such as a mailing list often sends the same amount to everyone.
+#
+# You can find the ties among the kept edges from the p-values alone. The one-sided
+# p-value (``signed=False``) is the upper tail, and the signed one is twice the
+# smaller tail. So the two tails of a -1 edge are equal when its one-sided
+# p-value is half its signed p-value:
+
+L, _ = SIGNED["LANS"]
+L_upper = nb.lans_filter(G)  # one-sided: the upper tail
 
 
+def why_tie(G, u, v):
+    """Why an edge's two LANS tails are both 0."""
+    out_weights = {w for *_, w in G.out_edges(u, data="weight")}
+    in_weights = {w for *_, w in G.in_edges(v, data="weight")}
+    if G.out_degree(u) == 1 or G.in_degree(v) == 1:
+        return "an end has a single link"
+    if len(out_weights) == 1:
+        return "all of the source's links weigh the same"
+    if len(in_weights) == 1:
+        return "all of the target's links weigh the same"
+    return "heaviest at one end, lightest at the other"
+
+
+lans_kept = [e for e in G.edges if L.edges[e]["lans_pvalue"] < ALPHA]
+weak = [e for e in lans_kept if L.edges[e]["sign"] == -1]
+ties = [
+    e
+    for e in weak
+    if math.isclose(
+        2 * L_upper.edges[e]["lans_pvalue"], L.edges[e]["lans_pvalue"], abs_tol=1e-12
+    )
+]
+causes = {}
+for e in ties:
+    causes.setdefault(why_tie(G, *e), []).append(e)
+print(
+    f"signed LANS backbone: {len(lans_kept)} edges, {len(weak)} signed -1, {len(ties)} of them exact ties"
+)
+table(["why the tails tie at 0", "edges"], [[k, len(v)] for k, v in causes.items()])
+
+
+# sphinx_gallery_start_ignore
 def lans_end(w, weights):
     """LANS upper and lower tails at one end: #{weights > w}/k and #{weights < w}/k."""
     k = len(weights)
@@ -1185,41 +1214,15 @@ def lans_tails(G, u, v):
     return min(up_s, up_t), min(lo_s, lo_t)
 
 
+# The figure below needs the exact tails, which the library does not return.
 tails = {e: lans_tails(G, *e) for e in G.edges}
-L, _ = SIGNED["LANS"]
 for e, (up, lo) in tails.items():
     assert L.edges[e]["sign"] == (1 if up < lo else -1)
     assert math.isclose(
         L.edges[e]["lans_pvalue"], min(1, 2 * min(up, lo)), abs_tol=1e-12
     )
-
-
-def why_tie(G, u, v):
-    """Why an edge's two LANS tails are both 0."""
-    w = G[u][v]["weight"]
-    for end, weights in (
-        ("source", [d for *_, d in G.out_edges(u, data="weight")]),
-        ("target", [d for *_, d in G.in_edges(v, data="weight")]),
-    ):
-        if len(weights) == 1:
-            return "an end has a single link"
-        if lans_end(w, weights) == (0, 0):
-            return f"all of the {end}'s links weigh the same"
-    return "heaviest at one end, lightest at the other"
-
-
-lans_kept = [e for e in G.edges if L.edges[e]["lans_pvalue"] < ALPHA]
-weak = [e for e in lans_kept if L.edges[e]["sign"] == -1]
-ties = [e for e in weak if tails[e][0] == tails[e][1]]
-causes = {}
-for e in ties:
-    causes.setdefault(why_tie(G, *e), []).append(e)
-print(
-    f"signed LANS backbone: {len(lans_kept)} edges, {len(weak)} signed -1, {len(ties)} of them exact ties"
-)
-table(["why the tails tie at 0", "edges"], [[k, len(v)] for k, v in causes.items()])
-
-# sphinx_gallery_start_ignore
+assert ties == [e for e in weak if tails[e][0] == tails[e][1]]
+assert len(ties) > len(weak) / 4
 assert all(tails[e] == (0, 0) for e in ties)
 assert all(L.edges[e]["lans_pvalue"] == 0 for e in ties)
 assert 0 < len(ties) < len(weak)
@@ -1403,41 +1406,6 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# **The signed LANS lower tail.** The lower tail
-# :math:`\#\{\text{weights} < w\}/k` is the mirror image of the upper tail
-# and does not count the edge itself. Before version 0.3.0 the signed LANS
-# test used the empirical CDF, :math:`\#\{\text{weights} \leq w\}/k`, which
-# counts the edge and so is never below :math:`1/k`; at alpha = 0.05 an
-# edge could then be significantly weak only at a node with more than 40
-# links (`#63 <https://github.com/brianckeegan/nx-backbone/pull/63>`__). The
-# old rule, recomputed here, finds no weak edge in this network:
-
-
-def old_lower(G, u, v):
-    w = G[u][v]["weight"]
-    out_w = [d for *_, d in G.out_edges(u, data="weight")]
-    in_w = [d for *_, d in G.in_edges(v, data="weight")]
-    return min(Fraction(sum(x <= w for x in ws), len(ws)) for ws in (out_w, in_w))
-
-
-old_weak = [
-    e
-    for e in G.edges
-    if old_lower(G, *e) < tails[e][0] and 2 * old_lower(G, *e) < ALPHA
-]
-print(
-    f"weak edges with the old lower tail: {len(old_weak)}; with the current one: {len(weak)}"
-)
-print(
-    f"largest out- or in-degree here: {max(max(d for _, d in G.out_degree()), max(d for _, d in G.in_degree()))}"
-)
-
-# sphinx_gallery_start_ignore
-assert not old_weak
-assert max(max(d for _, d in G.out_degree()), max(d for _, d in G.in_degree())) <= 40
-# sphinx_gallery_end_ignore
-
-# %%
 # **Reading the signed backbone.** A -1 is a statement about the null model,
 # not about the relationship. Before reading the weak edges as avoidance:
 #
@@ -1447,35 +1415,12 @@ assert max(max(d for _, d in G.out_degree()), max(d for _, d in G.in_degree())) 
 #    link or links of equal weight, or that the edge is extreme at its two
 #    ends in opposite directions;
 #    it does not say the edge is light. Many of the LANS backbone's -1
-#    edges in this network are such ties. The helper above
-#    (``lans_tails``) separates them, and for any scorer a -1 edge whose
-#    one-sided p-value (``signed=False``) is half its two-sided p-value has
-#    equal tails.
+#    edges in this network are such ties, and the comparison of the two
+#    p-values above separates them.
 # 3. **Check the direction.** In a directed network, ask from which end the
 #    edge is weak: the disparity and LANS tests take the smaller lower tail
 #    of the two ends, so a -1 may come from the source or from the target.
 #
-# A small check of the second point with the public API alone:
-
-H1 = nb.lans_filter(G)  # one-sided: the upper tail
-tie_by_api = [
-    e
-    for e in lans_kept
-    if L.edges[e]["sign"] == -1
-    and math.isclose(
-        H1.edges[e]["lans_pvalue"] * 2, L.edges[e]["lans_pvalue"], abs_tol=1e-12
-    )
-]
-print(
-    f"ties found from the two p-values: {len(tie_by_api)} (from the tails: {len(ties)})"
-)
-
-# sphinx_gallery_start_ignore
-assert sorted(tie_by_api) == sorted(ties)
-assert len(ties) > len(weak) / 4
-# sphinx_gallery_end_ignore
-
-# %%
 # Absent pairs: ``missing_as_zero``
 # ---------------------------------
 #
@@ -1539,14 +1484,17 @@ for name, func, attr in [
 #
 # Two conventions decide whether a signed backbone matches R ``backbone``:
 #
-# - **The tie rule** is R's, by default, since 0.3.0: there is nothing to
-#   set. Older versions signed ties +1.
+# - **The tie rule** is R's by default: there is nothing to set.
 # - **The signed disparity lower tail** is kept different on purpose. R
 #   takes the lower tail as one minus the combined upper tail; here, as the
 #   :func:`~nx_backbone.disparity_filter` Notes explain, the OR rule is
 #   applied to each tail, so the lower tail is never larger than R's. The
-#   difference matters only when both ends have more than one link:
+#   difference matters only when both ends have more than one link. In this
+#   network it changes no edge and no sign of the backbone. `A design note
+#   <https://github.com/brianckeegan/nx-backbone/blob/main/docs/design/reference-conventions.md#1-signed-disparity-lower-tail>`__
+#   gives the reasons for the difference and its effect on other networks.
 
+# sphinx_gallery_start_ignore
 R_style = {}
 for e, (source, target) in ends.items():
     up = min(source[0], target[0])
@@ -1557,11 +1505,7 @@ ours_kept = {
     (e, D.edges[e]["sign"]) for e in G.edges if D.edges[e]["disparity_pvalue"] < ALPHA
 }
 r_kept = {(e, s) for e, (pv, s) in R_style.items() if pv < ALPHA}
-print(
-    f"signed disparity backbone: {len(ours_kept)} edges; with R's lower tail: {len(r_kept)}; same edges and signs: {ours_kept == r_kept}"
-)
-
-# sphinx_gallery_start_ignore
+assert ours_kept == r_kept
 for e, (source, target) in ends.items():
     assert min(source[1], target[1]) <= 1 - min(source[0], target[0]) + 1e-15
     if G.out_degree(e[0]) == 1 or G.in_degree(e[1]) == 1:

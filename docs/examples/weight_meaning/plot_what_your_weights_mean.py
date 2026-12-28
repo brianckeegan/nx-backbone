@@ -22,8 +22,7 @@ This tutorial takes one network and follows the decision through:
 4. when the disparity filter's uniform null model is wrong, and what the
    generalized null models change;
 5. how to check that a test is calibrated, by running it on data with no
-   structure, with two fixes from version 0.3.0 as examples of what a
-   miscalibrated test looks like.
+   structure.
 
 It is not a tour of the null models: the
 :ref:`statistical-nulls tutorial <tutorial-statistical-nulls>` compares them
@@ -139,8 +138,7 @@ assert all(float(x).is_integer() for x in _w) and min(_w) >= 1
 # a closer tie: these weights are counts, and counts are also strengths.
 #
 # Each method, in turn, reads a weight in one of four ways.  The full table,
-# method by method and checked by the test suite, is in
-# :doc:`/user_guide/weight_transforms`; in short:
+# method by method, is in :doc:`/user_guide/weight_transforms`; in short:
 #
 # - **As a count.**  :func:`~nx_backbone.marginal_likelihood_filter`,
 #   :func:`~nx_backbone.ecm_filter`,
@@ -866,239 +864,28 @@ assert 0.065 < np.mean(or_rates) < 0.095
 # there and badly wrong at the small thresholds that a multiple-testing
 # correction uses.
 #
-# Version 0.3.0 fixed two tests that failed this check.  Rerunning the old
-# behavior, which is still available as an option, shows what
-# miscalibration looks like.
+# Two optional p-values of this library fail the check on data with small
+# counts:
 #
-# The noise-corrected filter: an exact tail versus the delta rule
-# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# - ``noise_corrected_filter(pvalue_method="delta")`` reads the rule of the
+#   paper (Coscia and Neffke, 2017) as a z-test.  It passes several times more
+#   noise than its threshold says, at every threshold.
+# - ``sdsm(pvalue_method="rna")`` scores the shared artifacts of a bipartite
+#   projection (Neal, 2014) with the normal approximation that R ``backbone``
+#   uses (Neal, 2022).  On sparse data it looks fine at 0.05, but it gives far
+#   too many tiny p-values, so pure noise survives a multiple-testing
+#   correction.
 #
-# The noise-corrected filter's null model sends each unit of interaction
-# from a node chosen in proportion to its activity to a node chosen the same
-# way, independently (a node can be chosen twice, giving a self-loop, as in
-# the model).  Its default p-value is the exact binomial tail of that model.  The
-# paper's own rule, ``nc_score > 1.64 * nc_sdev``, read as a z-test, is
-# ``pvalue_method="delta"``.  We simulate directed graphs from the null:
-# 800 unit interactions among 40 nodes with lognormal activity, in six
-# seeded replicates.
-
-
-def interaction_null(seed, n=40, interactions=800):
-    """Directed counts from the noise-corrected null model."""
-    rng = np.random.default_rng(seed)
-    activity = rng.lognormal(0.0, 1.0, n)
-    activity /= activity.sum()
-    pairs = rng.choice(n, size=(interactions, 2), p=activity)
-    N = nx.DiGraph()
-    for u, v in pairs.tolist():
-        w = N[u][v]["weight"] + 1 if N.has_edge(u, v) else 1
-        N.add_edge(u, v, weight=w)
-    return N
-
-
-nc_pvalues = {
-    method: np.concatenate(
-        [
-            [
-                d
-                for *_, d in nb.noise_corrected_filter(
-                    interaction_null(seed), pvalue_method=method
-                ).edges(data="nc_pvalue")
-            ]
-            for seed in range(6)
-        ]
-    )
-    for method in ("binomial", "delta")
-}
-for method, p in nc_pvalues.items():
-    print(f"{method:>8}: {len(p)} edges, {np.mean(p < ALPHA):.1%} with p < {ALPHA}")
-
-# sphinx_gallery_start_ignore
-assert np.mean(nc_pvalues["binomial"] < ALPHA) < 0.08
-assert np.mean(nc_pvalues["delta"] < ALPHA) > 4 * ALPHA
-# sphinx_gallery_end_ignore
-
-# %%
-# The exact tail rejects close to 5% of the noise; the edges of one graph
-# are not independent tests, so expect some scatter around it.  The delta
-# rule rejects several times that.  Its standard deviation is evaluated at
-# the observed weight, through a transform that flattens as the weight grows,
-# so the ratio of score to standard deviation is not bounded and its normal
-# tail is far too small on graphs with low counts.
+# The default p-values of both methods hold their level in the same simulations,
+# so use these options only to reproduce a published result.  The simulations,
+# with their code and numbers, are in `a design note
+# <https://github.com/brianckeegan/nx-backbone/blob/main/docs/design/tutorial-checks.md#1-calibration-under-the-null>`__.
 #
-# SDSM on sparse data: an exact tail versus a normal approximation
-# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-#
-# The stochastic degree sequence model (SDSM; Neal, 2014) scores a
-# **bipartite projection**: agents linked by the number of artifacts they
-# share, a count.  Its p-value is the tail of a sum of independent Bernoulli
-# draws.  ``pvalue_method="rna"`` approximates that tail with a refined
-# normal approximation, as R ``backbone`` does (Neal, 2022); the default
-# ``"auto"`` computes it exactly whenever that is affordable.  Our null data
-# are incidence matrices of 300 agents and 250 artifacts in which every cell
-# is an independent coin flip with probability 0.01, three seeded replicates.
-# That is the SDSM's null model with equal degrees, and it is sparse: two
-# agents are expected to share far less than one artifact.
-
-rng = np.random.default_rng(108)
-null_matrices = [(rng.random((300, 250)) < 0.01).astype(int) for _ in range(3)]
-sdsm_scored = {
-    method: [nb.sdsm(M, pvalue_method=method) for M in null_matrices]
-    for method in ("auto", "rna")
-}
-sdsm_pvalues = {
-    method: np.concatenate([[d for *_, d in H.edges(data="sdsm_pvalue")] for H in Hs])
-    for method, Hs in sdsm_scored.items()
-}
-THRESHOLDS = [0.05, 1e-3, 1e-5]
-table(
-    ["pvalue_method", *(f"p < {t:g}" for t in THRESHOLDS), "pairs kept after BH"],
-    [
-        [
-            method,
-            *(f"{np.mean(p < t):.2g}" for t in THRESHOLDS),
-            sum(
-                nb.threshold_filter(H, "sdsm_pvalue", ALPHA, mtc="bh").number_of_edges()
-                for H in sdsm_scored[method]
-            ),
-        ]
-        for method, p in sdsm_pvalues.items()
-    ],
-)
-print(f"\n{len(sdsm_pvalues['auto'])} agent pairs in all")
-
-# sphinx_gallery_start_ignore
-_auto, _rna = sdsm_pvalues["auto"], sdsm_pvalues["rna"]
-assert np.mean(_auto < ALPHA) < ALPHA and np.mean(_rna < ALPHA) < ALPHA
-assert np.mean(_rna < 1e-5) > 10 * 1e-5
-assert np.mean(_auto < 1e-5) <= 1e-5
-_bh = {
-    m: sum(
-        nb.threshold_filter(H, "sdsm_pvalue", ALPHA, mtc="bh").number_of_edges()
-        for H in Hs
-    )
-    for m, Hs in sdsm_scored.items()
-}
-assert _bh["auto"] == 0 and _bh["rna"] > 0
-# sphinx_gallery_end_ignore
-
-# %%
-# At 0.05 both look fine, even conservative: most pairs share no artifact at
-# all, so their p-value is 1.  The trouble is in the far tail.  Below
-# :math:`10^{-5}` the approximation puts many times more pairs than a
-# calibrated test would, and those are exactly the p-values that survive a
-# Benjamini-Hochberg (BH) correction for testing every pair.  On data with
-# nothing in it, the approximation reports a backbone and the exact tail
-# reports none.  The share below 0.05 alone would have missed this.
-#
-# Both checks on one chart: each curve is the share of p-values below a
-# threshold, against the threshold, on log scales.  A calibrated test lies
-# on or below the diagonal.
-
-# sphinx_gallery_start_ignore
-GRID = np.geomspace(1e-7, 1, 29)
-
-
-def share_below(p):
-    return np.array([np.mean(p < t) for t in GRID])
-
-
-CURVES = {
-    "Noise-corrected filter": {
-        "exact binomial (default)": share_below(nc_pvalues["binomial"]),
-        'delta rule ("delta")': share_below(nc_pvalues["delta"]),
-    },
-    "SDSM, sparse data": {
-        'exact tail ("auto", default)': share_below(sdsm_pvalues["auto"]),
-        'normal approximation ("rna")': share_below(sdsm_pvalues["rna"]),
-    },
-}
-FLOORS = {
-    "Noise-corrected filter": 1 / len(nc_pvalues["binomial"]),
-    "SDSM, sparse data": 1 / len(sdsm_pvalues["auto"]),
-}
-
-
-def draw_calibration(mode):
-    p = style.palette(mode)
-    colors = style.categorical(2, mode)
-    fig, axes = plt.subplots(1, 2, figsize=(9.0, 4.2), layout="constrained")
-    for ax, (title, curves) in zip(axes, CURVES.items()):
-        ax.plot(GRID, GRID, color=p.muted, lw=0.9)
-        ax.text(2e-6, 2e-6 * 2.2, "calibrated", color=p.muted, fontsize=8, rotation=33)
-        for (label, ys), color, marker, ls in zip(
-            curves.items(), colors, ["o", "s"], ["solid", (0, (4, 2))]
-        ):
-            ok = ys > 0
-            ax.plot(
-                GRID[ok],
-                ys[ok],
-                color=color,
-                marker=marker,
-                markersize=3.5,
-                ls=ls,
-                label=label,
-            )
-        ax.axhline(FLOORS[title], color=p.hairline, lw=1.0)
-        ax.text(
-            1.5e-7,
-            FLOORS[title] * 1.3,
-            "one p-value",
-            color=p.muted,
-            fontsize=7.5,
-            va="bottom",
-        )
-        ax.axvline(ALPHA, color=p.hairline, lw=1.0)
-        ax.set_xscale("log")
-        ax.set_yscale("log")
-        ax.set_xlim(GRID[0], 1.5)
-        ax.set_ylim(min(FLOORS.values()) / 3, 1.5)
-        ax.set_xlabel("Threshold t")
-        ax.set_title(title, fontsize=10)
-        ax.legend(loc="upper left", fontsize=8)
-        ax.grid(True)
-    axes[0].set_ylabel("Share of null p-values below t")
-    return fig
-
-
-_rna_curve = CURVES["SDSM, sparse data"]['normal approximation ("rna")']
-rna_cross = max(t for t, y in zip(GRID, _rna_curve) if y > t)
-
-
-figures.show(
-    draw_calibration,
-    "calibration",
-    alt=(
-        "Two log-log charts of the share of null p-values below a threshold t "
-        "against t, with a diagonal marking a calibrated test. Left, the "
-        "noise-corrected filter: the exact binomial p-values (circles, solid) "
-        "follow the diagonal, while the delta rule (squares, dashed) lies far "
-        "above it, with "
-        f"{np.mean(nc_pvalues['delta'] < 1e-4):.0%} of p-values below 0.0001. "
-        "Right, SDSM on sparse data: the exact tail (circles, solid) stays "
-        "below the diagonal and ends where no p-value is smaller, while the "
-        "normal approximation (squares, dashed) is above the diagonal for "
-        f"every threshold up to {rna_cross:.1g}, where "
-        f"{_rna_curve[GRID == rna_cross][0]:.2g} of the p-values lie below it, "
-        f"and still has {_rna_curve[0]:.1g} of them below {GRID[0]:g}."
-    ),
-    caption=(
-        "Calibration curves on data with no structure.  The default p-values of "
-        "both methods stay close to the diagonal or below it; the options they "
-        "replaced in 0.3.0 rise above it, the delta rule everywhere and the normal "
-        "approximation in the far tail that multiple-testing corrections use.  "
-        "Points with no p-value below *t* are not drawn; the horizontal line "
-        "marks the share of a single p-value."
-    ),
-)
-# sphinx_gallery_end_ignore
-
-# %%
 # Run this check on any method before you trust its p-values on a new kind
 # of data, with simulated data that look like yours: the same size, the
 # same density, the same range of degrees and counts.  It takes a few lines
-# and seconds, and it catches both a wrong null model (the stars) and a
-# wrong computation of the right null model (the two fixes).
+# and seconds, and it catches both a wrong null model, as with the stars, and a
+# poor approximation of the right one, as with these two options.
 #
 # Deciding what your weights mean
 # -------------------------------
