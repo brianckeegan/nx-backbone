@@ -428,6 +428,20 @@ def test_node_degree_filter_known():
     assert backbone.number_of_edges() == 1
 
 
+def test_weights_stored_as_text_are_compared_as_numbers():
+    ties = [("a", "b", 10), ("a", "c", 2), ("b", "c", 9), ("c", "d", 30)]
+    G, text = nx.Graph(), nx.Graph()
+    G.add_weighted_edges_from(ties)
+    text.add_weighted_edges_from((u, v, str(w)) for u, v, w in ties)
+    for method, key in (
+        (nb.strongest_n_ties, "strongest_n_ties_keep"),
+        (nb.global_sparsification, "global_sparsification_keep"),
+        (nb.primary_linkage_analysis, "primary_linkage_keep"),
+    ):
+        expected = list(method(G).edges(data=key))
+        assert list(method(text).edges(data=key)) == expected, method.__name__
+
+
 class TestHighSalienceSkeleton:
     def test_hand_computed_triangle(self, weighted_triangle):
         # distances: d01 = 1/3, d12 = 1, d02 = 1/2.  Every root's tree is

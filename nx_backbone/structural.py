@@ -178,6 +178,11 @@ def _check_weights(G, weight, func_name, sign=None):
             )
 
 
+def _number(w):
+    """*w*, or its value if it is a number stored as text (see _check_weights)."""
+    return float(w) if isinstance(w, str | bytes) else w
+
+
 def _caller_stacklevel():
     """``warnings.warn`` stacklevel pointing at the user's call site.
 
@@ -432,7 +437,11 @@ def strongest_n_ties(
         # Only weights are compared, so mixed-type node labels are never
         # compared and adjacency order cannot affect the result.
         for u in G.nodes():
-            nbrs = [(data.get(weight, 0), v) for v, data in adj[u].items() if v != u]
+            nbrs = [
+                (_number(data.get(weight, 0)), v)
+                for v, data in adj[u].items()
+                if v != u
+            ]
             if len(nbrs) > n:
                 cutoff = heapq.nlargest(n, (w for w, _ in nbrs))[-1]
                 nbrs = [(w, v) for w, v in nbrs if w >= cutoff]
@@ -548,7 +557,7 @@ def global_sparsification(
     ranked_edges = sorted(
         G.edges(data=True),
         key=lambda x: (
-            x[2].get(weight, 0.0),  # type: ignore[arg-type]
+            _number(x[2].get(weight, 0.0)),  # type: ignore[arg-type]
             *_str_tie_key(G, x[0], x[1]),
         ),
         reverse=True,
@@ -637,7 +646,7 @@ def primary_linkage_analysis(G: nx.Graph, weight: str | None = "weight") -> nx.G
             continue
         v, _ = max(
             neighbors,
-            key=lambda x: (x[1].get(weight, 0.0), str(x[0])),  # type: ignore[arg-type]
+            key=lambda x: (_number(x[1].get(weight, 0.0)), str(x[0])),  # type: ignore[arg-type]
         )
         kept_edges.add(_edge_key(G, u, v))
 
