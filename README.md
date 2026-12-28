@@ -46,6 +46,8 @@ pip install "nx-backbone @ git+https://github.com/brianckeegan/nx-backbone.git"
 It needs Python 3.12 or later. Plotting needs Matplotlib: `pip install "nx-backbone[viz]"`.
 The [installation guide](https://www.brianckeegan.com/nx-backbone/install.html) covers the optional libraries (pathpy 2, for
 temporal networks, is AGPL-3.0-or-later and not bundled), an editable copy, and upgrading from `networkx-backbone`.
+Function names and arguments stay the same until version 2.0; defaults and results can change
+([compatibility](https://www.brianckeegan.com/nx-backbone/compatibility.html)).
 
 ## Quick start
 

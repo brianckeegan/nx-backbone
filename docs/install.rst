@@ -38,16 +38,15 @@ From source on GitHub
 ---------------------
 
 These commands need Git. The latest development version has changes that are not
-in a release yet and may still change::
+in a release yet and may still change (:doc:`compatibility`)::
 
     pip install "nx-backbone @ git+https://github.com/brianckeegan/nx-backbone.git"
 
 To get the same code every time, for a paper or a shared project, name a
-release by its tag (or install that version from PyPI, with
-``"nx-backbone[full]==0.4.0"``). Versions up to 0.4.0 need ``[full]`` to bring
-NumPy and SciPy::
+release by its tag, or install that version from PyPI with
+``"nx-backbone==1.0.0"``::
 
-    pip install "nx-backbone[full] @ git+https://github.com/brianckeegan/nx-backbone.git@v0.4.0"
+    pip install "nx-backbone @ git+https://github.com/brianckeegan/nx-backbone.git@v1.0.0"
 
 To change the code, install an editable copy with the test dependencies::
 

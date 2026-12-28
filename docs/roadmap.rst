@@ -93,6 +93,33 @@ breaking changes:
 - CI now runs tests on every push and pull request (Python 3.12-3.14 and a
   NetworkX-only job), along with ruff lint and format checks and doctests.
 
+Released in 1.0.0
+-----------------
+
+Released 2026-12-28: a promise that function names and arguments stay until 2.0
+(:doc:`compatibility`), corrections from a review of the whole package, and documentation
+for readers new to backbones. The :doc:`changelog` says which results change.
+
+Stability
+~~~~~~~~~
+
+- **done**: Names and arguments of all public functions are fixed until 2.0, and a test
+  checks them.
+
+Review of the package
+~~~~~~~~~~~~~~~~~~~~~
+
+- **done** (`#289 <https://github.com/brianckeegan/nx-backbone/pull/289>`_): Exact test for validated hypergraphs of any size.
+- **done** (`#342 <https://github.com/brianckeegan/nx-backbone/pull/342>`_): The same exact test as an option for validated cores.
+- **done**: Corrections of wrong results, crashes and unclear errors.
+
+Documentation
+~~~~~~~~~~~~~
+
+- **done** (`#316 <https://github.com/brianckeegan/nx-backbone/pull/316>`_, `#319 <https://github.com/brianckeegan/nx-backbone/pull/319>`_, `#323 <https://github.com/brianckeegan/nx-backbone/pull/323>`_, `#327 <https://github.com/brianckeegan/nx-backbone/pull/327>`_): Pages on reading your own data and on backbones
+  that are empty or nearly full, and a glossary.
+- **done** (`#343 <https://github.com/brianckeegan/nx-backbone/pull/343>`_): Tutorials that run after download.
+
 Released in 0.6.0
 -----------------
 

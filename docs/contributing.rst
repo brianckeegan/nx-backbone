@@ -479,6 +479,13 @@ One-time setup:
    still at the release commit.
 4. For anaconda.org uploads, add an ``ANACONDA_TOKEN`` repository secret.
 
+Between 1.0 and 2.0, no function or argument is removed or renamed, and a new argument
+comes last and has a default (:doc:`compatibility`). ``tests/test_compatibility.py`` checks
+this against ``tests/public_api_1.0.json``; do not edit that file to make the test pass.
+To rename something, keep the old name with a ``DeprecationWarning``. Put any other change
+that existing code can notice under *Changes that can affect existing code* in the
+changelog, with what to do.
+
 For each release:
 
 1. Merge everything for the release into ``main`` with green CI, and set the

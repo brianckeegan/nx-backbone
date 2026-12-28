@@ -1,11 +1,15 @@
 Changelog
 =========
 
-Unreleased
-----------
+Version 1.0.0 (2026-12-28)
+--------------------------
 
-Corrections from a review of the whole package. For ordinary weights and options, most
-results stay the same; the first four entries say where they do not.
+From this version on, function names and arguments stay until 2.0; :doc:`compatibility` says
+what can still change. No function or argument was removed or renamed since 0.6.0.
+
+The other changes are corrections from a review of the whole package, and documentation. For
+ordinary weights and options, most results stay the same; the first six entries say where
+they do not.
 
 **Changes that can affect existing code**
 
@@ -18,10 +22,20 @@ results stay the same; the first four entries say where they do not.
 - :func:`~nx_backbone.h_backbone` ignores self-loops, as other methods do (#290). Their
   weights counted toward the h-strength before, and they could be kept. *What to do:*
   nothing for a network without self-loops; otherwise expect another cutoff.
-- :func:`~nx_backbone.bicm` keeps the order of a matrix without labels (#291). It sorted
-  the rows as text before, so that row 10 came before row 2. *What to do:* if your code
-  put the rows of a matrix with more than 10 rows or columns back in order, remove that
-  step.
+- :func:`~nx_backbone.bicm` keeps the order of a matrix (#291) or table (#339) without
+  labels. It sorted the rows as text before, so that row 10 came before row 2. *What to
+  do:* if your code put the rows of a matrix with more than 10 rows or columns back in
+  order, remove that step.
+- Self-loops get the score 0 in the neighborhood scores, such as
+  :func:`~nx_backbone.jaccard_backbone`, and in
+  :func:`~nx_backbone.preferential_attachment_score` and
+  :func:`~nx_backbone.local_path_index` (#340). They had the highest scores before, because
+  a node shares all its neighbors with itself, and passed every cut. *What to do:* nothing
+  for a network without self-loops; otherwise expect
+  :func:`~nx_backbone.fraction_filter` to keep other edges instead.
+- :func:`~nx_backbone.to_graph` reads a list of tuples with two or three items as edges
+  (#337). It read three such tuples of numbers as a matrix before. *What to do:* write a
+  matrix as a list of lists or as an array.
 - :func:`~nx_backbone.node_fraction`, :func:`~nx_backbone.edge_fraction` and
   :func:`~nx_backbone.weight_fraction` count only the nodes and edges that are in both
   networks (#292). *What to do:* nothing for a backbone of the network; if the second
@@ -40,6 +54,15 @@ results stay the same; the first four entries say where they do not.
 - Two new warnings: ``weight=`` in :func:`~nx_backbone.backbone_from_projection` has no
   effect on the null models (#294), and :func:`~nx_backbone.fastball` reads entries other
   than 0 and 1 as 0 or 1 (#301).
+
+**New**
+
+- :func:`~nx_backbone.to_graph`, the ``backbone_from_*`` functions for weighted and
+  unweighted networks, and :func:`~nx_backbone.backbone` accept a list of ``(source,
+  target, weight)`` tuples (#337).
+- ``pvalue_method="exact"`` in :func:`~nx_backbone.statistically_validated_cores` uses the
+  exact test instead of the binomial approximation (#342). It can find groups that the
+  approximation misses, and is slower. The default is unchanged.
 
 **Fixed: wrong results**
 
@@ -69,6 +92,9 @@ results stay the same; the first four entries say where they do not.
   whole weights (#285), and the validated hypergraphs failed for groups of about 1,000
   members (#286).
 - Eight methods accept ``Decimal`` weights, which used to give a ``TypeError`` (#310).
+  :func:`~nx_backbone.global_threshold_filter`,
+  :func:`~nx_backbone.maximum_spanning_tree_backbone` and
+  :func:`~nx_backbone.modularity_backbone` accept numbers stored as text (#341).
 - The temporal scores ignore weights that they do not use, also if they are text (#304).
 - :func:`~nx_backbone.backbone_from_weighted` passes on ``backend=`` (#295).
 - :func:`~nx_backbone.edge_persistence_hmm` accepts NumPy integers (#296), and
@@ -80,6 +106,8 @@ results stay the same; the first four entries say where they do not.
 
 - Statements in seven docstrings were corrected (#308), and the complexity of each
   function is shown once (#307).
+- The downloaded tutorials run. Their scripts and notebooks contained figure code that
+  works only inside the repository (#343).
 - The README shows the network and the backbone of its examples. Two examples are new: the
   bipartite one kept no pair, and the temporal one used data that it did not define
   (#311).
