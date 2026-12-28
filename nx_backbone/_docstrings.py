@@ -25,7 +25,7 @@ def append_complexity_docstrings(namespace, complexity_map):
         # Normalize indentation first so appending new sections does not
         # accidentally change the minimum indentation and break RST parsing.
         doc = inspect.cleandoc(raw_doc)
-        if "Complexity:" in doc:
+        if "Computational complexity estimate is" in doc:  # through an alias
             continue
 
         def _rst_safe(text):
