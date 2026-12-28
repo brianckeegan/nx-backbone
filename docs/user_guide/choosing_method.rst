@@ -1,20 +1,60 @@
 Choosing a Method
 =================
 
-This page takes you from what you know about your network to one method to try
-first. Answer two questions: what kind of data do you have, and what do you want
-from the backbone? The sections below give the reason for each recommendation,
-and say when to use something else.
+This page leads to one method to try first. If you have a network with positive weights,
+start with the first table, which goes by what you want from the backbone. Correlations,
+two kinds of nodes, edges without weights and other data are in the second. The sections
+after that give the reasons, and say when to use something else.
 
 Decision guide
 --------------
 
 .. page-figure:: choosing_method/decision
 
-What do you have?
-~~~~~~~~~~~~~~~~~
+A weighted network: what do you want?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Some data need a step or a method of their own before anything else.
+One kind of node, and edges with a positive weight. If you have no goal in mind yet,
+take the first row.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 66
+
+   * - Your goal
+     - Start with
+   * - The links that are heavier than chance
+     - :func:`~nx_backbone.disparity_filter`. It works for any positive weights
+       and for sparse networks. `Choosing a statistical method`_ says when
+       another test is better.
+   * - A smaller network that behaves like the whole one
+     - Name what must not change: distances, diffusion, cuts, cores. Each has a
+       method that preserves it; see `What must survive?`_
+   * - A picture that people can read
+     - :func:`~nx_backbone.spanner_backbone`. All connected nodes stay
+       connected, and no path in the picture is more than twice as long as the
+       real one (heavy links are short). If it still has too many links, raise
+       ``stretch``. With ``stretch=math.inf`` a spanning tree is left.
+   * - The links that may be errors
+     - :func:`~nx_backbone.link_reliability` ranks links by how well models of
+       groups in the whole network explain them; it is slow above a few
+       thousand nodes. Check the lowest ones by hand: a real link that is the
+       only one between two groups also ranks low. If
+       links are mostly local (a map, contacts between neighbors), use
+       :func:`~nx_backbone.jaccard_backbone`.
+   * - The links inside groups, or the bridges between them
+     - :func:`~nx_backbone.jaccard_backbone`: high inside groups, low on
+       bridges. In sparse networks and networks with hubs,
+       :func:`~nx_backbone.ricci_curvature_backbone` tells them apart better,
+       but takes milliseconds per link.
+   * - How a few chosen nodes are connected
+     - No backbone method: use NetworkX's Steiner tree or shortest paths, as in
+       :ref:`workflow-chosen-nodes`.
+
+Other data
+~~~~~~~~~~
+
+These need a step or a method of their own first.
 
 .. list-table::
    :header-rows: 1
@@ -22,6 +62,10 @@ Some data need a step or a method of their own before anything else.
 
    * - Your data
      - Start with
+   * - Edges with a direction: trade, messages, citations
+     - The same methods as above, if the tables below say *yes* under **Directed**. Keep
+       the graph directed: the tests then tell what a node sends from what it receives. To find flows that are not returned, use
+       :func:`~nx_backbone.direction_filter`. See :doc:`directed_graphs`.
    * - Two kinds of nodes: people and events, authors and papers
      - :func:`~nx_backbone.sdsm`. It projects the network onto one kind of node
        and tests whether two of them share more than their degrees explain. See
@@ -50,45 +94,6 @@ Some data need a step or a method of their own before anything else.
      - If the weights have the same unit, add the networks and go on as below
        (:ref:`workflow-layers`). For questions about time itself, see
        :doc:`temporal`.
-
-What do you want?
-~~~~~~~~~~~~~~~~~
-
-For an ordinary weighted network, the goal decides.
-
-.. list-table::
-   :header-rows: 1
-   :widths: 34 66
-
-   * - Your goal
-     - Start with
-   * - The links that are heavier than chance
-     - :func:`~nx_backbone.disparity_filter`. It works for any positive weights
-       and for sparse networks. `Choosing a statistical method`_ says when
-       another test is better.
-   * - A smaller network that behaves like the whole one
-     - Name what must not change: distances, diffusion, cuts, cores. Each has a
-       method that preserves it; see `What must survive?`_
-   * - A picture that people can read
-     - :func:`~nx_backbone.spanner_backbone`. All connected nodes stay
-       connected, and no path in the picture is more than twice as long as the
-       real one (strong ties are short). If it still has too many links, raise ``stretch``. With
-       ``stretch=math.inf`` a spanning tree is left.
-   * - The links that may be errors
-     - :func:`~nx_backbone.link_reliability` ranks links by how well models of
-       groups in the whole network explain them; it is slow above a few
-       thousand nodes. Check the lowest ones by hand: a real link that is the
-       only one between two groups also ranks low. If
-       links are mostly local (a map, contacts between neighbors), use
-       :func:`~nx_backbone.jaccard_backbone`.
-   * - The links inside groups, or the bridges between them
-     - :func:`~nx_backbone.jaccard_backbone`: high inside groups, low on
-       bridges. In sparse networks and networks with hubs,
-       :func:`~nx_backbone.ricci_curvature_backbone` tells them apart better,
-       but takes milliseconds per link.
-   * - How a few chosen nodes are connected
-     - No backbone method: use NetworkX's Steiner tree or shortest paths, as in
-       :ref:`workflow-chosen-nodes`.
 
 .. _choosing-statistical:
 
