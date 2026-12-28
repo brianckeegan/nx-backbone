@@ -164,6 +164,12 @@ def _kept(method, attr, **kw):
     return _backbone(method, attr, **kw).number_of_edges()
 
 
+def _first_backbone():
+    G, H = _lm(), _backbone("disparity_filter", "disparity_pvalue")
+    shares = (nb.edge_fraction(G, H), nb.node_fraction(G, H))
+    return (H.size(), G.size(), *(f"{100 * s:.1f}" for s in shares))
+
+
 def _flagged(method, flag="mla_keep", **kw):
     return nb.boolean_filter(_scored(method, **kw), flag).number_of_edges()
 
@@ -482,15 +488,17 @@ NUMBERS = [
     ),
     (
         "quickstart",
-        "the backbone had {} edges, and the correction leaves {}. ",
-        lambda: (
-            _kept("disparity_filter", "disparity_pvalue"),
-            _bh("disparity_filter", "disparity_pvalue"),
-        ),
+        "{} of {} edges Edges kept: {}% Nodes kept: {}%",
+        lambda: _first_backbone(),
     ),
     (
         "quickstart",
-        "so every pair counts as a test. It keeps {} edges::",
+        "print(corrected.number_of_edges()) .. code-block:: none {} Nothing passes.",
+        lambda: (_bh("disparity_filter", "disparity_pvalue"),),
+    ),
+    (
+        "quickstart",
+        "print(corrected.number_of_edges()) .. code-block:: none {} The test assumes",
         lambda: (_all_pairs("marginal_likelihood_filter", "ml_pvalue"),),
     ),
     # Hypergraphs (code comments that give the output).
