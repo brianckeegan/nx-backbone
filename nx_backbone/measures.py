@@ -653,8 +653,8 @@ def check_null(
     where the data have structure: backbones look for ties that the null does
     not explain.  A mismatch is therefore no reason to reject a method, nor a
     match a reason to trust it, and a small p-value here only says that the
-    difference is not simulation noise.  What matters is *which* statistics
-    differ, and whether that is what you mean to test:
+    difference is not simulation noise.  Look at *which* statistics differ,
+    and whether that is what you mean to test:
 
     - *edges*, *max_weight*: fewer edges and larger weights than simulated
       mean that weight is concentrated on fewer pairs than the null allows.
@@ -1045,8 +1045,8 @@ def bootstrap_support(
     simulations above came in a group of three, independent samples kept 39%
     to 75% of the edges again and the mean support was 0.65 to 0.94.  The
     variance of a redrawn weight is ``unit * weight``, so if events arrive in groups of
-    about ten, ``unit=10`` gives noise of about the right size, at the price
-    of a warning about the counts that are not multiples of ten.  If the
+    about ten, ``unit=10`` gives noise of about the right size, but also a
+    warning about the counts that are not multiples of ten.  If the
     events themselves are at hand, resample them (or the days, people or
     documents they come from) instead.
 
@@ -1216,8 +1216,8 @@ def qap_test(
         either network count too.
     weight : string or None, optional (default=None)
         Edge attribute that holds the value of a pair, in both graphs. With
-        None, every edge has the value 1, so the test asks whether the same
-        pairs are linked. The two graphs may use different units.
+        None, every edge has the value 1, so the test compares which pairs
+        are linked. The two graphs may use different units.
     statistic : {"pearson", "spearman"}, optional (default="pearson")
         The correlation. ``"spearman"`` correlates the ranks of the values
         instead, so a few very large weights do not dominate it. The two are

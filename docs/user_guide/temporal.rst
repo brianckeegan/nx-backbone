@@ -1,7 +1,7 @@
 Temporal networks: formats and conversions
 ==========================================
 
-Networks observed over time come in three shapes, and
+Networks observed over time come in three forms, and
 :mod:`nx_backbone.temporal` accepts all three, built from ordinary
 NetworkX graphs. This page shows each form and every conversion between
 them. The temporal backbone scores (see :doc:`../tutorials/temporal_backbones`)
@@ -215,7 +215,7 @@ The flattened graph keeps no order beyond ``first``, ``last`` and
 ``active_time``; the temporal backbone scores
 (:func:`~nx_backbone.observation_fraction`,
 :func:`~nx_backbone.persistence`, ...) score edges by how they behave
-over time instead, and with ``null=`` test it
+over time instead. With ``null=``, these two also test their score
 (:ref:`temporal-null-tests`).
 
 Datetimes and pandas
@@ -250,8 +250,8 @@ A real example: 25 years of Wikipedia
 -------------------------------------
 
 :func:`~nx_backbone.load_events` has the 24,744 edits that registered people made to 236
-articles on network theory. Which articles share editors year after year? First, cut the edits
-into calendar years:
+articles on network theory. To find articles that share editors year after year, first cut the
+edits into calendar years:
 
 >>> edits = nb.load_events("wikipedia_editors")
 >>> years = nb.snapshots_from_events(edits, freq="YS", origin=pd.Timestamp("2001-01-01"))
@@ -259,8 +259,8 @@ into calendar years:
 26
 
 Then link two articles in each year in which someone edited both. An article counts from the year
-in which it was created, even in years without an edit; a pair is not blamed for the years before
-that:
+in which it was created, even in years without an edit; the years before that do not count
+against a pair:
 
 >>> created = {a: pd.Timestamp(day) for a, day in edits.nodes(data="created") if day}
 >>> shared = {}
@@ -282,8 +282,8 @@ many others, but not with the same ones:
 Critical path method - Program evaluation and review technique: 15 of 24 years
 Metcalfe's law - Reed's law: 11 of 25 years
 
-The dates make the difference. Tested over all years at once, only 6 pairs share more editors than
-chance explains (:doc:`datasets`), and neither of these two is among them. The test counts years,
+Tested over all years at once, only 6 pairs share more editors than chance explains
+(:doc:`datasets`), and neither of these two is among them. The test counts years,
 not people: one person who edits both articles every year is enough.
 
 Other temporal network libraries

@@ -1,10 +1,10 @@
 Hypergraph Backbones
 ====================
 
-A meeting of five people is one event, not ten pairs. In a **hypergraph** an edge (a
-*hyperedge*) joins any number of nodes, so groups stay groups. Such data are often
-redundant, with small groups inside larger ones. The functions on this page keep a
-subset of the hyperedges.
+In a **hypergraph** an edge (a *hyperedge*) joins any number of nodes, so a meeting of
+five people is one hyperedge instead of ten pairs. Such data are often redundant, with
+small groups inside larger ones. The functions on this page keep a subset of the
+hyperedges.
 
 .. list-table::
    :header-rows: 1
@@ -55,14 +55,13 @@ choose::
     print(result.compression_ratio)   # inverse compression ratio eta in [0, 1]
     print(result.assignment)          # parent -> [pruned child hyperedges]
 
-The result is a :class:`~nx_backbone.HypergraphBackbone`. The inverse
-compression ratio ``eta`` (also available via
-:func:`~nx_backbone.hypergraph_compression_ratio`) is near 0 for highly
-redundant hypergraphs and equals 1 when no compression is possible. Few
-overlaps mean that almost everything stays.
+The result is a :class:`~nx_backbone.HypergraphBackbone`. The inverse compression ratio
+``eta`` (also available via :func:`~nx_backbone.hypergraph_compression_ratio`) is near 0
+for highly redundant hypergraphs and equals 1 when no compression is possible. If few
+hyperedges overlap, almost all hyperedges stay.
 
-The figure shows real data, the Davis Southern Women. Each event is a hyperedge on
-the women who attended it. Which events does the MDL backbone keep?
+The figure shows the MDL backbone of real data, the Davis Southern Women. Each event is
+a hyperedge on the women who attended it.
 
 .. page-figure:: gallery:hypergraph/mdl_hypergraph_backbone
    :width: 75%
@@ -86,10 +85,10 @@ Use ``"edge"`` if a large hypergraph takes too long.
 Weighted hypergraphs
 ~~~~~~~~~~~~~~~~~~~~~
 
-When hyperedges carry integer weights (interaction strengths), the backbone
-balances topology against weight through a single knob ``gamma`` in ``(0, 1]``.
-``gamma=1`` ignores weights; ``gamma`` near 0 makes it costly to leave a
-high-weight hyperedge out of the backbone::
+When hyperedges carry integer weights (interaction strengths), the backbone balances
+topology against weight with one parameter, ``gamma``, in ``(0, 1]``. ``gamma=1``
+ignores weights; ``gamma`` near 0 makes it costly to leave a high-weight hyperedge out
+of the backbone::
 
     weights = [1, 1, 5, 1]   # the {2, 3, 4} interaction is strong
     result = nb.mdl_hypergraph_backbone(H, weights=weights, gamma=0.1)
@@ -231,9 +230,9 @@ backbones (:doc:`bipartite_backbone`) such as SDSM and FDSM::
     scored = nb.sdsm(B, agent_nodes=nodes)
     projection_backbone = nb.threshold_filter(scored, "sdsm_pvalue", 0.05, mode="below")
 
-Exchange hypergraphs with the wider ecosystem through the HIF interchange format
-(standard library only) or the optional ``xgi``, ``HyperNetX``, ``HypergraphX``,
-and HAT adapters (imported lazily)::
+Exchange hypergraphs with other libraries through the HIF interchange format (standard
+library only) or the optional ``xgi``, ``HyperNetX``, ``HypergraphX``, and HAT adapters
+(imported lazily)::
 
     nb.write_hif(H, "hypergraph.hif")
     edges = nb.read_hif("hypergraph.hif")

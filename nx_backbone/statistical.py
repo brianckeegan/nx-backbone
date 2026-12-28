@@ -654,9 +654,9 @@ def noise_corrected_filter(
 ) -> nx.Graph:
     r"""Compute noise-corrected (NC) edge scores (Coscia & Neffke, 2017).
 
-    The noise-corrected backbone [1]_ asks whether an edge carries more weight
-    than expected from the strengths of its endpoints, and how sure we can be
-    of that given that edge weights are noisy counts.  Write :math:`n_{ij}`
+    The noise-corrected backbone [1]_ estimates how much more weight an edge
+    carries than expected from the strengths of its endpoints, and how certain
+    that is, given that edge weights are noisy counts.  Write :math:`n_{ij}`
     for the weight of edge :math:`(i, j)`, :math:`n_{i.}` and :math:`n_{.j}`
     for the row and column sums of the weight matrix (out- and in-strength)
     and :math:`n_{..}` for its total.  The edge score is the *lift*
@@ -1935,9 +1935,9 @@ def covariate_filter(
     r"""Compute p-values given node strengths and known facts about node pairs.
 
     Two places trade a lot because both are large, and because they are close.
-    This filter asks which edges are heavier than the strengths of their
-    endpoints *and* covariates of the pair, such as distance, a common
-    language or a shared affiliation, lead one to expect.  The weight of the
+    This filter finds edges that are heavier than expected from the strengths of
+    their endpoints *and* covariates of the pair, such as distance, a common
+    language or a shared affiliation.  The weight of the
     pair (u, v) is a count with mean
 
     .. math::
@@ -2059,7 +2059,7 @@ def covariate_filter(
     ===============================  =========  =============  =============  =========
 
     The gain over the strengths alone is clear in dense networks, and there is
-    none in the sparse one.  This is a favorable case: the covariate that
+    none in the sparse one.  The case is favorable, because the covariate that
     drives the ties is known and enters in the right form.  With the
     logarithm of the distance in its place, the first column was .03 / .55.
     The best of five other cuts gave the blocks .05 / .58 there.
@@ -4171,7 +4171,7 @@ def mdl_backbone(
     backbone does not depend on the order of nodes or edges.  The algorithm
     of [1]_ may keep some of a group of tied edges and not others, chosen by
     the sort.  With the canonical code that was never shorter in the 4,000
-    random weight lists we tried; with the microcanonical code it sometimes
+    random weight lists tried; with the microcanonical code it sometimes
     is, by up to 3 bits (it keeps one of four edges of weight 100, for
     example).
 
@@ -4186,7 +4186,7 @@ def mdl_backbone(
     canonical code at 0% to 7% (at 7% to 28% with ``at_most_half=False``;
     400 nodes for each of six degrees).  For a node with two
     links whose total weight is above 3, the microcanonical code always keeps
-    the heavier one.  That is why the default is the canonical code.
+    the heavier one.  The default is therefore the canonical code.
 
     The canonical code tends to find nothing at nodes of low degree: a node
     of degree 1 never keeps its edge, and a node of degree 3 whose other two

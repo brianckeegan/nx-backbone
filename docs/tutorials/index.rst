@@ -1,9 +1,9 @@
 Tutorials
 =========
 
-There are two kinds. The *narrative tutorials* explain why a method behaves as it does,
-with figures. The *how-to pages* show the calls, method by method. The figures and
-numbers of the narrative ones are computed when the documentation is built.
+The *narrative tutorials* explain why a method behaves as it does, with figures. The
+*how-to pages* show the calls, method by method. The figures and numbers of the
+narrative ones are computed when the documentation is built.
 
 Start here
 ----------
@@ -20,7 +20,7 @@ explains why each step is needed.
 Which backbone?
 ---------------
 
-Two questions to settle before choosing a method:
+Questions to settle before you choose a method:
 
 .. toctree::
    :maxdepth: 1
@@ -57,7 +57,7 @@ Short how-to pages for each kind of network:
 Going further
 -------------
 
-Narrative deep dives, and comparing, validating, and benchmarking backbones.
+More narrative tutorials, and pages on comparing, validating and benchmarking backbones.
 
 .. toctree::
    :maxdepth: 1

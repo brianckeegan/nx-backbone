@@ -60,8 +60,8 @@ The words that the other pages use, in one or two sentences each.
 
    null model
       A random version of the network that keeps some of its features, such as how
-      active each node is. A test asks how often this randomness alone gives a weight as
-      large as the one you see.
+      active each node is. A test computes how often this randomness alone gives a
+      weight as large as the one you see.
 
    p-value
       The probability of a weight at least this large under the :term:`null model`. It is

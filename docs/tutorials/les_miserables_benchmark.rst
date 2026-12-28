@@ -1,8 +1,8 @@
 Les Miserables Benchmark
 ========================
 
-This benchmark uses NetworkX's built-in ``nx.les_miserables_graph()`` and
-applies a strict **score-then-filter** workflow for every method:
+This benchmark uses NetworkX's built-in ``nx.les_miserables_graph()`` and applies the
+same **score-then-filter** workflow to every method:
 
 1. Run a scoring method that returns the full graph with edge attributes.
 2. Apply a filter (`threshold_filter`, `fraction_filter`, or `boolean_filter`).
@@ -45,11 +45,11 @@ Setup
 Filtered Edge Counts
 --------------------
 
-All counts below are after explicit filtering. They are computed when the
-documentation is built, from the same method definitions whose counts the test
-suite pins (``tests/test_les_miserables.py``), so the table always matches the
-installed version of the library. Methods marked *unweighted* run on
-``G_unweighted``; every other method runs on the weighted graph ``G``.
+All counts below are after explicit filtering. They are computed when the documentation
+is built, from the same method definitions whose counts the test suite pins
+(``tests/test_les_miserables.py``), so the table matches the installed version of the
+library. Methods marked *unweighted* run on ``G_unweighted``; every other method runs on
+the weighted graph ``G``.
 
 The counts show what the code does, not which backbone to use. The tests are cut at a
 plain 0.05. In a sparse network like this one, the noise-corrected, marginal likelihood,

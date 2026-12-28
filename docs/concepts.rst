@@ -1,18 +1,16 @@
 Concepts
 ========
 
-What a backbone is, how the methods differ, and what a p-value of an edge does and
-does not say. Read it when you want to know why the methods differ. To pick one, go to
-:doc:`user_guide/choosing_method`.
+What a backbone is, how and why the methods differ, and what a p-value of an edge does
+and does not say. To pick a method, go to :doc:`user_guide/choosing_method`.
 
 What is backbone extraction?
 ----------------------------
 
 Real networks are often too dense to read and too noisy to trust edge by edge. A
-backbone is a sparser network that keeps the edges that matter for a purpose. The
-purpose comes first: the edges that are heavier than chance, the edges that keep
-distances short, and the edges inside groups are three different sets, and no
-method finds "the" backbone.
+backbone is a sparser network that keeps the edges that matter for a purpose. Choose
+the purpose first: the edges that are heavier than chance, the edges that keep
+distances short, and the edges inside groups are three different sets.
 
 .. _score-then-filter:
 
@@ -42,7 +40,7 @@ the attribute of every method.
 Reading the p-value of an edge
 ------------------------------
 
-**It answers one question, that of the null model.** A :term:`null model` is a random
+**It depends on the null model.** A :term:`null model` is a random
 version of the network that keeps some of its features. The p-value says how often this
 randomness alone gives a weight at least as large. An edge can be significant under one
 null and not under another without contradiction.
@@ -57,15 +55,16 @@ nodes, such as the marginal likelihood filter, then need a stricter correction;
 :ref:`choosing-sparse` says which tests, why, and how. The disparity filter looks only at
 the edges that exist and does not need it.
 
-**It is only as good as the null.** Many tests treat weights as counts of
+**The null may not fit.** Many tests treat weights as counts of
 independent events. Counts that come in bursts vary more, and then noise passes the
 test (:ref:`choosing-null-fits`). :func:`~nx_backbone.check_null` compares the network
 with simulations of the null.
 
-**The unit matters for counts.** Hours or minutes, trips or passengers: the count models
-give different results. Set the weight of one event with ``unit=``. The disparity
-filter depends only on shares. :doc:`user_guide/weight_transforms` lists what
-rescaling and transforming weights does to each method.
+**For counts, the unit changes the result.** The count models give different results for
+hours and for minutes, or for trips and for passengers. Set the weight of one event with
+``unit=``. The disparity filter depends only on shares.
+:doc:`user_guide/weight_transforms` lists what rescaling and transforming weights does to
+each method.
 
 **Weak edges can be findings too.** With ``signed=True``, most of the tests also find edges
 that are weaker than expected:
@@ -101,8 +100,8 @@ keeps, so these features decide what the p-value means:
   of this package.
 - **All edges and all weights**, in :func:`~nx_backbone.gloss_filter` (Radicchi et
   al., 2011), which keeps the edges and draws each weight from all the weights.
-- **The total of a pair**, in :func:`~nx_backbone.direction_filter`: how is it split
-  between the two directions?
+- **The total of a pair**, in :func:`~nx_backbone.direction_filter`, which tests how it
+  is split between the two directions.
 
 :func:`~nx_backbone.glab_filter` (Zhang et al., 2014), in
 :mod:`~nx_backbone.hybrid`, tests an edge's share of the shortest paths instead of its
@@ -153,9 +152,9 @@ Does the network around an edge support it?
 The :mod:`~nx_backbone.proximity` methods look at edges, not weights. Most, such as
 :func:`~nx_backbone.jaccard_backbone` and :func:`~nx_backbone.adamic_adar_index`, count
 the neighbors that two linked nodes share: many inside a group, few on a :term:`bridge`.
-:func:`~nx_backbone.ricci_curvature_backbone` also sees neighbors that are linked to
-each other. :func:`~nx_backbone.link_reliability` (Guimerà & Sales-Pardo, 2009) asks how
-likely the edge is under models that divide the whole network into groups, so it also
+:func:`~nx_backbone.ricci_curvature_backbone` also uses neighbors that are linked to
+each other. :func:`~nx_backbone.link_reliability` (Guimerà & Sales-Pardo, 2009) estimates
+how likely the edge is under models that divide the whole network into groups, so it also
 works where linked nodes share no neighbors, as in two-mode networks.
 
 For networks without weights, :mod:`~nx_backbone.unweighted` turns such scores into

@@ -55,9 +55,9 @@ def _pvalue_caption() -> str:
     _, p = _pvalues()
     kept = int((p < ALPHA).sum())
     return (
-        "Most edges are nowhere near significant. The "
-        ":func:`~nx_backbone.disparity_filter` p-values of all "
-        f"{p.size} edges (median {np.median(p):.2f}); "
+        "The :func:`~nx_backbone.disparity_filter` p-values of all "
+        f"{p.size} edges. Most are far from significant (median "
+        f"{np.median(p):.2f}), and "
         f":func:`~nx_backbone.threshold_filter` at ``{ALPHA}`` keeps only the "
         f"{kept} edges left of the line ({kept / p.size:.0%}). Under this "
         "null a node spreads its strength at random over its edges, so an "
@@ -159,13 +159,12 @@ def _compared_caption() -> str:
     G, rows = _compared()
     (most, n_most, _), (least, n_least, _) = rows[0], rows[-1]
     return (
-        f"Same graph, same α = {ALPHA}, very different backbones: the edges "
-        "each method keeps, from the "
+        f"The edges each method keeps at α = {ALPHA}, from the "
         ":func:`~nx_backbone.compare_backbones` call above (``mla`` and ``mdl`` use "
         "their keep flags, not a p-value). They range from "
         f"{n_most} ({most}) to {n_least} ({least}) of "
-        f"{G.number_of_edges()}, because each null model asks a different "
-        "question of the same weights."
+        f"{G.number_of_edges()}, because the methods use the same weights in "
+        "different ways."
     )
 
 

@@ -92,7 +92,7 @@ def _caption() -> str:
     s = _stats()
     pairs = " and ".join("{" + f"{u}, {v}" + "}" for u, v in s["busiest"])
     return (
-        f"A sub-hypergraph, not a projection. Left, the {s['hyperedges']} hyperedges of "
+        f"Left, the {s['hyperedges']} hyperedges of "
         "``H2`` and which backbone keeps each: "
         f":func:`~nx_backbone.mdl_hypergraph_backbone` keeps {s['global']}, "
         ":func:`~nx_backbone.local_mdl_hypergraph_backbone` (majority) keeps "

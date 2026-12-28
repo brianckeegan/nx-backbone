@@ -5,13 +5,13 @@ Telling a null model what you know
 ==================================
 
 A backbone method keeps the edges that its **null model** does not explain.
-If you already know why some edges are heavy, a null model that does not
-know it will report your own knowledge back to you: people in the same
-department talk more, and towns that are close trade more.  To find
-anything else, the null model has to be told.
+If you already know why some edges are heavy, a null model without that
+knowledge leads to a backbone of edges that you expected: people in the same
+department talk more, and towns that are close trade more.  To find anything
+else, put what you know into the null model.
 
-This page continues :ref:`tutorial-statistical-nulls`, which compares the
-null models as they are.  Here we change them:
+This page continues :ref:`tutorial-statistical-nulls`, which compares the null
+models as they are, and shows how to change them:
 
 1. **known groups**, with ``hypergeometric_filter(groups=...)``;
 2. **distances and other facts about pairs**, with ``covariate_filter``;
@@ -81,9 +81,10 @@ def table(header, rows):
 # Known groups
 # ------------
 #
-# Zachary's karate club has 34 members, linked by the number of settings in
-# which they met.  The club later split into two factions, and NetworkX
-# stores the side each member took as the node attribute ``"club"``.
+# Zachary's karate club has 34 members, and the weight of an edge is the
+# number of settings in which two of them met.  The club later split into
+# two factions, and NetworkX stores the side each member took as the node
+# attribute ``"club"``.
 #
 # :func:`~nx_backbone.hypergeometric_filter` compares each weight with what
 # the activity of the two members explains.  With ``groups=``, it also holds
@@ -212,21 +213,20 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Without the factions, the backbone rediscovers the split: people met inside
-# their own faction.  With them, that is expected, and the filter turns to
-# what the split does not explain, which includes most of the ties that
-# cross it.  Neither backbone is better.  The first describes the club, the
-# second its exceptions.
-#
-# Two cautions:
+# Without the factions, the backbone shows the split: people met inside their
+# own faction.  With them, that is expected, and the filter keeps what the
+# split does not explain, which includes most of the edges that cross it.
+# Neither backbone is better: the first describes the club, the second its
+# exceptions.
 #
 # - **The groups must come from outside the weights.**  Groups found by
 #   community detection in the same network were chosen to have heavy edges
-#   inside, and the p-values do not account for that choice.  (Even here, one
-#   can argue: the split was recorded later, but these ties shaped it.)
+#   inside, and the p-values do not account for that choice.  (Even here this
+#   is open to argument: the split was recorded later, but these contacts
+#   shaped it.)
 # - **This network is sparse**, so p < 0.05 is a weak test, for the reason
-#   given in :ref:`sparse-networks`.  Count every pair as a test and little
-#   is left of either backbone:
+#   given in :ref:`sparse-networks`.  With every pair counted as a test,
+#   little is left of either backbone:
 
 n_pairs = K.number_of_nodes() * (K.number_of_nodes() - 1) // 2
 for label, groups in [("Activity only", None), ("Activity and factions", "club")]:
@@ -249,17 +249,16 @@ assert strict.number_of_edges() < 6
 # Distances and other facts about pairs
 # -------------------------------------
 #
-# Not every fact is a group.  Distance is a number for each *pair* of nodes,
-# and so are a shared language, a difference in age or the years two firms
-# have been neighbors.  :func:`~nx_backbone.covariate_filter` takes any number
-# of them.  It fits how much each one raises or lowers the weights, together
-# with the activity of the nodes, and asks which edges are heavier than all
-# of that predicts.
+# Distance is a number for each *pair* of nodes, and so are a shared language,
+# a difference in age or the years two firms have been neighbors.
+# :func:`~nx_backbone.covariate_filter` takes any number of them.  It fits how
+# much each one raises or lowers the weights, together with the activity of
+# the nodes, and tests which edges are heavier than all of that predicts.
 #
-# To see whether it works we need to know the answer, so we simulate 50 towns
-# on a map.  Trade between two towns grows with their sizes and falls with
-# their distance.  Twelve pairs, chosen at random, are **partners**: they
-# trade five times as much as that.
+# The example simulates 50 towns on a map, so that the right answer is known.
+# Trade between two towns grows with their sizes and falls with their
+# distance.  Twelve pairs, chosen at random, are **partners**: they trade
+# five times as much as that.
 
 
 def simulate_trade(n=50, partners=12, seed=0):
@@ -382,7 +381,7 @@ figures.show(
     alt=(
         "Two maps of the simulated towns, larger dots for towns that trade "
         f"more. Left, the null model knows only sizes: {_sizes[2]} ordinary "
-        "edges are kept, dashed, nearly all short links between close towns, "
+        "edges are kept, dashed, nearly all of them short, between close towns, "
         f"and {_sizes[1]} partner edges. Right, it also knows distance: only "
         f"{_both[1]} partner edges are kept, drawn solid, and "
         f"{12 - _both[1]} are missed, drawn dotted."
@@ -396,20 +395,20 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Given only the sizes of the towns, the backbone is a list of neighbors.
-# That is true and not news.  Given the distances too, every edge that is
-# left is a partnership, though half of them are too small to be told from
-# chance.
+# Given only the sizes of the towns, the backbone is a list of neighbors,
+# which is correct but nothing new.  Given the distances too, every edge
+# that is left is a partnership, though half of them are too small to be
+# told from chance.
 #
-# This is a favorable case.  We gave the filter the one fact that shapes the
+# This is a favorable case: the filter has the one fact that shapes the
 # trade, in the right form, on a dense network of independent counts.  The
-# docstring of :func:`~nx_backbone.covariate_filter` has measurements of less
-# kind ones: on sparse networks there is no gain over the strengths alone.
-# Three rules follow from how it works:
+# docstring of :func:`~nx_backbone.covariate_filter` has measurements of
+# harder ones: on sparse networks there is no gain over the strengths alone.
+# When you use it:
 #
-# - **Give a value for every pair**, not only the linked ones.  That two
-#   close towns do *not* trade is evidence too.
-# - **Only use facts that do not depend on the weights.**
+# - **Give a value for every pair**, not only for those with an edge.  That
+#   two close towns do *not* trade is evidence too.
+# - **Use only facts that do not depend on the weights.**
 # - **For groups, use** ``hypergeometric_filter(groups=...)``.  It holds the
 #   weight between every two groups fixed, where a covariate such as "same
 #   group" has one effect for all of them.
@@ -427,9 +426,9 @@ figures.show(
 # each co-appearance were really several events (several scenes, say), the
 # unit would be smaller than 1.
 #
-# For this and the next two sections we go back to the co-appearance network
-# of Les Misérables, whose weights are counts, and to p < 0.05 without a
-# correction, because only the change in the backbone matters here.
+# This and the next two sections use the co-appearance network of Les
+# Misérables, whose weights are counts, and p < 0.05 without a correction,
+# because only the change in the backbone matters here.
 
 L = nx.les_miserables_graph()
 METHODS = {
@@ -520,12 +519,12 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# The unit is part of the model, not a detail: if your weights are minutes,
-# dollars or shares rather than counts, decide what one event is before you
-# trust these methods, and report it.  Events should also be independent.
-# If messages come in bursts, one event is a conversation and not a message,
-# and no ``unit=`` can turn one into the other after the fact;
-# :ref:`the validation tutorial <cv-null>` shows what goes wrong.
+# The unit is part of the model: if your weights are minutes, dollars or
+# shares, decide what one event is before you trust these methods, and
+# report it.  Events should also be independent.  If messages come in
+# bursts, one event is a conversation and not a message, and no ``unit=``
+# can turn one into the other; :ref:`the validation tutorial <cv-null>`
+# shows what goes wrong.
 #
 # .. _an-evenness:
 #
@@ -584,7 +583,7 @@ def draw_concentration(mode):
     ax.set_xticks([0.1, 0.3, 1, 3, 10], ["0.1", "0.3", "1", "3", "10"])
     ax.set_xlabel("Heterogeneity parameter a (log scale)")
     ax.set_ylabel(f"Edges kept at alpha = {ALPHA}")
-    ax.set_title("Disparity filter backbone size as the null model loosens")
+    ax.set_title("Disparity filter backbone size as the null model varies")
     ax.grid(True, axis="y")
     fig.tight_layout()
     return fig
@@ -621,15 +620,15 @@ figures.show(
 # Transforming the weights
 # ------------------------
 #
-# :func:`~nx_backbone.transform_weights` returns a copy of the graph
-# with transformed weights, for example ``log(1 + w)`` to tame a heavy tail.
-# Which backbones does that change?  It depends on what each method reads
-# from a weight: only the order of a node's weights (LANS), a node's shares
-# (disparity), or counts of events (the count models).  We compare the
-# original weights, every weight times 4 (a change of scale), and
-# ``log(1 + w)`` (an increasing but nonlinear transform).  The Pólya filter
-# is given its fitted *a* from the original weights, because its fit needs
-# integer weights.
+# :func:`~nx_backbone.transform_weights` returns a copy of the graph with
+# transformed weights, for example ``log(1 + w)`` to shorten a heavy tail.
+# Whether that changes a backbone depends on what the method reads from a
+# weight: only the order of a node's weights (LANS), a node's shares
+# (disparity), or counts of events (the count models).  The next cell
+# compares the original weights, every weight times 4 (a change of scale),
+# and ``log(1 + w)`` (an increasing but nonlinear transform).  The Pólya
+# filter is given its fitted *a* from the original weights, because its fit
+# needs integer weights.
 
 VARIANTS = {
     "original": L,
@@ -681,20 +680,19 @@ assert transformed["GloSS", "4 w"] == transformed["GloSS", "original"]
 # sphinx_gallery_end_ignore
 
 # %%
-# Three behaviors, as the invariance table in
-# :doc:`/user_guide/weight_transforms` predicts:
+# The results agree with the invariance table in
+# :doc:`/user_guide/weight_transforms`:
 #
 # - **LANS** uses only the order of each node's weights, so neither
 #   transform changes it.
 # - The **disparity filter** uses shares, which a change of scale leaves
-#   alone and ``log(1 + w)`` does not.  After the transform it tests whether
-#   the shares of the *log*-weights are even: a different hypothesis, which
-#   may be the one you want, but which should be reported as such.
+#   alone and ``log(1 + w)`` does not.  After the transform it tests
+#   whether the *log*-weights are a random split of their sum: a different
+#   hypothesis, which may be the one you want, but report it as such.
 # - The **count models** change under both.  Multiplying every weight by 4
 #   is exactly the same as ``unit=1/4`` above, and after ``log(1 + w)`` the
-#   weights are no longer counts at all, which is why those methods warn.
-#   Use ``unit=`` for a change of unit, and do not feed them transformed
-#   weights.
+#   weights are no longer counts, so those methods warn.  Use ``unit=`` for
+#   a change of unit, and do not feed them transformed weights.
 # - The **Pólya filter** reads integer weights as urn draws, so it changes
 #   under both, like the count models.  **GloSS** draws its null weights
 #   from the network's own weights, so a change of scale moves the null
@@ -704,8 +702,8 @@ assert transformed["GloSS", "4 w"] == transformed["GloSS", "original"]
 # %%
 # .. _an-knobs:
 #
-# Which knob to turn
-# ------------------
+# Choosing what to change
+# -----------------------
 #
 # - **Something known makes some pairs heavy.**  Put it in the null model, and
 #   report both backbones if the difference is of interest: groups in
@@ -714,11 +712,10 @@ assert transformed["GloSS", "4 w"] == transformed["GloSS", "original"]
 # - **The weights are counts of something larger or smaller than one event.**
 #   Set ``unit=``.
 # - **The disparity filter keeps too little or too much.**  Fit ``a="ml"``
-#   once and report it.  Do not turn *a* until the backbone looks right: that
-#   is choosing the result.
+#   once and report it.  Do not change *a* until the backbone looks right:
+#   that is choosing the result.
 # - **The weights have a heavy tail.**  Leave them alone for a count model,
-#   and pick a method that suits them.  A transform changes the hypothesis,
-#   not the noise.
+#   and pick a method that suits them.  A transform changes the hypothesis.
 #
 # Whatever you change, check the result: :func:`~nx_backbone.check_null`
 # simulates the null model you ended up with and compares it with your

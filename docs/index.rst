@@ -15,11 +15,12 @@ nx-backbone
 
 Many networks have too many edges to see or to study. A *backbone* keeps the edges that
 matter for a question and drops the rest. ``nx-backbone`` has methods for weighted,
-unweighted, directed, bipartite, temporal and higher-order (hypergraph) networks. They
-work the same way: a method scores every edge of a NetworkX graph, and a filter keeps
-the edges that pass.
+unweighted, directed, bipartite, temporal and higher-order (hypergraph) networks. Almost
+all work the same way: a method scores every edge of a NetworkX graph, and a filter keeps
+the edges that pass. The hypergraph methods take a list of groups and return the ones to
+keep.
 
-**New here?** Read these four, in this order:
+**New here?** Read these in order:
 
 1. :doc:`install`
 2. :doc:`quickstart`: a first backbone, and one from your own file

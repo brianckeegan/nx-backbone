@@ -34,16 +34,10 @@ they differ from Section 2 below, these decisions win:
 
 ## Original report: Filtering-inspired network backbone methods for `nx_backbone`: proposals
 
-**Scope.** I read five state-estimation and signal-filtering papers and checked which of their
-techniques carry over to network backbone extraction in `nx_backbone` (current `main`,
-`d6a935b`). I read `README.md`, `docs/concepts.rst`, `docs/roadmap.rst`, `nx_backbone/__init__.py`
-(`__all__`), `bipartite.py` (`fdsm`, `fastball`, `_fdsm_tails`, `_curveball_trades`,
-`backbone_from_projection`), `filters.py` (`threshold_filter`, `multigraph_to_weighted`,
-`consensus_backbone`), `tests/test_api_contract.py` and the header of `describe.py`. I did not
-modify the repository.
+**Scope.** This report covers five papers on state estimation and signal filtering, and which of
+their techniques carry over to network backbones in `nx_backbone` (`main` at `d6a935b`).
 
-**Bottom line.** None of the papers is about networks. Three ideas carry over in a way that solves
-a real, current gap in the library:
+**Summary.** None of the papers is about networks. Three ideas fill a gap in the library:
 
 1. **Temporal backbones by state-space smoothing of per-snapshot significance.** The library has no
    temporal input at all.
@@ -67,14 +61,13 @@ A runnable prototype backs the main proposal (P1): [`docs/design/prototypes/kalm
 | **FK** | Fearnhead, P. & Künsch, H. R. (2018). Particle Filters and Data Assimilation. *Annu. Rev. Stat. Appl.* 5:421–49. doi:10.1146/annurev-statistics-031017-100232 | Equation numbers below are FK's own. |
 | **SV** | Schneider, K. & Vasilyev, O. V. (2010). Wavelet Methods in Computational Fluid Dynamics. *Annu. Rev. Fluid Mech.* 42:473–503. doi:10.1146/annurev-fluid-121108-145637 | Equations (1)–(13). |
 | **AAK** | Anagnostaki, I., Anastassopoulos, V. & Koukiou, G. (2026). Applications of the Kalman Filter in Physical Processes: A Review. *Applied Sciences* 16(10), 4649. doi:10.3390/app16104649 (received 9 Mar 2026, published 8 May 2026) | Volume and year confirmed on the PDF: "Appl. Sci. 2026, 16, 4649". |
-| **ZC** | Chen, Z. (2003). Bayesian Filtering: From Kalman Filters to Particle Filters, and Beyond. Technical report, Communications Research Laboratory, McMaster University (69 pp.) | PDF metadata: "Technical Report, 2003". The manuscript header says "MANUSCRIPT". The two-column extraction garbles some equation numbers, so where I am unsure I cite the section. |
+| **ZC** | Chen, Z. (2003). Bayesian Filtering: From Kalman Filters to Particle Filters, and Beyond. Technical report, Communications Research Laboratory, McMaster University (69 pp.) | PDF metadata: "Technical Report, 2003". The manuscript header says "MANUSCRIPT". The two-column extraction garbles some equation numbers, so doubtful ones are cited by section. |
 | **WS** | Wills, A. G. & Schön, T. B. (2023). Sequential Monte Carlo: A Unified Review. *Annu. Rev. Control Robot. Auton. Syst.* 6:159–82. doi:10.1146/annurev-control-042920-015119 | Equations (1)–(80), Algorithm 1. |
 
 **Citation discipline.** References outside the five papers are marked in two ways:
 
-- **(exists)**: I verified title, authors and year in OpenAlex in this session. Any statement about
-  the paper's *content* is from memory and was not re-read, so content claims carry **(unverified)**
-  where they matter.
+- **(exists)**: title, authors and year were checked in OpenAlex. The paper itself was not read for
+  this report, so claims about its content carry **(unverified)** where they matter.
 - **(unverified)**: not checked at all.
 
 ---
@@ -151,10 +144,10 @@ currently have two choices:
 
 There is no principled middle ground in the library. Temporal-backbone methods exist in the
 literature: Kobayashi, Takaguchi & Barrat (2019, *Nat. Commun.*) (exists) and Nadini, Bongiorno, Rizzo
-& Porfiri (2019, *Nonlinear Dyn.*) (exists). From memory, both build temporal null models of node
-activity rather than smoothing per-snapshot evidence (unverified). A brief OpenAlex search found no
+& Porfiri (2019, *Nonlinear Dyn.*) (exists). Both seem to build temporal null models of node
+activity rather than smooth per-snapshot evidence (unverified). A brief OpenAlex search found no
 state-space or Kalman *backbone* method. Xu & Hero (2014, *IEEE JSTSP*, "Dynamic stochastic
-blockmodels") (exists) applies Kalman-type filtering to block-level probabilities, from memory with
+blockmodels") (exists) applies Kalman-type filtering to block-level probabilities, probably with
 an extended Kalman filter (unverified). That is a precedent for Kalman filtering of network models,
 not of edge backbones. **Treat P1 as a novel adaptation.**
 
@@ -191,7 +184,7 @@ the signal-to-noise ratio q is unknown.
    smoother (§IV-B remarks). FK §6 Eq 14 is the general backward recursion; its linear-Gaussian case
    is RTS. `mode="filter"` uses only the past, for streaming (WS Table 1: filtering versus
    smoothing densities).
-4. **Exact null test.** This is the key point. With q fixed, the smoothed mean m_{t|T} = Σ_s a_{ts} y_s
+4. **Exact null test.** With q fixed, the smoothed mean m_{t|T} = Σ_s a_{ts} y_s
    is **linear in y**, with weights that depend only on q and the edge's missingness pattern. Under
    H0 (x ≡ 0, so y_s iid N(0, 1)):
 
@@ -217,12 +210,12 @@ the signal-to-noise ratio q is unknown.
    will prefer this, since pooled maximum likelihood over mostly-null edges pushes q toward 0.
 6. **Extra outputs.** `kalman_score` = m/sd₀ (the z-statistic), `kalman_level` = m_{t|T},
    `kalman_level_sd` = √P_{t|T} (Bayesian uncertainty, for plotting), and
-   `kalman_innovation` = ν_t/√S_t. The last is a burst or change indicator, an "innovation-based
-   test" in the sense the brief asked about. It is calibrated only under the fitted model, not under
+   `kalman_innovation` = ν_t/√S_t. The last is a burst or change indicator, an
+   "innovation-based test". It is calibrated only under the fitted model, not under
    the null. Whiteness of standardized innovations serves as a model diagnostic: ZC §IV-B,
    footnote 29, notes that the optimality of a filter can be judged by how white its innovations are.
 
-**Honest framing.** For fixed q, P1 is a **time-localized weighted Stouffer combination** of
+**Relation to known tests.** For fixed q, P1 is a **time-localized weighted Stouffer combination** of
 per-snapshot evidence. Its kernel is close to a two-sided exponential whose width is set by q.
 Two limits make this explicit: q → 0 gives plain Stouffer over all observed snapshots, and q → ∞
 gives the per-snapshot test. Both follow from the recursions; they are listed as validation tests
@@ -327,7 +320,7 @@ exactly this, made exact by the discrete state.
 Newman (2017, *EPJ B*, "Random graph models for dynamic networks") (exists) and Barucca, Lillo,
 Mazzarisi & Tantari (2018, *J. Stat. Mech.*, "Disentangling group and link persistence in dynamic
 stochastic block models") (exists). From memory, they include Markov link-persistence mechanisms
-(unverified). Using an HMM as a *backbone-membership smoother* is, as far as I know, a novel use
+(unverified). Using an HMM as a *backbone-membership smoother* may be a new use
 (unverified).
 
 **Dependencies.** numpy only. It could be pure Python, but vectorizing over edges needs numpy.
@@ -365,8 +358,8 @@ It is less central than P1 because it smooths decisions rather than evidence.
 p < alpha/m for m pairs. When trials < m/alpha − 1, **no** pair can pass Holm or Bonferroni,
 whatever the data.
 
-I ran this on a synthetic 60 × 80 incidence matrix with a planted 10-agent block (scratch run on
-`main`). With `trials=1000`:
+On a synthetic 60 × 80 incidence matrix with a planted 10-agent block (a run on `main` that is
+not committed), with `trials=1000`:
 
 - 1,770 pairs; alpha/m = 2.8·10⁻⁵, floor = 10⁻³.
 - 44 pairs sat at the floor.
@@ -389,7 +382,7 @@ On Davis Southern Women the floor does not bind: the minimum fdsm p was ≈ 0.00
 
 Sequential stopping (Besag & Clifford 1991, *Biometrika*, "Sequential Monte Carlo p-values")
 (exists) saves little here: each curveball sample scores *all* pairs at once, so per-pair early
-stopping does not reduce cost. I mention it only to explain why it is not proposed.
+stopping does not reduce cost, so it is not proposed.
 
 **Dependencies.** None new. scipy's `beta.ppf` gives Clopper–Pearson.
 
@@ -419,7 +412,7 @@ level sets. FK §3.4: sequential Monte Carlo samples "a sequence of intermediate
 π₀, π₁, …, π_n = π", with resampling, propagation by kernels P_t that leave π_t invariant, and
 reweighting. Del Moral, Doucet & Jasra (2006, *JRSS-B*) (exists) is the reference FK give. Cérou &
 Guyader (2007, *Stoch. Anal. Appl.*, "Adaptive multilevel splitting for rare event analysis")
-(exists) is the rare-event specialization; its details are from memory (unverified).
+(exists) is the rare-event specialization; its details are unverified.
 
 For a pair (i, j) with observed co-occurrence k* and current estimate at the floor:
 
@@ -454,7 +447,7 @@ variance formula above.
 importance weights (ZC §V-G.1, Eqs 58–60) and effective-sample-size monitoring (ZC §VI-A, N_eff).
 It gives independent samples with no burn-in. But it does not cure the rare-event floor unless the
 proposal is tilted toward {C_ij ≥ k*} per pair. It needs a new sampler, and its weights degenerate
-for large tables (FK §5.1). I deferred it in favor of splitting, which reuses
+for large tables (FK §5.1). It is deferred in favor of splitting, which reuses
 `_curveball_trades` unchanged apart from the constraint check.
 
 **Dependencies.** numpy and scipy, as now.
@@ -479,7 +472,7 @@ trivially.
   must probe this; a mitigation is to allow compound moves.
 - **Cost per pair.**
 - **Value.** The value depends on how often users need exact FDSM at small alpha. Neal, Domagalski &
-  Sagan (2021), already cited in the README, compare alternatives to FDSM; from memory they find
+  Sagan (2021), already cited in the README, compare alternatives to FDSM and seem to find
   SDSM a close approximation (unverified). For many users, `sdsm` is the practical answer.
 - **GloSS-style global nulls** (Radicchi, Ramasco & Fortunato 2011, *Phys. Rev. E*) (exists) are not
   in the library. The splitting estimator is generic for any simulation null with a level-set move
@@ -532,7 +525,7 @@ thresholding keeps localized jumps sharp (SV §2.2; SV §1 on localized, intermi
 **Intended use.** Denoise first, then backbone:
 `[nb.disparity_filter(H, weight="wavelet_weight") for H in nb.wavelet_denoise(snaps)]`, or feed P1.
 
-**Why low priority, honestly.** Wavelet shrinkage is **not a backbone criterion**. The scaling
+**Why low priority.** Wavelet shrinkage is not a backbone criterion. The scaling
 coefficient (the edge's mean level) is never thresholded, so a weak constant edge and a strong
 constant edge are both untouched. Deciding which is significant remains the static scorer's job.
 Other limits:
@@ -542,7 +535,7 @@ Other limits:
 - P1 already covers the main use (temporal pooling) with exact null calibration.
 
 **Dependencies.** None for Haar (numpy). PyWavelets could be an optional lazy import for other
-families (`wavelet="db4"`) behind a new `[wavelet]` extra. I recommend **not** adding it at first:
+families (`wavelet="db4"`) behind a new `[wavelet]` extra. It should not be added at first:
 Haar is the natural basis for piecewise-constant tie strength, and an extra dependency is not
 justified until users ask for smoother wavelets.
 
@@ -578,7 +571,7 @@ discount-factor evolution. The conjugate family keeps the filter finite-dimensio
   unnormalized conditional density is exponential-family.
 - ZC §VII-A: the conjugate latent process (Vidoni).
 - The Gamma–Poisson local-level form is Harvey & Fernandes (1989, *JBES*) (exists); its details are
-  from memory (unverified).
+  unverified.
 
 The recursions are:
 
@@ -620,7 +613,7 @@ Overlap with P1.
 |---|---|
 | **Particle filters for edge states**: bootstrap, SIR and auxiliary filters (FK §§3.1–3.2, Eqs 9–11; WS §§3.1–3.5, Algorithm 1, Eq 70; ZC §VI) | Each edge's latent state is scalar, and the useful models are linear-Gaussian (P1), conjugate (P6) or finite-state (P2), all with *exact* filters. For non-conjugate 1-D models a grid filter is better: ZC §V-G notes that the Monte Carlo error O(N^{-1/2}) is slower than deterministic quadrature's O(N^{-1}) in one dimension. A cost of E·T·N in Python is prohibitive. A *joint* all-edges state is high-dimensional, where particle filters collapse (FK §5.1; WS §3.6: impractical beyond n_x ≈ 10). |
 | **Particle MCMC**: particle marginal Metropolis–Hastings and particle Gibbs (FK §7.2; WS §4.1, Eq 80) | Built for intractable likelihoods. Here the likelihood is exact via the Kalman prediction-error decomposition (WS Eq 75 evaluated in closed form). Not needed. |
-| **Ensemble Kalman filter / data assimilation as "null prior + observed weights"** (FK §3.5, Eq 12, §5.2–5.3, §6.2; AAK §4.1; this was candidate (d) in the brief) | A static graph has no dynamical model to propagate an ensemble. With H = I, the Kalman update of (null expectation, observation) is plain Gaussian shrinkage in closed form and needs no ensemble. Its useful core is already inside P1 (the null enters through per-snapshot z-scores) and P6 (the exposure). Using null-model samples (for example FDSM draws) as an ensemble to estimate an edge-by-edge covariance would mean n_ens ≪ E samples. That is exactly the covariance-instability regime FK §5.2 describes (spurious off-diagonal terms, needing inflation or tapering). The output would be a shrunken weight with no significance interpretation. Localization on graph distance (FK §5.3) solves a problem we do not have. |
+| **Ensemble Kalman filter / data assimilation as "null prior + observed weights"** (FK §3.5, Eq 12, §5.2–5.3, §6.2; AAK §4.1) | A static graph has no dynamical model to propagate an ensemble. With H = I, the Kalman update of (null expectation, observation) is plain Gaussian shrinkage in closed form and needs no ensemble. Its useful core is already inside P1 (the null enters through per-snapshot z-scores) and P6 (the exposure). Using null-model samples (for example FDSM draws) as an ensemble to estimate an edge-by-edge covariance would mean n_ens ≪ E samples. That is exactly the covariance-instability regime FK §5.2 describes (spurious off-diagonal terms, needing inflation or tapering). The output would be a shrunken weight with no significance interpretation. Localization on graph distance (FK §5.3) solves a problem we do not have. |
 | **Extended, unscented, cubature and Kalman–Bucy filters; MMAE and IMM banks; quantum Kalman filters** (AAK §3, §§5–8; ZC §IV-C, §VII-C) | The proposed models are linear or conjugate, so there is no nonlinearity to linearize. Snapshot data are discrete-time. IMM's mode switching is captured exactly by P2's discrete HMM. The Gaussian Sum Filter idea survives only as P1's optional robust variant. |
 | **Quasi-Monte Carlo filters, transport filters, differentiable particle filters, twisting potentials** (FK §3.3, §3.7.1; WS §5) | No corresponding network problem. Twisting is conceptually P4's "concentrate on the tail" idea, but gives no additional practical algorithm here. |
 | **Plain sequential importance sampling for fixed-margin tables** (Chen et al. 2005; ZC §V-G.1, §VI-A) | Considered as the P4 alternative and deferred: it needs a new sampler, has no rare-event benefit without per-pair tilting, and its weights degenerate on large tables. |
@@ -636,7 +629,7 @@ Overlap with P1.
 |---|---|---|---|
 | **FK** (Fearnhead & Künsch 2018) | **Substantial.** The most useful of the five. | Eqs 1–2 (state space); Eq 6 (one-step predictive, used for likelihood and innovations); Eqs 7–8 (predict and update); §3.1 (resampling, unbiased normalizing constant); §3.4 (SMC over intermediate distributions); §3.5 (Kalman update and gain); §3.7.3 (robust filters); §6.1 and Eq 14 (forward-backward smoothing; discrete HMM analogue). Its negative results (§5.1 weight collapse, §5.2 EnKF covariance instability) underpin several rejections. | P1, P2, P4; rejections |
 | **WS** (Wills & Schön 2023) | **Modest.** It largely duplicates FK; no technique is uniquely taken from it. | Eqs 30–33 (Bayes filter); Eq 37 (importance-sampling identity); Eq 75 (prediction-error likelihood, used for estimating q and δ); Eqs 76–77 (EM, the pattern for Baum–Welch); Table 1 (filter versus smoother modes); §3.6 (dimension caveat). | P1, P2, P6 (supporting); rejections |
-| **AAK** (Anagnostaki et al. 2026) | **Low.** A textbook derivation plus physics applications. The applications (thermo-fluids, electromagnetism, high-energy physics, quantum, astrophysics) offer nothing transferable. | Eqs 10–11, 16, 18 (innovation), S_k (§2.3.5), Eq 31 (gain), Eq 32, Eqs 33 and 36. **Eq 23 (Joseph form, valid for any gain)** is genuinely useful: it gives P1's exact null variance in filter mode. §8.2 Gaussian Sum Filter suggests P1's robust option. §3 IMM is the conceptual link to P2. | P1 (supporting); P2 (conceptual) |
+| **AAK** (Anagnostaki et al. 2026) | **Low.** A textbook derivation plus physics applications. The applications (thermo-fluids, electromagnetism, high-energy physics, quantum, astrophysics) offer nothing transferable. | Eqs 10–11, 16, 18 (innovation), S_k (§2.3.5), Eq 31 (gain), Eq 32, Eqs 33 and 36. **Eq 23 (Joseph form, valid for any gain)** gives P1's exact null variance in filter mode. §8.2 Gaussian Sum Filter suggests P1's robust option. §3 IMM is the conceptual link to P2. | P1 (supporting); P2 (conceptual) |
 | **ZC** (Chen 2003) | **Moderate.** The broadest toolbox. | Eqs 23–25 (recursion); §IV-B (Kalman, gain Eq 38, RTS remark, footnote 29 on innovation whiteness as a diagnostic); §IV-C.1 Theorem 1 / Eq 47 and §VII-A (conjugate finite-dimensional filters); §V-C Eqs 50–52 and §VII-E (exact grid and HMM filters, Baum–Welch, Viterbi); §V-G Eq 57 (Monte Carlo error rate) and Eqs 58–62 with footnote 40 (importance sampling, zero-variance proposal); §VI-A (N_eff); §VII-C (IMM). | P1, P2, P3, P4, P6; rejections |
 | **SV** (Schneider & Vasilyev 2010) | **Low–moderate.** Only the denoising part transfers, and only to edge *time series*. All CFD numerics are irrelevant, and graph wavelets are not covered. | Eqs 1–4 (expansion, thresholding filter, error bound); §2.2 (Donoho–Johnstone denoising); §4.1 (CVE threshold σ√(2 ln N), iterative σ estimation, coherent/incoherent split Eq 11); §2.1 (second-generation wavelets for irregular sampling); §4.2 (scale-dependent statistics); §5.2 (nonlinear versus linear filtering); §3.6 (non-tensorial wavelets immature, which supports rejecting graph wavelets). | P5; rejections |
 

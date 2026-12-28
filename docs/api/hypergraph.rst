@@ -7,11 +7,10 @@ hyperedges (each hyperedge an iterable of node labels); the backbone is returned
 as a list of :class:`frozenset` hyperedges inside a
 :class:`~nx_backbone.HypergraphBackbone` result.
 
-The :func:`~nx_backbone.mdl_hypergraph_backbone` method implements the
-parameter-free, information-theoretic (minimum description length) backbone of
-Kirkley, Felippe, Malizia & Battiston (2026), which prunes nested and redundant
-hyperedges and naturally extends to weighted hypergraphs.
-:func:`~nx_backbone.local_mdl_hypergraph_backbone` is its local variant
+The :func:`~nx_backbone.mdl_hypergraph_backbone` method implements the parameter-free,
+information-theoretic (minimum description length) backbone of Kirkley, Felippe, Malizia
+& Battiston (2026), which prunes nested and redundant hyperedges and extends to weighted
+hypergraphs. :func:`~nx_backbone.local_mdl_hypergraph_backbone` is its local variant
 (Appendix E of the paper), which backbones each node's neighborhood separately.
 
 For a narrative walk-through with figures, see

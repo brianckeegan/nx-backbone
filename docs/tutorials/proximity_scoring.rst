@@ -2,11 +2,11 @@ Proximity-Based Edge Scoring
 ============================
 
 Are the two ends of an edge in the same group, or does the edge bridge two groups? The
-proximity methods answer from the edges around it, not from its weight. High scores mean
-embedded in a group; low scores mean a bridge, or an accidental edge.
+proximity methods measure this from the edges around it, not from its weight. High
+scores mean embedded in a group; low scores mean a bridge, or an accidental edge.
 
-Two cautions first. The scores are not p-values. And keeping the high scores **removes
-bridges**, so the backbone can fall into pieces: do not study paths or diffusion on it.
+The scores are not p-values. Keeping the high scores **removes bridges**, so the
+backbone can fall into pieces: do not study paths or diffusion on it.
 
 .. seealso::
 
@@ -36,8 +36,8 @@ a share of the edges, with ``ascending=False`` because high is good::
 When another score is better
 ----------------------------
 
-**A shared hub should count for less.** Everybody knows a hub, so sharing one says
-little. :func:`~nx_backbone.resource_allocation_index` divides each common neighbor by
+**A shared hub should count for less.** A hub is a neighbor of many
+nodes, so sharing one says little. :func:`~nx_backbone.resource_allocation_index` divides each common neighbor by
 its degree, and :func:`~nx_backbone.adamic_adar_index` by the logarithm of it. Both are
 sums, so they grow with the degrees of the two ends::
 
@@ -46,7 +46,7 @@ sums, so they grow with the degrees of the two ends::
 
 **Few triangles.** In a sparse network many linked nodes share no neighbor, and all
 these edges tie at 0. :func:`~nx_backbone.ricci_curvature_backbone` (Ollivier, 2009; Ni
-et al., 2019) also counts neighbors that are linked to each other. It asks how far one
+et al., 2019) also counts neighbors that are linked to each other. It measures how far one
 node's neighbors have to be moved to become the other's, and is negative on many
 bridges. It takes up to a few milliseconds per edge, much more than the scores above.
 Where triangles are plentiful it gains little::

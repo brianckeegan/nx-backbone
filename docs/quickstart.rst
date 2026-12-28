@@ -15,8 +15,8 @@ Misérables*, linked by the number of chapters in which they appear together::
 
     G = nx.les_miserables_graph()
 
-**1. Score every edge.** The disparity filter asks which edges take an unusually large
-share of a character's appearances. It returns a copy of the graph with a
+**1. Score every edge.** The disparity filter tests whether an edge takes an unusually
+large share of a character's appearances. It returns a copy of the graph with a
 :term:`p-value` on each edge: how often a share this large would come up if each
 character's appearances were divided at random::
 
@@ -40,15 +40,13 @@ character's appearances were divided at random::
 
 The other nodes are still in the graph, but have no edge anymore.
 
-.. minigallery:: nx_backbone.disparity_filter
-
 Is it significant?
 ------------------
 
-Not yet. Each of the 254 edges got its own test. At 0.05, about one test in twenty passes
-even if there is nothing to find, so 9 edges can be chance. ``mtc`` (multiple-testing
-correction) makes the cutoff stricter. With ``"bh"``, the method of Benjamini and
-Hochberg, on average at most 5% of the edges you keep are there by chance::
+Not yet, because each of the 254 edges got its own test. At 0.05, at least one test
+in twenty passes on average even if there is nothing to find, so 9 edges can be chance. ``mtc``
+(multiple-testing correction) makes the cutoff stricter. With ``"bh"``, the method of
+Benjamini and Hochberg, on average at most 5% of the edges you keep are there by chance::
 
     corrected = nb.threshold_filter(scored, "disparity_pvalue", 0.05, mtc="bh")
     print(corrected.number_of_edges())
@@ -57,14 +55,14 @@ Hochberg, on average at most 5% of the edges you keep are there by chance::
 
     0
 
-Nothing passes. This is common for the disparity filter on a small network: the 9 edges
+No edge passes, which is common for the disparity filter on a small network. The 9 edges
 describe the network, but do not call them significant.
 
 **A test with more power.** These weights count events, chapters in which two characters
-meet. The marginal likelihood filter uses that. It asks whether two characters meet more
-often than expected if every meeting picked its characters at random, in proportion to
-how often they appear. This is a question about every pair of characters, also those who
-never meet, so ``n_tests`` tells the correction to count all pairs::
+meet, and the marginal likelihood filter uses that. It tests whether two characters meet
+more often than expected if every meeting picked its characters at random, in proportion
+to how often they appear. The test is about every pair of characters, also those who
+never meet, so set ``n_tests`` to the number of all pairs::
 
     scored = nb.marginal_likelihood_filter(G)
     pairs = len(G) * (len(G) - 1) // 2
@@ -111,7 +109,8 @@ correlations. If the backbone comes out empty, or keeps almost everything, see
 Other questions, other methods
 ------------------------------
 
-The pattern is always the same: score, then filter. The filter depends on the score.
+Other methods follow the same two steps, score and then filter. The filter depends on
+the score.
 
 **What keeps all distances the same?** This has a yes-or-no answer, so filter by the
 flag::
@@ -143,7 +142,7 @@ the backbone directly::
 Next steps
 ----------
 
-Read these two next:
+Read these next:
 
 1. :doc:`user_guide/choosing_method`: from your data and your question to one method
 2. :doc:`auto_examples/start_here/plot_hairball_to_backbone`: a case study, with figures,

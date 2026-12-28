@@ -2,10 +2,10 @@ Structural Backbone Methods
 ===========================
 
 A structural method keeps the edges that the network needs for something: short paths,
-connections, strong cores. There is no null model, no p-value and no claim that an edge
-is more than noise; for that, see :doc:`statistical_backbone`. This page asks what you
-want to keep and shows the methods for it, all on one network. For one recommendation
-per case, see :ref:`choosing-survive`.
+connections, strong cores. It has no null model and no p-value, so it does not claim
+that an edge is more than noise; for that, see :doc:`statistical_backbone`. This page
+groups the methods by what you want to keep and shows them on one network. For one
+recommendation per case, see :ref:`choosing-survive`.
 
 .. seealso::
 
@@ -234,7 +234,7 @@ out, so one call covers every threshold::
     print(f"s-core (s=20): {backbone.number_of_edges()} edges")
 
 **Node degree filter**: Keep only nodes whose degree meets a threshold.
-One pass: nodes that keep fewer edges afterward stay::
+The filter makes one pass, so nodes that keep fewer edges afterward stay::
 
     scored = nb.node_degree_filter(G, min_degree=2)
     backbone = nb.boolean_filter(scored, "node_degree_keep")

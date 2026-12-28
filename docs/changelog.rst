@@ -83,6 +83,38 @@ results stay the same; the first four entries say where they do not.
 - The README shows the network and the backbone of its examples. Two examples are new: the
   bipartite one kept no pair, and the temporal one used data that it did not define
   (#311).
+- A review by readers new to the package led to these changes:
+
+  - **New:** :doc:`user_guide/your_data`, from a table, a matrix or correlations to a
+    graph (#316); :ref:`own-network`, from a CSV file to a saved backbone (#319);
+    :ref:`empty-or-full`, for a backbone that has no edges or nearly all (#323); and a
+    :doc:`glossary` (#327).
+  - **Start here:** all pages name the same four to read first (#329). The Quickstart shows
+    what it prints (#317), :doc:`user_guide/choosing_method` starts with an ordinary
+    weighted network (#321), :doc:`concepts` puts reading a p-value first (#333), and the
+    README is shorter (#332).
+  - **Tutorials:** the example of the disparity filter needs no helper code (#315), the
+    temporal tutorial goes in steps (#318), the guide for R users starts with code (#320),
+    the bipartite page starts with a result (#334), and the long tutorials start with a
+    summary (#324) and no longer contain checks of the library itself (#322). Printed
+    results are explained (#330).
+  - **Said once:** the scores of all methods (#325), why every pair can count as a test
+    (#328), and signed backbones (#335) are explained in one place, with links to it. The
+    functions that score and filter in one call have an API page,
+    :doc:`api/wrappers`.
+  - The pages say *edge* throughout (#331), and the contributing guide has a section on
+    style (:ref:`docs-style`, #314).
+  - Corrected: the page on two-mode networks called :func:`~nx_backbone.fdsm` more
+    conservative than :func:`~nx_backbone.sdsm`, but in its example it is the other way
+    round (#334). The notes of :func:`~nx_backbone.noise_corrected_filter` now say how it
+    differs from :func:`~nx_backbone.marginal_likelihood_filter` for self-loops (#326).
+
+- The text of the pages, docstrings and design notes is plainer (#336). Statements that
+  other pages or the results contradicted were corrected: a correction for multiple tests
+  does not remove the excess of edges that :func:`~nx_backbone.disparity_filter` passes by
+  testing both ends; that filter finds little where most nodes have few edges; and with
+  bursts in the counts, ``covariate_filter(G, {})`` keeps neither the noise nor the
+  planted edges.
 
 Version 0.6.0 (2026-12-28)
 --------------------------

@@ -18,7 +18,7 @@ matters in a network:
   partners.
 
 **All five keep the same number of edges**, as many as the spanning tree has. The drawings
-therefore differ in *which* edges a method picks, not in how many. This is not the size that you
+therefore differ only in which edges a method picks. This is not the size that you
 would get from the usual settings; :doc:`network_benchmark` has both, with numbers.
 
 Positions come from a layout of the full network that puts linked nodes near each other. Only the

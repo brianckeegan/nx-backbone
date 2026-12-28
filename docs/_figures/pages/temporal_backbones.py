@@ -103,8 +103,8 @@ def _caption() -> str:
         f"{m['flicker']['obs_fraction']:.2f}), which sets them apart from the "
         f"noise ({m['noise']['obs_fraction']:.2f} over all {n_noise} noise "
         f"edges; the {N_NOISE} shown are the most often observed) but not from "
-        "each other. Only the order of the observations differs, and "
-        ":func:`~nx_backbone.persistence` reads it: "
+        "each other. Only the order of the observations differs, which "
+        ":func:`~nx_backbone.persistence` measures: "
         f"{m['block']['persistence']:.2f} for the block against "
         f"{m['flicker']['persistence']:.2f} for the flicker."
     )

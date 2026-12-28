@@ -3,14 +3,13 @@ From a hairball to a backbone, end to end
 =========================================
 
 Draw a weighted network with a few hundred edges and you get a *hairball*: a
-tangle in which every node seems tied to every other and no structure stands
+tangle in which every node seems joined to every other and no structure stands
 out. A **backbone** is a subgraph that keeps the edges that carry the
-network's structure and drops the rest, so that the structure can be seen and,
-more importantly, analyzed.
+network's structure and drops the rest, so that you can see the structure and
+analyze it.
 
 This page is a worked case study of the whole process, from the first plot to
-the methods paragraph of a paper. Each step says *why* it is needed before
-showing *how*:
+the methods paragraph of a paper:
 
 1. :ref:`why a single weight cut is not enough <hb-problem>`;
 2. :ref:`how scoring an edge differs from filtering it <hb-scoring>`;
@@ -24,7 +23,7 @@ showing *how*:
 It assumes you have read the :doc:`/quickstart`. The short how-to pages in
 :doc:`/tutorials/index` cover each method in more detail, and this page links
 to them along the way. Every number and figure below is computed when the
-documentation is built, so the text always matches the code.
+documentation is built.
 
 .. admonition:: In short
 
@@ -35,8 +34,8 @@ documentation is built, so the text always matches the code.
    - **Do not use the disparity filter alone where most nodes have few edges.** On Les
      Misérables it keeps :ref:`fewer edges than chance would pass <hb-alpha>`, and
      none after a correction for multiple tests.
-   - **If the backbone must be connected, use a structural method**, such as the
-     maximum spanning tree. The disparity backbone :ref:`falls into pieces
+   - **If the backbone must be connected, use a structural method that guarantees
+     it**, such as the maximum spanning tree. The disparity backbone :ref:`falls into pieces
      <hb-compare>`.
    - **Do not rely on one level or one method.** :ref:`Section 5 <hb-validate>` checks
      both.
@@ -91,17 +90,16 @@ figures = TutorialFigures("start_here")
 # **Les Misérables** is the co-appearance network of the characters of Victor
 # Hugo's novel (Knuth, 1993), bundled with NetworkX: two characters are linked
 # when they appear in the same chapter, weighted by how often they do. It is
-# small, and every node has a name, which makes it good for building
-# intuition.
+# small, and every node has a name, so single edges are easy to interpret.
 #
 # **A simulated collaboration network** stands in for the larger networks of
 # real studies. Researchers belong to four departments and are more likely to
 # work with colleagues in their own department. Each researcher also has an
 # *activity level*, drawn from a heavy-tailed (lognormal) distribution, so a
-# few are prolific and most are not. A tie's weight, the number of joint
-# papers, grows with both researchers' activity, is larger within a
-# department, and is noisy. Because the network is simulated, we know the
-# departments: the structure a good backbone should reveal.
+# few are prolific and most are not. An edge's weight, the number of joint
+# papers, grows with the activity of its two researchers, is larger within a
+# department, and is noisy. Because the network is simulated, the departments are
+# known, and they are the structure a good backbone should reveal.
 
 
 def collaboration_network(
@@ -142,9 +140,8 @@ for name, G in NETWORKS.items():
 # 1. The problem: a hairball
 # --------------------------
 #
-# Here are both networks drawn in full. Every edge is drawn, and the
-# collaboration network in particular is a solid tangle: you cannot see the
-# departments, let alone who works with whom.
+# Drawn in full, the collaboration network is a solid tangle: you cannot see the
+# departments or who works with whom.
 
 # sphinx_gallery_start_ignore
 pos_L = style.layout(L, "les_miserables")
@@ -196,7 +193,7 @@ figures.show(
     alt=(
         "Two node-link drawings. Left, the Les Misérables network: a dense core "
         "of characters with many crossing edges and a fringe of characters "
-        "with one or two ties. Right, the collaboration network: a solid tangle "
+        "with one or two edges. Right, the collaboration network: a solid tangle "
         "of edges in which no group of nodes stands out."
     ),
     caption=(
@@ -208,9 +205,9 @@ figures.show(
 
 # %%
 # The obvious fix is a **global weight cut**: keep the edges whose weight is
-# at least some threshold *t* and drop the rest. To see why it fails, look at
-# how the weights are spread. Two quantities matter: a node's **degree**, its
-# number of edges, and its **strength**, the sum of its edges' weights.
+# at least some threshold *t* and drop the rest. It fails because of how the
+# weights are spread over the nodes. Panel (b) below compares a node's **degree**,
+# its number of edges, with its **strength**, the sum of its edges' weights.
 
 
 def weights(G):
@@ -307,12 +304,12 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Panel (b) is the heart of the problem. A tie of a given weight is
-# everything to a node of small strength and noise to a node of large
-# strength, so no single threshold suits both. A cut strict enough to thin
-# out the busy nodes removes every tie of the quiet ones, and they vanish
+# Panel (b) shows the problem. An edge of a given weight can be most of the
+# strength of a weak node and a negligible part of the strength of a strong
+# one, so no single threshold suits both. A cut strict enough to thin
+# out the busy nodes removes every edge of the quiet ones, and they vanish
 # from the backbone (panel c). Serrano, Boguñá and Vespignani (2009) call
-# networks like this *multiscale*: the important ties live at different
+# networks like this *multiscale*: the important edges have different
 # scales in different parts of the network.
 #
 # Here is the cut at the 90th percentile of the weights, scored with
@@ -329,8 +326,8 @@ for name, G in NETWORKS.items():
     )
 
 # %%
-# What we want instead is a rule that judges each edge against what is
-# normal *for its own endpoints*. That needs a model of what "normal" means.
+# The alternative is a rule that judges each edge against what is normal *for
+# its own endpoints*, which needs a model of what "normal" means.
 #
 # .. _hb-scoring:
 #
@@ -345,11 +342,11 @@ for name, G in NETWORKS.items():
 # - a **filter**, such as :func:`~nx_backbone.threshold_filter`, keeps
 #   the edges whose score passes a rule.
 #
-# Keeping the two apart means you score once and can then try, compare and
-# report different rules without recomputing anything.
+# You score once and can then compare several rules without computing the scores
+# again.
 #
-# The scorer we start with is the **disparity filter** (Serrano et al., 2009).
-# It asks, for each node, whether the node's weight is concentrated on some
+# The first scorer here is the **disparity filter** (Serrano et al., 2009).
+# It tests, for each node, whether the node's weight is concentrated on some
 # of its edges more than chance would produce. The chance model, or **null
 # model**, says that a node of degree *k* and strength *s* splits its strength
 # over its *k* edges at random (formally, at *k* - 1 uniformly random cut
@@ -364,8 +361,8 @@ for name, G in NETWORKS.items():
 # surprising its share would be if the node spread its strength at random. A
 # small p-value means the edge is unusually strong *for this node*, whatever
 # the node's own scale. Each edge is tested from both endpoints, and its
-# p-value is the smaller of the two, so an edge is kept when it matters to
-# either of the nodes it joins.
+# p-value is the smaller of the two, so an edge is kept when it is unusually
+# strong for either of the nodes it joins.
 
 scored_L = nb.disparity_filter(L)
 pvalues_L = {(u, v): p for u, v, p in scored_L.edges(data="disparity_pvalue")}
@@ -373,10 +370,10 @@ for (u, v), p in sorted(pvalues_L.items(), key=lambda item: item[1])[:5]:
     print(f"{u:>12} - {v:<12} weight {L[u][v]['weight']:>2}  p = {p:.4f}")
 
 # %%
-# The map below colors each edge by the strength of its evidence,
+# The map below draws each edge by the strength of its evidence,
 # :math:`-\log_{10} p`, so that an edge with :math:`p = 0.001` scores 3 and an
-# edge with :math:`p = 1` scores 0. Stronger evidence is drawn thicker as
-# well as in a stronger color.
+# edge with :math:`p = 1` scores 0. Stronger evidence has a thicker line and a
+# stronger color.
 
 evidence_L = {e: -np.log10(p) for e, p in pvalues_L.items()}
 LABELED = ["Valjean", "Fauchelevent", "Cosette", "Myriel"]
@@ -450,9 +447,9 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Most edges carry little evidence. To see why, look at the test from two
-# endpoints: Valjean, the hero, who has the most ties in the novel, and
-# Fauchelevent, who has only a few, most of his weight going to Valjean.
+# Most edges carry little evidence. Compare the test from two endpoints:
+# Valjean, the hero, who has the most edges in the network, and Fauchelevent,
+# who has only a few, with most of his weight on the edge to Valjean.
 
 
 def endpoint_tests(G, node):
@@ -563,14 +560,14 @@ figures.show(
         "Two charts of p-value, on a log scale, against an edge's share of a "
         "node's strength. A gray curve shows the null-model p-value for every "
         "share. Left, Valjean: the curve drops steeply, and his few largest "
-        "ties, Cosette's among them, fall below the p = 0.05 line as filled "
+        "edges, Cosette's among them, fall below the p = 0.05 line as filled "
         "blue points. Right, Fauchelevent: the curve drops slowly, and even his "
-        "largest tie, to Valjean, stays above the line as a hollow point."
+        "largest edge, to Valjean, stays above the line as a hollow point."
     ),
     caption=(
         "The disparity filter's test from one endpoint. The curve is the "
         "p-value the null model gives each possible weight share; the points "
-        "are the node's actual edges, filled when they pass :math:`p < 0.05`. "
+        "are the node's edges, filled when they pass :math:`p < 0.05`. "
         "With many edges (left), a modest share is already surprising; with few "
         "edges (right), even a majority share is not."
     ),
@@ -578,21 +575,21 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# This is the price of a *local* null model. Each node is judged on its own
-# scale, which is what rescues the quiet nodes from the global cut, but a
-# node with few edges offers little evidence either way: with only a few
-# random cut points, a lopsided split happens by chance quite often. As the
+# The disparity filter has a *local* null model: it judges each node on its own
+# scale. The quiet nodes that a global cut drops can therefore keep edges, but a
+# node with few edges offers little evidence either way, because with only a few
+# random cut points a lopsided split often happens by chance. As the
 # last line printed above shows, a typical Les Misérables character must
-# give a single tie a large part of their weight before the test notices.
+# give a single edge a large part of their weight before it is significant.
 #
-# Now the filtering step: keep the edges with :math:`p < 0.05`.
+# The filtering step keeps the edges with :math:`p < 0.05`:
 
 backbone_L = nb.threshold_filter(scored_L, "disparity_pvalue", 0.05)
 print(f"Kept {backbone_L.number_of_edges()} of {L.number_of_edges()} edges.")
 
 # %%
-# A small backbone. Is it a real finding? That depends on how many edges
-# would pass by chance, which is the next question.
+# Whether this small backbone is a finding depends on how many edges would pass
+# by chance.
 #
 # .. _hb-alpha:
 #
@@ -601,12 +598,12 @@ print(f"Kept {backbone_L.number_of_edges()} of {L.number_of_edges()} edges.")
 #
 # The threshold 0.05 is the **significance level**, :math:`\alpha`: the
 # probability of keeping an edge that is no stronger than the null model
-# predicts. That is a fair risk for a single test, but a backbone runs one
+# predicts. That is a fair risk for a single test, but a backbone needs one
 # test *per edge*. With *m* edges, about :math:`\alpha m` of them pass by
 # chance even if none is truly strong.
 #
 # A **multiple-testing correction** adjusts the p-values for the number of
-# tests before they are compared with :math:`\alpha`. Two kinds matter:
+# tests before they are compared with :math:`\alpha`. The two common kinds are:
 #
 # - the **Bonferroni** correction multiplies each p-value by *m*. It controls
 #   the **family-wise error rate**: the probability of keeping even one false
@@ -618,8 +615,8 @@ print(f"Kept {backbone_L.number_of_edges()} of {L.number_of_edges()} edges.")
 #
 # :func:`~nx_backbone.threshold_filter` applies either with its ``mtc``
 # argument; :func:`~nx_backbone.adjust_pvalues` returns the adjusted
-# values themselves. Below, the number of edges each rule keeps is traced over
-# a range of :math:`\alpha`, for both networks.
+# values. The table and the charts below give the number of edges each rule keeps
+# over a range of :math:`\alpha`, for both networks.
 
 scored_S = nb.disparity_filter(S)
 CORRECTIONS = {"none": "No correction", "bonferroni": "Bonferroni", "bh": "BH"}
@@ -727,26 +724,26 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# The two networks tell different stories:
+# The two networks differ:
 #
 # - **Les Misérables.** The uncorrected backbone is no larger than the number
 #   of edges expected to pass by chance, and no edge survives either
 #   correction at :math:`\alpha = 0.05`. With so many low-degree nodes, the
 #   disparity filter has too little *power* (ability to detect a truly strong
 #   edge) here, and its backbone should not be reported as a set of
-#   significant ties. :doc:`/tutorials/validating_backbones` shows that a
+#   significant edges. :doc:`/tutorials/validating_backbones` shows that a
 #   method with more power on this network, the marginal likelihood filter,
 #   does keep edges after correction.
 # - **Collaborations.** With more edges per node, the tests have power, and
-#   the corrections trim the backbone rather than empty it.
+#   the corrections trim the backbone but do not empty it.
 #
-# One more caution: because an edge's p-value is the smaller of its two
-# endpoint tests, the disparity filter passes somewhat more than a share
-# :math:`\alpha` of edges when the null model holds (see the Notes of
-# :func:`~nx_backbone.disparity_filter`). A correction guards against
-# that too.
+# Because an edge's p-value is the smaller of its two endpoint tests, the
+# disparity filter passes somewhat more than a share :math:`\alpha` of edges
+# when the null model holds (see the Notes of
+# :func:`~nx_backbone.disparity_filter`). A correction does not remove this
+# excess.
 #
-# From here on we follow the collaboration network with **BH at**
+# The rest of the page uses the collaboration network with **BH at**
 # :math:`\alpha = 0.05`: the backbone is meant to describe the network's
 # overall structure, where a small, controlled share of false edges is
 # acceptable. Choose the correction and :math:`\alpha` *before* looking at
@@ -760,9 +757,9 @@ backbone = nb.threshold_filter(scored_S, "disparity_pvalue", 0.05, mtc="bh")
 # The same size, but other edges
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-# How does the disparity backbone differ from a global cut of the same size? Pick
+# To compare the disparity backbone with a global cut of the same size, pick
 # the weight threshold that keeps about as many edges (ties at the threshold
-# can add a few more) and compare.
+# can add a few more).
 
 k = backbone.number_of_edges()
 t = np.sort(weights(S))[::-1][k - 1]
@@ -830,27 +827,26 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# With the same budget of edges, the global cut spends it on the ties among
-# prolific researchers and leaves many people out entirely, while the
-# disparity backbone keeps each researcher's dominant ties, quiet or busy,
-# and those ties are more often inside a department. That is the
-# *multiscale* backbone of Serrano et al. (2009).
+# With about the same number of edges, the global cut keeps those among
+# prolific researchers and leaves many people without an edge, while the
+# disparity backbone keeps the dominant edges of quiet and busy researchers
+# alike, and those edges are more often inside a department. Serrano et al.
+# (2009) call this the *multiscale* backbone.
 #
 # .. _hb-compare:
 #
 # 4. Comparing methods
 # --------------------
 #
-# The disparity filter is one answer to "which edges matter?". Other methods
-# ask the question differently, and a careful analysis tries more than one.
-# Four families are worth comparing:
+# Other methods define an important edge differently, and a careful analysis
+# tries more than one. This section compares four families:
 #
 # - **Local null models** judge each edge against its endpoints separately:
 #   the disparity filter.
 # - **Global null models** judge each edge against a model of the whole
 #   network. The **marginal likelihood filter** (Dianati, 2016) treats a
 #   weight as a count of unit edges whose two endpoints are drawn in
-#   proportion to the nodes' strengths, and asks whether a pair co-occurs
+#   proportion to the nodes' strengths, and tests whether a pair co-occurs
 #   more often than that. Because it models the pair as a whole, a heavy
 #   edge can be significant even when it is a small share of each
 #   endpoint's strength.
@@ -858,10 +854,10 @@ figures.show(
 #   rather than for a test. The **high-salience skeleton** (Grady, Thiemann &
 #   Brockmann, 2012) treats :math:`1/w` as a length, builds the tree of
 #   shortest paths from every node, and scores each edge by the share of
-#   these trees that use it; we keep edges used by at least half.
+#   these trees that use it; the code below keeps edges used by at least half.
 # - **Structural guarantees**: the **maximum spanning tree** keeps the
-#   heaviest set of edges that still connects every node, so the backbone is
-#   connected by construction, with exactly one edge fewer than the number
+#   heaviest set of edges that connects every node without a cycle, so the
+#   backbone is connected by construction, with one edge fewer than the number
 #   of nodes.
 
 ml_S = nb.marginal_likelihood_filter(S)
@@ -912,12 +908,12 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Pictures invite over-reading, so put numbers beside them.
+# It is easy to read too much into a drawing, so put numbers beside it.
 # :func:`~nx_backbone.compare_backbones` evaluates every backbone with
 # any measure that takes ``(original, backbone)``: the shares of nodes,
 # edges and total weight kept, the share of node pairs still joined by a path
 # (:func:`~nx_backbone.reachability`, wrapped to take two arguments),
-# and our own measure, the share of edges within a department.
+# and the function defined above, the share of edges within a department.
 
 
 def reachability(original, backbone):
@@ -968,41 +964,40 @@ assert all(r["within_department"] > within_department(S, S) for r in _r.values()
 # sphinx_gallery_end_ignore
 
 # %%
-# Reading the table:
+# The backbones in the table differ in size, connectivity and structure:
 #
 # - **Sparsity and weight.** A good backbone keeps few edges but much of the
 #   weight. Three of the four keep a similar small share of edges; the
 #   marginal likelihood filter keeps far more, because in a network with
-#   departments a large share of within-department ties *is* stronger than
-#   the strengths alone predict (printed above). Its null model answers a
-#   different question, not a worse one.
+#   departments a large share of within-department edges *is* stronger than
+#   the strengths alone predict (printed above). That does not make it a worse
+#   method: its null model is a different one.
 # - **Connectivity.** The spanning tree joins every pair of nodes by
 #   construction. The disparity backbone, which has no structural
-#   guarantee, falls apart into pieces; the salience skeleton sits in
-#   between.
+#   guarantee, falls into pieces; the reachability of the salience skeleton is
+#   between the two.
 # - **Structure.** Every backbone is more concentrated within departments
-#   than the original network, so each one sharpens the planted structure.
-#   Even the spanning tree, which must link the departments to each other,
-#   keeps mostly within-department edges.
+#   than the original network. Even the spanning tree, which must join the
+#   departments to each other, keeps mostly within-department edges.
 #
-# No method wins on every column; the right one depends on what you will do
-# with the backbone. :doc:`/user_guide/choosing_method` and
-# :doc:`/tutorials/comparing_methods` say more about the choice.
+# No method is the best in every column; the choice depends on what you will
+# do with the backbone. :doc:`/user_guide/choosing_method` and
+# :doc:`/tutorials/comparing_methods` say more about it.
 #
 # .. _hb-validate:
 #
 # 5. Validating
 # -------------
 #
-# A backbone is a finding, so check it like one: does it change much when
-# the analysis choices change, and does it keep what we care about?
+# Check two things about a backbone: whether it changes much when the analysis
+# choices change, and whether it keeps what your analysis needs.
 #
 # Robustness to alpha
 # ~~~~~~~~~~~~~~~~~~~
 #
 # Backbones from one scorer at different levels of :math:`\alpha` are
-# *nested*: a stricter level keeps a subset of the edges. So the question is
-# how much the *size* changes.
+# *nested*: a stricter level keeps a subset of the edges. It is therefore enough
+# to check how much the *size* changes.
 
 levels = {
     a: nb.threshold_filter(scored_S, "disparity_pvalue", a, mtc="bh")
@@ -1020,17 +1015,15 @@ assert _sets[0] <= _sets[1] <= _sets[2]
 # sphinx_gallery_end_ignore
 
 # %%
-# Report the backbone together with that sensitivity, as in the table above,
-# rather than as one number.
+# Report the sizes at all three levels together with the backbone.
 #
 # Robustness to the method
 # ~~~~~~~~~~~~~~~~~~~~~~~~
 #
-# An edge that methods built on different ideas all keep is unlikely to be
-# an artifact of any one of them.
-# :func:`~nx_backbone.consensus_backbone` keeps the edges present in
-# every backbone it is given; counting how many backbones keep each edge
-# gives a graded answer instead of a yes or no.
+# An edge that methods built on different ideas all keep is unlikely to be an
+# artifact of any one of them. :func:`~nx_backbone.consensus_backbone` keeps
+# the edges present in every backbone it is given. Counting how many backbones
+# keep each edge gives a graded answer.
 
 core = nb.consensus_backbone(*backbones.values())
 votes = Counter(frozenset(e) for H in backbones.values() for e in H.edges())
@@ -1127,32 +1120,30 @@ figures.show(
 # %%
 # The edges every method keeps are the safest to interpret; edges kept by a
 # single method deserve less weight. Here most of those come from the
-# densest backbone, the marginal likelihood filter's, which is another way
-# of seeing that its null model asks a different question.
+# densest backbone, the marginal likelihood filter's.
 #
 # What the backbone preserves
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-# The comparison table already answers part of this: the disparity backbone
-# keeps a large share of the weight with few edges and concentrates on
-# within-department ties, but it does not stay connected. Whether that
-# matters depends on the analysis: for finding groups, a fragmented backbone
-# that separates them is fine; for anything based on paths, such as
-# distances or centralities, choose a method that keeps the network
-# connected. :doc:`/user_guide/evaluation` describes more measures, among
-# them Kolmogorov-Smirnov distances between the degree and weight
-# distributions of the original and the backbone.
+# In the comparison table of section 4, the disparity backbone keeps a large
+# share of the weight with few edges and concentrates on within-department
+# edges, but it does not stay connected. Whether that is a problem depends on
+# the analysis: for finding groups, a fragmented backbone that separates them
+# is fine; for anything based on paths, such as distances or centralities,
+# choose a method that keeps the network connected.
+# :doc:`/user_guide/evaluation` describes more measures, among them
+# Kolmogorov-Smirnov distances between the degree and weight distributions of
+# the original and the backbone.
 #
 # A signed backbone
 # ~~~~~~~~~~~~~~~~~
 #
-# The tests so far are *one-tailed*: they look for edges that are stronger
+# The tests so far are *one-tailed*: they detect edges that are stronger
 # than the null model predicts. With ``signed=True``, a scorer runs a
 # *two-tailed* test, and an edge can also be significantly *weaker* than
 # predicted. Each edge then gets a ``sign`` attribute: +1 for stronger, -1
-# for weaker. A negative edge records a tie that the null model expected and
-# that did not happen, for example two prolific researchers who rarely work
-# together.
+# for weaker. A negative edge has a smaller weight than the null model expects,
+# for example the edge between two prolific researchers who rarely work together.
 
 signed = nb.marginal_likelihood_filter(S, signed=True)
 signed_bb = nb.threshold_filter(signed, "ml_pvalue", 0.05, mtc="bh")
@@ -1213,11 +1204,10 @@ figures.show(
 
 # %%
 # The positive part looks like the department structure; the negative part
-# points the other way, to ties that are rarer than the researchers'
-# activity predicts. Analyze the two parts separately: they answer
-# different questions. :doc:`/tutorials/validating_backbones` shows a
-# pitfall when splitting by sign (:func:`~nx_backbone.boolean_filter`
-# treats -1 as true).
+# holds the collaborations that are rarer than the researchers' activity
+# predicts. Analyze the two parts separately.
+# :doc:`/tutorials/validating_backbones` shows a pitfall when splitting by
+# sign (:func:`~nx_backbone.boolean_filter` treats -1 as true).
 #
 # .. _hb-report:
 #
@@ -1225,10 +1215,10 @@ figures.show(
 # ------------
 #
 # A methods section should name the method and its null model, give
-# :math:`\alpha` and the correction, say how much of the network was kept
-# and cite both the method and the software.
+# :math:`\alpha` and the correction, say how much of the network was kept and
+# cite both the method and the software.
 # :func:`~nx_backbone.describe_backbone` writes that paragraph from the
-# same arguments you passed to the filter:
+# arguments you passed to the filter:
 
 print(
     nb.describe_backbone(
@@ -1244,8 +1234,7 @@ print(nb.describe_backbone("disparity_filter", alpha=0.05, mtc="bh", style="bibt
 
 # %%
 # Add the sensitivity analysis (the table of backbone sizes over
-# :math:`\alpha`) and the comparison with other methods, and the backbone is
-# ready to report.
+# :math:`\alpha`) and the comparison with other methods.
 #
 # Where next
 # ----------

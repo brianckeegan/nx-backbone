@@ -584,8 +584,9 @@ NUMBERS = [
     ),
     (
         "tutorials/statistical_backbone",
-        "A plain 0.05 keeps {} edges, {}% of them. That is no finding: in networks "
-        "simulated from the model itself, with nothing to find, about {}% pass.",
+        "A plain 0.05 keeps {} edges, {}% of them, but that is no finding, because "
+        "about {}% pass in networks simulated from the model itself, with nothing to "
+        "find.",
         lambda: _ecm_plain(),
     ),
     (
@@ -595,7 +596,7 @@ NUMBERS = [
     ),
     (
         "quickstart",
-        "print(corrected.number_of_edges()) .. code-block:: none {} Nothing passes.",
+        "print(corrected.number_of_edges()) .. code-block:: none {} No edge passes,",
         lambda: (_bh("disparity_filter", "disparity_pvalue"),),
     ),
     (
@@ -714,12 +715,12 @@ NUMBERS = [
     ),
     (
         _VB,
-        r"roughly :math:`0.05 \times {} \approx {}` false positives",
+        r"here, :math:`0.05 \times {} \approx {}` false positives or more",
         lambda: (_lm().size(), round(ALPHA * _lm().size())),
     ),
     (
         _VB,
-        "The uncorrected backbone keeps {} edges, fewer than the {} that chance",
+        "The uncorrected backbone keeps {} edges, fewer than the {} or more that chance",
         lambda: (
             _kept("disparity_filter", "disparity_pvalue"),
             round(ALPHA * _lm().size()),

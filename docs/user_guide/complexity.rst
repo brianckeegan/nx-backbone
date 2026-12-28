@@ -1,8 +1,8 @@
 How Long It Takes
 =================
 
-Most methods finish in seconds on networks of thousands of nodes. A few do not, and
-it is better to know before you start one.
+Most methods finish in seconds on networks of thousands of nodes. The first
+table lists the slow ones.
 
 Which methods are slow
 ----------------------

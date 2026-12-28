@@ -1456,9 +1456,8 @@ def spanner_backbone(
     a maximum spanning forest.  The backbones for increasing values of
     *stretch* are not always nested.
 
-    **What the guarantee is worth.**  It limits the worst case, not the
-    average.  The comparison is a maximum spanning tree plus the strongest
-    other edges, with the same number of edges as the backbone at
+    **The guarantee in practice.**  It limits the worst case, not the average.
+    The comparison is a maximum spanning tree plus the strongest other edges, with the same number of edges as the backbone at
     ``stretch=2``.  On Les Misérables and on a random graph (100 nodes, 1,486
     edges, lognormal weights) the mean stretch over all pairs of nodes was no
     better (1.14 against 1.12, and 1.08 for both), but the largest was 2.0
@@ -1481,7 +1480,7 @@ def spanner_backbone(
     form of their endpoints, so the result does not depend on the order of
     nodes and edges, provided the nodes have distinct string forms.  Which of
     several tied edges is kept is still arbitrary and can change if the nodes
-    are renamed.  This matters for small integer weights: over 50 random
+    are renamed.  With small integer weights there are many ties: over 50 random
     relabelings of Les Misérables, where 97 of the 254 weights are 1, the
     backbone at ``stretch=2`` had 83 to 92 edges and shared 79% of them on
     average with the original one.  The guarantee holds for all of them.
@@ -2042,12 +2041,12 @@ def local_scaling_backbone(G: nx.Graph, k: int = 5, weight: str = "weight") -> n
     the karate club (0.88 against 0.95).  The gain over them is mostly a score
     that can be cut anywhere.
 
-    Two cautions.  In a second simulation of hubs, in which nodes also had very
-    different weight scales, this method and
+    In a second simulation of hubs, in which nodes also had very different
+    weight scales, this method and
     :func:`~nx_backbone.doubly_stochastic_filter` did equally well (AUC 0.75).
-    And dividing each weight by the square root of the product of its
-    endpoints' strengths did as well on average as this method; what it lacks
-    is that raising the weights to a power leaves the ranking unchanged.
+    Dividing each weight by the square root of the product of its endpoints'
+    strengths did as well on average as this method, but raising the weights to
+    a power can change the ranking of that score.
 
     For a directed graph the source's scale is the *k*-th largest weight of its
     out-edges, and the target's that of its in-edges.
@@ -2227,7 +2226,7 @@ def effective_resistance_sparsifier(
     (Theorem 1.1): with *r* the sum of the leverages, the inequality holds
     with probability at least :math:`1 - \delta` for
     :math:`q \ge 3 r \ln(2r/\delta) / \epsilon^2` and
-    :math:`\epsilon \le 1`.  This is a large number: for Les Misérables
+    :math:`\epsilon \le 1`.  The number is large: for Les Misérables
     (*r* = 76, 254 edges), :math:`\epsilon = 0.5` and
     :math:`\delta = 0.05` it is 7,314.  Sparsification with a guarantee pays
     off on graphs with many more than :math:`n \ln n` edges.
@@ -3197,7 +3196,7 @@ def edge_collapse_backbone(
     order of the node labels as strings decides. The result therefore does
     not depend on the order of nodes and edges in *G* (unless two labels
     have the same type and string form), but with ties it can depend on the labels.
-    This cannot be avoided: in a triangle with equal weights one edge must
+    No rule avoids this: in a triangle with equal weights one edge must
     go, and nothing but its label tells it apart. On Les Misérables, whose
     weights are small integers, the backbones of two random relabelings
     share 74% of their combined edges on average (40 relabelings), and with

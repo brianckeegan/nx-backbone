@@ -2,16 +2,14 @@
 Directed and signed backbones
 =============================
 
-Two switches change what a backbone *means* more than any other: the
-direction of the edges and the ``signed=True`` option. A directed edge has
-two ends that see it differently, so "is this edge significant?" becomes
-"significant *to whom*?". A signed backbone keeps edges that are
+The direction of the edges and the ``signed=True`` option both change what a
+backbone *means*. A directed edge can be significant to its source, to its
+target or to both. A signed backbone keeps edges that are
 significantly *weak* as well as significantly strong, and "weak" means
-something different under each null model. Both are where results most often
-surprise users.
+something different under each null model.
 
-This tutorial builds a small directed network whose structure we know,
-because we planted it, and reads its backbones end to end:
+This tutorial builds a small directed network with a planted structure
+and reads its backbones:
 
 1. what a directed null model tests at the source and at the target, and why
    :func:`~nx_backbone.disparity_filter` and :func:`~nx_backbone.lans_filter`
@@ -29,9 +27,9 @@ Every number below is computed when the documentation is built.
 
 .. admonition:: In short
 
-   - **Which edges matter to the sender or to the receiver?** Use the disparity filter
-     or LANS. They test both ends, and :ref:`each end alone misses edges
-     <ds-two-ends>`.
+   - **Which edges are important to the sender or to the receiver?** Use the
+     disparity filter or LANS. They test both ends, and :ref:`each end alone misses
+     edges <ds-two-ends>`.
    - **Which edges are heavier than the activity of both nodes explains?** Use the
      marginal likelihood filter, which :ref:`tests each ordered pair once
      <ds-two-ends>`.
@@ -99,14 +97,14 @@ def table(header, rows):
 # A network with known asymmetries
 # --------------------------------
 #
-# Our data is the number of messages sent within a small research group over
+# The data is the number of messages sent within a small research group over
 # one term. It is a **directed** network: an edge *u* → *v* is a different
 # edge from *v* → *u*, and its **weight** counts the messages *u* sent to
 # *v*. *u* is the edge's **source** and *v* its **target**.
 #
 # Most of it is background: each member writes to the group's lead and to a
-# few other members, in random amounts. On top of it we plant four
-# relationships whose answer we know in advance:
+# few other members, in random amounts. On top of it, the code plants four
+# relationships whose answer is known in advance:
 #
 # - **Admin → Lead.** The administrator sends almost all of their messages
 #   to the lead, who receives many messages from everyone. The edge
@@ -190,7 +188,7 @@ assert reciprocal > 0
 # Two ends of a directed edge
 # ---------------------------
 #
-# The disparity filter (Serrano et al., 2009) asks whether an edge carries
+# The disparity filter (Serrano et al., 2009) tests whether an edge carries
 # a larger share of a node's strength than chance would give it. Its **null
 # model**, the definition of "chance", is that a node splits its strength
 # over its *k* links at random, every split equally likely. The share
@@ -204,12 +202,12 @@ assert reciprocal > 0
 # the probability of a share at least that large. A node with a single link
 # has nothing to compare it with, so its test gives 1.
 #
-# In a directed network each edge is seen from two nodes, and each sees a
-# different budget. The **source test** asks whether the edge is a large
-# share of what the *source sends* (its out-strength, over its out-degree);
-# the **target test** asks whether it is a large share of what the *target
-# receives* (its in-strength, over its in-degree). Here is that computation
-# for the four planted edges, next to the library's p-value:
+# In a directed network each edge belongs to the budgets of two nodes. The
+# **source test** checks whether the edge is a large share of what the *source
+# sends* (its out-strength, over its out-degree); the **target test** checks
+# whether it is a large share of what the *target receives* (its in-strength,
+# over its in-degree). Here is that computation for the four planted edges,
+# next to the library's p-value:
 
 
 def disparity_end(w, strength, degree):
@@ -266,11 +264,11 @@ assert ends["List", "Visitor"][1][0] < ALPHA <= ends["List", "Visitor"][0][0]
 # its nonparametric test: it compares the edge with the source's other
 # out-links and with the target's other in-links.
 #
-# Why both? Because each end alone loses a planted edge. Admin → Lead is
-# most of what the administrator sends, but a small part of what the lead
-# receives: only the source test sees it. List → Visitor is a sliver of the
-# list's output but most of the visitor's inbox: only the target test sees
-# it. Here is the backbone that the two tests keep together:
+# Each end alone loses a planted edge. Admin → Lead is most of what the
+# administrator sends but a small part of what the lead receives, so only the
+# source test finds it. List → Visitor is a small part of the list's output
+# but most of the visitor's inbox, so only the target test finds it. Here is
+# the backbone that the two tests keep together:
 
 src = {e: ends[e][0][0] for e in ends}  # source test p-values
 tgt = {e: ends[e][1][0] for e in ends}  # target test p-values
@@ -542,10 +540,11 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Two consequences follow. First, the OR rule rejects more often than alpha
-# even when the null model holds; :doc:`/user_guide/weight_transforms` says by
-# how much.
-# Second, the two directions of a pair are separate tests, and a backbone of
+# Keeping an edge when either end is significant (the *OR rule*) passes more than
+# a share alpha of the edges even when the null model holds;
+# :doc:`/user_guide/weight_transforms` says by how much.
+#
+# The two directions of a pair are separate tests, so a backbone of
 # a directed network can keep one direction and drop the other:
 
 both_ways = [(u, v) for u, v in G.edges if G.has_edge(v, u) and u < v]
@@ -568,10 +567,10 @@ assert one_way
 # sphinx_gallery_end_ignore
 
 # %%
-# Do not throw the direction away before scoring. NetworkX's
+# Do not discard the direction before scoring. NetworkX's
 # ``G.to_undirected()`` does not add the two directions of a pair; it keeps
 # the attributes of whichever direction it meets last, so the undirected
-# Admin–Lead tie carries the weight of one direction only:
+# Admin–Lead edge carries the weight of one direction only:
 
 U = G.to_undirected()
 print(
@@ -587,7 +586,7 @@ assert U["Admin"]["Lead"]["weight"] in (
 # sphinx_gallery_end_ignore
 
 # %%
-# If the question really is undirected, add the two weights yourself
+# If your question is undirected, add the two weights yourself
 # (``U.add_edge(u, v, weight=w_uv + w_vu)``) and say so in your methods.
 #
 # **Joint null models test once.** The marginal likelihood filter (Dianati,
@@ -648,16 +647,16 @@ assert D["List"]["Visitor"]["direction_pvalue"] == 1
 # sphinx_gallery_end_ignore
 
 # %%
-# The test finds one of our planted relationships: the lead writes to m14 as
+# The test finds one of the planted relationships: the lead writes to m14 as
 # to everyone, and m14, who writes to all others far more than they write back,
 # hardly answers.
 #
-# It leaves the other two alone, for reasons worth knowing. The administrator
-# hears only from the lead, so the model explains the one-sided exchange by the
-# administrator's *role*: someone who sends much and receives little. The
-# list receives nothing at all, so nothing can contradict its role, and every
-# edge it sends has a p-value of 1. The same holds for every edge that is on no
-# directed cycle: in an acyclic network the test finds nothing.
+# It does not flag the other two edges in the table. The administrator hears only from the lead,
+# so the model explains the one-sided exchange by the administrator's *role*:
+# someone who sends much and receives little. The list receives nothing at
+# all, so nothing can contradict its role, and every edge it sends has a
+# p-value of 1. The same holds for every edge that is on no directed cycle, so
+# in an acyclic network the test finds nothing.
 #
 # The test assumes that messages choose their direction independently. A long
 # thread in one direction breaks this, and then too many edges pass.
@@ -667,16 +666,16 @@ assert D["List"]["Visitor"]["direction_pvalue"] == 1
 # Hierarchy or circulation?
 # -------------------------
 #
-# Direction also has a large-scale pattern. In a chain of command flow runs
-# from the top down; in an exchange it comes back around.
+# Direction also has a large-scale pattern. In a chain of command, flow runs
+# from the top down; in an exchange, it comes back around.
 # :func:`~nx_backbone.hodge_decomposition` (Jiang et al., 2011) takes the **net**
 # flow of each pair and splits it into these two parts. It gives each node a
 # position, the *potential*, so that the differences between positions explain
 # as much of the flow as possible. The rest is circulation.
 #
-# To see whether it finds a hierarchy, we plant one: 30 people in a line, who deal
+# The next network has a planted hierarchy: 30 people in a line, who deal
 # only with people at most five places away. Flow runs down the line, except
-# for a fifth of the edges, which we turn around.
+# for a fifth of the edges, which are turned around.
 
 rng = np.random.default_rng(1)
 line = nx.DiGraph()
@@ -768,7 +767,7 @@ figures.show(
     caption=(
         f"The hierarchy part keeps {_kept_down} of the {_down} edges that run "
         f"down the planted line and {_kept_up} of the {_up} that run back up. It "
-        "does not know the line; it sees only the edges."
+        "uses only the edges, not the places in the line."
     ),
 )
 # sphinx_gallery_end_ignore
@@ -800,10 +799,10 @@ for name, H in [("planted line", line), ("research group", G)]:
 # Strong and weak: the two tails
 # ------------------------------
 #
-# The tests of weight above were **one-sided**: they ask only whether an edge is
+# The tests of weight above were **one-sided**: they check only whether an edge is
 # heavier than chance, through the upper tail. The **lower tail**,
-# :math:`P(X \leq x)`, asks the opposite question: is the edge *lighter*
-# than chance? An edge with a small lower tail is **significantly weak**:
+# :math:`P(X \leq x)`, tests the opposite, whether the edge is *lighter*
+# than chance. An edge with a small lower tail is **significantly weak**:
 # it exists, but carries less weight than the null model expects of it.
 #
 # With ``signed=True``, most tests of weight run both at once
@@ -1025,8 +1024,8 @@ figures.show(
 # A signed backbone, read edge by edge
 # ------------------------------------
 #
-# Now the signed backbones of the whole network, at the same alpha, from one
-# local parametric null (disparity), one joint null (MLF) and one
+# These are the signed backbones of the whole network, at the same alpha, from
+# one local parametric null (disparity), one joint null (MLF) and one
 # nonparametric local test (LANS).
 
 
@@ -1111,9 +1110,7 @@ figures.show(
 # The disparity and MLF backbones each call one planted edge weak, and a
 # different one: the disparity filter flags Lead → Admin (a small share of
 # a busy sender), MLF flags m14 → Lead (a small count between two active
-# people). Neither is "the" weak tie of the network; each answers its own
-# question. LANS calls far more edges weak. To see why, we need the sign
-# rule itself.
+# people). LANS calls far more edges weak; the sign rule below explains why.
 #
 # .. _ds-sign:
 #
@@ -1426,7 +1423,7 @@ figures.show(
         "The sign rule of the signed LANS test. Marker size grows with the number "
         f"of edges at a point, and the legend counts all {G.number_of_edges()} "
         "edges, kept or not. Ties on the diagonal are signed -1; those at the "
-        f"origin have p-value 0 and are all kept, which is why {len(ties)} of the "
+        f"origin have p-value 0 and are all kept, so {len(ties)} of the "
         f"{len(weak)} weak edges in the LANS backbone are ties."
     ),
     width="70%",
@@ -1434,8 +1431,8 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# **Reading the signed backbone.** A -1 is a statement about the null model,
-# not about the relationship. Before reading the weak edges as avoidance:
+# **Reading the signed backbone.** A -1 says that an edge is lighter than
+# one particular null model expects or, under LANS, that its two tails may tie. Before reading the weak edges as avoidance:
 #
 # 1. **Name the null.** Lead → Admin is weak *as a share of the lead's
 #    output*; m14 → Lead is weak *given how active both are*.
@@ -1445,14 +1442,14 @@ figures.show(
 #    it does not say the edge is light. Many of the LANS backbone's -1
 #    edges in this network are such ties, and the comparison of the two
 #    p-values above separates them.
-# 3. **Check the direction.** In a directed network, ask from which end the
-#    edge is weak: the disparity and LANS tests take the smaller lower tail
+# 3. **Check the direction.** In a directed network, find out from which end
+#    the edge is weak: the disparity and LANS tests take the smaller lower tail
 #    of the two ends, so a -1 may come from the source or from the target.
 #
 # Absent pairs: ``missing_as_zero``
 # ---------------------------------
 #
-# A signed test can also ask about pairs that *never* interact. With
+# A signed test can also cover pairs that *never* interact. With
 # ``missing_as_zero=True``, every ordered pair without an edge is tested as
 # an edge of weight 0 (on a directed graph that is every ordered pair
 # :math:`(u, v)`, :math:`u \neq v`). A pair whose source sends nothing or
@@ -1496,16 +1493,16 @@ for name, func, attr in [
 # ----------------------------
 #
 # Projections of two-mode data, such as who attends which events, are
-# undirected, but they are often signed: a pair of people can attend
-# together significantly more, or significantly less, than their activity
-# predicts. :func:`~nx_backbone.sdsm`, :func:`~nx_backbone.fdsm` and the
-# fixed models take ``signed=True`` and sign each pair with the same rule
-# as above. The bipartite tutorial builds a signed FDSM backbone of the
-# Davis Southern Women data, reads its negative ties, and extends the SDSM
-# to fixed cells (SDSM-EC): see
-# :doc:`/auto_examples/bipartite/plot_bipartite_projections`. The count
-# models' ties sit at p = 1, so on a projection the tie rule changes the
-# ``sign`` of untested or non-significant pairs, never which pairs are kept.
+# undirected, but they are often signed: a pair of people can attend together
+# significantly more, or significantly less, than their activity predicts.
+# :func:`~nx_backbone.sdsm`, :func:`~nx_backbone.fdsm` and the fixed models
+# take ``signed=True`` and sign each pair with the same rule as above. The
+# bipartite tutorial builds a signed FDSM backbone of the Davis Southern Women
+# data, reads its negative edges, and extends the SDSM to fixed cells
+# (SDSM-EC): see :doc:`/auto_examples/bipartite/plot_bipartite_projections`.
+# The count models' ties sit at p = 1, so on a projection the tie rule changes
+# the ``sign`` of untested or non-significant pairs, never which pairs are
+# kept.
 #
 # Matching R
 # ----------
@@ -1517,8 +1514,8 @@ for name, func, attr in [
 #   takes the lower tail as one minus the combined upper tail; here, as the
 #   :func:`~nx_backbone.disparity_filter` Notes explain, the OR rule is
 #   applied to each tail, so the lower tail is never larger than R's. The
-#   difference matters only when both ends have more than one link. In this
-#   network it changes no edge and no sign of the backbone. `A design note
+#   two differ only when both ends have more than one link. In this
+#   network that changes no edge and no sign of the backbone. `A design note
 #   <https://github.com/brianckeegan/nx-backbone/blob/main/docs/design/reference-conventions.md#1-signed-disparity-lower-tail>`__
 #   gives the reasons for the difference and its effect on other networks.
 
@@ -1563,8 +1560,8 @@ for e, (source, target) in ends.items():
 # 2. Know which ends your scorer tests: both ends with an OR rule
 #    (disparity, LANS) or one joint test of the ordered pair (MLF,
 #    noise-corrected, ECM).
-# 3. A heavy edge need not be one-sided, and a one-sided edge need not be heavy.
-#    Test the question that you have.
+# 3. A heavy edge need not be one-sided, and a one-sided edge need not be heavy,
+#    so choose the test that fits your question.
 # 4. With ``signed=True``, say what "weak" means under your null model.
 # 5. Separate ties from weak edges before interpreting -1, above all with
 #    LANS on a directed graph.

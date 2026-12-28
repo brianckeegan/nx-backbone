@@ -3,7 +3,7 @@ Weights, Units, and Transforms
 
 The same numbers can be a count, a strength or a distance, and each method assumes
 one of these. This page says what to do with each kind of weight, which methods
-change their answer when weights are rescaled or transformed, and how to set the
+give another result when weights are rescaled or transformed, and how to set the
 unit of a count.
 
 .. seealso:: :ref:`tutorial-weight-meaning`, a narrative tutorial that works through these choices on data, with figures, and :ref:`tutorial-adapting-nulls`, on what ``unit=``, ``a=`` and known groups do to a null model.
@@ -12,7 +12,7 @@ What are your weights?
 ----------------------
 
 - **Counts of events** (messages, trips, meetings). Every method applies. The count
-  models need to know what one event is: see `Count units`_.
+  models also need the weight of one event: see `Count units`_.
 - **Strengths, times or amounts**, with no natural unit. Use methods that do not change
   when weights are rescaled, such as :func:`~nx_backbone.disparity_filter`; the first
   column of the table below says which. The p-values of count models would depend on
@@ -33,11 +33,11 @@ What are your weights?
 Which methods a change of weights affects
 -----------------------------------------
 
-Do the scores and the backbone stay the same when every weight is multiplied by a
-constant :math:`c > 0`? And when every weight :math:`w` becomes :math:`f(w)`, for a
-strictly increasing function such as a power or a logarithm? The first rows use only
-the order of the weights, the next ones use shares or ratios, and the last ones depend on
-the unit. A test checks every entry (``tests/test_weight_transforms.py``).
+The table says whether the scores and the backbone stay the same when every weight is
+multiplied by a constant :math:`c > 0` (rescaling), and when every weight :math:`w`
+becomes :math:`f(w)`, for a strictly increasing function such as a power or a logarithm
+(increasing transform). The first rows use only the order of the weights, the next ones
+use shares or ratios, and the last ones depend on the unit. A test checks every entry (``tests/test_weight_transforms.py``).
 
 .. list-table::
    :header-rows: 1
@@ -279,8 +279,7 @@ Les Misérables' shares are more even than the uniform null expects
 (:math:`\hat a < 1`), so the fitted filter keeps 19 edges where the original
 keeps 9.
 
-Fitting is not always the better choice.  Where weights are more even than the uniform
-null expects, a fitted *a* below 1 makes the filter less cautious, and it can call
+Where weights are more even than the uniform null expects, a fitted *a* below 1 makes the filter less cautious, and it can call
 ordinary variation significant.  In simulated networks of 150 nodes with nothing to
 find and weights that were counts, the fitted filter still kept 3% to 7% of the
 edges after a Benjamini-Hochberg correction at 10%; the original kept almost none.  Use
@@ -346,10 +345,10 @@ negative weights.
 **A transform changes the hypothesis.**  The disparity filter applied to
 ``log1p(w)`` tests whether the shares of the *log*-weights are uniform, not
 whether the shares of the weights are.  That can be a deliberate modeling
-choice, for example log-flows in gravity-type data, but it is a different
-test, and it should be reported as such.
+choice, for example log-flows in gravity-type data, but report it as a
+different test.
 
-Some transforms are best avoided:
+Avoid these transforms:
 
 - **Before the count models** (MLF, hypergeometric, covariate, ECM, noise-corrected, Pólya
   with integer weights): a continuous transform destroys the meaning of a

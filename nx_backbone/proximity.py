@@ -935,9 +935,10 @@ def ricci_curvature_backbone(
 
     Notes
     -----
-    **What it adds.**  The other neighborhood scores see only *shared*
-    neighbors.  Curvature also sees neighbors that are adjacent to each other,
-    which matters most in sparse networks, where few edges are in triangles.  The
+    **Compared with the other scores.**  The other neighborhood scores count
+    only *shared* neighbors.  Curvature also uses neighbors that are adjacent to
+    each other, which helps most in sparse networks, where few edges are in
+    triangles.  The
     table gives the chance that an edge inside a group outscores an edge between
     groups (AUC; 0.5 is guessing), without weights.  "Best" is the best of this
     module's other scores *for that network*; which one it is differs.
@@ -999,11 +1000,11 @@ def ricci_curvature_backbone(
     edge are at most 3 hops apart, so the costs are 0, 1, 2 or 3, and each
     problem is solved exactly with a few maximum-flow calculations (primal-dual
     method, :func:`scipy.sparse.csgraph.maximum_flow`).  It took up to 4 ms
-    per edge on the networks we tried, 40 seconds for 10,000 edges.  Hubs cost
+    per edge on the networks tried, 40 seconds for 10,000 edges.  Hubs cost
     little: 18,000 edges with three hubs, each linked to half of 4,000 nodes, took
     73 seconds.  Scores are exact up to round-off if there are no weights or
     the weights are whole numbers; other weights, and very large ones, are first
-    rounded, which changed scores by less than 1e-8 in our tests.  SciPy is
+    rounded, which changed scores by less than 1e-8 in the tests.  SciPy is
     required.
 
     References

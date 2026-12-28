@@ -4,15 +4,15 @@
 Temporal backbones, from snapshots to smoothing
 ===============================================
 
-A network observed over time is not one network but many: who emailed
+A network observed over time is a series of networks: who emailed
 whom each week, which stations exchanged passengers each hour, which
 proteins were seen together in each experiment.  A **temporal backbone**
-keeps the edges that matter *over time*, and "matter" can mean several
+keeps the edges that are important *over time*, which can mean several
 things: edges that are seen often, edges that last, edges that a static
 backbone keeps again and again, or edges whose weight stands out once the
 noise of single observations is averaged out.
 
-This tutorial follows that question from the raw records to a backbone:
+This tutorial goes from the raw records to a backbone:
 
 1. three ways to record time (snapshots, events and spans) and binning;
 2. collapsing time into one static graph, and what that hides;
@@ -111,22 +111,22 @@ def key(u, v):
 #   scores (see :ref:`temporal-eligibility`).
 #
 # Then replace one variable: ``snaps`` in the sections on flattening,
-# descriptive scores and the hidden Markov model, and ``sbm`` in the section on
-# the Kalman backbone.  The tables on this page compare groups of edges that we
-# planted.  You have no such groups, so cut the scores with
+# descriptive scores and the hidden Markov model, and ``sbm`` in the section
+# on the Kalman backbone.  The tables on this page compare groups of planted
+# edges.  You have no such groups, so cut the scores with
 # :func:`~nx_backbone.threshold_filter` instead.
 
 # %%
 # Three ways to record time
 # -------------------------
 #
-# Suppose four people wear proximity badges for an eight-hour day.  The
-# badges log **spans**: contacts with a start and an end time.  Many
-# systems log something else.  A message log has **events**, one per
-# contact with a single timestamp and no duration.  A survey repeated every
-# hour has **snapshots**, one ordinary graph per time **step**.
-# :mod:`nx_backbone.temporal` accepts all three, built from ordinary
-# NetworkX graphs: snapshots are a dict ``{time: graph}``, events a
+# Suppose four people wear proximity badges for an eight-hour day.  The badges
+# log **spans**: contacts with a start and an end time.  Other systems record
+# time differently.  A message log has **events**, one per contact with a
+# single timestamp and no duration.  A survey repeated every hour has
+# **snapshots**, one ordinary graph per time **step**.
+# :mod:`nx_backbone.temporal` accepts all three, built from ordinary NetworkX
+# graphs: snapshots are a dict ``{time: graph}``, events a
 # :class:`~networkx.MultiGraph` with a ``time`` on every edge, and spans a
 # multigraph with ``start`` and ``end``.
 #
@@ -280,20 +280,19 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# The conversions between snapshots and events or spans are lossless;
-# binning is not (see the table in :doc:`/user_guide/temporal`).  The bin
+# Converting snapshots to events or spans, and back, is lossless. Binning
+# events or spans is not (see the table in :doc:`/user_guide/temporal`).  The bin
 # width is a modeling choice: it sets what "at the same time" means.
 
 # %%
 # Collapsing time
 # ---------------
 #
-# The quickest way to a backbone is to forget time altogether.
-# :func:`~nx_backbone.flatten_temporal` collapses any of the three
-# forms into one static weighted graph, with one edge per pair, so every
-# static backbone method applies.  The weight depends on ``aggregate=``:
-# counting contacts and adding up their durations tell different stories
-# about the same day.
+# The quickest way to a backbone is to ignore time.
+# :func:`~nx_backbone.flatten_temporal` collapses any of the three forms into
+# one static weighted graph, with one edge per pair, so every static backbone
+# method applies.  The weight depends on ``aggregate=``: counting contacts
+# and adding up their durations order the pairs of the same day differently.
 
 by_count = nb.flatten_temporal(spans, aggregate="count")
 by_duration = nb.flatten_temporal(spans, aggregate="duration")
@@ -373,19 +372,18 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Neither weight is wrong; they answer different questions.  Decide what a
-# unit of weight should mean before choosing a static method.  Many static
-# methods compare the weights with a **null model**, a model of the weights you
-# would see by chance, and several null models assume that weights are counts
-# (see :ref:`tutorial-statistical-nulls`).
+# Decide what a unit of weight should mean before choosing a static method.
+# Many static methods compare the weights with a **null model**, a model of the
+# weights you would see by chance, and several null models assume that weights
+# are counts (see :ref:`tutorial-statistical-nulls`).
 #
 # What flattening hides
 # ~~~~~~~~~~~~~~~~~~~~~
 #
-# Flattening keeps how much, but not *when*.  To see what that costs, we
-# need a longer record.  The rest of this tutorial uses two synthetic
-# networks; the first is a sequence of snapshots of 30 people, all present
-# in every one of 24 steps, with three kinds of edges:
+# Flattening keeps how much, but not *when*.  The effect shows in a longer
+# record, so the rest of this tutorial uses two synthetic networks.  The
+# first is a sequence of snapshots of 30 people, all present in every one
+# of 24 steps, with three kinds of edges:
 #
 # - a **persistent block**: six heavy edges (weight 10), each active in
 #   one run of 12 consecutive steps, starting at a random step.  One of
@@ -433,10 +431,10 @@ print(
 # Flattened, every block edge and every flicker edge has the same weight
 # (twelve observations of weight 10), up to the one missed step.
 #
-# For a static backbone of the flattened graph we use the **disparity filter**
-# (Serrano et al., 2009).  It asks of each edge whether it takes a larger share
+# For a static backbone of the flattened graph, use the **disparity filter**
+# (Serrano et al., 2009).  It tests whether each edge takes a larger share
 # of a node's total weight than chance would give it; its null model splits
-# that total at random over the node's edges.  The answer is a **p-value**: the
+# that total at random over the node's edges.  The result is a **p-value**: the
 # probability, under the null model, of a share at least as large as the one
 # observed.  Keeping the edges with a p-value below alpha = 0.05 keeps both
 # groups alike:
@@ -462,9 +460,9 @@ assert set(block) | set(flicker) <= flat_kept
 # sphinx_gallery_end_ignore
 
 # %%
-# The block edges stay on for a stretch; the flicker edges come and go.
+# The block edges stay on for a stretch, while the flicker edges come and go.
 # The flattened graph cannot tell them apart, and neither can any static
-# method applied to it.  The temporal scores can.
+# method applied to it.
 
 # %%
 # Descriptive temporal scores
@@ -493,7 +491,7 @@ pers = nb.persistence(snaps)
 # How often a backbone keeps an edge
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-# A static backbone of each snapshot is another option.  On their own the
+# Another option is a static backbone of each snapshot.  On their own the
 # per-step backbones are noisy: their sizes vary from step to step.
 
 ALPHA = 0.05
@@ -561,8 +559,8 @@ assert _m["Backbone stability", "Noise"] < 0.01
 # %%
 # The observation fraction and stability separate the heavy edges from the
 # noise, but they *count* steps, so the block and the flicker score alike.
-# Persistence looks at the *order* of the steps and separates them.  The
-# figure shows why: each row is one edge, each column one step.
+# Persistence looks at the *order* of the steps and separates them.  In the
+# figure, each row is one edge and each column one step.
 
 rows_noise = sorted(
     random.Random(0).sample(noise, 8), key=lambda e: flat.edges[e]["first"]
@@ -708,12 +706,11 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Two more things show in the grid.  The per-step backbone keeps a heavy
-# edge in some of its steps and drops it in others, because the disparity
-# filter judges an edge against the other edges of its endpoints, which
-# change from step to step; stability averages that churn out.  And the
-# block edge with a missed step has its run cut in two, so its persistence
-# and longest run drop:
+# The per-step backbone keeps a heavy edge in some of its steps and drops it
+# in others, because the disparity filter judges an edge against the other
+# edges of its endpoints, which change from step to step; stability averages
+# these changes out.  The block edge with a missed step has its run cut in
+# two, so its persistence and longest run drop:
 
 e, t_miss = DROPOUT
 print(
@@ -722,19 +719,19 @@ print(
 )
 
 # %%
-# A model of activity, below, treats such a gap differently.
+# The hidden Markov model below treats such a gap differently.
 
 # %%
 # Smoothing significance over time: the Kalman backbone
 # -----------------------------------------------------
 #
-# The scores so far count observations.  They do not ask whether an
+# The scores so far count observations.  They do not test whether an
 # edge's *weight* is significant, and when weights are noisy, a single
-# snapshot rarely says.  Testing every snapshot separately and keeping the
-# edges that pass in some step multiplies the false positives; flattening
-# first loses the timing.  :func:`~nx_backbone.kalman_backbone` sits
-# between the two: it tests every snapshot and then lets neighboring steps
-# support each other.
+# snapshot rarely shows it.  Testing every snapshot separately and keeping the
+# edges that pass in some step multiplies the false positives, while flattening
+# first loses the timing.  :func:`~nx_backbone.kalman_backbone` is
+# between the two: it tests every snapshot and then combines the evidence of
+# neighboring steps.
 #
 # What goes in and what comes out
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -758,12 +755,12 @@ print(
 # What it assumes
 # ~~~~~~~~~~~~~~~
 #
-# The p-values are right only as far as the first three hold; the fourth decides
-# what you can find.
+# The p-values are right only as far as the first three assumptions hold; the
+# fourth decides what you can find.
 #
 # 1. **The static test is right in a single snapshot**: when nothing is going on,
 #    its p-value is below 0.05 in 5% of the cases, below 0.1 in 10%, and so on.
-#    Many backbone tests miss this; `Which per-step test?`_ shows what follows.
+#    Many backbone tests do not meet this; see `Which per-step test?`_.
 # 2. **Without a signal, the steps are independent.**  Nothing outside the null
 #    model makes the same pair look heavy again and again.
 # 3. **"No signal" means none in any step.**  A small p-value at step *t* says
@@ -771,7 +768,7 @@ print(
 # 4. **Significance changes slowly**, compared with the half-life.  A signal of a
 #    single step is averaged with its quiet neighbors.
 #
-# `Limits and risks`_ comes back to the second and the third.
+# See `Limits and risks`_ for the second and the third.
 #
 # .. note::
 #
@@ -836,9 +833,9 @@ raw_found = {
 }
 
 # %%
-# Now the Kalman backbone on the same snapshots, with the same filter and a
-# half-life of 3 steps, once as the smoother and once as the filter, which sees
-# what you would have known at each step.
+# Now run the Kalman backbone on the same snapshots, with the same filter and
+# a half-life of 3 steps, once as the smoother and once as the filter, which
+# uses only what you would have known at each step.
 # :func:`~nx_backbone.kalman_snapshots` expands the per-step p-values into one
 # graph per step, to be cut like any snapshot.
 
@@ -1000,9 +997,9 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Smoothing turns a jagged, noisy picture into a clear one: the steady
-# edges sink, the rising ones climb and stay up.  The filter, which may
-# not look ahead, detects the rise later than the smoother.
+# After smoothing, the steady edges stay low, and the rising ones climb and
+# stay up.  The filter, which does not use later steps, detects the rise later
+# than the smoother.
 #
 # How the smoothing works
 # ~~~~~~~~~~~~~~~~~~~~~~~
@@ -1111,12 +1108,13 @@ assert _r[3] > 2 * _r[0]
 
 # %%
 # Without the correction, a small per-step bias becomes a large one after
-# smoothing.  With it, the test errs on the safe side: the smoothed
-# backbone above keeps no steady edge in any step, at the cost of some
-# power, which shows in how late the filter catches the rise.
+# smoothing.  With it, the test is conservative: the smoothed backbone above
+# keeps no steady edge in any step, at the cost of some power, which shows in
+# how late the filter detects the rise.
 #
-# A test that judges each edge once, with continuous p-values, would avoid both
-# problems.  None of the tests below does both reliably:
+# Tests of counts have another problem: their p-values are discrete.  None of the
+# tests below judges each edge once, with p-values that are both continuous and
+# reliable:
 #
 # - :func:`~nx_backbone.disparity_filter`, as here: works with the defaults, and
 #   is conservative.
@@ -1134,8 +1132,8 @@ assert _r[3] > 2 * _r[0]
 # Limits and risks
 # ~~~~~~~~~~~~~~~~
 #
-# **Temporal leakage.**  The smoothed p-values are exact for the null of
-# no signal at *any* step, not for "no signal at this step".  A signal in
+# **Temporal leakage.**  The smoothed p-values test the null of no signal
+# at *any* step, not "no signal at this step".  A signal in
 # some steps raises the smoothed level of nearby steps too, so the
 # smoother can flag an edge *before* its weight changed.  The filter only
 # looks back, so it cannot flag an edge early, but it is late:
@@ -1160,8 +1158,8 @@ assert early["Kalman smoother"] == 6
 # In these 3 steps the smoother flagged rising edges 6 times, although nothing
 # had changed yet.  So read a smoothed backbone at step *t* as "this edge is
 # significant around step *t*", not "at step *t*", and use ``mode="filter"``
-# when the timing of an onset matters.  Two further cautions (see the Notes of
-# :func:`~nx_backbone.kalman_backbone`):
+# when you need the timing of an onset.  The Notes of
+# :func:`~nx_backbone.kalman_backbone` say more on two other risks:
 #
 # - **Persistent confounders.**  Anything that makes a pair's scores
 #   correlated over time under the null, such as a stable effect of the
@@ -1179,9 +1177,9 @@ assert early["Kalman smoother"] == 6
 # Persistent activity: a hidden Markov model
 # ------------------------------------------
 #
-# Back to the first network.  Persistence takes every observation at face
-# value: one missed step cuts a run in two, and one stray observation
-# starts a run.  :func:`~nx_backbone.edge_persistence_hmm` instead
+# This section uses the first network again.  Persistence takes every
+# observation at face value: one missed step cuts a run in two, and one stray
+# observation starts a run.  :func:`~nx_backbone.edge_persistence_hmm` instead
 # treats each edge as switching between two hidden states, **inactive**
 # and **active**, as a Markov chain, and what is seen as a noisy flag of the
 # state.  Four rates describe this, each a probability per step:
@@ -1233,7 +1231,7 @@ assert round(100 * fit["alpha"]) == 9
 # sphinx_gallery_end_ignore
 
 # %%
-# But it reads the flicker edges as *active*.  One set of parameters is
+# But it also reads the flicker edges as *active*.  One set of parameters is
 # shared by every edge, so a gap in an edge's record has two explanations:
 # the edge switched off (the switching rate ``a10``) or it stayed active
 # and was missed (the miss rate ``beta``).  No single chain fits both a
@@ -1241,12 +1239,12 @@ assert round(100 * fit["alpha"]) == 9
 # these data the likelihood prefers a large miss rate with slow switching.
 # An edge seen in half of the steps all the way through then looks like one
 # long active spell that was often missed, so the flicker edges get more
-# active steps than the block.  This is the best fit, not a bad start:
-# more EM starts (``n_init=``) find the same one.
+# active steps than the block.  A bad start is not the cause: more EM starts
+# (``n_init=``) find the same fit.
 #
 # What counts as "active" is a modeling choice.  If an active edge should be
-# seen in nearly every step, say so: fixing the miss rate with ``params=``
-# makes the model read the gaps as inactivity instead.
+# seen in nearly every step, fix the miss rate with ``params=``, and the model
+# reads the gaps as inactivity instead.
 
 BETA = 0.05
 hmm_fixed = nb.edge_persistence_hmm(snaps, params={"beta": BETA})
@@ -1302,16 +1300,16 @@ assert fit["unobserved_active_share"] > 2 * fit_fixed["unobserved_active_share"]
 # sphinx_gallery_end_ignore
 
 # %%
-# The data alone cannot always tell this case from a measurement process
-# that really does miss that many active steps, so the function does not
-# warn: it records the numbers and leaves the call to you.  When the share
-# is large, compare ``hmm_n_active`` with the observation fraction and the
-# longest run, and fix ``beta`` if you know how the edges were recorded.
-# Fixing it is not a cure-all: the switching rates are still shared, and
-# when nearly every edge in the fit is persistent they come out so slow
-# that a flickering edge can still read as active.
+# The data alone cannot always tell this case from a measurement process that
+# does miss that many active steps, so the function does not warn; it records
+# the numbers and leaves the decision to you.  When the share is large,
+# compare ``hmm_n_active`` with the observation fraction and the longest run,
+# and fix ``beta`` if you know how the edges were recorded.  Even then the
+# switching rates are still shared, and when nearly every edge in the fit is
+# persistent they come out so slow that a flickering edge can still read as
+# active.
 #
-# The other way out is to stop sharing the switching rates.  With
+# The alternative is to stop sharing the switching rates.  With
 # ``n_classes=2`` every edge belongs to one of two latent **classes**, each
 # with its own rates, and the fit infers which:
 
@@ -1343,11 +1341,11 @@ assert classes[0]["a10"] < 0.3 < classes[1]["a10"]
 
 # %%
 # Class 0 switches slowly and class 1 fast.  The flicker now reads as fast
-# switching, not as misses.  Two cautions.  The number of active steps
-# still cannot separate the two groups, since both were seen equally often;
-# the longest active run (``hmm_max_run``) can.  And the noise shares the
-# slow class with the block, because an edge that is almost never active
-# does not switch either: a class is a switching rate, not a backbone.
+# switching, not as misses.  The number of active steps still cannot separate
+# the two groups, since both were seen equally often, but the longest active
+# run (``hmm_max_run``) can.  A class is a switching rate, not a backbone: the
+# noise shares the slow class with the block, because an edge that is almost
+# never active does not switch either.
 
 # %%
 # The figure compares the raw presence of three edges with both models'
@@ -1452,7 +1450,7 @@ figures.show(
 # -------------------
 #
 # Each method answers a different question, so the right one depends on
-# what "important over time" means for your data.  To make that concrete,
+# what "important over time" means for your data.  To compare them,
 # score both synthetic networks with every method and take as many
 # top-scored edges as there are planted ones (the block in the first
 # network, the rising edges in the second).  The table gives the share of
@@ -1460,10 +1458,10 @@ figures.show(
 # first.  Ties are split evenly, so a score that cannot tell edges apart
 # gets the share of planted edges among the tied ones.
 #
-# One score in the table is new.  :func:`~nx_backbone.weight_trend` fits a
-# straight line to each edge's weights over its eligible steps, with 0 where the
-# edge is absent.  Its slope, ``weight_slope``, is positive when the weight
-# grows.
+# The table also has a score that was not used above.
+# :func:`~nx_backbone.weight_trend` fits a straight line to each edge's
+# weights over its eligible steps, with 0 where the edge is absent.  Its
+# slope, ``weight_slope``, is positive when the weight grows.
 
 
 def top_share(scores, targets):
@@ -1543,7 +1541,7 @@ for _n in ("Weight trend (slope)", "Kalman (edge z-score)"):
 # - On the first network, the scores that **count** steps (flattened
 #   weight, observation fraction, stability) cannot separate the block from
 #   the flicker.  The longest run, which reads the **order** of the steps,
-#   can.  The fitted HMM prefers the flicker, as we saw, until its miss
+#   can.  The fitted HMM prefers the flicker, as above, until its miss
 #   rate is fixed.  The Kalman backbone also favors the block: absent steps
 #   count as observed zeros, and significance in consecutive steps adds up
 #   where scattered significance does not.
@@ -1555,8 +1553,7 @@ for _n in ("Weight trend (slope)", "Kalman (edge z-score)"):
 #   not a test.  The flattened weight finds the rising edges because they
 #   end up heavier in total, but it cannot say *when*.
 #
-# The table summarizes two toy networks; it is not a benchmark.  What it
-# shows is that each score sees one kind of structure.
+# The table summarizes two toy networks; it is not a benchmark.
 #
 # .. list-table::
 #    :header-rows: 1
@@ -1569,11 +1566,11 @@ for _n in ("Weight trend (slope)", "Kalman (edge z-score)"):
 #    * - :func:`~nx_backbone.flatten_temporal`, then a static method
 #      - Which pairs are important overall?
 #      - A static graph; any static backbone
-#      - Timing does not matter, or the network is one aggregate by design.
+#      - Timing is not important, or the network is one aggregate by design.
 #    * - :func:`~nx_backbone.observation_fraction`
 #      - How often is the edge seen?
 #      - A share of eligible steps
-#      - Frequency of contact is the point; a quick first filter.
+#      - You want the frequency of contact, or a quick first filter.
 #    * - :func:`~nx_backbone.persistence`
 #      - Does the edge stay on once it appears?
 #      - Run lengths and a "stays on" share
@@ -1600,11 +1597,11 @@ for _n in ("Weight trend (slope)", "Kalman (edge z-score)"):
 #      - Weights are noisy and you need a test; mind leakage, use a
 #        calibrated per-step test, and correct for multiple tests.
 #
-# A short decision guide:
+# To choose:
 #
 # 1. **Decide what a step is** (the bin width) and what a weight means
 #    before anything else; both change every score.
-# 2. **If only "overall" matters**, flatten and use a static method.
+# 2. **If you need no timing**, flatten and use a static method.
 # 3. **If presence is what you have**, start with the observation fraction
 #    and persistence; move to the HMM when single missed or stray
 #    observations should not count.

@@ -107,7 +107,7 @@ def _caption() -> str:
         f"Misérables at p < {ALPHA}, filtered with the default "
         "``include_all_nodes=True``. The fractions divide what the backbone "
         "keeps by what the original has (top); "
-        ":func:`~nx_backbone.reachability` looks at the backbone alone, the "
+        ":func:`~nx_backbone.reachability` uses the backbone alone: it is the "
         "share of ordered node pairs joined by a path. "
         ":func:`~nx_backbone.ks_degree` and :func:`~nx_backbone.ks_weight` "
         "are the largest vertical gap between the original's and the "

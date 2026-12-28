@@ -74,7 +74,7 @@ def _caption() -> str:
     lo, hi = _at(0.0), _at(1.0)
     lspar, umst = counts["lspar"], counts["sparsify, umst=True"]
     return (
-        "The ``s`` dial. In :func:`~nx_backbone.lspar` each node keeps its "
+        "In :func:`~nx_backbone.lspar` each node keeps its "
         r"top :math:`\lceil d^s \rceil` edges, so the edge count rises "
         f"from {lspar[lo]} at ``s=0`` (every node's top-ranked edges, ties "
         f"included) to all {lspar[hi]} at ``s=1``. ``sparsify(..., umst=True)``, "

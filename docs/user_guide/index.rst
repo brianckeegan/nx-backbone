@@ -1,7 +1,7 @@
 User Guide
 ==========
 
-Each page answers one question. If you are new, start with :doc:`choosing_method`.
+If you are new, start with :doc:`choosing_method`.
 
 **Make a backbone**
 

@@ -4,17 +4,15 @@
 Statistical null models side by side
 ====================================
 
-Every statistical backbone method asks the same question of each edge: *is
-this edge heavier than chance would make it?*  The answer depends entirely on
-what "chance" means.  A **null model** is that definition: a description of
-how the weights would be spread if nothing interesting were going on.  An
-edge whose weight would be very unlikely under the null model gets a small
-**p-value** and is kept in the **backbone**, the sparse subgraph of edges
-that survive.
+Every statistical backbone method tests whether an edge is heavier than chance
+would make it.  The result depends on what "chance" means.  A **null model**
+defines it: it describes how the weights would be spread if nothing
+interesting were going on.  An edge whose weight would be very unlikely under
+the null model gets a small **p-value** and is kept in the **backbone**, the
+sparse subgraph of edges that survive.
 
-nx-backbone has several null models, and each one encodes a different idea of
-chance.  This tutorial runs those that need nothing but the network on the
-same graph, and looks at what the choice does:
+nx-backbone has several null models.  This tutorial runs those that need
+nothing but the network on the same graph, and compares the results:
 
 1. what each null model holds fixed, and which methods have none;
 2. whether a method does more than keep the heaviest edges;
@@ -57,14 +55,14 @@ calls themselves, method by method, see the short how-to tutorial
 # The network
 # -----------
 #
-# We use the Les Misérables co-appearance network that ships with NetworkX:
-# 77 characters, linked when they appear together, with an integer
-# **weight** that counts how often they do.  It is small enough to draw,
-# and its weights are genuine counts, which some of the null models need.
+# The example is the Les Misérables co-appearance network that ships with
+# NetworkX: 77 characters, joined by an edge when they appear together, with
+# an integer **weight** that counts how often they do.  It is small enough
+# to draw, and its weights are counts, which some of the null models need.
 #
-# A node's **degree** is its number of links and its **strength** is the
-# sum of their weights.  We use a significance level (**alpha**) of 0.05,
-# at first without a multiple-testing correction, so that the backbones are
+# A node's **degree** is its number of edges and its **strength** is the sum
+# of their weights.  The significance level (**alpha**) is 0.05, at first
+# without a multiple-testing correction, so that the backbones are
 # comparable with the uncorrected comparison of Yassin et al. (2025).  The
 # section on :ref:`sparse networks <sparse-networks>` shows what that costs.
 
@@ -99,13 +97,13 @@ print(
 )
 
 # %%
-# One question, many nulls
-# ------------------------
+# What each null model holds fixed
+# --------------------------------
 #
-# The scorers differ in what they hold fixed when they imagine "no
-# structure".  A *local* null model judges an edge from the point of view of
-# one endpoint at a time; a *global* one compares it with the whole network;
-# the rest look at both endpoints at once.
+# The scorers differ in what they hold fixed when they describe a network
+# without structure.  A *local* null model tests an edge from one endpoint
+# at a time; a *global* one compares it with the whole network; the rest
+# look at both endpoints at once.
 #
 # .. list-table::
 #    :header-rows: 1
@@ -116,7 +114,7 @@ print(
 #      - Conditions on
 #    * - :func:`~nx_backbone.disparity_filter`
 #        (Serrano et al., 2009)
-#      - Each node splits its strength over its links at random, every share
+#      - Each node splits its strength over its edges at random, every share
 #        equally likely.
 #      - Each endpoint's strength and degree, one endpoint at a time (local).
 #    * - :func:`~nx_backbone.polya_filter`
@@ -127,7 +125,7 @@ print(
 #        parameter for the whole network.
 #    * - :func:`~nx_backbone.gloss_filter`
 #        (Radicchi et al., 2011)
-#      - The links stay where they are and every link draws its weight from
+#      - The edges stay where they are and every edge draws its weight from
 #        the network's own weight distribution.
 #      - The global weight distribution, and both endpoints' degree and
 #        strength.
@@ -169,21 +167,20 @@ print(
 #   between the two directions, so a heavy edge that is returned in
 #   proportion is not significant, and a light one can be.
 #
-# And two methods in the same module are *not* null models.
-# :func:`~nx_backbone.mdl_backbone` keeps the split of the weights that
-# takes the fewest bits to describe, and
-# :func:`~nx_backbone.multiple_linkage_analysis` keeps the number of links
+# Two methods in the same module have *no* null model.
+# :func:`~nx_backbone.mdl_backbone` keeps the split of the weights that takes
+# the fewest bits to describe, and
+# :func:`~nx_backbone.multiple_linkage_analysis` keeps the number of edges
 # that best fits an even split of the node's weight.  Both describe the
 # weights that are there and choose how many edges to keep.  Neither says how
 # often chance would do as well, so there is no p-value, no alpha and no
 # error rate to report.
 #
-# The formulas are in each function's API page.  One detail matters for
-# everything below: the disparity, Pólya and LANS filters test an edge from
-# each endpoint and keep the *smaller* p-value, so an edge needs to stand out
-# at only one of its ends.  (That makes them reject more often than alpha
-# even when their null model is true; see
-# :doc:`/user_guide/weight_transforms`.)
+# The formulas are in each function's API page.  The disparity, Pólya and
+# LANS filters test an edge from each endpoint and keep the *smaller*
+# p-value, so an edge needs to stand out at only one of its ends.  (That
+# makes them reject more often than alpha even when their null model is true;
+# see :doc:`/user_guide/weight_transforms`.)
 #
 # Every scorer returns a copy of the graph with a p-value on each edge, and
 # :func:`~nx_backbone.threshold_filter` keeps the edges below alpha.
@@ -238,18 +235,17 @@ assert _hyper < _mlf and len(_hyper) > 0.95 * len(_mlf)
 # sphinx_gallery_end_ignore
 
 # %%
-# Same question, very different answers: the strictest backbone keeps a
-# handful of edges and the most permissive keeps about half of the network.
-# Three of them are nearly one method.  The noise-corrected, marginal
-# likelihood and hypergeometric filters share a null model in which every
-# unit of weight picks a pair in proportion to both endpoints' strengths.
-# On this network the first two keep the same edges, and the third, which
-# rules out self-loops, keeps all but a few of them.  (The
-# noise-corrected filter adds a score and its standard deviation, which the
-# paper thresholds with a rule that keeps far more edges; see the Notes of
-# :func:`~nx_backbone.noise_corrected_filter` for why its default p-value is
-# the binomial one.)  The figure puts every backbone on the same layout, so
-# the eye can compare them.
+# The strictest backbone keeps a handful of edges and the most permissive
+# keeps about half of the network.  Three of the methods are nearly the
+# same: the noise-corrected, marginal likelihood and hypergeometric filters
+# share a null model in which every unit of weight picks a pair in
+# proportion to both endpoints' strengths.  On this network the first two
+# keep the same edges, and the third, which rules out self-loops, keeps all
+# but a few of them.  (The noise-corrected filter adds a score and its
+# standard deviation, which the paper thresholds with a rule that keeps far
+# more edges; see the Notes of :func:`~nx_backbone.noise_corrected_filter`
+# for why its default p-value is the binomial one.)  The figure draws every
+# backbone on the same layout.
 
 
 # sphinx_gallery_start_ignore
@@ -302,16 +298,16 @@ figures.show(
 # P-value against weight
 # ----------------------
 #
-# The simplest backbone of all is a global weight threshold: keep every edge
+# The simplest backbone is a global weight threshold: keep every edge
 # heavier than some cut-off.  A statistical method is worth its extra
 # assumptions only if it does something else, for example keeping a light
 # edge of a node that has little weight to give, or dropping a heavy edge
 # between two hubs that would be heavy anyway.
 #
-# One way to see this is to plot each edge's p-value against its weight,
-# and to summarize the relation with **Spearman's rank correlation** (rho),
-# which is -1 when the p-value falls whenever the weight rises.  Yassin et
-# al. (2025) made the same comparison over 27 real networks.
+# To check this, plot each edge's p-value against its weight, and summarize
+# the relation with **Spearman's rank correlation** (rho), which is -1 when
+# the p-value falls whenever the weight rises.  Yassin et al. (2025) made
+# the same comparison over 27 real networks.
 
 weights = np.array([w for *_, w in G.edges(data="weight")], dtype=float)
 pvals = {
@@ -429,31 +425,30 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Three groups appear.  The disparity, Pólya and GloSS p-values fall almost
-# in lockstep with the weight: on this network they behave much like a
-# weight threshold, with the cut-off set by each node's share or by the
-# global weight distribution.  The ECM and LANS p-values are only loosely
-# tied to the weight: those methods keep many light edges and drop some
-# heavy ones, because they judge a weight against what the endpoints'
-# degrees and strengths (or the node's other weights) lead one to expect.
-# The noise-corrected, marginal likelihood and hypergeometric p-values sit in
-# between: they also judge a weight against its endpoints' strengths, yet
-# the heaviest edges still tend to be the most significant.
+# The disparity, Pólya and GloSS p-values follow the weight closely: on this
+# network these methods behave much like a weight threshold, with the cut-off
+# set by each node's share or by the global weight distribution.  The ECM and
+# LANS p-values are only loosely related to the weight: those methods keep
+# many light edges and drop some heavy ones, because they judge a weight
+# against what the endpoints' degrees and strengths (or the node's other
+# weights) lead one to expect.  The noise-corrected, marginal likelihood and
+# hypergeometric p-values sit in between: they also judge a weight against
+# its endpoints' strengths, yet the heaviest edges still tend to be the most
+# significant.
 #
-# This is one network.  Yassin et al. (2025) report that, across their 27
-# networks, the Pólya filter's p-values are nearly uncorrelated with weight;
-# on Les Misérables they are not.  Averages over many networks are a guide,
-# not a guarantee: check your own data.
+# Yassin et al. (2025) report that, across their 27 networks, the Pólya
+# filter's p-values are nearly uncorrelated with weight; on Les Misérables
+# they are not, so check your own data.
 
 # %%
 # Overlap, and what each backbone preserves
 # -----------------------------------------
 #
-# Do the methods find *different* edges, or the same edges with a stricter or
-# looser bar?  The **overlap** of backbone A with backbone B is the share of
-# A's edges that B also keeps.  It is 1 when A is nested inside B, and it is
-# not symmetric: a small backbone can sit entirely inside a large one but not
-# the other way round.
+# The methods may find *different* edges, or the same edges with a stricter
+# or looser cut-off.  The **overlap** of backbone A with backbone B shows
+# which: it is the share of A's edges that B also keeps.  It is 1 when A is
+# nested inside B, and it is not symmetric: a small backbone can lie inside a
+# large one but not the other way round.
 
 order = sorted(METHODS, key=lambda name: backbones[name].number_of_edges())
 edge_sets = {name: {frozenset(e) for e in backbones[name].edges()} for name in METHODS}
@@ -521,8 +516,8 @@ figures.show(
 # %%
 # The three small backbones (GloSS, disparity and Pólya) lie entirely inside
 # the noise-corrected and marginal likelihood backbones: on this network
-# those methods agree on the strongest ties and differ in how far beyond
-# them they go.
+# those methods agree on the strongest edges and differ in how many more
+# they keep.
 #
 # Yassin et al. (2025) found a hierarchy of this kind across their networks
 # without correction, "GloSS ⊂ NC ⊂ PF ⊂ LANS ⊂ MLF", with mean overlaps of
@@ -552,17 +547,17 @@ assert len(edge_sets["Noise-corrected"]) > 5 * len(edge_sets["Pólya"])
 # sphinx_gallery_end_ignore
 
 # %%
-# The chain breaks at its second link: the noise-corrected backbone is far
+# The chain breaks at its second step: the noise-corrected backbone is far
 # larger than the Pólya backbone here, so most of its edges cannot be in it.
-# A mean over 27 networks says little about any one of them.  Treat
-# published hierarchies as hypotheses to check, which takes one line with
-# Python sets.
+# A mean over 27 networks says little about any one of them, so check a
+# published hierarchy on your own network, which takes one line with Python
+# sets.
 #
-# A backbone is also a summary, and summaries distort.  Does it keep the
-# original **weight distribution**, or only its heavy tail?  The **degree
-# distribution**, or only the hubs?  The two-sample **Kolmogorov-Smirnov
-# (KS) distance** measures each: the largest gap between the two cumulative
-# distributions, from 0 (identical) to 1 (no overlap).
+# A backbone can also distort the original **weight distribution**, for
+# example by keeping only its heavy tail, and the **degree distribution**,
+# by keeping only the hubs.  The two-sample **Kolmogorov-Smirnov (KS)
+# distance** measures each change: it is the largest gap between the two
+# cumulative distributions, from 0 (identical) to 1 (no overlap).
 # :func:`~nx_backbone.ks_weight` and :func:`~nx_backbone.ks_degree` compute
 # them.  The degrees here are those of the nodes each backbone keeps, so
 # dropped nodes do not count as degree 0.
@@ -604,8 +599,8 @@ assert backbones["ECM"].number_of_nodes() < backbones["MLF"].number_of_nodes()
 
 # %%
 # Size explains part of this.  The small backbones keep only heavy edges
-# between a few characters, so both of their distributions move a long way,
-# and the three largest keep the degree distribution best.  But the ECM and
+# between a few characters, so both of their distributions change a lot, and
+# the three largest keep the degree distribution best.  But the ECM and
 # LANS, with fewer edges, keep the weight distribution better than those
 # three, because the edges they keep are lighter on average (their share of
 # the weight is closer to their share of the edges).  On so small a network
@@ -619,11 +614,11 @@ assert backbones["ECM"].number_of_nodes() < backbones["MLF"].number_of_nodes()
 # --------------------------------------------
 #
 # Every backbone so far used p < 0.05.  For four of these null models that
-# is not a strict test, and in a sparse network it is hardly a test at all.
-# To see it, simulate a network in which there is nothing to find: 150
-# people, some more active than others, make 150 calls, and each call picks
-# its two ends at random in proportion to their activity.  This is exactly
-# the null model of the marginal likelihood filter.
+# is not a strict test, and in a sparse network most edges pass it.
+# Simulate a network in which there is nothing to find: 150 people, some
+# more active than others, make 150 calls, and each call picks its two ends
+# at random in proportion to their activity.  This is the null model of the
+# marginal likelihood filter.
 
 
 def random_calls(calls, n=150, seed=0, planted=0, extra=8):
@@ -667,21 +662,22 @@ assert weight_one > 0.95 * quiet.number_of_edges()
 # sphinx_gallery_end_ignore
 
 # %%
-# Nearly every edge is a single call, and yet the noise-corrected, marginal
+# Nearly every edge is a single call, yet the noise-corrected, marginal
 # likelihood, hypergeometric and ECM filters give most of them p < 0.05.  The
 # p-values are not wrong.  They are probabilities over **all pairs of
-# nodes**: how often would *this pair* have at least one call?  For almost
-# any two people that is rare.  But the network lists only the pairs that
-# did have a call, and out of thousands of pairs, some always do.  Looking
-# at the edges alone is looking at the winners of a lottery and finding each
-# of them suspiciously lucky.
+# nodes**: each says how often *this pair* would have at least one call,
+# which is rare for almost any two people.  But the network lists only the
+# pairs that did have a call, and out of thousands of pairs, some always do.
+# In the same way, each winner of a lottery looks suspiciously lucky if you
+# look only at the winners.
 #
-# The disparity, Pólya and GloSS filters take the links as given and ask only
-# whether a weight is large *for a link that exists*.  They keep nothing.
-# LANS keeps nearly everything for a reason of its own: it calls the heaviest
-# link of every node significant, and here every link is tied for heaviest.
+# The disparity, Pólya and GloSS filters take the edges as given and test
+# only whether a weight is large *for an edge that exists*, and they keep
+# nothing here.  LANS keeps nearly everything for a different reason: it
+# calls the heaviest edge of every node significant, and here nearly every
+# edge is tied for heaviest.
 #
-# The problem fades as the network fills up:
+# The problem shrinks as the network gets denser:
 
 CALLS = [150, 300, 600, 1200, 2400, 4800, 9600]
 SHOWN = ["MLF", "ECM", "Disparity"]
@@ -781,12 +777,12 @@ figures.show(
 # Count every pair as a test
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-# The remedy follows from the cause.  If the p-values are about pairs, the
-# number of tests is the number of pairs.  A multiple-testing correction
-# such as Benjamini-Hochberg (``mtc="bh"``), which limits the expected share
-# of false edges in the backbone, counts only the edges unless told
-# otherwise.  ``n_tests=`` in :func:`~nx_backbone.threshold_filter` tells it.
-# To see what that costs, give 10 of the pairs 8 extra calls:
+# These p-values are about pairs, so the number of tests is the number of
+# pairs.  A multiple-testing correction such as Benjamini-Hochberg
+# (``mtc="bh"``), which limits the expected share of false edges in the
+# backbone, counts only the edges unless you pass ``n_tests=`` to
+# :func:`~nx_backbone.threshold_filter`.  To see whether true edges survive
+# that, give 10 of the pairs 8 extra calls:
 
 planted = random_calls(calls=150, planted=10)
 CORRECTIONS = {
@@ -840,14 +836,14 @@ for _u, _v, _d in nb.disparity_filter(planted).edges(data=True):
 #   node's degree and strength, planted calls included, so the edges to be
 #   found raise the weights it expects.
 # - The disparity filter at 0.05 keeps no chance edge and most of the planted
-#   ones.  It misses pairs of people with only one or two links each, because
-#   a large share of so few links is nothing unusual.  With a correction it
+#   ones.  It misses pairs of people with only one or two edges each, because
+#   a large share of so few edges is nothing unusual.  With a correction it
 #   finds nothing here.
 #
-# This is a kind example, because the calls really do follow the marginal
+# This example is an easy case, because the calls follow the marginal
 # likelihood null model.  Where the counts vary more than that, ``n_tests=``
-# does not save the method: :ref:`the validation tutorial <cv-null>` shows a
-# network where half of the kept edges are false after this correction.
+# is not enough: :ref:`the validation tutorial <cv-null>` shows a network
+# where half of the kept edges are false after this correction.
 #
 # Les Misérables is sparse too.  Here are its backbones again, with every
 # pair counted as a test for the methods whose p-values are about pairs:
@@ -872,14 +868,13 @@ assert all(0 < corrected[n] < backbones[n].number_of_edges() / 4 for n in JOINT)
 
 # %%
 # Fewer than a quarter of the edges kept above survive.  The larger backbones
-# are useful for comparing methods, which is what they were for; they are
-# not lists of significant ties.
+# serve to compare the methods; they are not lists of significant edges.
 
 # %%
 # Significantly weak edges
 # ------------------------
 #
-# The tests so far are one-sided: they only ask whether an edge is
+# The tests so far are one-sided: they test only whether an edge is
 # *stronger* than expected.  With ``signed=True``, most of the scorers run a
 # two-sided test, and an edge can also be **significantly weak**: two
 # characters who appear together less often than their prominence predicts.
@@ -966,27 +961,27 @@ figures.show(
 # The parametric models rarely call an edge weak on this network: an edge
 # can only be weak if the model expected it to be heavy, which needs two
 # prominent endpoints.  LANS calls many edges weak, because it is
-# nonparametric: each node's lightest link is as extreme, at the bottom, as
+# nonparametric: each node's lightest edge is as extreme, at the bottom, as
 # its heaviest is at the top.
 #
 # Ties, and the R convention
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-# Some links are *both* a node's heaviest and its lightest.  Napoleon
-# appears with one character only, Myriel, so that single link is at once
+# Some edges are *both* a node's heaviest and its lightest.  Napoleon
+# appears with one character only, Myriel, so that single edge is at once
 # the top and the bottom of Napoleon's weights.  Under LANS its two tails
-# are equal, and the test cannot say whether the link is strong or weak.
+# are equal, and the test cannot say whether the edge is strong or weak.
 
 print("Napoleon's degree:", G.degree("Napoleon"))
 print("Signed LANS, Napoleon-Myriel:", signed["LANS"]["Napoleon"]["Myriel"])
 
 # %%
-# nx-backbone follows R ``backbone`` (Neal, 2022) here: an edge whose
-# two tails are exactly equal is signed -1.  Neither choice is more correct;
+# nx-backbone follows R ``backbone`` (Neal, 2022) here: an edge whose two
+# tails are exactly equal is signed -1.  Neither choice is more correct;
 # matching R makes signed backbones directly comparable across the two
 # packages.  The tie convention matters only when the two tails can be
 # equal, which for LANS happens often, at degree-1 nodes, at nodes whose
-# links all have the same weight, and on links that are the heaviest of one
+# edges all have the same weight, and on edges that are the heaviest of one
 # endpoint and the lightest of the other.
 #
 # Ties can be counted with the public API alone.  The one-sided p-value is
@@ -1017,7 +1012,7 @@ assert 0 < len(degree_one) < len(ties) < len(weak)
 # %%
 # If your analysis reads the weak edges as evidence of avoidance, decide
 # what to do with the ties first: they say only that a node had too few, or
-# too similar, links to tell.  The full comparison with R ``backbone`` and
+# too similar, edges to tell.  The full comparison with R ``backbone`` and
 # ``netbone`` is in the design note on reference conventions in the
 # repository (``docs/design/reference-conventions.md``).
 #
@@ -1030,13 +1025,13 @@ assert 0 < len(degree_one) < len(ties) < len(weak)
 #   marginal likelihood filter.  Shares of a node's activity suit the
 #   disparity filter.  If only the order of a node's weights means anything,
 #   use LANS, but not on a network of many tied weights.
-# - **Then look at the density.**  In a sparse network, choose between two
-#   questions.  *Which of the existing links are heavy for their nodes?* is
-#   the disparity filter's.  *Which pairs interact more than their activity
-#   explains?* is the marginal likelihood filter's, with
-#   ``mtc="bh"`` and ``n_tests=`` the number of pairs.  Do not filter the
-#   p-values of a joint null model at 0.05 without it.
-# - **Use the ECM** when each node's number of links should be explained too,
+# - **Then look at the density.**  In a sparse network, use the disparity
+#   filter to find which of the existing edges are heavy for their nodes.
+#   To find which pairs interact more than their activity explains, use the
+#   marginal likelihood filter with ``mtc="bh"`` and ``n_tests=`` the number
+#   of pairs.  Do not filter the p-values of a joint null model at 0.05
+#   without this correction.
+# - **Use the ECM** when each node's number of edges should be explained too,
 #   and the network is dense enough for it to have power.
 # - **Tell the null model what you know.**  Known groups go into
 #   :func:`~nx_backbone.hypergeometric_filter`, distances and other facts

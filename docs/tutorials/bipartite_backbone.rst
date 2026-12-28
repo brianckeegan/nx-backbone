@@ -1,9 +1,9 @@
 Bipartite Projection Backbones
 ===============================
 
-People attend events, authors write papers, senators sit on committees: these are networks
-with two kinds of nodes (a :term:`two-mode network`). This page links the nodes of one kind,
-the :term:`agents <agent>`, when they share more of the other kind, the *artifacts*, than
+People who attend events, or senators who sit on committees, form a network with two
+kinds of nodes (a :term:`two-mode network`). This page links the nodes of one kind, the
+:term:`agents <agent>`, when they share more of the other kind, the *artifacts*, than
 chance would give. For the reasons behind the choices, with figures, read the narrative
 tutorial :doc:`/auto_examples/bipartite/plot_bipartite_projections`.
 
@@ -24,14 +24,15 @@ Which United States senators shared more committees than chance, from 2015 to 20
     )
     print(backbone.number_of_edges())   # 198
 
-Of the 6,963 pairs of senators who shared a committee, 198 are left. The others share about
-as many as expected, given how many committees each senator sat on and how large the
-committees were. ``mtc="holm"`` corrects for the number of pairs and makes even one false
+Of the 6,963 pairs of senators who shared a committee, 198 are left. For the others there is no
+clear evidence that they share more than expected, given how many committees each senator
+sat on and how large the committees were. ``mtc="holm"`` corrects for the number of pairs and makes even one false
 edge unlikely (at most 5%).
 
-This is all that most analyses need. Start with ``"sdsm"``. The rest of the page explains
-the steps, the other null models, and what to do with large data. It uses a small network, so
-that you can check the numbers by hand: 18 women and the 14 events they attended::
+This is all that most analyses need, and ``"sdsm"`` is the method to start with. The
+rest of the page explains the steps, the other null models, and what to do with large
+data. It uses a small network, so that you can check the numbers by hand: 18 women and
+the 14 events they attended::
 
     import networkx as nx
 
@@ -104,8 +105,8 @@ projection weights to attach to those edges via ``projection=``::
     backbone = nb.threshold_filter(H, "sdsm_pvalue", 0.05)
     print(backbone.number_of_edges())   # 0
 
-No pair passes. The network is small and nearly all women met, so even sharing many
-events is no surprise.
+No pair passes, because the network is small and nearly all women met, so even sharing
+many events is no surprise.
 
 FDSM: Fixed Degree Sequence Model
 -----------------------------------
@@ -124,7 +125,9 @@ Five of the 153 pairs pass, without a correction for multiple tests. With one, f
 Additional null models
 ----------------------
 
-Fixed-fill, fixed-row, and fixed-column models are also available::
+Three simpler models are also available. The fixed-row model keeps only the degrees of the
+agents (here the women), the fixed-column model only those of the artifacts (the events),
+and the fixed-fill model only the number of edges::
 
     bb_fill = nb.fixedfill(B, women_nodes, alpha=0.05)
     bb_row = nb.fixedrow(B, women_nodes, alpha=0.05)
