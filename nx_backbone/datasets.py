@@ -3,7 +3,7 @@ Networks to try the methods on, and to compare them with.
 
 Thirteen networks from biology, society, infrastructure and language ship with the
 package as CSV files, so that they load without an internet connection: six
-weighted graphs, four bipartite graphs and three hypergraphs.  Their weights are
+weighted graphs, five bipartite graphs and two hypergraphs.  Their weights are
 counts, flows, capacities, shares and similarities.  None has more than 12,000
 edges.
 
@@ -123,13 +123,13 @@ def dataset_info(name: str | None = None) -> dict[str, Any]:
     cs_faculty_hiring: directed graph, 5113 edges
     enron_emails: hypergraph, 1459 edges
     drug_classes: hypergraph, 1797 edges
-    high_school_contacts: hypergraph, 7818 edges
     us_airports: graph, 4140 edges
     power_grid: graph, 9011 edges
     shakespeare_sonnets: graph, 11781 edges
     social_networks_journal: bipartite graph, 3833 edges
     japanese_plants: bipartite graph, 6528 edges
     us_senators: bipartite graph, 7519 edges
+    sp500_boards: bipartite graph, 5435 edges
     country_languages: bipartite graph, 1579 edges
     >>> nb.dataset_info("us_airports")["weight"]
     'Seats on scheduled flights between two airports, both directions'
@@ -147,8 +147,8 @@ def load_dataset(name: str) -> nx.Graph:
     name : str
         ``"c_elegans"``, ``"florida_bay"``, ``"cs_faculty_hiring"``,
         ``"us_airports"``, ``"power_grid"``, ``"shakespeare_sonnets"``,
-        ``"social_networks_journal"``, ``"japanese_plants"``, ``"us_senators"``
-        or ``"country_languages"``.
+        ``"social_networks_journal"``, ``"japanese_plants"``, ``"us_senators"``,
+        ``"sp500_boards"`` or ``"country_languages"``.
         :func:`dataset_info` describes them.
 
     Returns
@@ -215,8 +215,7 @@ def load_hypergraph(name: str) -> tuple[list[Hyperedge], list[int]]:
         One of
 
         - ``"enron_emails"``: the people on each email, sender included;
-        - ``"drug_classes"``: the classes of each drug product, by name;
-        - ``"high_school_contacts"``: students who were in contact at once.
+        - ``"drug_classes"``: the classes of each drug product, by name.
 
     Returns
     -------

@@ -76,8 +76,8 @@ The sonnets stand in a circle by their number, clockwise from the top. Every pai
 Bipartite networks
 ------------------
 
-Two authors, plants, senators or countries are linked if they share a paper, a fungus, a committee
-or a language. The weight is the number they share.
+Two authors, plants, senators, companies or countries are linked if they share a paper, a fungus, a
+committee, a director or a language. The weight is the number they share.
 
 Authors and papers of the journal Social Networks, 1978-2025
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -99,6 +99,13 @@ US senators and committees, 2015-2026
 .. page-figure:: network_drawings/us_senators
 
 Whoever serves longer shares more committees. The largest weights therefore join only 61 of the 152 senators, half of whom or more served in all six Congresses. ``sdsm`` compares each pair with the numbers of committees that the two sat on, and joins 110.
+
+Companies and directors of the S&P 500, December 2025
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. page-figure:: network_drawings/sp500_boards
+
+Of the 1,000 pairs of companies, 971 share only one director, so the methods differ in which of these they prefer. Jaccard keeps all 179 triangles, most of them made by one person on three or four boards, and leaves out 199 companies. The paths keep nearly every company, but only one triangle. ``sdsm`` prefers small boards, on which a shared director is less likely by chance.
 
 Countries and languages
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -125,13 +132,6 @@ Classes of drugs in the United States, 2026
 .. page-figure:: network_drawings/drug_classes
 
 The network is in 177 pieces, drawn side by side. Only the tree has to keep an edge in each of them. The paths stay in the largest piece, where an edge can be on many paths.
-
-Contacts between students at a high school in Marseilles, 2013
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-.. page-figure:: network_drawings/high_school_contacts
-
-The nine groups are the nine classes of the school, which no method was told about. The paths and the tree keep more links between them than the other methods do.
 
 Draw your own
 -------------

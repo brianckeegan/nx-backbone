@@ -12,8 +12,10 @@ Downloads each network from its source, applies the changes listed in the
 script only updates its ``nodes`` and ``edges`` columns.
 
 Run it from the repository root, with PyYAML installed and an empty directory for
-the downloads.  The similarities of the sonnets need a key for the API of Voyage AI in
-``VOYAGE_API_KEY``; without one, that file stays as it is::
+the downloads.  Two networks need something in the environment, and without it their
+files stay as they are: the similarities of the sonnets a key for the API of Voyage AI in
+``VOYAGE_API_KEY``, and the boards of the S&P 500 (``sp500_boards.py``) a contact address
+for the Securities and Exchange Commission in ``SEC_CONTACT``::
 
     python scripts/build_datasets.py /tmp/network-sources
 """
@@ -35,13 +37,12 @@ from itertools import combinations, count
 from operator import itemgetter
 from pathlib import Path
 
-import networkx as nx
 import numpy as np
+from sp500_boards import boards
 
 DATA = Path(__file__).resolve().parents[1] / "nx_backbone" / "data"
 NETZSCHLEUDER = "https://networks.skewed.de/net/{}/files/{}.csv.zip"
 XGI = "https://zenodo.org/records/{}/files/{}.json"
-PLOS = "https://journals.plos.org/plosone/article/file?type=supplementary&id={}"
 TRANSTATS = (
     "https://www.transtats.bts.gov/DL_SelectFields.aspx"
     "?gnoyr_VQ={}&QO_fu146_anzr=Nv4%20Pn44vr45"
@@ -408,6 +409,30 @@ def us_senators(folder):
     return len(rows), write_edges("us_senators", weights)
 
 
+def sp500_boards(folder):
+    contact = os.environ.get("SEC_CONTACT")
+    if not contact:
+        print("no SEC_CONTACT: keeping the boards of the S&P 500")
+        lines = [
+            (DATA / f"sp500_boards_{part}.csv").open() for part in ("nodes", "edges")
+        ]
+        return tuple(sum(1 for _ in handle) - 1 for handle in lines)
+    companies, people, seats = boards(folder, contact)
+    sides = sorted(companies, key=companies.get), sorted(people, key=people.get)
+    ids = {key: i for i, key in enumerate([*sides[0], *sides[1]])}
+    rows = []
+    for cik in sides[0]:
+        name, ticker, industry = companies[cik]
+        rows.append((ids[cik], name, 0, ticker, industry, int(cik)))
+    for person in sides[1]:  # without a number, the key is the name
+        cik = int(person) if person.isdigit() else ""
+        rows.append((ids[person], people[person], 1, "", "", cik))
+    header = ("id", "name", "bipartite", "ticker", "industry", "cik")
+    write("sp500_boards_nodes", header, rows)
+    weights = {(ids[cik], ids[person]): 1 for cik, person in seats}
+    return len(rows), write_edges("sp500_boards", weights)
+
+
 def country_languages(folder):
     with zipfile.ZipFile(download(CLDR, folder)) as archive:
         read = {n.rpartition("/")[2]: n for n in archive.namelist() if "common/" in n}
@@ -483,16 +508,6 @@ def drug_classes(folder):
     ids = {name: i for i, name in enumerate(used)}
     write("drug_classes_nodes", ("id", "name"), [(i, n) for n, i in ids.items()])
     return write_groups("drug_classes", [{ids[name] for name in g} for g in groups])
-
-
-def high_school_contacts(folder):
-    path = download(PLOS.format("10.1371/journal.pone.0136497.s002"), folder)
-    contacts = defaultdict(nx.Graph)
-    for line in path.read_text(encoding="utf-8").splitlines():
-        time, u, v = line.split()[:3]
-        contacts[time].add_edge(int(u), int(v))
-    groups = [clique for G in contacts.values() for clique in nx.find_cliques(G)]
-    return write_groups("high_school_contacts", groups)
 
 
 def main():

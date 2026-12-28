@@ -229,7 +229,7 @@ the [temporal networks guide](https://www.brianckeegan.com/nx-backbone/user_guid
 ## Example networks
 
 Thirteen networks ship with the package: biological, social, infrastructural and information
-networks; directed and bipartite graphs and three hypergraphs; none with more than 12,000 edges.
+networks; directed and bipartite graphs and two hypergraphs; none with more than 12,000 edges.
 
 ```python
 G = nb.load_dataset("us_airports")  # seats on flights between 500 airports

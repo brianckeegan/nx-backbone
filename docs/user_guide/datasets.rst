@@ -11,7 +11,7 @@ on more than *Les Misérables*. :doc:`network_benchmark` runs 16 methods on all 
 (500, 4140)
 
 :func:`~nx_backbone.load_dataset` returns a graph with ``"weight"`` on every edge. The
-three hypergraphs have a loader of their own, :func:`~nx_backbone.load_hypergraph`, which
+two hypergraphs have a loader of their own, :func:`~nx_backbone.load_hypergraph`, which
 returns the groups and how often each occurs:
 
 >>> emails, counts = nb.load_hypergraph("enron_emails")
@@ -59,11 +59,6 @@ The networks
      - hypergraph
      - 1,370
      - 1,797
-   * - ``high_school_contacts``
-     - social
-     - hypergraph
-     - 327
-     - 7,818
    * - ``us_airports``
      - infrastructure
      - undirected
@@ -94,6 +89,11 @@ The networks
      - bipartite
      - 693
      - 7,519
+   * - ``sp500_boards``
+     - social
+     - bipartite
+     - 5,036
+     - 5,435
    * - ``country_languages``
      - information
      - bipartite
@@ -160,13 +160,19 @@ number of pairs on side 0 that ``sdsm`` keeps with a Benjamini-Hochberg correcti
      -
      -
      - 782
+   * - ``sp500_boards``
+     -
+     -
+     - 0
    * - ``country_languages``
      -
      -
      - 0
 
 No pair of countries passes: once the length of each country's list and the reach of each
-language are known, chance can explain what any two share.
+language are known, chance can explain what any two share. No pair of companies in
+``sp500_boards`` passes either. The closest ones share three directors, but among 124,750
+pairs, chance alone would produce one or two like them.
 
 Other tests, such as :func:`~nx_backbone.marginal_likelihood_filter`,
 treat a weight as a count of independent events. Seats, capacities, similarities and flows of
@@ -191,9 +197,6 @@ For the hypergraphs, this is how many groups are left with
    * - ``drug_classes``
      - 408
      - 1,114
-   * - ``high_school_contacts``
-     - 858
-     - 1,797
 
 Sources
 -------
@@ -291,23 +294,6 @@ al. (2018).
 - Changes: Products with fewer than two classes and the names of the products are left
   out. Names of classes that the source splits at commas are put together again. Equal
   groups are counted.
-
-``high_school_contacts``: Contacts between students at a high school in Marseilles, 2013
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-327 students over five days. Most groups are pairs and the largest have five members.
-A tenth of the groups account for 83% of the contacts.
-
-- Weight: number of 20-second intervals in which exactly this group was in contact.
-- License: `CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>`__
-- Citation: Mastrandrea, R., Fournet, J., & Barrat, A. (2015). Contact patterns in a
-  high school: A comparison between data collected using wearable sensors, contact
-  diaries and friendship surveys. PLOS ONE, 10(9), e0136497.
-- DOI: `10.1371/journal.pone.0136497 <https://doi.org/10.1371/journal.pone.0136497>`__
-- Source: https://doi.org/10.1371/journal.pone.0136497.s002
-- Changes: Built from pairs of students: a group is a largest set of students who were
-  all in contact with each other in an interval. Times and school classes are left
-  out. Equal groups are counted.
 
 ``us_airports``: The 500 busiest airports in the United States, 2025
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -435,6 +421,32 @@ not name the committees.
   is a new node in each Congress. A senator has the party of most of their seats.
   Members who sit on a subcommittee only because of their office (ex officio),
   committees of the House and joint committees are left out.
+
+``sp500_boards``: Companies and directors of the S&P 500, December 2025
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Two companies are linked by the directors they share, which is called a *board
+interlock*. The boards have 6 to 19 members. Of the 4,536 directors, 83% sit on only
+one of them, and 12 people sit on four. Still, 457 of the 500 companies are joined
+through shared directors, directly or in steps. Try the :doc:`methods for bipartite
+networks </api/bipartite>`.
+
+Companies have a ``ticker``, an ``industry`` and a ``cik``, their number at the SEC.
+Directors have a ``cik`` too, except 15 who are not in the data sets of the SEC.
+
+- Weight: always 1.
+- License: `public information <https://www.sec.gov/about/privacy-information>`__
+- Citation: U.S. Securities and Exchange Commission (2026). Insider transactions data
+  sets, 2024 to June 2026, and annual reports (Form 10-K) of 500 companies, 2025 and
+  2026 [Data set].
+- Source:
+  https://www.sec.gov/data-research/sec-markets-data/insider-transactions-data-sets
+- Changes: The companies whose shares the SPDR S&P 500 ETF Trust held on December 31,
+  2025, and the people on their boards on that day. A director is someone who signed
+  the annual reports around that day or reported trades as a director both before and
+  after it. About 100 seats that these files do not show were added by hand, from
+  signature pages and proxy statements. Companies, partnerships and honorary directors
+  are left out. Names are as signed, where the signature can be matched.
 
 ``country_languages``: Countries and languages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

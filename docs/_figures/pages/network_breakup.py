@@ -310,7 +310,7 @@ def draw_settings(mode):
             ax.set_xlabel("cutoff", fontsize=7.5)
         if usual:
             ax.axvline(usual, color=pal.muted, lw=0.9, ls=":")
-        title = method.replace("_validated_", "_validated_\n")
+        title = method.replace("_validated_", "_\nvalidated_")
         for long in ("marginal_likelihood", "noise_corrected", "high_salience"):
             title = title.replace(f"{long}_", f"{long}_\n")
         ax.set_title(title, fontsize=7)
