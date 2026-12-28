@@ -6,7 +6,9 @@ Turn a NumPy or SciPy sparse adjacency matrix, or a pandas edge-list
 :func:`~nx_backbone.backbone`,
 :func:`~nx_backbone.backbone_from_weighted` and
 :func:`~nx_backbone.backbone_from_unweighted` accept these inputs
-directly. To go back to a ``DataFrame``, use
+directly. Without a ``method``, :func:`~nx_backbone.backbone` reads a matrix as a
+bipartite one, with a row per agent and a column per artifact. For a matrix of the edges
+between nodes of one kind, name a method such as ``method="disparity"``. To go back to a ``DataFrame``, use
 :func:`~networkx.convert_matrix.to_pandas_edgelist`.
 A correlation matrix needs :func:`~nx_backbone.correlation_filter` instead,
 which removes noise and the global mode before building the graph, or

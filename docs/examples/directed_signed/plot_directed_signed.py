@@ -1099,10 +1099,8 @@ figures.show(
 # ------------------------------
 #
 # Every signed scorer computes an upper tail and a lower tail for each edge
-# and passes both to one rule (``_combine_tails`` in
-# ``nx_backbone/statistical.py`` and ``_signed_pvalues`` in
-# ``nx_backbone/bipartite.py``; the one exception, a normal approximation in
-# the noise-corrected filter, is in the table below):
+# and passes both to one rule. The one exception, a normal approximation in the
+# noise-corrected filter, is in the table below.
 #
 # .. math::
 #

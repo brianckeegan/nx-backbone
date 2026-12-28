@@ -376,8 +376,9 @@ for name, kept in nothing.items():
     real = backbones[name].number_of_edges()
     print(f"{name:<22}{real:>6}{np.mean(kept):>16.1f}{span:>12}")
 
-# sphinx_gallery_start_ignore
 null_edges = np.mean([R.number_of_edges() for R in shuffled])
+
+# sphinx_gallery_start_ignore
 assert max(nothing["Significance level"]) == 0
 assert max(nothing["Shortest description"]) <= 6
 for _name in ["Fixed share", "Connectivity cutoff", "Components and holes", "Flow"]:

@@ -179,7 +179,7 @@ html_theme_options = {
 }
 html_context = {
     "github_user": "brianckeegan",
-    "github_repo": "nx_backbone",
+    "github_repo": "nx-backbone",
     "github_version": "main",
     "doc_path": "docs",
 }

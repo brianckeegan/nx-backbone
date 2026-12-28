@@ -155,6 +155,7 @@ period. It relabels the nodes of one network at random, many times, and
 reports the share of relabelings with a correlation at least as strong as the
 observed one::
 
+    # friendship: a network of the same nodes, from another source
     result = nb.qap_test(backbone, friendship, seed=0)
     result.statistic, result.pvalue
 
@@ -170,7 +171,7 @@ Reporting a backbone
 citations, from the method, the significance level, the correction and the two graphs::
 
     scored = nb.marginal_likelihood_filter(G)
-    pairs = len(G) * (len(G) - 1) // 2
+    pairs = len(G) * (len(G) - 1) // 2     # without the // 2 if G is directed
     backbone = nb.threshold_filter(
         scored, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs
     )

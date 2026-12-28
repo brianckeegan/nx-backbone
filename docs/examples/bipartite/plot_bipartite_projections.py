@@ -581,7 +581,7 @@ figures.show(
 # ``nx-backbone`` computes it exactly by convolution
 # (``pvalue_method="auto"``, the default), and uses the RNA when you ask for
 # it with ``pvalue_method="rna"``. On Davis the difference is small but
-# visible (section 7 shows where it is not small):
+# visible (*Matching R* below compares both with R):
 
 H_rna = nb.sdsm(B, women, pvalue_method="rna")
 p_exact, p_rna = pv["SDSM"], pvalues(H_rna, "sdsm_pvalue")

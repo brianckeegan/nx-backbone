@@ -51,7 +51,7 @@ parallel, see :doc:`backends`.
 The tables below give the class of every function, as its documentation does.
 Notation: n = number of nodes, m = number of edges, n_a = agents, n_f = artifacts,
 e_b = bipartite edges, I = iterations, T = trials; for temporal networks,
-S = snapshots, B = bins.
+S = snapshots, B = bins. Elsewhere, the notes of a row say what its other letters mean.
 
 Statistical
 -----------

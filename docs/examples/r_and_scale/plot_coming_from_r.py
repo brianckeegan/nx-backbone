@@ -516,6 +516,10 @@ projection = nb.simple_projection(B, women)
 pos = style.layout(projection, "davis_women", weight="weight")
 # sphinx_gallery_end_ignore
 first_name = {w: w.split()[0] for w in women}
+print(
+    f"Kept {bb.number_of_edges()} of {projection.number_of_edges()} pairs, "
+    f"with {len({w for pair in bb.edges for w in pair})} of {len(women)} women"
+)
 
 
 # sphinx_gallery_start_ignore
@@ -545,7 +549,6 @@ def draw_davis(mode):
     return fig
 
 
-print(style.backbone_counts(projection, bb).caption)
 figures.show(
     draw_davis,
     "coming_from_r_davis",

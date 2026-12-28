@@ -172,7 +172,7 @@ for unit in [1, 0.1, 0.01, 0.001]:
     print(f"unit = {unit:<6} {kept:>4} 'significant' edges")
 H = nb.disparity_filter(positive)
 kept = nb.threshold_filter(H, "disparity_pvalue", 0.05).number_of_edges()
-print(f"disparity filter: {kept} edges")
+print(f"edges that the disparity filter keeps: {kept}")
 
 # sphinx_gallery_start_ignore
 assert kept < 10
