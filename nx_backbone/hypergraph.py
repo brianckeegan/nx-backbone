@@ -31,6 +31,7 @@ from __future__ import annotations
 import math
 import operator
 from dataclasses import dataclass, field
+from fractions import Fraction
 from itertools import combinations
 from typing import TYPE_CHECKING
 
@@ -1542,7 +1543,10 @@ def _bh_threshold(pvalues, alpha, n_possible):
     n = len(pvalues)
     if n == 0:
         return 0.0
-    bonf = alpha / n_possible if n_possible > 0 else alpha
+    try:
+        bonf = alpha / n_possible if n_possible > 0 else alpha
+    except OverflowError:  # n_possible does not fit in a float
+        bonf = float(Fraction(alpha) / n_possible)
     threshold = 0.0
     for rank, p in enumerate(sorted(pvalues), start=1):
         kv = rank * bonf
