@@ -18,6 +18,8 @@ Version 0.5.1 (unreleased)
   0.02 seconds instead of 15, with the same result. With ``all_pairs=True`` it no longer
   keeps all distances in memory.
 - ``nx_backbone.__version__`` gives the installed version (#248).
+- :func:`~nx_backbone.marginal_likelihood_filter` computes all p-values together, about 15
+  times as fast, with the same results (#258).
 
 Version 0.5.0 (2026-12-27)
 --------------------------
