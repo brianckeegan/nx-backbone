@@ -4187,8 +4187,9 @@ def kalman_backbone(
         _kalman._process_variance(q, None, 1)  # validates q
     if half_life is not None:
         _kalman.half_life_to_q(half_life)  # validates half_life
-    if int(n_sim) < 1:
+    if n_sim != int(n_sim) or n_sim < 1:
         raise ValueError(f"n_sim must be a positive integer; got {n_sim!r}.")
+    n_sim = int(n_sim)
 
     weight = bound.get("weight", "weight")
     steps = _steps(
