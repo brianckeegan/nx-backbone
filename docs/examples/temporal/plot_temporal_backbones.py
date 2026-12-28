@@ -7,10 +7,10 @@ Temporal backbones, from snapshots to smoothing
 A network observed over time is not one network but many: who emailed
 whom each week, which stations exchanged passengers each hour, which
 proteins were seen together in each experiment.  A **temporal backbone**
-keeps the ties that matter *over time*, and "matter" can mean several
-things: ties that are seen often, ties that last, ties that a static
-backbone keeps again and again, or ties whose weight is significant once
-the noise of single observations is averaged out.
+keeps the edges that matter *over time*, and "matter" can mean several
+things: edges that are seen often, edges that last, edges that a static
+backbone keeps again and again, or edges whose weight stands out once the
+noise of single observations is averaged out.
 
 This tutorial follows that question from the raw records to a backbone:
 
@@ -18,8 +18,9 @@ This tutorial follows that question from the raw records to a backbone:
 2. collapsing time into one static graph, and what that hides;
 3. descriptive scores: how often, how steadily, and how often a static
    backbone keeps an edge;
-4. smoothing per-step significance with a Kalman filter, and its risks;
-5. a hidden Markov model of persistent activity;
+4. testing an edge's weight around each step, by smoothing the evidence of
+   neighboring steps with a Kalman filter, and the risks of that;
+5. a hidden Markov model, which allows for missed and stray observations;
 6. choosing among them.
 
 Every number and figure below is computed when the documentation is
@@ -78,6 +79,42 @@ def key(u, v):
     """An undirected edge as a sorted tuple."""
     return (u, v) if u <= v else (v, u)
 
+
+# %%
+# Starting from your own data
+# ---------------------------
+#
+# This page builds its own small networks, so you can run it as it is.  If you
+# have a table with one row per contact and columns ``source``, ``target`` and
+# ``time``, two calls turn it into snapshots, one graph per time step.  They
+# need pandas:
+#
+# .. code-block:: python
+#
+#    import pandas as pd
+#
+#    df = pd.read_csv("contacts.csv", parse_dates=["time"])
+#    events = nb.from_event_table(df)
+#    snaps = nb.snapshots_from_events(events, freq="7D")  # one graph per 7 days
+#
+# - If your columns have other names, pass them to
+#   :func:`~nx_backbone.from_event_table` as ``source=``, ``target=`` and
+#   ``time=``, and the time column to
+#   :func:`~nx_backbone.snapshots_from_events` as well.  For numeric times,
+#   ``freq`` is a number.
+# - An edge's ``weight`` is its number of rows in the step.  To add up a column
+#   instead, name it ``weight`` and pass ``weight="weight"`` to
+#   :func:`~nx_backbone.from_event_table`.
+# - A node is in a snapshot only if it has a row in that step.  If your nodes
+#   were there all the time, add them to every snapshot:
+#   ``for G in snaps.values(): G.add_nodes_from(events)``.  This changes the
+#   scores (see :ref:`temporal-eligibility`).
+#
+# Then replace one variable: ``snaps`` in the sections on flattening,
+# descriptive scores and the hidden Markov model, and ``sbm`` in the section on
+# the Kalman backbone.  The tables on this page compare groups of edges that we
+# planted.  You have no such groups, so cut the scores with
+# :func:`~nx_backbone.threshold_filter` instead.
 
 # %%
 # Three ways to record time
@@ -337,9 +374,10 @@ figures.show(
 
 # %%
 # Neither weight is wrong; they answer different questions.  Decide what a
-# unit of weight should mean before choosing a static method, since several
-# null models assume the weights are counts (see
-# :ref:`tutorial-statistical-nulls`).
+# unit of weight should mean before choosing a static method.  Many static
+# methods compare the weights with a **null model**, a model of the weights you
+# would see by chance, and several null models assume that weights are counts
+# (see :ref:`tutorial-statistical-nulls`).
 #
 # What flattening hides
 # ~~~~~~~~~~~~~~~~~~~~~
@@ -393,9 +431,15 @@ print(
 
 # %%
 # Flattened, every block edge and every flicker edge has the same weight
-# (twelve observations of weight 10), up to the one missed step, and a
-# static backbone of the flattened graph, here the disparity filter of
-# Serrano et al. (2009) at alpha = 0.05, keeps both groups alike:
+# (twelve observations of weight 10), up to the one missed step.
+#
+# For a static backbone of the flattened graph we use the **disparity filter**
+# (Serrano et al., 2009).  It asks of each edge whether it takes a larger share
+# of a node's total weight than chance would give it; its null model splits
+# that total at random over the node's edges.  The answer is a **p-value**: the
+# probability, under the null model, of a share at least as large as the one
+# observed.  Keeping the edges with a p-value below alpha = 0.05 keeps both
+# groups alike:
 
 flat_bb = nb.threshold_filter(
     nb.disparity_filter(flat), "disparity_pvalue", 0.05, include_all_nodes=False
@@ -689,37 +733,59 @@ print(
 # snapshot rarely says.  Testing every snapshot separately and keeping the
 # edges that pass in some step multiplies the false positives; flattening
 # first loses the timing.  :func:`~nx_backbone.kalman_backbone` sits
-# between the two.
+# between the two: it tests every snapshot and then lets neighboring steps
+# support each other.
 #
-# It runs a static significance test on every snapshot, turns each edge's
-# p-value into a **probit score** ``y = Φ⁻¹(1 − p)`` (a z-score: about 0
-# when nothing is going on, large when the edge is significant) and
-# smooths each edge's series of scores with a **local-level model**: the
-# edge has an underlying level of significance that drifts slowly, and each
-# step's score is that level plus noise.  The Kalman filter (Kalman, 1960)
-# estimates the level from the steps up to each step; the
-# Rauch-Tung-Striebel smoother (Rauch et al., 1965) also uses the later
-# steps.  ``half_life=`` sets how fast the level may drift: the weight of a
-# step halves every ``half_life`` steps away.  Because the smoothed level is
-# a weighted sum of the scores, its distribution when no step carries a
-# signal is known exactly, which gives a calibrated p-value per edge and
-# step.
+# What goes in and what comes out
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+#
+# - **You give** the snapshots, with a weight on each edge, and the name of a
+#   static test that returns a p-value, here the disparity filter.  The test is
+#   run on every snapshot.
+# - **You get** one static graph in which every edge has a p-value for each
+#   step (``kalman_pvalues``: is the edge heavy *around* this step?) and one for
+#   the whole record (``kalman_pvalue``: is it heavy at any time?).
+# - **You choose** ``half_life``, in steps: how fast the influence of a step
+#   fades with distance.  The weight of a step halves every ``half_life`` steps
+#   away.  A short half-life follows quick changes but averages out less noise;
+#   a long one averages out more and blurs the timing.  If you leave it out, the
+#   function estimates it from all edges together.  Most edges of a network carry
+#   no signal, so that estimate often pools nearly all steps.
+#
+# By default the **smoother** runs, which uses the steps before and after each
+# step.  With ``mode="filter"``, only the steps up to each step count.
+#
+# What it assumes
+# ~~~~~~~~~~~~~~~
+#
+# The p-values are right only as far as the first three hold; the fourth decides
+# what you can find.
+#
+# 1. **The static test is right in a single snapshot**: when nothing is going on,
+#    its p-value is below 0.05 in 5% of the cases, below 0.1 in 10%, and so on.
+#    Many backbone tests miss this; `Which per-step test?`_ shows what follows.
+# 2. **Without a signal, the steps are independent.**  Nothing outside the null
+#    model makes the same pair look heavy again and again.
+# 3. **"No signal" means none in any step.**  A small p-value at step *t* says
+#    that there is a signal around *t*, not that it is at *t*.
+# 4. **Significance changes slowly**, compared with the half-life.  A signal of a
+#    single step is averaged with its quiet neighbors.
+#
+# `Limits and risks`_ comes back to the second and the third.
 #
 # .. note::
 #
 #    The Kalman filter and smoother are standard; using them to smooth
 #    per-snapshot backbone significance is a **novel adaptation** proposed
-#    in this library's design note (``docs/design/temporal-backbones.md``),
-#    not a published backbone method.  For a fixed drift it amounts to a
-#    weighted Stouffer combination of the per-step evidence, localized in
-#    time.  Read its results with the limits below in mind.
+#    in this library, not a published backbone method.  Read its results
+#    with these assumptions and the limits below in mind.
 #
 # A rising block
 # ~~~~~~~~~~~~~~
 #
 # The second synthetic network is a fixed stochastic block model: 30 nodes
-# in three groups of 10, each pair linked with probability 0.3 inside a
-# group and 0.05 across.  The links stay the same in all 24 steps, but
+# in three groups of 10, each pair joined with probability 0.3 inside a
+# group and 0.05 across.  The edges stay the same in all 24 steps, but
 # their weights are drawn afresh in every step, as counts with mean 3.
 # Five planted edges inside the first group are **rising**: their mean
 # weight is 3 up to step 11, and from step 12 on it grows by a fixed
@@ -747,7 +813,7 @@ for t in range(N_STEPS):
     sbm[t].add_nodes_from(range(30))
     for e in links:
         sbm[t].add_edge(*e, weight=int(rng.geometric(1 / mean_weight(e, t))))
-print(f"{len(links)} links: {len(rising)} rising, {len(steady)} steady")
+print(f"{len(links)} edges: {len(rising)} rising, {len(steady)} steady")
 print(
     f"Mean weight of a rising edge at the last step: {mean_weight(rising[0], N_STEPS - 1):.1f}"
 )
@@ -770,11 +836,11 @@ raw_found = {
 }
 
 # %%
-# Now the Kalman backbone on the same snapshots, with the same filter, a
-# half-life of 3 steps, and both the smoother (all steps) and the filter
-# (``mode="filter"``, only the steps up to each one, as an online method
-# would see them).  :func:`~nx_backbone.kalman_snapshots` expands the
-# per-step p-values into one graph per step, to be cut like any snapshot.
+# Now the Kalman backbone on the same snapshots, with the same filter and a
+# half-life of 3 steps, once as the smoother and once as the filter, which sees
+# what you would have known at each step.
+# :func:`~nx_backbone.kalman_snapshots` expands the per-step p-values into one
+# graph per step, to be cut like any snapshot.
 
 HALF_LIFE = 3
 smoothed = nb.kalman_backbone(sbm, "disparity", half_life=HALF_LIFE, seed=0)
@@ -821,9 +887,22 @@ assert all(smooth_found[t][0] == len(rising) for t in _late)
 assert sum(raw_found[t][1] > 0 for t in sbm) > len(sbm) / 2
 assert sum(raw_found[t][0] for t in _late) < len(rising) * len(_late)
 assert sum(online_found[t][0] for t in _late) < sum(smooth_found[t][0] for t in _late)
+# The numbers in the text below.
+assert max(raw_found[t][0] for t in sbm) < 5
+assert max(raw_found[t][1] for t in sbm) == 5
+assert all(smooth_found[t][0] == 5 for t in range(13, N_STEPS))
+assert sum(smooth_found[t][0] for t in range(RISE)) > 0
+assert max(online_found[t][0] for t in range(17)) == 2
+assert min(online_found[t][0] for t in range(17, N_STEPS)) == 4
 # sphinx_gallery_end_ignore
 
 # %%
+# The per-step test never keeps all 5 rising edges in one step, and it adds up to
+# 5 steady ones.  The smoother keeps all 5 from step 13 on and never a steady
+# edge, but it also keeps some rising edges *before* the rise.  The filter finds
+# the rise later: it keeps at most 2 of the 5 up to step 16, and 4 or 5 of them
+# from step 17 on.
+#
 # The figure shows every edge's significance over time, as
 # ``-log10(p)``: higher is more significant.
 
@@ -925,14 +1004,47 @@ figures.show(
 # edges sink, the rising ones climb and stay up.  The filter, which may
 # not look ahead, detects the rise later than the smoother.
 #
+# How the smoothing works
+# ~~~~~~~~~~~~~~~~~~~~~~~
+#
+# You can skip this part if you only want to use the function.
+#
+# 1. **From p-value to score.**  Each step's p-value :math:`p_t` becomes a
+#    **probit score**, the z-score with that upper-tail probability:
+#    :math:`y_t = \Phi^{-1}(1 - p_t)`, where :math:`\Phi` is the standard normal
+#    distribution function.  It is about 0 when nothing is going on, 1.64 at
+#    p = 0.05, and large when the edge is significant.
+# 2. **A slowly drifting level.**  A **local-level model** says that each edge
+#    has an underlying level of significance :math:`x_t` that drifts, and that
+#    each step's score is that level plus noise:
+#
+#    .. math::
+#
+#       x_t = x_{t-1} + \eta_t, \quad \eta_t \sim N(0, q)
+#       \qquad\text{and}\qquad
+#       y_t = x_t + \varepsilon_t, \quad \varepsilon_t \sim N(0, 1).
+#
+#    The drift variance :math:`q` is what ``half_life`` sets.
+# 3. **Estimating the level.**  The Kalman filter (Kalman, 1960) estimates the
+#    level from the steps up to each step; the Rauch-Tung-Striebel smoother
+#    (Rauch et al., 1965) also uses the later steps.
+# 4. **Back to a p-value.**  The smoothed level is a weighted sum of the scores.
+#    If the assumptions hold and no step carries a signal, every score is
+#    standard normal, so the spread of that sum is known exactly.  Dividing the
+#    level by it gives a smoothed z-score, and the z-score a p-value for each
+#    edge and step.
+#
+# For a fixed :math:`q` this is a weighted Stouffer combination, the usual way
+# to add up z-scores of independent tests, localized in time.
+#
 # The edge-level test
 # ~~~~~~~~~~~~~~~~~~~
 #
 # The per-step p-values are many tests, one per edge and step.  Each edge
 # also gets one **edge-level** p-value, ``kalman_pvalue``, which tests its
-# largest smoothed z-score over all steps against a simulated null.  It is
-# one test per edge, so a correction across edges (here Benjamini-Hochberg)
-# is all it needs:
+# largest smoothed z-score over all steps (``kalman_score``) against a simulated
+# null.  It is one test per edge, so a correction across edges (here
+# Benjamini-Hochberg) is all it needs:
 
 edge_bb = nb.threshold_filter(smoothed, "kalman_pvalue", ALPHA, mtc="bh")
 n_rise, n_other = found(edge_bb.edges)
@@ -949,18 +1061,20 @@ assert n_other == 0 and n_rise >= 3
 # Which per-step test?
 # ~~~~~~~~~~~~~~~~~~~~
 #
-# The smoother can only be as well calibrated as the test it smooths.
-# Its p-values are exact when every step's p-value is uniform under the
-# null; any bias in the per-step test is added up over neighboring steps.
+# The smoother can only be as well calibrated as the test it smooths: any bias
+# in the per-step test is added up over neighboring steps.
 #
-# The disparity filter gives an edge the smaller of its two endpoints'
-# p-values.  That minimum is pulled toward 0 even when nothing is going
-# on, so ``kalman_backbone`` replaces each per-step p-value ``p`` by
-# ``1 − (1 − p)²`` by default (``sidak=True``, a Šidák correction).  The
-# two endpoint tests share the edge's weight, so this overcorrects and the
-# smoothed tests are **conservative**.  One way to see the difference is to
-# count, before the rise, how often the *steady* edges reach p < 0.05: a
-# calibrated test does so in about 5% of edge-steps.
+# The disparity filter tests an edge from each of its two endpoints and reports
+# the smaller p-value.  The smaller of two is pulled toward 0 even when nothing
+# is going on, so ``kalman_backbone`` replaces each per-step p-value ``p`` by
+# ``1 − (1 − p)²`` by default (``sidak=True``, the Šidák correction for the
+# smaller of two independent tests).  The two tests share the edge's weight, so
+# they are not independent.  The correction does too much, and the smoothed
+# tests are **conservative**: they pass less often than they should.
+#
+# One way to see the difference is to count, before the rise, how often the
+# *steady* edges reach p < 0.05: a calibrated test does so in about 5% of
+# edge-steps.
 
 no_sidak = nb.kalman_backbone(
     sbm, "disparity", half_life=HALF_LIFE, sidak=False, seed=0
@@ -999,20 +1113,23 @@ assert _r[3] > 2 * _r[0]
 # Without the correction, a small per-step bias becomes a large one after
 # smoothing.  With it, the test errs on the safe side: the smoothed
 # backbone above keeps no steady edge in any step, at the cost of some
-# power, which shows in how late the filter catches the rise.  A test
-# that judges each edge once, with continuous p-values, would avoid both
-# problems.  :func:`~nx_backbone.noise_corrected_filter` (Coscia &
-# Neffke, 2017) judges each edge once, but its calibrated p-values are
-# exact binomial tails, hence discrete; the p-value reading of the
-# paper's rule (``pvalue_method="delta"``) is continuous but far too small
-# on low-count snapshots (issue
-# `#105 <https://github.com/brianckeegan/nx-backbone/issues/105>`_),
-# so do not smooth it.  Scorers with discrete p-values (the
-# noise-corrected and marginal likelihood filters, ECM, Pólya and
-# GloSS) need ``discrete="raw"``, which keeps the tests valid but
-# conservative; the Pólya filter also takes the smaller of two endpoint
-# p-values and gets the same correction.  LANS is refused: it gives every
-# node's heaviest link a p-value of exactly 0, signal or not.
+# power, which shows in how late the filter catches the rise.
+#
+# A test that judges each edge once, with continuous p-values, would avoid both
+# problems.  None of the tests below does both reliably:
+#
+# - :func:`~nx_backbone.disparity_filter`, as here: works with the defaults, and
+#   is conservative.
+# - Tests of counts, such as :func:`~nx_backbone.noise_corrected_filter` (Coscia &
+#   Neffke, 2017) or :func:`~nx_backbone.marginal_likelihood_filter`: their
+#   p-values are discrete, so pass ``discrete="raw"``.  The result is valid but
+#   conservative.
+# - ``noise_corrected_filter`` with ``pvalue_method="delta"``: do not smooth it.
+#   Its p-values are continuous but far too small on snapshots with low counts.
+# - :func:`~nx_backbone.lans_filter`: refused.  It gives every node's heaviest edge
+#   a p-value of exactly 0, signal or not.
+#
+# The Notes of :func:`~nx_backbone.kalman_backbone` go through the other tests.
 #
 # Limits and risks
 # ~~~~~~~~~~~~~~~~
@@ -1036,19 +1153,22 @@ table(["Method", "Edge-steps flagged"], [[k, v] for k, v in early.items()])
 
 # sphinx_gallery_start_ignore
 assert early["Kalman smoother"] > early["Kalman filter"]
+assert early["Kalman smoother"] == 6
 # sphinx_gallery_end_ignore
 
 # %%
-# So read a smoothed backbone at step *t* as "this edge is significant
-# around step *t*", not "at step *t*", and use ``mode="filter"`` when the
-# timing of an onset matters.  Two further cautions (see the Notes of
+# In these 3 steps the smoother flagged rising edges 6 times, although nothing
+# had changed yet.  So read a smoothed backbone at step *t* as "this edge is
+# significant around step *t*", not "at step *t*", and use ``mode="filter"``
+# when the timing of an onset matters.  Two further cautions (see the Notes of
 # :func:`~nx_backbone.kalman_backbone`):
 #
 # - **Persistent confounders.**  Anything that makes a pair's scores
-#   correlated over time under the null, such as a stable dyad-level
-#   effect that the static test does not model, makes the tests
-#   anti-conservative.  Check that each edge's ``kalman_innovations``, its
-#   standardized one-step prediction errors, look like white noise.
+#   correlated over time under the null, such as a stable effect of the
+#   pair that the static test does not model, makes the tests
+#   anti-conservative: they pass too often.  Check that each edge's
+#   ``kalman_innovations``, its standardized one-step prediction errors,
+#   look like white noise.
 # - **Many tests.**  The per-step p-values are E × T tests.  Correct them
 #   within each step (for example with
 #   :func:`~nx_backbone.kalman_snapshots` and
@@ -1063,14 +1183,22 @@ assert early["Kalman smoother"] > early["Kalman filter"]
 # value: one missed step cuts a run in two, and one stray observation
 # starts a run.  :func:`~nx_backbone.edge_persistence_hmm` instead
 # treats each edge as switching between two hidden states, **inactive**
-# and **active**, as a Markov chain, and treats what is seen as a noisy
-# flag of the state: an active edge can be *missed* (at rate ``beta``) and
-# an inactive one *seen* (at rate ``alpha``).  One set of these rates,
-# shared by all edges, is fitted by expectation-maximization.  Each edge
-# gets ``hmm_posterior``, its **posterior** probability of being active in
-# each step given all of its observations.  The model is a standard
-# two-state hidden Markov model; using it for temporal backbones is
-# proposed in the design note.
+# and **active**, as a Markov chain, and what is seen as a noisy flag of the
+# state.  Four rates describe this, each a probability per step:
+#
+# - ``a01``: an inactive edge becomes active;
+# - ``a10``: an active edge becomes inactive;
+# - ``alpha``: an inactive edge is *seen* all the same (not the significance
+#   level of the sections above);
+# - ``beta``: an active edge is *missed*.
+#
+# One set of these rates, shared by all edges, is fitted by
+# expectation-maximization (EM), which searches for the rates that make the
+# observations most likely.  Each edge gets ``hmm_posterior``, its **posterior**
+# probability of being active in each step given all of its observations, and
+# ``hmm_n_active``, the number of steps that its most likely sequence of states
+# marks active.  The model is a standard two-state hidden Markov model; using it
+# for temporal backbones is a proposal of this library, not a published method.
 
 hmm = nb.edge_persistence_hmm(snaps)
 fit = hmm.graph["temporal"]["hmm"]
@@ -1089,8 +1217,8 @@ table(
 )
 
 # %%
-# The fit reads the noise as the inactive state, seen now and then
-# (``alpha``), and it fills the block edge's missed step:
+# The fit reads the noise as the inactive state, seen now and then (in 9% of the
+# steps, ``alpha``), and it fills the block edge's missed step:
 
 e, t_miss = DROPOUT
 print(
@@ -1101,6 +1229,7 @@ print(
 # sphinx_gallery_start_ignore
 assert hmm.edges[e]["hmm_posterior"][t_miss] > 0.9
 assert group_mean(hmm, "hmm_n_active", noise) < 0.5
+assert round(100 * fit["alpha"]) == 9
 # sphinx_gallery_end_ignore
 
 # %%
@@ -1115,7 +1244,7 @@ assert group_mean(hmm, "hmm_n_active", noise) < 0.5
 # active steps than the block.  This is the best fit, not a bad start:
 # more EM starts (``n_init=``) find the same one.
 #
-# What counts as "active" is a modeling choice.  If an active tie should be
+# What counts as "active" is a modeling choice.  If an active edge should be
 # seen in nearly every step, say so: fixing the miss rate with ``params=``
 # makes the model read the gaps as inactivity instead.
 
@@ -1177,7 +1306,7 @@ assert fit["unobserved_active_share"] > 2 * fit_fixed["unobserved_active_share"]
 # that really does miss that many active steps, so the function does not
 # warn: it records the numbers and leaves the call to you.  When the share
 # is large, compare ``hmm_n_active`` with the observation fraction and the
-# longest run, and fix ``beta`` if you know how the ties were recorded.
+# longest run, and fix ``beta`` if you know how the edges were recorded.
 # Fixing it is not a cure-all: the switching rates are still shared, and
 # when nearly every edge in the fit is persistent they come out so slow
 # that a flickering edge can still read as active.
@@ -1330,6 +1459,11 @@ figures.show(
 # planted edges among them: 1 means the score ranks every planted edge
 # first.  Ties are split evenly, so a score that cannot tell edges apart
 # gets the share of planted edges among the tied ones.
+#
+# One score in the table is new.  :func:`~nx_backbone.weight_trend` fits a
+# straight line to each edge's weights over its eligible steps, with 0 where the
+# edge is absent.  Its slope, ``weight_slope``, is positive when the weight
+# grows.
 
 
 def top_share(scores, targets):
@@ -1351,7 +1485,7 @@ def scores_of(H, attr):
 def all_scores(T):
     """Every method's edge score on the snapshots *T*."""
     with warnings.catch_warnings():
-        # In the second network every link is present in every step, so the
+        # In the second network every edge is present in every step, so the
         # HMM's two states cannot be told apart and its fit warns.
         warnings.simplefilter("ignore", RuntimeWarning)
         hmm_fit = nb.edge_persistence_hmm(T)
@@ -1413,7 +1547,7 @@ for _n in ("Weight trend (slope)", "Kalman (edge z-score)"):
 #   rate is fixed.  The Kalman backbone also favors the block: absent steps
 #   count as observed zeros, and significance in consecutive steps adds up
 #   where scattered significance does not.
-# - On the second network every link is present in every step, so the
+# - On the second network every edge is present in every step, so the
 #   presence-based scores tie and do no better than chance, while the
 #   scores that read the **weights** find the rise (stability reads them
 #   through the per-step backbones).  The weight trend
@@ -1443,7 +1577,7 @@ for _n in ("Weight trend (slope)", "Kalman (edge z-score)"):
 #    * - :func:`~nx_backbone.persistence`
 #      - Does the edge stay on once it appears?
 #      - Run lengths and a "stays on" share
-#      - You want lasting ties rather than frequent but scattered ones.
+#      - You want lasting edges rather than frequent but scattered ones.
 #    * - :func:`~nx_backbone.backbone_stability`
 #      - How often does a static backbone keep the edge?
 #      - A share of eligible steps
@@ -1456,7 +1590,7 @@ for _n in ("Weight trend (slope)", "Kalman (edge z-score)"):
 #      - Is the edge in a persistently active state, allowing for missed and
 #        stray observations?
 #      - Posterior probabilities (membership scores, not p-values)
-#      - Observations are noisy and you can say what an active tie looks
+#      - Observations are noisy and you can say what an active edge looks
 #        like (fix ``params=`` if the fit's idea differs from yours, or use
 #        ``n_classes=`` if some edges switch much faster than others).
 #    * - :func:`~nx_backbone.kalman_backbone`
