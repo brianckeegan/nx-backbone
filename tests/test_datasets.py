@@ -59,6 +59,10 @@ def test_catalog_has_a_citation_license_and_source_for_each_network():
 def test_known_values():
     G = nb.load_dataset("cs_faculty_hiring")
     assert G.nodes["Georgia Tech"] == {"ranked": 1}
+    G = nb.load_dataset("c_elegans")
+    pharynx = {n for n, kind in G.nodes(data="type") if kind == "pharynx"}
+    outside = {n for edge in nx.edge_boundary(G.to_undirected(), pharynx) for n in edge}
+    assert len(pharynx) == 50 and outside - pharynx == {"RIPL", "RIPR"}
     G = nb.load_dataset("us_airports")
     assert next(iter(G)) == "ATL" and G["JFK"]["LAX"]["weight"] == 3_368_335
     assert G.nodes["HNL"]["state"] == "HI" and nx.degree(G, "DEN") == 194
@@ -94,8 +98,8 @@ def test_each_call_returns_a_new_object():
     G.clear()
     nb.dataset_info("c_elegans")["title"] = "changed"
     nb.dataset_info()["c_elegans"]["title"] = "changed"
-    assert len(nb.load_dataset("c_elegans")) == 297
-    assert nb.dataset_info("c_elegans")["title"] == "C. elegans neurons"
+    assert len(nb.load_dataset("c_elegans")) == 446
+    assert nb.dataset_info("c_elegans")["title"].startswith("C. elegans")
 
 
 def test_errors_say_what_to_use():

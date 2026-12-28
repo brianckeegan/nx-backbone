@@ -1,0 +1,447 @@
+id,name,type,subtype
+0,I1L,pharynx,
+1,I1R,pharynx,
+2,I2L,pharynx,
+3,I2R,pharynx,
+4,I3,pharynx,
+5,I4,pharynx,
+6,I5,pharynx,
+7,I6,pharynx,
+8,M1,pharynx,
+9,M2L,pharynx,
+10,M2R,pharynx,
+11,M3L,pharynx,
+12,M3R,pharynx,
+13,M4,pharynx,
+14,M5,pharynx,
+15,MCL,pharynx,
+16,MCR,pharynx,
+17,MI,pharynx,
+18,NSML,pharynx,
+19,NSMR,pharynx,
+20,pm1,pharynx,
+21,pm2D,pharynx,
+22,pm2VL,pharynx,
+23,pm3D,pharynx,
+24,pm3VL,pharynx,
+25,pm3VR,pharynx,
+26,pm4D,pharynx,
+27,pm4VL,pharynx,
+28,pm4VR,pharynx,
+29,pm5D,pharynx,
+30,pm5VL,pharynx,
+31,pm5VR,pharynx,
+32,pm6D,pharynx,
+33,pm6VL,pharynx,
+34,pm6VR,pharynx,
+35,pm7D,pharynx,
+36,pm7VR,pharynx,
+37,mc2DL,pharynx,
+38,mc2DR,pharynx,
+39,mc2V,pharynx,
+40,mc3V,pharynx,
+41,e3D,pharynx,
+42,e3VL,pharynx,
+43,e3VR,pharynx,
+44,g1p,pharynx,
+45,g1AL,pharynx,
+46,g1AR,pharynx,
+47,g2L,pharynx,
+48,g2R,pharynx,
+49,bm,pharynx,
+50,ASIL,sensory neurons,
+51,ASIR,sensory neurons,
+52,ASJL,sensory neurons,
+53,ASJR,sensory neurons,
+54,AWAL,sensory neurons,
+55,AWAR,sensory neurons,
+56,ASGL,sensory neurons,
+57,ASGR,sensory neurons,
+58,AWBL,sensory neurons,
+59,AWBR,sensory neurons,
+60,ASEL,sensory neurons,
+61,ASER,sensory neurons,
+62,ADFL,sensory neurons,
+63,ADFR,sensory neurons,
+64,AFDL,sensory neurons,
+65,AFDR,sensory neurons,
+66,AWCL,sensory neurons,
+67,AWCR,sensory neurons,
+68,ASKL,sensory neurons,
+69,ASKR,sensory neurons,
+70,ASHL,sensory neurons,
+71,ASHR,sensory neurons,
+72,ADLL,sensory neurons,
+73,ADLR,sensory neurons,
+74,BAGL,sensory neurons,
+75,BAGR,sensory neurons,
+76,URXL,sensory neurons,
+77,URXR,sensory neurons,
+78,ALNL,sensory neurons,
+79,ALNR,sensory neurons,
+80,PLNL,sensory neurons,
+81,PLNR,sensory neurons,
+82,SDQL,sensory neurons,
+83,SDQR,sensory neurons,
+84,AQR,sensory neurons,
+85,PQR,sensory neurons,
+86,ALML,sensory neurons,
+87,ALMR,sensory neurons,
+88,AVM,sensory neurons,
+89,PVM,sensory neurons,
+90,PLML,sensory neurons,
+91,PLMR,sensory neurons,
+92,FLPL,sensory neurons,
+93,FLPR,sensory neurons,
+94,DVA,sensory neurons,
+95,PVDL,sensory neurons,
+96,PVDR,sensory neurons,
+97,ADEL,sensory neurons,
+98,ADER,sensory neurons,
+99,PDEL,sensory neurons,
+100,PDER,sensory neurons,
+101,PHAL,sensory neurons,
+102,PHAR,sensory neurons,
+103,PHBL,sensory neurons,
+104,PHBR,sensory neurons,
+105,PHCL,sensory neurons,
+106,PHCR,sensory neurons,
+107,IL2DL,sensory neurons,
+108,IL2DR,sensory neurons,
+109,IL2L,sensory neurons,
+110,IL2R,sensory neurons,
+111,IL2VL,sensory neurons,
+112,IL2VR,sensory neurons,
+113,CEPDL,sensory neurons,
+114,CEPDR,sensory neurons,
+115,CEPVL,sensory neurons,
+116,CEPVR,sensory neurons,
+117,URYDL,sensory neurons,
+118,URYDR,sensory neurons,
+119,URYVL,sensory neurons,
+120,URYVR,sensory neurons,
+121,OLLL,sensory neurons,
+122,OLLR,sensory neurons,
+123,OLQDL,sensory neurons,
+124,OLQDR,sensory neurons,
+125,OLQVL,sensory neurons,
+126,OLQVR,sensory neurons,
+127,IL1DL,sensory neurons,
+128,IL1DR,sensory neurons,
+129,IL1L,sensory neurons,
+130,IL1R,sensory neurons,
+131,IL1VL,sensory neurons,
+132,IL1VR,sensory neurons,
+133,AINL,interneurons,
+134,AINR,interneurons,
+135,AIML,interneurons,
+136,AIMR,interneurons,
+137,RIH,interneurons,
+138,URBL,interneurons,
+139,URBR,interneurons,
+140,RIR,interneurons,
+141,AIYL,interneurons,
+142,AIYR,interneurons,
+143,AIAL,interneurons,
+144,AIAR,interneurons,
+145,AUAL,interneurons,
+146,AUAR,interneurons,
+147,AIZL,interneurons,
+148,AIZR,interneurons,
+149,RIS,interneurons,
+150,ALA,interneurons,
+151,PVQL,interneurons,
+152,PVQR,interneurons,
+153,ADAL,interneurons,
+154,ADAR,interneurons,
+155,RIFL,interneurons,
+156,RIFR,interneurons,
+157,BDUL,interneurons,
+158,BDUR,interneurons,
+159,PVR,interneurons,
+160,AVFL,interneurons,
+161,AVFR,interneurons,
+162,AVHL,interneurons,
+163,AVHR,interneurons,
+164,PVPL,interneurons,
+165,PVPR,interneurons,
+166,LUAL,interneurons,
+167,LUAR,interneurons,
+168,PVNL,interneurons,
+169,PVNR,interneurons,
+170,AVG,interneurons,
+171,DVB,interneurons,
+172,RIBL,interneurons,
+173,RIBR,interneurons,
+174,RIGL,interneurons,
+175,RIGR,interneurons,
+176,RMGL,interneurons,
+177,RMGR,interneurons,
+178,AIBL,interneurons,
+179,AIBR,interneurons,
+180,RICL,interneurons,
+181,RICR,interneurons,
+182,SAADL,interneurons,
+183,SAADR,interneurons,
+184,SAAVL,interneurons,
+185,SAAVR,interneurons,
+186,AVKL,interneurons,
+187,AVKR,interneurons,
+188,DVC,interneurons,
+189,AVJL,interneurons,
+190,AVJR,interneurons,
+191,PVT,interneurons,
+192,AVDL,interneurons,
+193,AVDR,interneurons,
+194,AVL,interneurons,
+195,PVWL,interneurons,
+196,PVWR,interneurons,
+197,RIAL,interneurons,
+198,RIAR,interneurons,
+199,RIML,interneurons,
+200,RIMR,interneurons,
+201,AVEL,interneurons,
+202,AVER,interneurons,
+203,RMFL,interneurons,
+204,RMFR,interneurons,
+205,RID,interneurons,
+206,AVBL,interneurons,
+207,AVBR,interneurons,
+208,AVAL,interneurons,
+209,AVAR,interneurons,
+210,PVCL,interneurons,
+211,PVCR,interneurons,
+212,RIPL,interneurons,
+213,RIPR,interneurons,
+214,URADL,motor neurons,head motor neurons
+215,URADR,motor neurons,head motor neurons
+216,URAVL,motor neurons,head motor neurons
+217,URAVR,motor neurons,head motor neurons
+218,RMEL,motor neurons,head motor neurons
+219,RMER,motor neurons,head motor neurons
+220,RMED,motor neurons,head motor neurons
+221,RMEV,motor neurons,head motor neurons
+222,RMDDL,motor neurons,head motor neurons
+223,RMDDR,motor neurons,head motor neurons
+224,RMDL,motor neurons,head motor neurons
+225,RMDR,motor neurons,head motor neurons
+226,RMDVL,motor neurons,head motor neurons
+227,RMDVR,motor neurons,head motor neurons
+228,RIVL,motor neurons,head motor neurons
+229,RIVR,motor neurons,head motor neurons
+230,RMHL,motor neurons,head motor neurons
+231,RMHR,motor neurons,head motor neurons
+232,SABD,motor neurons,sublateral motor neurons
+233,SABVL,motor neurons,sublateral motor neurons
+234,SABVR,motor neurons,sublateral motor neurons
+235,SMDDL,motor neurons,sublateral motor neurons
+236,SMDDR,motor neurons,sublateral motor neurons
+237,SMDVL,motor neurons,sublateral motor neurons
+238,SMDVR,motor neurons,sublateral motor neurons
+239,SMBDL,motor neurons,sublateral motor neurons
+240,SMBDR,motor neurons,sublateral motor neurons
+241,SMBVL,motor neurons,sublateral motor neurons
+242,SMBVR,motor neurons,sublateral motor neurons
+243,SIBDL,motor neurons,sublateral motor neurons
+244,SIBDR,motor neurons,sublateral motor neurons
+245,SIBVL,motor neurons,sublateral motor neurons
+246,SIBVR,motor neurons,sublateral motor neurons
+247,SIADL,motor neurons,sublateral motor neurons
+248,SIADR,motor neurons,sublateral motor neurons
+249,SIAVL,motor neurons,sublateral motor neurons
+250,SIAVR,motor neurons,sublateral motor neurons
+251,DA01,motor neurons,body motor neurons
+252,DA02,motor neurons,body motor neurons
+253,DA03,motor neurons,body motor neurons
+254,DA04,motor neurons,body motor neurons
+255,DA05,motor neurons,body motor neurons
+256,DA06,motor neurons,body motor neurons
+257,DA07,motor neurons,body motor neurons
+258,DA08,motor neurons,body motor neurons
+259,DA09,motor neurons,body motor neurons
+260,PDA,motor neurons,body motor neurons
+261,DB01,motor neurons,body motor neurons
+262,DB02,motor neurons,body motor neurons
+263,DB03,motor neurons,body motor neurons
+264,DB04,motor neurons,body motor neurons
+265,DB05,motor neurons,body motor neurons
+266,DB06,motor neurons,body motor neurons
+267,DB07,motor neurons,body motor neurons
+268,AS01,motor neurons,body motor neurons
+269,AS02,motor neurons,body motor neurons
+270,AS03,motor neurons,body motor neurons
+271,AS04,motor neurons,body motor neurons
+272,AS05,motor neurons,body motor neurons
+273,AS06,motor neurons,body motor neurons
+274,AS07,motor neurons,body motor neurons
+275,AS08,motor neurons,body motor neurons
+276,AS09,motor neurons,body motor neurons
+277,AS10,motor neurons,body motor neurons
+278,AS11,motor neurons,body motor neurons
+279,PDB,motor neurons,body motor neurons
+280,DD01,motor neurons,body motor neurons
+281,DD02,motor neurons,body motor neurons
+282,DD03,motor neurons,body motor neurons
+283,DD04,motor neurons,body motor neurons
+284,DD05,motor neurons,body motor neurons
+285,DD06,motor neurons,body motor neurons
+286,VA01,motor neurons,body motor neurons
+287,VA02,motor neurons,body motor neurons
+288,VA03,motor neurons,body motor neurons
+289,VA04,motor neurons,body motor neurons
+290,VA05,motor neurons,body motor neurons
+291,VA06,motor neurons,body motor neurons
+292,VA07,motor neurons,body motor neurons
+293,VA08,motor neurons,body motor neurons
+294,VA09,motor neurons,body motor neurons
+295,VA10,motor neurons,body motor neurons
+296,VA11,motor neurons,body motor neurons
+297,VA12,motor neurons,body motor neurons
+298,VB01,motor neurons,body motor neurons
+299,VB02,motor neurons,body motor neurons
+300,VB03,motor neurons,body motor neurons
+301,VB04,motor neurons,body motor neurons
+302,VB05,motor neurons,body motor neurons
+303,VB06,motor neurons,body motor neurons
+304,VB07,motor neurons,body motor neurons
+305,VB08,motor neurons,body motor neurons
+306,VB09,motor neurons,body motor neurons
+307,VB10,motor neurons,body motor neurons
+308,VB11,motor neurons,body motor neurons
+309,VD01,motor neurons,body motor neurons
+310,VD02,motor neurons,body motor neurons
+311,VD03,motor neurons,body motor neurons
+312,VD04,motor neurons,body motor neurons
+313,VD05,motor neurons,body motor neurons
+314,VD06,motor neurons,body motor neurons
+315,VD07,motor neurons,body motor neurons
+316,VD08,motor neurons,body motor neurons
+317,VD09,motor neurons,body motor neurons
+318,VD10,motor neurons,body motor neurons
+319,VD11,motor neurons,body motor neurons
+320,VD12,motor neurons,body motor neurons
+321,VD13,motor neurons,body motor neurons
+322,dBWML1,bodywall muscles,
+323,dBWML2,bodywall muscles,
+324,dBWML3,bodywall muscles,
+325,dBWML4,bodywall muscles,
+326,dBWML5,bodywall muscles,
+327,dBWML6,bodywall muscles,
+328,dBWML7,bodywall muscles,
+329,dBWMR1,bodywall muscles,
+330,dBWMR2,bodywall muscles,
+331,dBWMR3,bodywall muscles,
+332,dBWMR4,bodywall muscles,
+333,dBWMR5,bodywall muscles,
+334,dBWMR6,bodywall muscles,
+335,dBWMR7,bodywall muscles,
+336,vBWML1,bodywall muscles,
+337,vBWML2,bodywall muscles,
+338,vBWML3,bodywall muscles,
+339,vBWML4,bodywall muscles,
+340,vBWML5,bodywall muscles,
+341,vBWML6,bodywall muscles,
+342,vBWML7,bodywall muscles,
+343,vBWMR1,bodywall muscles,
+344,vBWMR2,bodywall muscles,
+345,vBWMR3,bodywall muscles,
+346,vBWMR4,bodywall muscles,
+347,vBWMR5,bodywall muscles,
+348,vBWMR6,bodywall muscles,
+349,vBWMR7,bodywall muscles,
+350,dBWML8,bodywall muscles,
+351,dBWML9,bodywall muscles,
+352,dBWML10,bodywall muscles,
+353,dBWML11,bodywall muscles,
+354,dBWML12,bodywall muscles,
+355,dBWML13,bodywall muscles,
+356,dBWML14,bodywall muscles,
+357,dBWML15,bodywall muscles,
+358,dBWML16,bodywall muscles,
+359,dBWML17,bodywall muscles,
+360,dBWML18,bodywall muscles,
+361,dBWML19,bodywall muscles,
+362,dBWML20,bodywall muscles,
+363,dBWML21,bodywall muscles,
+364,dBWML22,bodywall muscles,
+365,dBWML23,bodywall muscles,
+366,dBWML24,bodywall muscles,
+367,dBWMR8,bodywall muscles,
+368,dBWMR9,bodywall muscles,
+369,dBWMR10,bodywall muscles,
+370,dBWMR11,bodywall muscles,
+371,dBWMR12,bodywall muscles,
+372,dBWMR13,bodywall muscles,
+373,dBWMR14,bodywall muscles,
+374,dBWMR15,bodywall muscles,
+375,dBWMR16,bodywall muscles,
+376,dBWMR17,bodywall muscles,
+377,dBWMR18,bodywall muscles,
+378,dBWMR19,bodywall muscles,
+379,dBWMR20,bodywall muscles,
+380,dBWMR21,bodywall muscles,
+381,dBWMR22,bodywall muscles,
+382,dBWMR23,bodywall muscles,
+383,dBWMR24,bodywall muscles,
+384,vBWML8,bodywall muscles,
+385,vBWML9,bodywall muscles,
+386,vBWML10,bodywall muscles,
+387,vBWML11,bodywall muscles,
+388,vBWML12,bodywall muscles,
+389,vBWML13,bodywall muscles,
+390,vBWML14,bodywall muscles,
+391,vBWML15,bodywall muscles,
+392,vBWML16,bodywall muscles,
+393,vBWML17,bodywall muscles,
+394,vBWML18,bodywall muscles,
+395,vBWML19,bodywall muscles,
+396,vBWML20,bodywall muscles,
+397,vBWML21,bodywall muscles,
+398,vBWML22,bodywall muscles,
+399,vBWML23,bodywall muscles,
+400,vBWMR8,bodywall muscles,
+401,vBWMR9,bodywall muscles,
+402,vBWMR10,bodywall muscles,
+403,vBWMR11,bodywall muscles,
+404,vBWMR12,bodywall muscles,
+405,vBWMR13,bodywall muscles,
+406,vBWMR14,bodywall muscles,
+407,vBWMR15,bodywall muscles,
+408,vBWMR16,bodywall muscles,
+409,vBWMR17,bodywall muscles,
+410,vBWMR18,bodywall muscles,
+411,vBWMR19,bodywall muscles,
+412,vBWMR20,bodywall muscles,
+413,vBWMR21,bodywall muscles,
+414,vBWMR22,bodywall muscles,
+415,vBWMR23,bodywall muscles,
+416,vBWMR24,bodywall muscles,
+417,CEPshDL,other end organs,
+418,CEPshDR,other end organs,
+419,CEPshVL,other end organs,
+420,CEPshVR,other end organs,
+421,GLRDR,other end organs,
+422,GLRR,other end organs,
+423,GLRVL,other end organs,
+424,GLRVR,other end organs,
+425,CANL,other end organs,
+426,CANR,other end organs,
+427,exc_cell,other end organs,
+428,exc_gl,other end organs,
+429,hyp,other end organs,
+430,int,other end organs,
+431,mu_intL,other end organs,
+432,mu_intR,other end organs,
+433,HSNL,sex-specific cells,
+434,HSNR,sex-specific cells,
+435,VC01,sex-specific cells,
+436,VC02,sex-specific cells,
+437,VC03,sex-specific cells,
+438,VC04,sex-specific cells,
+439,VC05,sex-specific cells,
+440,VC06,sex-specific cells,
+441,vm2AL,sex-specific cells,
+442,vm2AR,sex-specific cells,
+443,vm1AR,sex-specific cells,
+444,vm2PL,sex-specific cells,
+445,vm2PR,sex-specific cells,

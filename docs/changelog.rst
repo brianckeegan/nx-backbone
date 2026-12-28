@@ -16,6 +16,12 @@ Version 0.5.1 (unreleased)
   1993 to 2017 that it replaces did not name them. *What to do:* if your code uses it,
   expect other senators and results. To keep the old network, stay on version 0.5.0 or read
   it from https://zenodo.org/records/21938419.
+- **Changed data:** the example network ``c_elegans`` is now the complete map of Cook et al.
+  (2019), with 446 cells and 4,841 connections, corrected in 2020 (#264). Its nodes have
+  names and types, and include muscles and other organs. It replaces the map of 1986, which
+  had 297 neurons without names. *What to do:* if your code uses it, expect other results,
+  and names instead of numbers as nodes. To keep the old network, stay on version 0.5.0 or
+  read it from https://networks.skewed.de/net/celegansneural.
 - :func:`~nx_backbone.doubly_stochastic_filter` works on the edges instead of a full matrix
   of all pairs of nodes, with the same results up to rounding (#256). On the power grid it
   takes half a second instead of about 6 minutes. With ``smoothing``, which fills the

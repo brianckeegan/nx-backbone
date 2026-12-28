@@ -37,8 +37,8 @@ The networks
    * - ``c_elegans``
      - biological
      - directed
-     - 297
-     - 2,345
+     - 446
+     - 4,841
    * - ``florida_bay``
      - biological
      - directed
@@ -120,8 +120,8 @@ number of pairs on side 0 that ``sdsm`` keeps with a Benjamini-Hochberg correcti
      - ``lans_filter``
      - ``sdsm``
    * - ``c_elegans``
-     - 149
-     - 703
+     - 452
+     - 867
      -
    * - ``florida_bay``
      - 357
@@ -195,23 +195,26 @@ source: ask its authors before you redistribute the data. If you are the author 
 these networks and want it changed or removed, please `open an issue
 <https://github.com/brianckeegan/nx-backbone/issues>`_.
 
-``c_elegans``: C. elegans neurons
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+``c_elegans``: C. elegans nervous system, hermaphrodite
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Synapses between neurons. Small, directed, every weight a count.
+300 neurons and the muscles and other organs that they control. Each cell has a
+``type``. Directed, and the weights count sections, so a large synapse weighs more
+than a small one.
 
-- Weight: number of connections from one neuron to another.
-- License: `CC BY 4.0 <https://creativecommons.org/licenses/by/4.0/>`__
-- Citation: White, J. G., Southgate, E., Thomson, J. N., & Brenner, S. (1986). The
-  structure of the nervous system of the nematode Caenorhabditis elegans.
-  Philosophical Transactions of the Royal Society B, 314(1165), 1-340. Compiled by
-  Watts, D. J., & Strogatz, S. H. (1998). Collective dynamics of 'small-world'
-  networks. Nature, 393, 440-442.
-- DOI: `10.1098/rstb.1986.0056 <https://doi.org/10.1098/rstb.1986.0056>`__,
-  `10.1038/30918 <https://doi.org/10.1038/30918>`__
-- Source: https://sparse.tamu.edu/Newman/celegansneural
-- Changes: Read from https://networks.skewed.de/net/celegansneural. Parallel links are
-  added up.
+Up to version 0.5.0, this was the map of White et al. (1986), with 297 neurons.
+
+- Weight: number of electron microscope sections in which one cell connects to the
+  other.
+- License: none stated
+- Citation: Cook, S. J., Jarrell, T. A., Brittin, C. A., Wang, Y., Bloniarz, A. E.,
+  Yakovlev, M. A., et al. (2019). Whole-animal connectomes of both Caenorhabditis
+  elegans sexes. Nature, 571, 63-71.
+- DOI: `10.1038/s41586-019-1352-7 <https://doi.org/10.1038/s41586-019-1352-7>`__
+- Source: https://wormwiring.org/pages/adjacency.html
+- Changes: Chemical synapses, as corrected by the authors in July 2020. Read from
+  https://networks.skewed.de/net/celegans_2019. Connections of a cell to itself and
+  cells without any connection are left out.
 
 ``florida_bay``: Florida Bay food web, dry season
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

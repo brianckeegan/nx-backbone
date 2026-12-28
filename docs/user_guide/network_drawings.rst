@@ -29,12 +29,12 @@ Weighted networks
 
 In the first three, the weights of the two directions are added up.
 
-C. elegans neurons
-~~~~~~~~~~~~~~~~~~
+C. elegans nervous system, hermaphrodite
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. page-figure:: network_drawings/c_elegans
 
-One neuron is linked to 134 others. All methods but Jaccard keep most of those links. Jaccard keeps none of them: it divides by the number of partners, and this neuron has too many.
+The group at the bottom left is the pharynx, the organ that the worm feeds with. Two neurons, RIPL and RIPR, are its only links to the rest. The paths and the tree reach most of the muscles: 97 and 101 of their edges join a motor neuron to a muscle of the body wall, against 36 of the largest weights and 4 of Jaccard.
 
 Florida Bay food web, dry season
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
