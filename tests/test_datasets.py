@@ -142,6 +142,13 @@ def test_known_values():
     assert not any("Raimondo" in name for name in boards["Costco Wholesale Corp"])
 
 
+def test_sides_name_both_kinds_of_nodes():
+    for name, r in INFO.items():
+        two = r["kind"] in ("bipartite graph", "hypergraph")
+        assert len(r["sides"].split(", ")) == (2 if two else 1), name
+        assert bool(r["sides"]) == two, name
+
+
 def test_each_call_returns_a_new_object():
     G = nb.load_dataset("c_elegans")
     G.graph["title"] = "changed"
@@ -183,6 +190,23 @@ def test_page_gives_the_facts_and_the_citation_of_each_network():
         for key in ("title", "citation", "source", "changes"):
             assert " ".join(r[key].split()) in text, (name, key)
         assert all(f"https://doi.org/{doi}" in text for doi in r["doi"].split()), name
+
+
+def test_page_says_which_nodes_a_projection_keeps():
+    table = _page().split(".. _dataset-sides:")[1].split("You can keep the other")[0]
+    rows = re.findall(r"\* - ``(\w+)``\n     - (.*)\n     - (.*)\n     - (.*)\n", table)
+    assert {name for name, *_ in rows} == {n for n, r in INFO.items() if r["sides"]}
+    for name, kept, shared, left_out in rows:
+        first, second = INFO[name]["sides"].split(", ")
+        if INFO[name]["kind"] == "hypergraph":
+            nodes = INFO[name]["nodes"]
+            assert left_out.startswith(f"{INFO[name]['edges']:,} groups")
+        else:
+            side = [s for _, s in nb.load_dataset(name).nodes(data="bipartite")]
+            nodes = side.count(0)
+            assert left_out == f"{side.count(1):,} {second}"
+        assert kept == f"{nodes:,} {first}"
+        assert shared.split()[1] + "s" == second
 
 
 def test_page_quotes_the_sizes_of_the_backbones():
@@ -231,3 +255,21 @@ def test_files_are_plain_csv():
             with nodes.open(encoding="utf-8", newline="") as handle:
                 ids = [int(row["id"]) for row in csv.DictReader(handle)]
             assert ids == list(range(INFO[name]["nodes"])), name
+
+
+def test_captions_of_projected_networks_name_the_nodes(monkeypatch):
+    if not (ROOT / "docs" / "_figures").exists():
+        pytest.skip("docs not available")
+    pytest.importorskip("matplotlib")
+    for path in (ROOT, ROOT / "docs"):
+        monkeypatch.syspath_prepend(str(path))
+    from _figures.pages import network_drawings
+
+    for name, r in INFO.items():
+        shown, linked = network_drawings._shown(name)
+        if r["sides"]:
+            kept, shared = r["sides"].split(", ")
+            assert shown.endswith(f" {kept}")
+            assert linked.endswith(f" {shared.removesuffix('s')}")
+        else:
+            assert (shown.endswith(" nodes"), linked) == (True, "")

@@ -129,14 +129,14 @@ import nx_backbone as nb
 hyperedges = {"H1": [1, 2, 3], "H2": [1, 2, 3], "H3": [3, 4, 5, 6], "H4": [5, 6]}
 nodes = sorted({v for members in hyperedges.values() for v in members})
 
-B = nx.Graph()                                 # incidence bipartite graph
-B.add_nodes_from(nodes, bipartite=0)           # nodes
-B.add_nodes_from(hyperedges, bipartite=1)      # hyperedges as "artifacts"
+B = nx.Graph()  # incidence bipartite graph
+B.add_nodes_from(nodes, bipartite=0)  # nodes
+B.add_nodes_from(hyperedges, bipartite=1)  # hyperedges as "artifacts"
 for h, members in hyperedges.items():
     for v in members:
         B.add_edge(v, h)
 
-scored   = nb.sdsm(B, agent_nodes=nodes, projection="hyper")
+scored = nb.sdsm(B, agent_nodes=nodes, projection="hyper")
 backbone = nb.threshold_filter(scored, "sdsm_pvalue", 0.30, mode="below")
 # backbone.edges() -> [(1, 2), (4, 5), (4, 6), (5, 6)]   (verified)
 ```
@@ -228,9 +228,13 @@ A `hypergraph` module implementing Kirkley+ 2026:
 ```python
 # nx_backbone/hypergraph.py
 def mdl_hypergraph_backbone(
-    hyperedges, weights=None, gamma=1.0, prior="poisson",
-    method="auto",          # "node" | "edge" | "auto" (run both, keep lower L)
-    sample_pairs=None, seed=None,
+    hyperedges,
+    weights=None,
+    gamma=1.0,
+    prior="poisson",
+    method="auto",  # "node" | "edge" | "auto" (run both, keep lower L)
+    sample_pairs=None,
+    seed=None,
 ):
     """Return the MDL-optimal backbone (Kirkley et al. 2026).
 
@@ -239,8 +243,10 @@ def mdl_hypergraph_backbone(
     with an `mdl_keep` boolean role.
     """
 
+
 def hyperedge_filter(scored, role="mdl_keep"):
     """Boolean-flag filter -> the backbone sub-hypergraph."""
+
 
 def hypergraph_compression_ratio(hyperedges, backbone=None, weights=None, gamma=1.0):
     """Inverse compression ratio eta (Eq. 8) as an evaluation measure."""

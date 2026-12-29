@@ -76,39 +76,42 @@ The sonnets stand in a circle by their number, clockwise from the top. Every pai
 Bipartite networks
 ------------------
 
-Two authors, articles, senators, companies or countries are linked if they share a paper, an editor, a
-committee, a director or a language. The weight is the number they share.
+These networks have two kinds of nodes, and the drawings show **only one of them**: authors,
+articles, senators, companies or countries. Two are linked if they share a paper, an editor, a
+committee, a director or a language, and the weight is the number they share. The papers, editors,
+committees, directors and languages themselves are not drawn. :ref:`dataset-sides` has the numbers of
+both kinds, and an example with the other one.
 
-Authors and papers of the journal Social Networks, 1978-2025
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Authors who share papers: the journal Social Networks, 1978-2025
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. page-figure:: network_drawings/social_networks_journal
 
 The network is in 361 pieces, drawn side by side. Of the 3,980 pairs of authors, 3,690 wrote only one paper together, so all the methods have to choose among many equal weights. The paths favor the largest piece, where an edge can be on many of them. Jaccard keeps groups in which everyone is linked to everyone, often the authors of one paper.
 
-Wikipedia articles on network theory and their editors, 2001-2026
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Wikipedia articles that share editors: network theory, 2001-2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. page-figure:: network_drawings/wikipedia_editors
 
 With 65% of all pairs linked, the full network shows nothing. The largest weights join only 53 articles, the ones with the most editors: 108 in the median, against 22.5 for all. ``sdsm`` takes the number of editors into account and joins 116. Most of the paths run through *Travelling salesman problem*, which is part of 130 of the 235 edges.
 
-US senators and committees, 2015-2026
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+US senators who share committees, 2015-2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. page-figure:: network_drawings/us_senators
 
 Whoever serves longer shares more committees. The largest weights therefore join only 61 of the 152 senators, half of whom or more served in all six Congresses. ``sdsm`` compares each pair with the numbers of committees that the two sat on, and joins 110.
 
-Companies and directors of the S&P 500, December 2025
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Companies that share directors: the S&P 500, December 2025
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. page-figure:: network_drawings/sp500_boards
 
 Of the 1,000 pairs of companies, 971 share only one director, so the methods differ in which of these they prefer. Jaccard keeps all 179 triangles, most of them made by one person on three or four boards, and leaves out 199 companies. The paths keep nearly every company, but only one triangle. ``sdsm`` prefers small boards, on which a shared director is less likely by chance.
 
-Countries and languages
-~~~~~~~~~~~~~~~~~~~~~~~
+Countries that share languages
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. page-figure:: network_drawings/country_languages
 
@@ -117,17 +120,18 @@ Jaccard finds countries with the same few languages, which form solid groups. Th
 Hypergraphs
 -----------
 
-Two nodes are linked if they occur in a group together. The weight is how often.
+Two people are linked if they share an email, and two classes of drugs if they share a product. The
+weight is how often. The emails and products are not drawn.
 
-Enron emails
-~~~~~~~~~~~~
+People who share emails: Enron
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. page-figure:: network_drawings/enron_emails
 
 The test and Jaccard keep tight groups and drop about half of the people. The paths and the tree keep nearly everyone, but no longer show the groups.
 
-Classes of drugs in the United States, 2026
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Classes of drugs that share products: United States, 2026
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. page-figure:: network_drawings/drug_classes
 

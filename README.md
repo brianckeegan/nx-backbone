@@ -125,9 +125,11 @@ scored = nb.sdsm(B, agent_nodes=senators)
 backbone = nb.threshold_filter(scored, "sdsm_pvalue", 0.05, mtc="holm")
 ```
 
+The backbone links senators to senators. The committees are the evidence, and are not in it.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/senators-dark.png">
-  <img alt="Two drawings of United States senators in the same places: all 6,963 pairs that share a committee, and the 198 edges of the backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/senators-light.png" width="100%">
+  <img alt="Two drawings of 152 United States senators in the same places: all 6,963 pairs of senators who share a committee, and the 198 edges of the backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/senators-light.png" width="100%">
 </picture>
 
 **Groups of any size.** Which groups do the others already describe?
@@ -153,6 +155,8 @@ years = nb.snapshots_from_events(M, freq=timedelta(days=365))  # one graph per y
 H = nb.flatten_temporal(years)  # one edge per pair; "n_obs" counts its years
 backbone = nb.threshold_filter(H, "n_obs", 3, mode="above")
 ```
+
+This backbone keeps both kinds of nodes: editors, and the articles that they came back to.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/edits-dark.png">

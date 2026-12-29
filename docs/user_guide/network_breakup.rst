@@ -4,7 +4,8 @@ Benchmark: How Networks Fall Apart
 The stricter a backbone, the fewer edges it has, until the network breaks. This page makes
 the methods of the :doc:`benchmark <network_benchmark>` stricter step by step, on the same
 :doc:`thirteen networks <datasets>`, and follows the *largest component*: the largest set of
-nodes that are all joined by paths. Use it to see how strict you can be before a network
+nodes that are all joined by paths. Where a network has two kinds of nodes, such as senators and
+committees, only :ref:`one kind <dataset-sides>` is counted. Use it to see how strict you can be before a network
 breaks. It does not rank the methods.
 
 Main results

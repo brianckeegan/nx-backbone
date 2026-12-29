@@ -27,6 +27,9 @@ Unreleased
   and the API reference under *More*. :doc:`concepts` includes the glossary, and
   :doc:`development` has the versions, contributing and roadmap pages in one. Links to the
   old pages still work (#347).
+- The pages with drawings and benchmarks say which nodes a projected network shows:
+  senators, not committees, and Wikipedia articles, not editors. :ref:`dataset-sides` has
+  the list, and :func:`~nx_backbone.dataset_info` a new entry, ``"sides"`` (#354).
 - :ref:`workflow-required-edges` shows how to check that edges you cannot do without are in
   a backbone, and how to add them (#348).
 - New tutorial, :doc:`auto_examples/start_here/plot_backbone_lifecycle`: two flow charts from
