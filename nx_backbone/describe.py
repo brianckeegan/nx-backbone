@@ -192,17 +192,19 @@ REFERENCES = _refs(
         "The impact of projection and backboning on network topologies",
         "Proceedings of the IEEE/ACM International Conference on Advances in "
         "Social Networks Analysis and Mining (ASONAM)",
-        doi="10.1145/3341161.3342862", eprint="1906.09081",
+        pages="286--293", doi="10.1145/3341161.3342862", eprint="1906.09081",
     ),
     Reference(
         "newman2001a", "article", ("Newman, M. E. J.",), 2001,
         "Scientific collaboration networks. I. Network construction and "
         "fundamental results", "Physical Review E", "64", pages="016131",
+        doi="10.1103/PhysRevE.64.016131",
     ),
     Reference(
         "newman2001b", "article", ("Newman, M. E. J.",), 2001,
         "Scientific collaboration networks. II. Shortest paths, weighted "
         "networks, and centrality", "Physical Review E", "64", pages="016132",
+        doi="10.1103/PhysRevE.64.016132",
     ),
     Reference(
         "zhou2007", "article",
@@ -327,6 +329,7 @@ REFERENCES = _refs(
         "nystuen1961", "article", ("Nystuen, J. D.", "Dacey, M. F."), 1961,
         "A graph theory interpretation of nodal regions",
         "Papers in Regional Science", "7", "1", "29--42",
+        doi="10.1111/j.1435-5597.1961.tb01769.x",
     ),
     Reference(
         "girvan2002", "article", ("Girvan, M.", "Newman, M. E. J."), 2002,
@@ -338,6 +341,7 @@ REFERENCES = _refs(
         "freeman1978", "article", ("Freeman, L. C.",), 1978,
         "Centrality in social networks: conceptual clarification",
         "Social Networks", "1", "3", "215--239",
+        doi="10.1016/0378-8733(78)90021-7",
     ),
     Reference(
         "grady2012", "article",
@@ -364,6 +368,7 @@ REFERENCES = _refs(
         "A two-stage algorithm for extracting the multiscale backbone of "
         "complex weighted networks",
         "Proceedings of the National Academy of Sciences", "106", "26", "E66",
+        doi="10.1073/pnas.0904725106",
     ),
     Reference(
         "eidsaa2013", "article", ("Eidsaa, M.", "Almaas, E."), 2013,
@@ -414,19 +419,21 @@ REFERENCES = _refs(
         "boissonnat2020", "inproceedings", ("Boissonnat, J.-D.", "Pritam, S."), 2020,
         "Edge collapse and persistence of flag complexes",
         "36th International Symposium on Computational Geometry (SoCG 2020)",
-        pages="19:1--19:15", doi="10.4230/LIPIcs.SoCG.2020.19",
+        pages="19:1--19:15", volume="164", doi="10.4230/LIPIcs.SoCG.2020.19",
     ),
     Reference(
         "zhang2018", "article",
         ("Zhang, R. J.", "Stanley, H. E.", "Ye, F. Y."), 2018,
         "Extracting h-backbone as a core structure in weighted networks",
         "Scientific Reports", "8", pages="14356",
+        doi="10.1038/s41598-018-32430-1",
     ),
     Reference(
         "rajeh2022", "inproceedings",
         ("Rajeh, S.", "Savonnet, M.", "Leclercq, E.", "Cherifi, H."), 2022,
         "Modularity-based backbone extraction in weighted complex networks",
         "NetSci-X 2022", pages="67--79",
+        volume="13197", doi="10.1007/978-3-030-97240-0_6",
     ),
     Reference(
         "barber2007", "article", ("Barber, M. J.",), 2007,
@@ -475,6 +482,7 @@ REFERENCES = _refs(
         2005, "A tool for filtering information in complex systems",
         "Proceedings of the National Academy of Sciences", "102", "30",
         "10421--10426",
+        doi="10.1073/pnas.0500298102",
     ),
     Reference(
         "berry2019", "article", ("Berry, T.", "Sauer, T."), 2019,
@@ -504,11 +512,13 @@ REFERENCES = _refs(
         "quelques regions voisines",
         "Bulletin de la Societe Vaudoise des Sciences Naturelles", "37",
         pages="241--272",
+        doi="10.5169/seals-266440",
     ),
     Reference(
         "dice1945", "article", ("Dice, L. R.",), 1945,
         "Measures of the amount of ecologic association between species",
         "Ecology", "26", "3", "297--302",
+        doi="10.2307/1932409",
     ),
     Reference(
         "salton1983", "book", ("Salton, G.", "McGill, M. J."), 1983,
@@ -520,27 +530,32 @@ REFERENCES = _refs(
          "Barabási, A.-L."), 2002,
         "Hierarchical organization of modularity in metabolic networks",
         "Science", "297", "5586", "1551--1555",
+        doi="10.1126/science.1073374",
     ),
     Reference(
         "leicht2006", "article",
         ("Leicht, E. A.", "Holme, P.", "Newman, M. E. J."), 2006,
         "Vertex similarity in networks", "Physical Review E", "73", "2",
         "026120",
+        doi="10.1103/PhysRevE.73.026120",
     ),
     Reference(
         "barabasi1999", "article", ("Barabási, A.-L.", "Albert, R."), 1999,
         "Emergence of scaling in random networks", "Science", "286", "5439",
         "509--512",
+        doi="10.1126/science.286.5439.509",
     ),
     Reference(
         "adamic2003", "article", ("Adamic, L. A.", "Adar, E."), 2003,
         "Friends and neighbors on the Web", "Social Networks", "25", "3",
         "211--230",
+        doi="10.1016/S0378-8733(03)00009-1",
     ),
     Reference(
         "zhou2009", "article", ("Zhou, T.", "Lü, L.", "Zhang, Y.-C."), 2009,
         "Predicting missing links via local information",
         "European Physical Journal B", "71", "4", "623--630",
+        doi="10.1140/epjb/e2009-00335-8",
     ),
     Reference(
         "libennowell2007", "article",
@@ -548,11 +563,13 @@ REFERENCES = _refs(
         "The link-prediction problem for social networks",
         "Journal of the American Society for Information Science and "
         "Technology", "58", "7", "1019--1031",
+        doi="10.1002/asi.20591",
     ),
     Reference(
         "lu2009", "article", ("Lü, L.", "Jin, C.-H.", "Zhou, T."), 2009,
         "Similarity index based on local paths for link prediction of "
         "complex networks", "Physical Review E", "80", "4", "046122",
+        doi="10.1103/PhysRevE.80.046122",
     ),
     Reference(
         "guimera2009", "article", ("Guimerà, R.", "Sales-Pardo, M."), 2009,
@@ -597,9 +614,9 @@ REFERENCES = _refs(
         doi="10.1016/j.socnet.2014.06.001",
     ),
     Reference(
-        "neal2023", "inproceedings", ("Neal, Z. P.", "Neal, J. W."), 2023,
+        "neal2024", "inproceedings", ("Neal, Z. P.", "Neal, J. W."), 2024,
         "Stochastic Degree Sequence Model with Edge Constraints (SDSM-EC) for "
-        "Backbone Extraction", "Complex Networks XII", pages="127--136",
+        "Backbone Extraction", "Complex Networks & Their Applications XII", pages="127--136",
         doi="10.1007/978-3-031-53468-3_11",
     ),
     Reference(
@@ -634,6 +651,7 @@ REFERENCES = _refs(
         ("Musciotto, F.", "Battiston, F.", "Mantegna, R. N."), 2021,
         "Detecting informative higher-order interactions in statistically "
         "validated hypergraphs", "Communications Physics", "4", pages="218",
+        doi="10.1038/s42005-021-00710-4",
     ),
     # --- unweighted --------------------------------------------------------
     Reference(
@@ -649,6 +667,7 @@ REFERENCES = _refs(
         "Proceedings of the 2015 IEEE/ACM International Conference on "
         "Advances in Social Networks Analysis and Mining (ASONAM)",
         pages="448--454",
+        doi="10.1145/2808797.2809313",
     ),
     Reference(
         "hamann2016", "article",
@@ -668,6 +687,7 @@ REFERENCES = _refs(
         "hochberg1988", "article", ("Hochberg, Y.",), 1988,
         "A sharper Bonferroni procedure for multiple tests of significance",
         "Biometrika", "75", "4", "800--802",
+        doi="10.1093/biomet/75.4.800",
     ),
     Reference(
         "benjamini1995", "article", ("Benjamini, Y.", "Hochberg, Y."), 1995,
@@ -675,11 +695,13 @@ REFERENCES = _refs(
         "approach to multiple testing",
         "Journal of the Royal Statistical Society: Series B", "57", "1",
         "289--300",
+        doi="10.1111/j.2517-6161.1995.tb02031.x",
     ),
     Reference(
         "benjamini2001", "article", ("Benjamini, Y.", "Yekutieli, D."), 2001,
         "The control of the false discovery rate in multiple testing under "
         "dependency", "Annals of Statistics", "29", "4", "1165--1188",
+        doi="10.1214/aos/1013699998",
     ),
     Reference(
         "kalman1960", "article", ("Kalman, R. E.",), 1960,
@@ -2210,7 +2232,7 @@ def describe_backbone(
     if name == "sdsm" and any(
         params.get(k) is not None for k in ("prohibited", "required")
     ):
-        keys.append("neal2023")
+        keys.append("neal2024")
     method_cites = "; ".join(REFERENCES[k].cite() for k in keys)
     model_sentences, model_keys, params = _model_sentences(
         name, params, backbone, style == "markdown"

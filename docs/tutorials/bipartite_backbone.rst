@@ -320,7 +320,7 @@ significantly weak pairs:
 Edge constraints (SDSM-EC)
 --------------------------
 
-The Stochastic Degree Sequence Model with Edge Constraints (Neal & Neal, 2023)
+The Stochastic Degree Sequence Model with Edge Constraints (Neal & Neal, 2024)
 lets you fix some cells of the null model: ``prohibited`` edges cannot occur
 (null probability 0) and ``required`` edges must occur (null probability 1).
 Pass them to ``sdsm`` as iterables of ``(agent, artifact)`` pairs::
@@ -683,8 +683,8 @@ References
 - Godard, K., & Neal, Z. P. (2022). *fastball: a fast algorithm to randomly sample
   bipartite graphs with fixed degree sequences*. J. Complex Networks, 10(6),
   cnac049.
-- Neal, Z. P., & Neal, J. W. (2023). *Stochastic Degree Sequence Model with Edge
-  Constraints (SDSM-EC) for Backbone Extraction*. Complex Networks 12, 127-136.
+- Neal, Z. P., & Neal, J. W. (2024). *Stochastic Degree Sequence Model with Edge
+  Constraints (SDSM-EC) for Backbone Extraction*. Complex Networks & Their Applications XII, 127-136.
 - Jo, W. S., Park, J., Luhur, A., Kim, B. J., & Ahn, Y.-Y. (2020). *Extracting
   hierarchical backbones from bipartite networks*. arXiv:2002.07239.
 - Opsahl, T. (2013). *Triadic closure in two-mode networks: Redefining the global and local

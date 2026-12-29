@@ -187,6 +187,18 @@ seconds, without building the docs, with::
 
     python -m numpydoc lint nx_backbone/*.py
 
+References
+----------
+
+``references.bib`` lists every paper behind the methods, the tests and the documentation. A
+new method needs its paper there and in ``nx_backbone/describe.py``;
+``tests/test_references.py`` compares the two. Then compare the file with OpenAlex and
+Semantic Scholar, which needs network access::
+
+    python scripts/check_references.py
+
+If it reports a difference and the file is right, say in the field ``checked`` how you know.
+
 .. _docs-style:
 
 Style of the documentation

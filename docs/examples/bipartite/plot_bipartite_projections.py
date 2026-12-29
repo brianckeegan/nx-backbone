@@ -106,7 +106,7 @@ REFERENCE_KEYS = [
     "neal2014",
     "neal2021",
     "neal2022",
-    "neal2023",
+    "neal2024",
     "newman2001b",
     "yildirim2014",
     "zhou2007",
@@ -987,7 +987,7 @@ figures.show(
 # **structural zeros** and **ones**: a person who joined an organization late
 # could not have attended its early meetings, and a host had to attend her own
 # party. Treating such cells as free makes the null model wrong. The **SDSM
-# with edge constraints** (SDSM-EC; Neal & Neal, 2023) fixes them:
+# with edge constraints** (SDSM-EC; Neal & Neal, 2024) fixes them:
 # ``prohibited`` cells have null probability 0 and ``required`` cells have
 # probability 1, and the BiCM is fitted on the remaining cells.
 #

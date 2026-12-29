@@ -1479,7 +1479,7 @@ def _bicm_fit(R, required=None, prohibited=None, tol=1e-8, max_iter=10000):
     to the observed ones.  Cells in the boolean masks ``required`` /
     ``prohibited`` are fixed at probability 1 / 0 and the model is fitted on
     the remaining (free) cells with correspondingly reduced margins
-    (SDSM-EC, Neal & Neal 2023).  Rows or columns whose residual degree is 0
+    (SDSM-EC, Neal & Neal 2024).  Rows or columns whose residual degree is 0
     or equal to their number of free cells are fixed at 0 / 1 outside the
     solve (iteratively, since fixing them changes the other margins).
     """
@@ -3668,7 +3668,7 @@ def sdsm(
         and a ``"sign"`` edge attribute marks significantly strong (``+1``)
         versus significantly weak (``-1``) co-occurrences.
     prohibited : iterable of (agent, artifact) pairs or None, optional
-        SDSM-EC edge constraints (Neal & Neal, 2023) [2]_: cells fixed to
+        SDSM-EC edge constraints (Neal & Neal, 2024) [2]_: cells fixed to
         probability 0 in the null model (edges that cannot occur).  Pairs
         that are edges of *B* contradict the data and are ignored with a
         ``RuntimeWarning``.
@@ -3794,7 +3794,7 @@ def sdsm(
     .. [1] Neal, Z. P. (2014). The backbone of bipartite projections:
        Inferring relationships from co-authorship, co-sponsorship,
        co-attendance and other co-behaviors. *Social Networks*, 39, 84-97.
-    .. [2] Neal, Z. P., & Neal, J. W. (2023). Stochastic Degree Sequence Model
+    .. [2] Neal, Z. P., & Neal, J. W. (2024). Stochastic Degree Sequence Model
        with Edge Constraints (SDSM-EC) for Backbone Extraction. *Complex
        Networks 12*, 127-136.
     .. [3] Hong, Y. (2013). On computing the distribution function for the
