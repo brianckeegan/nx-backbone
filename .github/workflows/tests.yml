@@ -1,8 +1,8 @@
 # Lint, types and tests.  A pull request gets the quick run: one Python version
 # and the oldest supported libraries, without the tests marked as slow.  The full
-# run has all versions and all tests.  It runs every week, by hand, on pull
-# requests with the label "full-ci", and before each release, when
-# publish-to-PyPI.yml calls this workflow.
+# run has all Python versions, and runs the slow tests on the newest one.  It runs
+# every week, by hand, on pull requests with the label "full-ci", and before each
+# release, when publish-to-PyPI.yml calls this workflow.
 
 name: Tests
 
@@ -24,8 +24,6 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The tests to run, for pytest -m.
-  TESTS: ${{ (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')) && 'slow or not slow' || 'not slow' }}
   # Force Node 24 for JS actions still on Node 20 (deprecation 2026-06-16).
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
   MPLBACKEND: Agg
@@ -81,6 +79,11 @@ jobs:
         include:
           - python-version: "3.13"
             doctests-and-coverage: true
+    env:
+      # The tests to run, for pytest -m.  Only the full run has Python 3.14, and
+      # the slow tests run there alone: they draw figures and score large
+      # networks, which hardly depends on the Python version.
+      TESTS: ${{ matrix.python-version == '3.14' && 'slow or not slow' || 'not slow' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -169,7 +172,7 @@ jobs:
           "matplotlib==3.10.0" "pyparsing==3.2.0" pytest pytest-xdist
           && python -m pip install --no-deps -e .
       - name: Run tests and doctests
-        run: pytest -n auto -m "$TESTS" --doctest-modules nx_backbone tests
+        run: pytest -n auto -m "not slow" --doctest-modules nx_backbone tests
       # NetworkX 3.4's dispatcher differs from later releases (see
       # tests/conftest.py), so the dispatch tests run under the harness here too.
       - name: Run the dispatch tests under nx_loopback

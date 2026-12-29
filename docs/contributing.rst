@@ -51,16 +51,17 @@ Continuous integration (``.github/workflows/tests.yml``) has two sizes:
   It leaves out the tests marked as ``slow``: most of the example networks, and the
   drawing of all page figures. The same locally is
   ``pytest -m "not slow" --doctest-modules nx_backbone tests``.
-- **The full run** adds the slow tests, and Python 3.12 and 3.14. It runs every week, by
-  hand (Actions, *Tests*, *Run workflow*), and before each release as a part of *Publish
-  to PyPI*.
+- **The full run** adds Python 3.12 and 3.14, and the slow tests on Python 3.14 only. It
+  runs every week, by hand (Actions, *Tests*, *Run workflow*), and before each release as a
+  part of *Publish to PyPI*.
 
 Give a pull request the label ``full-ci`` to get the full run on it. Use it if you change
 the scores of a method, the example networks, the stored results in ``docs/_data`` or
 the required versions.
 
 Mark a test as ``slow`` if it takes more than about 10 seconds and a quicker one covers
-the same code.
+the same code. A slow test does not run on the oldest supported versions, so a test of
+behavior that depends on the version must be quick.
 
 A test that sweeps a registry (every method, style, scorer or dispatchable
 function) loops over it inside one test and collects the failures, so that a
