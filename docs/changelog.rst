@@ -40,6 +40,10 @@ Unreleased
   senators, not committees, and Wikipedia articles, not editors. :ref:`dataset-sides` has
   the list, and :func:`~nx_backbone.dataset_info` a new entry, ``"sides"`` (#354).
 - Names of functions and example networks in the figures are links (#353).
+- Three small drawings show the rule behind a method: what it looks at, what it compares
+  that with, and what stays. There are 17 sets of them, on the API pages and in the
+  tutorials. Every other method says its rule in a sentence, with a link to the drawings of a
+  related one. :doc:`user_guide/choosing_method` compares five methods on one network (#352).
 - :doc:`tutorials/bipartite_backbone` and the flow charts also cover backbones that keep both
   kinds of nodes, and hierarchies (#355). The advice to use a projection if the edges have no
   weights was too strict.

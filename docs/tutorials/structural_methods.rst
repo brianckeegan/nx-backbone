@@ -36,6 +36,10 @@ stay the same, and so do the connected components::
     print(f"Metric backbone: {backbone.number_of_edges()} edges")
     print(f"Connected: {nx.is_connected(backbone)}")
 
+How the method decides, on a small example:
+
+.. method-steps:: paths
+
 .. page-figure:: gallery:structural/metric_backbone
 
 **Greedy spanner** (Althöfer et al., 1993): Visits the edges from strongest to
@@ -76,6 +80,10 @@ strongest such set. It has no loops, so it says nothing about clustering::
     backbone = nb.boolean_filter(scored, "mst_keep")
     print(f"MST: {backbone.number_of_edges()} edges")
     print(f"Connected: {nx.is_connected(backbone)}")
+
+How the method decides, on a small example:
+
+.. method-steps:: tree
 
 **Ultrametric backbone** (Simas et al., 2021): The length of a path is that
 of its longest step, not the sum. This keeps the edges of every maximum spanning tree,
@@ -239,6 +247,10 @@ The filter makes one pass, so nodes that keep fewer edges afterward stay::
     scored = nb.node_degree_filter(G, min_degree=2)
     backbone = nb.boolean_filter(scored, "node_degree_keep")
     print(f"Node degree (>=2): {backbone.number_of_nodes()} nodes")
+
+How the method decides, on a small example:
+
+.. method-steps:: cores
 
 **Modularity backbone** (Rajeh et al., 2022): Computes a vitality score for
 each node: how much the network's modularity changes when the node is removed

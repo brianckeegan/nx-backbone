@@ -106,6 +106,10 @@ YCN scores::
 SDSM: Stochastic Degree Sequence Model
 ----------------------------------------
 
+How the method decides, on a small example:
+
+.. method-steps:: projection
+
 The SDSM (Neal, 2014) computes the p-value of each co-occurrence analytically,
 from the exact tail of a Poisson-binomial distribution. It returns the
 full projection with ``"sdsm_pvalue"`` on each edge. You can choose which
@@ -344,6 +348,10 @@ A projection says that two nodes belong together, but not that one is a part of 
 member of one committee is also in another, but not the reverse, it draws an edge from the
 larger one to the smaller one.
 
+How the method decides, on a small example:
+
+.. method-steps:: hierarchy
+
 The Senate's committees have subcommittees, so here the right answer is known. The method
 sees only who sits where in 2025 and 2026::
 
@@ -436,7 +444,13 @@ Edges without weights
 
 Without weights, ask about the nodes. :func:`~nx_backbone.transitivity_filter` (Ramirez et
 al., 2026) tests the nodes of one kind: do the neighbors of a node have more in common than
-in random networks in which every node keeps its number of edges? This example looks for
+in random networks in which every node keeps its number of edges?
+
+How the method decides, on a small example:
+
+.. method-steps:: clustering
+
+This example looks for
 languages that belong to a group of countries, and are not just spoken in many places::
 
     B = nb.load_dataset("country_languages")

@@ -16,3 +16,33 @@ a.nxbb-figure-link:hover {
   box-shadow: 0 1px 0 var(--pst-color-link);
 }
 a.nxbb-figure-link:focus-visible { outline: 2px solid var(--pst-color-link); }
+
+/* The steps of a method (docs/_ext/method_steps.py): side by side, and on a phone below
+   each other, with the text beside the drawing. */
+.nxbb-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem 1.25rem;
+  margin: 1.25rem 0;
+}
+.nxbb-steps figure.nxbb-figure { margin: 0; padding: 0; width: auto; }
+.nxbb-steps img { padding: 0; }
+.nxbb-steps code { white-space: normal; overflow-wrap: anywhere; }
+.nxbb-steps figcaption { text-align: left; margin: 0.25rem 0 0; }
+.nxbb-steps figcaption p {
+  margin: 0;
+  color: var(--pst-color-text-base);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.nxbb-steps figcaption strong { font-weight: 600; }
+@media (max-width: 575.98px) {
+  .nxbb-steps { grid-template-columns: minmax(0, 1fr); }
+  .nxbb-steps figure.nxbb-figure {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: center;
+  }
+}
