@@ -25,7 +25,8 @@ def _section():
     if not PAGE.exists():
         pytest.skip("docs not available")
     text = PAGE.read_text(encoding="utf-8")
-    return text[text.index(".. _workflow-chosen-nodes:") :]  # the last section
+    start = text.index(".. _workflow-chosen-nodes:")
+    return text[start : text.index(".. _workflow-required-edges:")]
 
 
 def _run(G, chosen=None):

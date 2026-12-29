@@ -229,7 +229,8 @@ What must survive?
 Every sparser network keeps some properties and loses others. Each of these methods is
 made to keep a certain property. None of them tests significance or separates signal
 from noise. :doc:`/auto_examples/what_survives/plot_what_survives` measures how well they
-do it, compared with keeping the heaviest edges.
+do it, compared with keeping the heaviest edges. If particular edges must stay, no method
+does that for you: :ref:`workflow-required-edges` shows how to check and add them.
 
 .. list-table::
    :header-rows: 1
