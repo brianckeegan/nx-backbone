@@ -14,6 +14,7 @@ from docutils import nodes
 from sphinx.application import Sphinx
 from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
+from targets import addresses
 
 logger = logging.getLogger(__name__)
 
@@ -92,20 +93,12 @@ def _draw(app: Sphinx, doctree: nodes.document, docname: str) -> None:
 
     def link(target: flow.Answer | str) -> str:
         function = target if isinstance(target, str) else target.function
-        if function:
-            found = [
-                (entry.docname, entry.node_id)
-                for full, entry in app.env.domains["py"].objects.items()
-                if full.startswith("nx_backbone.") and full.split(".")[-1] == function
-            ]
-        else:
-            place = app.env.domains["std"].anonlabels.get(target.ref)
-            found = [place[:2]] if place else []
+        ref = None if function else target.ref
+        found = addresses(app, docname, function=function, ref=ref)
         if len(found) != 1:
             logger.warning("flow-chart: %d targets for %r", len(found), target)
             return "#"
-        page, anchor = found[0]
-        return f"{app.builder.get_relative_uri(docname, page)}#{anchor}"
+        return found[0]
 
     for node in list(doctree.findall(flow_chart)):
         if app.builder.format == "html":

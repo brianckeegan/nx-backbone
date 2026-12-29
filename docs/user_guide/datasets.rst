@@ -297,6 +297,8 @@ source: ask its authors before you redistribute the data. If you are the author 
 these networks and want it changed or removed, please `open an issue
 <https://github.com/brianckeegan/nx-backbone/issues>`_.
 
+.. _dataset-c_elegans:
+
 ``c_elegans``: C. elegans nervous system, hermaphrodite
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -318,6 +320,8 @@ Up to version 0.5.0, this was the map of White et al. (1986), with 297 neurons.
   https://networks.skewed.de/net/celegans_2019. Connections of a cell to itself and
   cells without any connection are left out.
 
+.. _dataset-florida_bay:
+
 ``florida_bay``: Florida Bay food web, dry season
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -331,6 +335,8 @@ only the largest.
   ecosystem. Technical Report CBL 98-123, Chesapeake Biological Laboratory.
 - Source: http://vlado.fmf.uni-lj.si/pub/networks/data/bio/foodweb/foodweb.htm
 - Changes: Read from https://networks.skewed.de/net/foodweb_ulanowicz.
+
+.. _dataset-cs_faculty_hiring:
 
 ``cs_faculty_hiring``: Computer science faculty hiring in the United States, 2011-2020
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -349,6 +355,8 @@ the faculty. Try :func:`~nx_backbone.direction_filter` or
 - Changes: Read from https://networks.skewed.de/net/faculty_hiring_us. Faculty hired
   by the university where they got their doctorate are left out.
 
+.. _dataset-enron_emails:
+
 ``enron_emails``: Enron emails
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -364,6 +372,8 @@ once.
 - Source: https://zenodo.org/records/21909507
 - Changes: Groups of one person, the times of the emails and the email addresses are
   left out. Equal groups are counted.
+
+.. _dataset-drug_classes:
 
 ``drug_classes``: Classes of drugs in the United States, 2026
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -385,6 +395,8 @@ al. (2018).
   out. Names of classes that the source splits at commas are put together again. Equal
   groups are counted.
 
+.. _dataset-us_airports:
+
 ``us_airports``: The 500 busiest airports in the United States, 2025
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -405,6 +417,8 @@ Pacific islands. Eight airports in three small groups are not linked to the othe
 
 Up to version 0.5.0, this was a network of 2002 whose source does not name the airports.
 
+.. _dataset-power_grid:
+
 ``power_grid``: European high-voltage power grid
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -421,6 +435,8 @@ Each node has a country, a voltage and coordinates.
 - Source: https://zenodo.org/records/23896564
 - Changes: Version 0.8. The capacities of parallel lines are added up. Other
   properties of the lines are left out and coordinates are rounded to four decimals.
+
+.. _dataset-shakespeare_sonnets:
 
 ``shakespeare_sonnets``: Similarity of Shakespeare's sonnets
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -445,6 +461,8 @@ of 1,024 numbers. The weight is the cosine of the angle between two of them.
   1,024 dimensions and come from the model voyage-4 of Voyage AI, in December 2026.
   Similarities are rounded to six decimals.
 
+.. _dataset-social_networks_journal:
+
 ``social_networks_journal``: Authors and papers of the journal Social Networks, 1978-2025
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -466,6 +484,8 @@ Up to version 0.5.0, the package had another coauthorship network instead,
   editorials, book reviews and works without an author are left out. Authors are told
   apart by their full names, without accents and punctuation, so a person with two
   spellings occurs twice.
+
+.. _dataset-wikipedia_editors:
 
 ``wikipedia_editors``: Wikipedia articles on network theory and their editors, 2001-2026
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -494,6 +514,8 @@ them anonymous.
   temporary accounts are left out. Editors have numbers instead of names, in the order
   of their first edit. Of the times, only the dates are kept. The texts of the
   articles and of the comments on edits are left out.
+
+.. _dataset-us_senators:
 
 ``us_senators``: US senators and committees, 2015-2026
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -524,6 +546,8 @@ not name the committees.
   Members who sit on a subcommittee only because of their office (ex officio),
   committees of the House and joint committees are left out.
 
+.. _dataset-sp500_boards:
+
 ``sp500_boards``: Companies and directors of the S&P 500, December 2025
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -549,6 +573,8 @@ Directors have a ``cik`` too, except 15 who are not in the data sets of the SEC.
   after it. About 100 seats that these files do not show were added by hand, from
   signature pages and proxy statements. Companies, partnerships and honorary directors
   are left out. Names are as signed, where the signature can be matched.
+
+.. _dataset-country_languages:
 
 ``country_languages``: Countries and languages
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
