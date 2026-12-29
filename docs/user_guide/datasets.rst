@@ -1,7 +1,7 @@
 Networks to Practice On
 =======================
 
-Thirteen networks ship with the package, so that you can try a method, or compare several,
+Fourteen networks ship with the package, so that you can try a method, or compare several,
 on more than *Les Misérables*. :doc:`network_benchmark` runs 16 methods on all of them, and
 :doc:`network_drawings` shows what five methods keep. The networks load without an internet connection:
 
@@ -105,6 +105,11 @@ The networks
      - bipartite
      - 1,025
      - 1,579
+   * - ``southern_women``
+     - social
+     - bipartite
+     - 32
+     - 89
 
 .. page-figure:: datasets/weights
 
@@ -113,7 +118,7 @@ The networks
 Senators or committees? Which nodes a projection keeps
 ------------------------------------------------------
 
-Five of the networks have two kinds of nodes. A projection keeps **one** kind, links two of
+Six of the networks have two kinds of nodes. A projection keeps **one** kind, links two of
 them if they share a node of the other kind, and leaves the other kind out. The
 :doc:`drawings <network_drawings>`, the :doc:`benchmark <network_benchmark>` and
 :doc:`network_breakup` all keep the kind in the second column. Note that for
@@ -147,6 +152,10 @@ them if they share a node of the other kind, and leaves the other kind out. The
      - 254 countries
      - a language
      - 771 languages
+   * - ``southern_women``
+     - 18 women
+     - an event
+     - 14 events
    * - ``enron_emails``
      - 143 people
      - an email
@@ -258,11 +267,16 @@ one (Benjamini-Hochberg): they count the pairs on side 0 that it keeps.
      -
      -
      - 0
+   * - ``southern_women``
+     -
+     -
+     - 0
 
 No pair of countries passes: once the length of each country's list and the reach of each
 language are known, chance can explain what any two share. No pair of companies in
 ``sp500_boards`` passes either. The closest ones share three directors, but among 124,750
-pairs, chance alone would produce one or two like them.
+pairs, chance alone would produce one or two like them. In ``southern_women``, 14 events are
+too little evidence: no pair of women is below 0.05 even without the correction.
 
 Other tests, such as :func:`~nx_backbone.marginal_likelihood_filter`,
 treat a weight as a count of independent events. Seats, capacities, similarities and flows of
@@ -591,6 +605,29 @@ Up to version 0.5.0, this was CLDR 27 of 2015.
 - Source: https://www.unicode.org/Public/cldr/49.1/
 - Changes: Unknown languages and shares of 0% are left out. The names of languages
   that CLDR lists only by their code come from the IANA Language Subtag Registry.
+
+.. _dataset-southern_women:
+
+``southern_women``: Southern women and social events, 1930s
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+18 women in a town in the American South and 14 social events that they went to. It is the
+textbook example of a two-mode network, and small enough to check a result by hand. Many
+examples in this documentation use it, as ``networkx.davis_southern_women_graph()``. Here
+it also has weights, all 1, so that it works like the others.
+
+Expect few significant pairs. ``fdsm``, which allows for the exact number of events of each
+woman and of guests at each event, keeps more pairs than ``sdsm``, which allows for them
+only on average.
+
+- Weight: always 1.
+- License: `BSD 3-Clause (NetworkX)
+  <https://github.com/networkx/networkx/blob/main/LICENSE.txt>`__
+- Citation: Davis, A., Gardner, B. B., & Gardner, M. R. (1941). Deep South: A social
+  anthropological study of caste and class. University of Chicago Press.
+- Source:
+  https://networkx.org/documentation/stable/reference/generated/networkx.generators.social.davis_southern_women_graph.html
+- Changes: The same nodes and edges as in networkx.davis_southern_women_graph.
 
 The files are plain CSV, in `nx_backbone/data
 <https://github.com/brianckeegan/nx-backbone/tree/main/nx_backbone/data>`_, and

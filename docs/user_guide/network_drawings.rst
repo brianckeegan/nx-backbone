@@ -1,7 +1,7 @@
 Drawings: What Each Method Keeps
 ================================
 
-Each figure shows one of the :doc:`thirteen networks <datasets>` six times, with the nodes in the
+Each figure shows one of the :doc:`fourteen networks <datasets>` six times, with the nodes in the
 same places: first all edges, then what five methods keep. Each method stands for one idea of what
 matters in a network:
 
@@ -77,9 +77,9 @@ Bipartite networks
 ------------------
 
 These networks have two kinds of nodes, and the drawings show **only one of them**: authors,
-articles, senators, companies or countries. Two are linked if they share a paper, an editor, a
-committee, a director or a language, and the weight is the number they share. The papers, editors,
-committees, directors and languages themselves are not drawn. :ref:`dataset-sides` has the numbers of
+articles, senators, companies, countries or women. Two are linked if they share a paper, an
+editor, a committee, a director, a language or an event, and the weight is the number they share.
+The papers, editors, committees, directors, languages and events themselves are not drawn. :ref:`dataset-sides` has the numbers of
 both kinds, and an example with the other one.
 
 Authors who share papers: the journal Social Networks, 1978-2025
@@ -116,6 +116,13 @@ Countries that share languages
 .. page-figure:: network_drawings/country_languages
 
 Jaccard finds countries with the same few languages, which form solid groups. The largest weights favor countries with long lists of languages: 7 in the median, against 3 for all. The paths and the tree both make a star around Canada, which has 60 languages.
+
+Women who went to the same social events: the American South, 1930s
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. page-figure:: network_drawings/southern_women
+
+The smallest network. 91% of the pairs share an event, so the full network shows little. The largest weights leave two groups, of seven and three women, who went to different events. They leave out the eight women who share fewer events with anyone. ``sdsm`` joins 16 women, but none of its edges is significant: it shows the most unusual pairs, not proof.
 
 Hypergraphs
 -----------

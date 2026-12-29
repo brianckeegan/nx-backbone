@@ -61,7 +61,11 @@ def test_hypergraphs_match_the_catalog():
 
 def test_every_file_belongs_to_a_dataset():
     data = resources.files("nx_backbone") / "data"
-    names = {p.name for p in data.iterdir()} - {"datasets.csv", "LICENSE-unicode.txt"}
+    names = {p.name for p in data.iterdir()} - {
+        "datasets.csv",
+        "LICENSE-networkx.txt",
+        "LICENSE-unicode.txt",
+    }
     assert {re.sub(r"_(nodes|edges)\.csv$", "", n) for n in names} == set(INFO)
 
 
@@ -140,6 +144,15 @@ def test_known_values():
     assert "Susan L. Decker" in boards["Costco Wholesale Corp"]
     assert not any("Rodriguez" in name for name in boards["Microsoft Corp"])
     assert not any("Raimondo" in name for name in boards["Costco Wholesale Corp"])
+
+
+def test_southern_women_is_the_graph_in_networkx():
+    B, D = nb.load_dataset("southern_women"), nx.davis_southern_women_graph()
+    assert list(B.nodes(data=True)) == list(D.nodes(data=True))
+    assert set(map(frozenset, B.edges())) == set(map(frozenset, D.edges()))
+    women = [n for n, side in B.nodes(data="bipartite") if side == 0]
+    pvalues = nb.sdsm(B, women).edges(data="sdsm_pvalue")
+    assert min(p for *_, p in pvalues) > 0.05  # as the page says
 
 
 def test_sides_name_both_kinds_of_nodes():

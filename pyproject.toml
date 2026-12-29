@@ -118,7 +118,7 @@ include = ["nx_backbone*"]
 [tool.setuptools.package-data]
 # PEP 561 marker: the package ships inline type annotations.
 # The data have their own licenses, listed in data/datasets.csv.
-nx_backbone = ["py.typed", "data/*.csv", "data/LICENSE-unicode.txt"]
+nx_backbone = ["py.typed", "data/*.csv", "data/LICENSE-*.txt"]
 
 [tool.setuptools_scm]
 version_scheme = "no-guess-dev"

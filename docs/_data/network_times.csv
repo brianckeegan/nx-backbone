@@ -161,3 +161,17 @@ country_languages,neighborhood_overlap,0.0528
 country_languages,sdsm,0.0764
 country_languages,fixedrow,0.0381
 country_languages,fixedcol,0.0327
+southern_women,disparity_filter,0.00049
+southern_women,lans_filter,0.000459
+southern_women,noise_corrected_filter,0.00148
+southern_women,marginal_likelihood_filter,0.000908
+southern_women,global_threshold_filter,0.000307
+southern_women,high_salience_skeleton,0.00114
+southern_women,metric_backbone,0.00124
+southern_women,maximum_spanning_tree_backbone,0.000829
+southern_women,jaccard_backbone,0.000416
+southern_women,adamic_adar_index,0.000604
+southern_women,neighborhood_overlap,0.000433
+southern_women,sdsm,0.00399
+southern_women,fixedrow,0.00119
+southern_women,fixedcol,0.00128

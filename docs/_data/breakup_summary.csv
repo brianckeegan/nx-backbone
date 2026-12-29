@@ -146,3 +146,16 @@ country_languages,sdsm,0.1676,0.0300,0.9288
 country_languages,fixedrow,0.1641,0.0304,0.9298
 country_languages,fixedcol,0.1170,0.0303,0.9321
 country_languages,random,0.0532,0.0111,0.9698
+southern_women,disparity_filter,0.2878,0.2014,0.8177
+southern_women,lans_filter,0.2446,0.1727,0.8713
+southern_women,noise_corrected_filter,0.3237,0.2518,0.8022
+southern_women,marginal_likelihood_filter,0.3237,0.2518,0.8022
+southern_women,global_threshold_filter,0.6331,0.2230,0.7810
+southern_women,high_salience_skeleton,0.1727,0.0576,0.9333
+southern_women,jaccard_backbone,0.7698,0.2518,0.7038
+southern_women,adamic_adar_index,0.7698,0.1727,0.7202
+southern_women,neighborhood_overlap,0.7698,0.1727,0.7190
+southern_women,sdsm,0.3237,0.0863,0.8857
+southern_women,fixedrow,0.3309,0.1223,0.8741
+southern_women,fixedcol,0.6331,0.2230,0.7810
+southern_women,random,0.1583,0.0935,0.9176

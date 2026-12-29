@@ -123,6 +123,20 @@ def test_methods_table_lists_every_method(page):
         assert f"{row}     - {m.setting}\n" in page
 
 
+def test_two_runs_of_the_clusters_match_as_stated(page):
+    match = {
+        r["network"]: float(r["clusters"])
+        for r in _rows("network_benchmark.csv")
+        if r["size"] == "full"
+    }
+    first, second, third, *_ = sorted(match, key=match.get)
+    text = " ".join(page.split())
+    assert (
+        f"at {match[first]:.2f} in ``{first}``, at {match[second]:.2f} in ``{second}``, "
+        f"and between {match[third]:.2f} and {max(match.values()):g} in the others"
+    ) in text
+
+
 def test_findings_follow_from_the_results(page):
     text = " ".join(page.split("How it was done")[0].split())
     overlap = defaultdict(list)
@@ -157,9 +171,12 @@ def test_findings_follow_from_the_results(page):
     nodes = _shares("disparity_filter", "usual", "nodes")
     assert f"kept {median(nodes.values()):.0%} of them in the median network" in text
     none = [network for network, share in nodes.items() if share == 0]
-    assert none == ["shakespeare_sonnets", "sp500_boards"]
-    assert "none in ``shakespeare_sonnets`` and ``sp500_boards``" in text
-    assert sorted(nodes, key=nodes.get)[2] == "social_networks_journal"
+    assert none == ["shakespeare_sonnets", "sp500_boards", "southern_women"]
+    assert (
+        "none in ``shakespeare_sonnets``, ``sp500_boards`` and ``southern_women``"
+        in text
+    )
+    assert sorted(nodes, key=nodes.get)[3] == "social_networks_journal"
     assert (
         f"{nodes['social_networks_journal']:.0%} in ``social_networks_journal``" in text
     )

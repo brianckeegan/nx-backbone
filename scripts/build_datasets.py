@@ -12,7 +12,7 @@ Downloads each network from its source, applies the changes listed in the
 ``datasets.csv`` holds the citations and licenses.  It is edited by hand; this
 script only updates its ``nodes`` and ``edges`` columns.
 
-Run it from the repository root, with PyYAML installed and an empty directory for
+Run it from the repository root, with NetworkX and PyYAML installed and an empty directory for
 the downloads.  Two networks need something in the environment, and without it their
 files stay as they are: the similarities of the sonnets a key for the API of Voyage AI in
 ``VOYAGE_API_KEY``, and the boards of the S&P 500 (``sp500_boards.py``) a contact address
@@ -44,6 +44,7 @@ from itertools import combinations, count
 from operator import itemgetter
 from pathlib import Path
 
+import networkx as nx
 import numpy as np
 from sp500_boards import boards
 
@@ -507,6 +508,17 @@ def country_languages(folder):
     write("country_languages_nodes", ("id", "name", "bipartite", "code"), rows)
     weights = {(ids[p], ids[c]): share for (p, c), share in shares.items()}
     return len(rows), write_edges("country_languages", weights)
+
+
+def southern_women(folder):
+    B = nx.davis_southern_women_graph()
+    ids = {name: i for i, name in enumerate(B)}
+    side = nx.get_node_attributes(B, "bipartite")
+    rows = [(i, name, side[name]) for name, i in ids.items()]
+    write("southern_women_nodes", ("id", "name", "bipartite"), rows)
+    ends = (sorted(edge, key=side.get) for edge in B.edges())
+    weights = {(ids[woman], ids[event]): 1 for woman, event in ends}
+    return len(ids), write_edges("southern_women", weights)
 
 
 def write_groups(name, groups):

@@ -1,7 +1,7 @@
 Benchmark: Methods Across Networks
 ==================================
 
-This page runs 16 methods from five classes on the :doc:`thirteen networks <datasets>` that
+This page runs 16 methods from five classes on the :doc:`fourteen networks <datasets>` that
 ship with the package, and compares what they keep and how far they agree. It does not rank
 the methods. Which one is right depends on what the backbone is for, and
 :doc:`choosing_method` starts from there. :doc:`network_breakup` makes the methods
@@ -19,14 +19,14 @@ Main results
   (:func:`~nx_backbone.jaccard_backbone` and the like) have at most 24% of their edges in
   common with the statistical tests, on average.
 - **Shortest paths hold a network together.** With 10% of the edges,
-  :func:`~nx_backbone.high_salience_skeleton` keeps 75% of the connections in the median
-  network, the largest weights keep 18%, and shared neighbors 5% to 7%.
+  :func:`~nx_backbone.high_salience_skeleton` keeps 72% of the connections in the median
+  network, the largest weights keep 17%, and shared neighbors 6% to 9%.
 - **Some methods never lose a node.** :func:`~nx_backbone.lans_filter`,
   :func:`~nx_backbone.metric_backbone` and
   :func:`~nx_backbone.maximum_spanning_tree_backbone` kept every node of every network.
-  :func:`~nx_backbone.disparity_filter` at 0.05 kept 37% of them in the median network,
-  1% in ``social_networks_journal``, and none in ``shakespeare_sonnets`` and
-  ``sp500_boards``.
+  :func:`~nx_backbone.disparity_filter` at 0.05 kept 32% of them in the median network,
+  1% in ``social_networks_journal``, and none in ``shakespeare_sonnets``, ``sp500_boards``
+  and ``southern_women``.
 - **A cutoff can fail on a network in many pieces.** Salience is a share of *all* nodes, so
   in ``social_networks_journal``, where the largest piece has 839 of the 2,232 linked authors,
   no edge reaches the usual 0.5.
@@ -124,8 +124,8 @@ Four measures describe what is left:
   that were joined before.
 - **Clusters:** how well clusters found in the backbone match those found in the full network
   (Louvain method; adjusted Rand index, where 0 is chance and 1 is the same). Even two runs on
-  the same full network differ: they match at 0.36 in ``cs_faculty_hiring`` and between 0.6
-  and 1 in the others. Compare with that, not with 1.
+  the same full network differ: they match at 0.33 in ``sp500_boards``, at 0.36 in
+  ``cs_faculty_hiring``, and between 0.67 and 1 in the others. Compare with that, not with 1.
 
 With the usual settings
 -----------------------
@@ -149,88 +149,88 @@ The median over the networks that each method takes:
      - Clusters
    * - ``disparity_filter``
      - 3%
-     - 37%
-     - 15%
-     - 5%
-     - 11%
-   * - ``lans_filter``
-     - 17%
-     - 100%
-     - 56%
-     - 100%
-     - 43%
-   * - ``noise_corrected_filter``
-     - 34%
-     - 100%
-     - 86%
-     - 100%
-     - 65%
-   * - ``marginal_likelihood_filter``
-     - 34%
-     - 100%
-     - 86%
-     - 100%
-     - 65%
-   * - ``global_threshold_filter``
-     - 25%
-     - 42%
-     - 65%
-     - 15%
+     - 32%
      - 14%
-   * - ``high_salience_skeleton``
-     - 5%
-     - 86%
-     - 13%
-     - 11%
-     - 10%
-   * - ``metric_backbone``
-     - 35%
-     - 100%
-     - 74%
-     - 100%
-     - 59%
-   * - ``maximum_spanning_tree_backbone``
-     - 10%
-     - 100%
-     - 33%
-     - 100%
-     - 28%
-   * - ``jaccard_backbone``
-     - 30%
-     - 75%
-     - 39%
-     - 17%
+     - 3%
+     - 6%
+   * - ``lans_filter``
      - 20%
-   * - ``adamic_adar_index``
-     - 30%
-     - 46%
-     - 40%
-     - 17%
-     - 17%
-   * - ``neighborhood_overlap``
-     - 30%
-     - 41%
-     - 42%
-     - 16%
-     - 16%
-   * - ``sdsm``
-     - 24%
+     - 100%
+     - 51%
+     - 100%
+     - 44%
+   * - ``noise_corrected_filter``
+     - 32%
+     - 100%
+     - 82%
      - 100%
      - 47%
-     - 93%
-     - 34%
-   * - ``fixedrow``
-     - 77%
+   * - ``marginal_likelihood_filter``
+     - 32%
+     - 100%
+     - 82%
+     - 100%
+     - 47%
+   * - ``global_threshold_filter``
+     - 26%
+     - 56%
+     - 63%
+     - 29%
+     - 15%
+   * - ``high_salience_skeleton``
+     - 5%
+     - 84%
+     - 9%
+     - 8%
+     - 10%
+   * - ``metric_backbone``
+     - 41%
      - 100%
      - 79%
      - 100%
-     - 59%
-   * - ``fixedcol``
-     - 31%
+     - 60%
+   * - ``maximum_spanning_tree_backbone``
+     - 10%
+     - 100%
+     - 27%
+     - 100%
+     - 29%
+   * - ``jaccard_backbone``
+     - 30%
+     - 76%
+     - 41%
+     - 24%
+     - 21%
+   * - ``adamic_adar_index``
+     - 30%
+     - 50%
+     - 39%
+     - 23%
+     - 17%
+   * - ``neighborhood_overlap``
+     - 30%
+     - 47%
+     - 40%
+     - 22%
+     - 16%
+   * - ``sdsm``
+     - 16%
+     - 92%
+     - 30%
      - 80%
-     - 65%
-     - 63%
-     - 33%
+     - 24%
+   * - ``fixedrow``
+     - 71%
+     - 100%
+     - 79%
+     - 100%
+     - 58%
+   * - ``fixedcol``
+     - 21%
+     - 76%
+     - 50%
+     - 58%
+     - 24%
    * - ``statistically_validated_hypergraph``
      - 52%
      - 95%
@@ -265,65 +265,65 @@ all nodes, so hardly any connections are left, whatever the method.
      - Connections
      - Clusters
    * - ``disparity_filter``
-     - 68%
-     - 30%
-     - 30%
-     - 16%
+     - 62%
+     - 29%
+     - 23%
+     - 18%
    * - ``lans_filter``
-     - 95%
+     - 90%
      - 24%
-     - 27%
-     - 21%
+     - 24%
+     - 24%
    * - ``noise_corrected_filter``
      - 72%
-     - 25%
      - 23%
-     - 14%
+     - 21%
+     - 15%
    * - ``marginal_likelihood_filter``
      - 72%
-     - 25%
      - 23%
-     - 13%
+     - 20%
+     - 14%
    * - ``global_threshold_filter``
-     - 42%
+     - 49%
      - 32%
-     - 18%
-     - 9%
+     - 17%
+     - 11%
    * - ``high_salience_skeleton``
-     - 93%
-     - 23%
-     - 75%
+     - 91%
+     - 20%
+     - 72%
      - 22%
    * - ``jaccard_backbone``
-     - 43%
-     - 12%
-     - 5%
+     - 41%
+     - 14%
      - 6%
+     - 8%
    * - ``adamic_adar_index``
-     - 30%
-     - 15%
-     - 7%
+     - 32%
+     - 16%
+     - 9%
      - 4%
    * - ``neighborhood_overlap``
-     - 27%
+     - 31%
      - 17%
-     - 7%
-     - 3%
+     - 8%
+     - 4%
    * - ``sdsm``
-     - 87%
+     - 88%
      - 17%
-     - 65%
-     - 16%
+     - 48%
+     - 19%
    * - ``fixedrow``
      - 83%
      - 19%
-     - 42%
-     - 13%
+     - 27%
+     - 17%
    * - ``fixedcol``
-     - 64%
+     - 60%
      - 22%
-     - 41%
-     - 9%
+     - 29%
+     - 12%
    * - ``statistically_validated_hypergraph``
      - 44%
      - 72%
