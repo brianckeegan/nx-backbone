@@ -69,6 +69,7 @@ def test_references_exist_and_are_used():
     used |= {"benjamini2001", "vandepol1990"}
     used |= {"brito1997"}  # strongest_n_ties, cited only with rule="both"
     used |= {"barber2007"}  # modularity_backbone, cited only with sides=
+    used |= {"zhang2008"}  # scores from shared neighbors, only with sides=
     used |= {"opsahl2010", "garas2012"}  # s_core_backbone, only with weight_exponent=
     used |= {"opsahl2013"}  # transitivity_filter, only with statistic="closure"
     for entry in METHODS.values():  # cited only when tested with null=

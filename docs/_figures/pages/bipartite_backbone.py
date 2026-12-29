@@ -326,3 +326,86 @@ def draw_transitivity_languages(mode):
     ax.set_ylabel("Bipartite clustering")
     ax.legend(loc="upper right")
     return fig
+
+
+@functools.cache
+def _similar():
+    """Women and events by group, and the kept and removed edges."""
+    B = nb.load_dataset("southern_women")
+    H = nb.jaccard_backbone(B, sides="bipartite")
+    backbone = nb.fraction_filter(H, "jaccard", 0.5, ascending=False)
+    groups = [c for c in nx.connected_components(backbone) if len(c) > 1]
+    # The numbers and names on the page.
+    assert backbone.number_of_edges() == 44
+    assert sorted(map(len, groups)) == [10, 13]
+    assert not {"E8", "E9"} & set().union(*groups)
+    left = next(c for c in groups if "Evelyn Jefferson" in c)
+    right = next(c for c in groups if c is not left)
+    rows = []
+    for side in (0, 1):
+        nodes = [v for v, s in B.nodes(data="bipartite") if s == side]
+        place = {v: (v in right) - (v in left) for v in nodes}
+        rows.append(sorted(nodes, key=lambda v: (place[v], nodes.index(v))))
+    return B, backbone, rows, (left, right)
+
+
+def _similar_alt():
+    B, backbone, (women, events), (left, right) = _similar()
+    return (
+        f"The network of {len(women)} women, in a row at the top, and {len(events)} "
+        f"events, in a row at the bottom, with {B.number_of_edges()} edges. The "
+        f"{backbone.number_of_edges()} kept edges form two separate groups: "
+        f"{len(left & set(women))} women with {len(left & set(events))} events on the "
+        f"left, and {len(right & set(women))} women with {len(right & set(events))} "
+        "events on the right. The nodes in the middle have only removed edges."
+    )
+
+
+def _similar_caption():
+    B, backbone, *_ = _similar()
+    return (
+        f"The {backbone.number_of_edges()} of {B.number_of_edges()} edges with the most "
+        "similar neighbors (blue) in ``southern_women``. The nodes are sorted by group. "
+        "Gray edges are removed."
+    )
+
+
+@figure("similar-neighbors", alt=_similar_alt, caption=_similar_caption)
+def draw_similar_neighbors(mode):
+    B, backbone, (women, events), _ = _similar()
+    p = style.palette(mode)
+    fig, ax = plt.subplots(figsize=(7.2, 4.1))
+    pos = {v: (i / (len(women) - 1), 1) for i, v in enumerate(women)}
+    pos |= {v: (i / (len(events) - 1), 0) for i, v in enumerate(events)}
+    for kept, color, width in ((False, p.removed, 0.7), (True, p.kept, 1.3)):
+        for u, v in B.edges():
+            if backbone.has_edge(u, v) == kept:
+                ax.plot(
+                    *zip(pos[u], pos[v], strict=True), color=color, lw=width,
+                    zorder=1 + kept,
+                )  # fmt: skip
+    for nodes, marker in ((women, "o"), (events, "s")):
+        for v in nodes:
+            stays = backbone.degree(v) > 0
+            ax.scatter(
+                *pos[v], marker=marker, s=46, zorder=3, linewidths=1,
+                c=p.node if stays else p.node_removed, edgecolors=p.surface,
+            )  # fmt: skip
+    for v in women:
+        ax.text(
+            pos[v][0], 1.05, v.split()[0], rotation=45, ha="left", va="bottom",
+            fontsize=7.5, color=p.ink,
+        )  # fmt: skip
+    for v in events:
+        ax.text(pos[v][0], -0.06, v, ha="center", va="top", fontsize=7.5, color=p.ink)
+    handles = [
+        plt.Line2D([], [], color=p.kept, lw=1.4, label="Kept"),
+        plt.Line2D([], [], color=p.removed, lw=1.4, label="Removed"),
+        plt.Line2D([], [], color=p.node, marker="o", ls="", ms=6, label="Woman"),
+        plt.Line2D([], [], color=p.node, marker="s", ls="", ms=6, label="Event"),
+    ]
+    ax.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.5, 0.02), ncols=4)
+    ax.set_xlim(-0.03, 1.08)
+    ax.set_ylim(-0.22, 1.32)
+    ax.axis("off")
+    return fig

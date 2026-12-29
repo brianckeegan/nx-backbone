@@ -435,6 +435,13 @@ REFERENCES = _refs(
         doi="10.1103/PhysRevE.76.066102",
     ),
     Reference(
+        "zhang2008", "article",
+        ("Zhang, P.", "Wang, J.", "Li, X.", "Li, M.", "Di, Z.", "Fan, Y."), 2008,
+        "Clustering coefficient and community structure of bipartite networks",
+        "Physica A", "387", "27", "6869--6875",
+        doi="10.1016/j.physa.2008.09.006",
+    ),
+    Reference(
         "opsahl2010", "article",
         ("Opsahl, T.", "Agneessens, F.", "Skvoretz, J."), 2010,
         "Node centrality in weighted networks: Generalizing degree and shortest paths",
@@ -1630,6 +1637,22 @@ def _entry_for(name, entry, params):
     return entry
 
 
+#: Scores from shared neighbors, which take ``sides=`` for two kinds of nodes.
+_SHARED_NEIGHBORS = frozenset(
+    {
+        "neighborhood_overlap",
+        "jaccard_backbone",
+        "dice_backbone",
+        "cosine_backbone",
+        "hub_promoted_index",
+        "hub_depressed_index",
+        "lhn_local_index",
+        "adamic_adar_index",
+        "resource_allocation_index",
+        "lspar",
+    }
+)
+
 #: Scorers whose ``unit=`` converts weights to counts.
 _UNIT_METHODS = frozenset(
     {
@@ -1679,6 +1702,14 @@ def _model_sentences(name, params, backbone, md):
                 "another neighbor in common "
                 f"({REFERENCES['opsahl2013'].cite()})."
             )
+    if name in _SHARED_NEIGHBORS and params.pop("sides", None) is not None:
+        keys.append("zhang2008")
+        sentences.append(
+            "The network has two kinds of nodes, so each end of an edge was "
+            "compared with the other neighbors of the other end, which are nodes of "
+            "the same kind, and the edge got the mean of these similarities "
+            f"({REFERENCES['zhang2008'].cite()})."
+        )
     if name == "modularity_backbone" and params.pop("sides", None) is not None:
         keys.append("barber2007")
         sentences.append(

@@ -297,12 +297,12 @@ def _table():
     ("start", "end", "printed"),
     [
         ("From general to specific: a hierarchy", "Edges with weights", 1),
-        ("Edges without weights", "References", 5),
+        ("Edges without weights", "References", 7),
     ],
 )
 def test_page_prints_what_it_says(start, end, printed, capsys):
     code = textwrap.dedent("".join(_page_blocks(start, end)))
-    exec(code, {"nb": nb})
+    exec(code, {"nb": nb, "nx": nx})
     stated = re.findall(r"^print\(.*\)   # (.*)$", code, re.MULTILINE)
     assert capsys.readouterr().out.split("\n")[:-1] == stated
     assert len(stated) == printed

@@ -527,23 +527,26 @@ all weights together:
   :func:`~nx_backbone.preferential_attachment_score`, :func:`~nx_backbone.local_path_index`,
   :func:`~nx_backbone.ricci_curvature_backbone`, :func:`~nx_backbone.link_reliability`
 
-**These need to know the two kinds.** Pass ``sides=``, or ``groups=`` to the last one:
+**These need to know the two kinds.** Pass ``sides=``, or ``groups=`` to the hypergeometric
+filter. Without it they warn if the nodes are marked with the attribute ``"bipartite"``:
 
-- :func:`~nx_backbone.marginal_likelihood_filter`,
+- **Tests for counts, and modularity:** :func:`~nx_backbone.marginal_likelihood_filter`,
   :func:`~nx_backbone.noise_corrected_filter`, :func:`~nx_backbone.covariate_filter`,
   :func:`~nx_backbone.ecm_filter`, :func:`~nx_backbone.modularity_backbone`,
   :func:`~nx_backbone.hypergeometric_filter`
-
-**These do not work without a projection:**
-
 - **Scores that count shared neighbors:** :func:`~nx_backbone.jaccard_backbone`,
   :func:`~nx_backbone.neighborhood_overlap`, :func:`~nx_backbone.dice_backbone`,
   :func:`~nx_backbone.cosine_backbone`, :func:`~nx_backbone.hub_promoted_index`,
   :func:`~nx_backbone.hub_depressed_index`, :func:`~nx_backbone.lhn_local_index`,
   :func:`~nx_backbone.adamic_adar_index`, :func:`~nx_backbone.resource_allocation_index`,
-  :func:`~nx_backbone.lspar`, and :func:`~nx_backbone.sparsify` with its default score. An
-  editor and an article never share a neighbor, so every edge gets the same score. These
-  methods warn if the nodes are marked with the attribute ``"bipartite"``.
+  :func:`~nx_backbone.lspar`. Without ``sides=`` every edge gets the same score, because an
+  editor and an article never share a neighbor.
+
+**These do not work without a projection:**
+
+- **Shared neighbors as a building block:** :func:`~nx_backbone.sparsify` with its default
+  score. Use ``escore="quadrangles"``, or ``lspar`` with ``sides=``, which ranks edges the same
+  way.
 - **Triangles:** :func:`~nx_backbone.edge_collapse_backbone` and
   :func:`~nx_backbone.triangulated_maximally_filtered_graph`. There are no triangles here, and
   the first keeps every edge.
@@ -621,10 +624,38 @@ one paper with three authors already makes a triangle.
 **Choose the side.** The filter drops languages, and a country only if none of its languages
 is left. Pass the countries to test them instead.
 
+.. _two-mode-neighbor-scores:
+
+Edges inside a group
+^^^^^^^^^^^^^^^^^^^^
+
+To choose edges, not nodes, ask how similar the nodes around an edge are. A woman and an
+event never share a neighbor, but a woman can be compared with the other guests of the event,
+and the event with the other events she went to. The mean of these similarities is the score
+of the edge (Zhang et al., 2008). It is high inside a group and low between groups.
+:func:`~nx_backbone.jaccard_backbone` and the other scores that count shared neighbors
+compute it with ``sides=``::
+
+    B = nb.load_dataset("southern_women")
+    H = nb.jaccard_backbone(B, sides="bipartite")
+    backbone = nb.fraction_filter(H, "jaccard", 0.5, ascending=False)
+    print(backbone.number_of_edges())   # 44
+
+    groups = [c for c in nx.connected_components(backbone) if len(c) > 1]
+    print(sorted(len(c) for c in groups))   # [10, 13]
+
+.. page-figure:: bipartite_backbone/similar-neighbors
+
+The better half of the edges falls into two separate groups of women, each with its own
+events. The events that nearly everybody went to, such as E8 and E9, lose all their edges,
+because their guests have little else in common.
+
+To keep some edges of every node, use :func:`~nx_backbone.lspar`, also with ``sides=``. It
+ranks the edges of each node by the same score.
+
 Methods that look at paths or connections also work without weights and keep both kinds:
 :func:`~nx_backbone.effective_resistance_sparsifier`,
-:func:`~nx_backbone.edge_betweenness_filter` and :func:`~nx_backbone.local_degree`. They
-choose edges, not nodes.
+:func:`~nx_backbone.edge_betweenness_filter` and :func:`~nx_backbone.local_degree`.
 
 References
 ----------
@@ -634,6 +665,9 @@ References
   https://doi.org/10.1145/3341161.3342862 (arXiv:1906.09081)
 - Newman, M. E. J. (2001). *Scientific collaboration networks. II. Shortest
   paths, weighted networks, and centrality*. Physical Review E, 64, 016132.
+- Zhang, P., Wang, J., Li, X., Li, M., Di, Z., & Fan, Y. (2008). *Clustering coefficient and
+  community structure of bipartite networks*. Physica A, 387(27), 6869-6875.
+  https://doi.org/10.1016/j.physa.2008.09.006
 - Yildirim, M. A., & Coscia, M. (2014). *Using random walks to generate
   associations between objects*. PLoS ONE, 9(8), e104813.
 - Zhou, T., Ren, J., Medo, M., & Zhang, Y.-C. (2007). *Bipartite network

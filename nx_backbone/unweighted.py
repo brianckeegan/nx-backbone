@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import math
 from bisect import bisect_right
+from collections.abc import Collection, Hashable
 from itertools import groupby
 from operator import itemgetter
 from typing import TYPE_CHECKING, Literal
@@ -202,7 +203,11 @@ def sparsify(
 @not_implemented_for("multigraph")
 @_dispatchable
 def lspar(
-    G: nx.Graph, s: float = 0.5, *, convention: Literal["satuluri", "r"] = "satuluri"
+    G: nx.Graph,
+    s: float = 0.5,
+    *,
+    convention: Literal["satuluri", "r"] = "satuluri",
+    sides: str | Collection[Hashable] | None = None,
 ) -> nx.Graph:
     r"""Compute the Local Sparsification (L-Spar) backbone.
 
@@ -222,6 +227,12 @@ def lspar(
         ``"satuluri"`` uses the conventions described above.  ``"r"``
         reproduces R ``backbone_from_unweighted(model = "lspar")`` (R
         backbone 3.0.4), which keeps fewer edges; see Notes.
+    sides : string, collection of nodes, or None, optional (default=None)
+        For an undirected graph of two kinds of nodes with edges only between
+        the kinds, such as people and events: the node attribute that tells
+        them apart (``"bipartite"`` by NetworkX's convention), or the nodes of
+        one kind.  Every node then ranks its edges by
+        ``jaccard_backbone(G, sides=sides)``.
 
     Returns
     -------
@@ -232,7 +243,12 @@ def lspar(
     Raises
     ------
     ValueError
-        If *convention* is not ``"satuluri"`` or ``"r"``, or *s* is negative.
+        If *convention* is not ``"satuluri"`` or ``"r"``, or is ``"r"`` with
+        *sides*; *s* is negative; or *sides* names an attribute with more than
+        two values or has a node that is not in *G*.
+    NetworkXError
+        If *sides* is given, and a node has no attribute of that name or an edge
+        joins two nodes of the same kind.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.
 
@@ -240,7 +256,8 @@ def lspar(
     -----
     UserWarning
         If the nodes of *G* are marked as two kinds (``"bipartite"``), with edges
-        only between the kinds: every edge then gets the same score.
+        only between the kinds, and *sides* is ``None``: every edge then gets
+        the same score.
 
     See Also
     --------
@@ -305,14 +322,26 @@ def lspar(
     [54, 30]
     """
     check_exponent(s)
-    _warn_no_shared_neighbors(G, "lspar")
+    if sides is None:
+        _warn_no_shared_neighbors(G, "lspar")
     if convention == "r":
+        if sides is not None:
+            raise ValueError("sides= needs convention='satuluri'")
         return _lspar_r(G, s)
     if convention != "satuluri":
         raise ValueError(
             f"Unknown convention: {convention!r}; expected 'satuluri' or 'r'"
         )
-    return _sparsify(G, "jaccard", "rank", "degree", s, False, None, rounding="ceil")
+    views: dict | None = None
+    if sides is not None:
+        from nx_backbone.proximity import jaccard_backbone
+
+        views = {u: {} for u in G}
+        for u, v, data in jaccard_backbone(G, sides).edges(data=True):
+            views[u][v] = views[v][u] = data["jaccard"]
+    return _sparsify(
+        G, "jaccard", "rank", "degree", s, False, None, rounding="ceil", views=views
+    )
 
 
 @not_implemented_for("directed")
@@ -398,8 +427,11 @@ def local_degree(G: nx.Graph, s: float = 0.3) -> nx.Graph:
 # =====================================================================
 
 
-def _sparsify(G, escore, normalize, filter, s, umst, seed, rounding):
-    """Shared implementation of :func:`sparsify`, :func:`lspar`, :func:`local_degree`."""
+def _sparsify(G, escore, normalize, filter, s, umst, seed, rounding, views=None):
+    """Shared implementation of :func:`sparsify`, :func:`lspar`, :func:`local_degree`.
+
+    *views* are scores in the form of ``_score_views``, to use instead of *escore*.
+    """
     if escore not in _ESCORES:
         raise ValueError(
             f"Unknown edge scoring method: {escore!r}; expected one of {_ESCORES}"
@@ -411,8 +443,9 @@ def _sparsify(G, escore, normalize, filter, s, umst, seed, rounding):
     if filter == "degree":
         check_exponent(s)
 
-    nbrs = {u: set(G[u]) - {u} for u in G}
-    views = _score_views(G, nbrs, escore, seed)
+    if views is None:
+        nbrs = {u: set(G[u]) - {u} for u in G}
+        views = _score_views(G, nbrs, escore, seed)
 
     if filter == "degree":
         scores = _critical_exponents(views, rounding)
