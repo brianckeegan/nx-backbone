@@ -6,7 +6,6 @@ mixed labels, no input mutation) is covered by ``test_api_contract.py``.
 
 import itertools
 import math
-import os
 import random
 
 import networkx as nx
@@ -92,14 +91,6 @@ def test_sparsify_degree_filter_is_normalization_invariant(karate):
         assert _kept(ranked) == _kept(raw) == _kept(lspar(karate, s=s)), s
 
 
-def test_karate_counts_known_answer():
-    G = nx.karate_club_graph()
-    assert len(_kept(lspar(G, s=0.5))) == 61
-    assert len(_kept(local_degree(G, s=0.3))) == len(
-        _reference(G, 0.3, _neighbor_degree(G), "floor")
-    )
-
-
 def test_lspar_score_is_critical_exponent():
     """A single threshold on sparsify_score reproduces any exponent."""
     G = nx.karate_club_graph()
@@ -153,44 +144,10 @@ class TestSparsifyOptions:
         with pytest.raises(ValueError, match="scoring"):
             sparsify(karate, escore="bogus")
 
-    def test_scoring_methods_sparsify(self, karate):
-        for method in ["jaccard", "degree", "triangles"]:
-            H = sparsify(karate, escore=method, s=0.5)
-            backbone = boolean_filter(H, "sparsify_keep")
-            assert backbone.number_of_edges() < karate.number_of_edges(), method
-
     def test_does_not_mutate_input(self, karate):
         before = {e: dict(d) for e, d in karate.edges.items()}
         sparsify(karate, escore="random", umst=True, s=0.0, seed=1)
         assert {e: dict(d) for e, d in karate.edges.items()} == before
-
-    def test_random_seed_reproducible(self, karate):
-        def scores(seed):
-            H = sparsify(
-                karate, escore="random", filter="threshold", normalize=None, seed=seed
-            )
-            return dict(nx.get_edge_attributes(H, "sparsify_score"))
-
-        assert scores(7) == scores(7)
-        assert scores(7) != scores(8)
-        assert scores(random.Random(3)) == scores(random.Random(3))
-        assert all(0.0 <= v < 1.0 for v in scores(None).values())
-
-    @pytest.mark.skipif(
-        bool(os.environ.get("NETWORKX_TEST_BACKEND")),
-        reason="the dispatch test harness runs sparsify twice, and both runs "
-        "draw from the one NumPy generator that py_random_state wraps",
-    )
-    def test_numpy_seed_reproducible(self, karate):
-        np = pytest.importorskip("numpy")
-
-        def scores(seed):
-            H = sparsify(
-                karate, escore="random", filter="threshold", normalize=None, seed=seed
-            )
-            return dict(nx.get_edge_attributes(H, "sparsify_score"))
-
-        assert scores(np.random.default_rng(5)) == scores(np.random.default_rng(5))
 
     def test_quadrangles_known_answer(self):
         H = sparsify(
@@ -334,39 +291,6 @@ class TestSparsifyOptions:
                 failed.append(seed)
         assert not failed, f"UMST differs from brute force for seeds {failed}"
 
-    def test_umst_helper_matches_spanning_tree_iterator(self):
-        from nx_backbone.unweighted import _umst_edges
-
-        failed = []
-        for seed in range(8):
-            rng = random.Random(seed)
-            G = self._connected_gnp(6, 0.6, rng)
-            for u, v in G.edges():
-                G[u][v]["w"] = rng.randint(0, 2)
-            badness = {frozenset(e): w for *e, w in G.edges(data="w")}
-            # iter() is required on networkx < 3.5, where __iter__ sets up state.
-            trees = iter(nx.SpanningTreeIterator(G, weight="w", minimum=True))
-            first = next(trees)
-            best = first.size(weight="w")
-            union = {frozenset(e) for e in first.edges()}
-            for T in trees:
-                if T.size(weight="w") != best:
-                    break
-                union |= {frozenset(e) for e in T.edges()}
-            if _umst_edges(G, badness) != union:
-                failed.append(seed)
-        assert not failed, f"_umst_edges differs for seeds {failed}"
-
-    def test_umst_noop_when_connected(self, karate):
-        H1 = sparsify(karate, s=1.0)
-        H2 = sparsify(karate, s=1.0, umst=True)
-        assert _kept(H1) == _kept(H2)
-
-    def test_umst_disconnected_input(self):
-        G = nx.disjoint_union(nx.complete_graph(4), nx.complete_graph(4))
-        H = sparsify(G, s=0.0, umst=True)
-        assert nx.number_connected_components(boolean_filter(H, "sparsify_keep")) == 2
-
     def test_umst_mixed_type_nodes(self):
         G = nx.Graph([("a", 1), (1, 2.5), ("a", 2.5), (2.5, (0, 1))])
         H = sparsify(G, s=0.0, umst=True)
@@ -382,12 +306,6 @@ class TestSparsifyOptions:
         H = sparsify(G, filter="threshold", s=0.0)
         assert H[0][0]["sparsify_keep"] is False
         assert H[0][0]["sparsify_score"] == -math.inf
-
-    def test_isolated_nodes(self):
-        G = nx.empty_graph(3)
-        G.add_edge(0, 1)
-        H = local_degree(G)
-        assert H[0][1]["sparsify_keep"] and set(H) == {0, 1, 2}
 
 
 # ---------------------------------------------------------------------

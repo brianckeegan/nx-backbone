@@ -13,11 +13,10 @@ from collections import Counter
 from fractions import Fraction
 
 import networkx as nx
+import numpy as np
 import pytest
 
 import nx_backbone as nb
-
-np = pytest.importorskip("numpy")
 
 
 def _pvalues(H):

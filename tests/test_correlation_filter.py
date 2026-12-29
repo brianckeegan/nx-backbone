@@ -88,7 +88,8 @@ def test_removes_noise_and_keeps_planted_groups():
 
 def _share_with_structure(phi, n=100, n_obs=1000, reps=40):
     """Share of matrices of unrelated AR(1) series with an eigenvalue too large."""
-    signal = pytest.importorskip("scipy.signal")
+    from scipy import signal
+
     rng = np.random.default_rng(3)
     found = 0
     for _ in range(reps):

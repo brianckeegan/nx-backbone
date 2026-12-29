@@ -389,8 +389,9 @@ def test_backbone_stability_signs_and_errors():
 
 
 def test_weight_trend_matches_numpy_and_scipy():
-    np = pytest.importorskip("numpy")
-    stats = pytest.importorskip("scipy.stats")
+    import numpy as np
+    from scipy import stats
+
     times = [0, 1, 2, 4, 7, 11]  # unequally spaced
     S = dict(zip(times, _hand_snapshots().values()))
     H = nb.weight_trend(S, pvalue=True)
@@ -542,12 +543,11 @@ def test_vectorized_scores_match_a_step_by_step_reference():
                 _assert_same(_attrs(func(S, **kw), names), fast)
 
 
-def test_tutorial_and_concepts_examples_run():
-    pytest.importorskip("numpy")
-    for path in ("tutorials/temporal_backbones.rst", "concepts.rst"):
-        result = doctest.testfile(
-            str(ROOT / "docs" / path),
-            module_relative=False,
-            optionflags=doctest.ELLIPSIS | doctest.NORMALIZE_WHITESPACE,
-        )
-        assert result.attempted > 0 and result.failed == 0, path
+def test_concepts_examples_run():
+    # test_docs_numbers.py runs the examples of the temporal tutorial.
+    result = doctest.testfile(
+        str(ROOT / "docs" / "concepts.rst"),
+        module_relative=False,
+        optionflags=doctest.ELLIPSIS | doctest.NORMALIZE_WHITESPACE,
+    )
+    assert result.attempted > 0 and result.failed == 0

@@ -24,15 +24,12 @@ import math
 from collections import Counter
 
 import networkx as nx
+import numpy as np
 import pytest
+from scipy import stats
 
 import nx_backbone as nb
 from nx_backbone.statistical import _disparity_beta_tails
-
-pytest.importorskip("numpy")
-pytest.importorskip("scipy")
-import numpy as np
-from scipy import stats
 
 ALPHAS = (0.01, 0.05)
 

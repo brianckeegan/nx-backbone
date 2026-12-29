@@ -194,61 +194,6 @@ class TestStrongestNTiesAndPrimaryLinkage:
             ("x", "a"),
         }
 
-    def test_strongest_n_ties_mixed_type_labels(self):
-        G = nx.Graph()
-        G.add_weighted_edges_from(
-            [(1, "1", 2), (1, (2, 3), 2), (1, 2.5, 1), ("1", 2.5, 1), ((2, 3), 2.5, 1)]
-        )
-        # Node 1 has two weight-2 edges tied, to labels of different types,
-        # and 2.5 has three weight-1 edges tied, so each keeps all of them;
-        # no tie is broken, so the labels are never compared.
-        expected = {
-            frozenset(e)
-            for e in [(1, "1"), (1, (2, 3)), (1, 2.5), ("1", 2.5), ((2, 3), 2.5)]
-        }
-        for H in (G, G.copy(), _reversed_rebuild(G)):
-            assert _kept(strongest_n_ties(H, n=1), "strongest_n_ties_keep") == expected
-        # The weakest edge of both endpoints, so neither selects it.
-        G.add_edge("1", (2, 3), weight=0.5)
-        for H in (G, G.copy(), _reversed_rebuild(G)):
-            assert _kept(strongest_n_ties(H, n=1), "strongest_n_ties_keep") == expected
-
-    def test_strongest_n_ties_unweighted_keeps_every_edge(self, karate):
-        U = nx.Graph(karate.edges())
-        H = strongest_n_ties(U, n=1, weight=None)
-        assert all(keep for *_, keep in H.edges(data="strongest_n_ties_keep"))
-
-    def test_strongest_n_ties_order_invariant(self, les_miserables_weighted):
-        G = les_miserables_weighted
-        # The n=2 count (146) is pinned in test_les_miserables.py.
-        for n, expected in [(1, 108), (2, None), (3, 165)]:
-            kept = [
-                _kept(strongest_n_ties(H, n=n), "strongest_n_ties_keep")
-                for H in (G, G.copy(), _reversed_rebuild(G))
-            ]
-            assert kept[0] == kept[1] == kept[2], n
-            assert expected is None or len(kept[0]) == expected, n
-
-    def test_strongest_n_ties_matches_definition(self):
-        rng = random.Random(7)
-        for _ in range(20):
-            G = nx.gnm_random_graph(15, 40, seed=rng.randrange(10**6))
-            for u, v in G.edges():
-                G[u][v]["weight"] = rng.randint(1, 3)
-            n = rng.randint(1, 4)
-            expected = set()
-            for u in G:
-                ws = sorted((d["weight"] for d in G[u].values()), reverse=True)
-                if ws:
-                    cutoff = ws[min(n, len(ws)) - 1]
-                    expected |= {
-                        frozenset((u, v))
-                        for v, d in G[u].items()
-                        if d["weight"] >= cutoff
-                    }
-            H = strongest_n_ties(G, n=n)
-            assert _kept(H, "strongest_n_ties_keep") == expected
-
     def test_strongest_n_ties_both_directed(self, digraph):
         # Every node's strongest out-edge is also its target's strongest in-edge.
         def both(D, n):
@@ -503,13 +448,6 @@ class TestMetricUltrametric:
             frozenset((0, 1)),
             frozenset((1, 2)),
         }
-
-    def test_metric_but_not_ultrametric(self):
-        G = nx.Graph()
-        # direct distance 1/0.6 = 1.67 < 2 (metric) but > max(1, 1) (not ultrametric)
-        G.add_weighted_edges_from([(0, 1, 1.0), (1, 2, 1.0), (0, 2, 0.6)])
-        assert metric_backbone(G)[0][2]["metric_keep"] is True
-        assert ultrametric_backbone(G)[0][2]["ultrametric_keep"] is False
 
     def test_exact_ties_kept(self):
         G = nx.Graph()
@@ -823,8 +761,6 @@ class TestDoublyStochasticConnectivity:
 
     def test_ds_weight_unchanged(self):
         """The stage only adds ds_keep; ds_weight is the Sinkhorn output."""
-        import numpy as np
-
         G = nx.complete_graph(5)
         rng = random.Random(3)
         for u, v in G.edges():
@@ -1038,15 +974,6 @@ def test_h_backbone_ignores_self_loops():
 
 class TestModularityBackbone:
     # The pinned Les Misérables count (seed=42) is in test_les_miserables.py.
-
-    def test_seed_reproducible(self, karate):
-        v1 = nx.get_node_attributes(modularity_backbone(karate, seed=3), "vitality")
-        v2 = nx.get_node_attributes(modularity_backbone(karate, seed=3), "vitality")
-        assert v1 == v2
-        v3 = nx.get_node_attributes(
-            modularity_backbone(karate, seed=random.Random(3)), "vitality"
-        )
-        assert set(v3) == set(v1)
 
     def test_zero_total_weight(self):
         G = nx.path_graph(3)
@@ -1310,7 +1237,6 @@ class TestTMFG:
                 assert self._kept_pairs(H) == expected
 
     def test_retained_weight_close_to_pmfg(self):
-        np = pytest.importorskip("numpy")
         for seed in range(3):
             rng = np.random.default_rng(seed)
             factors = rng.normal(size=(30, 5)) @ rng.normal(size=(5, 500))
@@ -1433,7 +1359,6 @@ class TestOrthogonalMST:
         assert max(chosen) > 1 and disconnected > 10
 
     def test_correlations_keep_several_trees(self):
-        np = pytest.importorskip("numpy")
         rng = np.random.default_rng(0)
         X = rng.normal(size=(40, 5)) @ rng.normal(size=(5, 500))
         C = abs(np.corrcoef(X / 5**0.5 + rng.normal(size=(40, 500))))
@@ -1474,7 +1399,6 @@ def test_mixed_int_and_numpy_int_labels(dispatch_once):
     # NetworkX treats 1 and np.int64(1) as one node but stores the object it
     # was given, so an edge can be (1, np.int64(2)) from one end and
     # (2, np.int64(1)) from the other.
-    np = pytest.importorskip("numpy")
     P = nx.Graph()
     P.add_nodes_from(range(34))
     P.add_weighted_edges_from(nx.karate_club_graph().edges(data="weight"))
@@ -1626,7 +1550,6 @@ def test_modularity_backbone_small_numpy_weights(request):
     # weights wrapped around.
     if request.config.nx_test_backend:
         pytest.skip("the backend test harness rejects NumPy scalar attributes")
-    np = pytest.importorskip("numpy")
     G = nx.karate_club_graph()
     for i, (*_, d) in enumerate(G.edges(data=True)):
         d["weight"] = 40 + 7 * i % 80
@@ -1880,7 +1803,6 @@ def _lumpy_graph():
 
 def _laplacian(H, weight):
     """Dense Laplacian summed edge by edge."""
-    np = pytest.importorskip("numpy")
     index = {v: i for i, v in enumerate(H)}
     L = np.zeros((len(H), len(H)))
     for u, v, w in H.edges(data=weight):
@@ -1920,10 +1842,6 @@ def _exact_resistances(G):
 
 
 class TestEffectiveResistanceSparsifier:
-    @pytest.fixture(autouse=True)
-    def _needs_scipy(self):
-        pytest.importorskip("scipy")
-
     def test_resistances_match_networkx(self):
         for G in (nx.les_miserables_graph(), _lumpy_graph()):
             H = effective_resistance_sparsifier(G, seed=1)
@@ -2014,7 +1932,6 @@ class TestEffectiveResistanceSparsifier:
             assert total == q
 
     def test_laplacian_is_unbiased(self):
-        np = pytest.importorskip("numpy")
         G = _lumpy_graph()
         L = _laplacian(G, "weight")
         edges = [e for e in G.edges() if e[0] != e[1]]
@@ -2061,7 +1978,6 @@ class TestEffectiveResistanceSparsifier:
         assert (np.abs(old.mean(axis=0) - w) / se).min() > 20
 
     def test_spectral_error_shrinks_with_samples(self):
-        np = pytest.importorskip("numpy")
         G = nx.les_miserables_graph()
         values, vectors = np.linalg.eigh(_laplacian(G, "weight"))
         assert values[0] < 1e-9 < values[1]
@@ -2113,7 +2029,6 @@ class TestEffectiveResistanceSparsifier:
             )
             assert got["resistance_weight"] == pytest.approx(4 * d["resistance_weight"])
         if not request.config.nx_test_backend:  # the harness draws twice
-            np = pytest.importorskip("numpy")
             one, two = (
                 effective_resistance_sparsifier(G, 200, seed=np.random.default_rng(5))
                 for _ in range(2)

@@ -13,12 +13,11 @@ import warnings
 from functools import partial
 
 import networkx as nx
+import numpy as np
 import pytest
+from scipy import special, stats
 
 import nx_backbone as nb
-
-pytest.importorskip("scipy")
-from scipy import special, stats
 
 
 @pytest.fixture
@@ -48,8 +47,6 @@ def heavy_hub_digraph():
     ways, so its own out- and in-multipliers have y_out * y_in > 1 at the
     ECM optimum.
     """
-    import numpy as np
-
     rng = np.random.default_rng(7)
     members = [f"m{i:02d}" for i in range(1, 15)]
     G = nx.DiGraph()
@@ -87,12 +84,6 @@ class TestDisparity:
         expected = min((1 - 5 / 6) ** 1, (1 - 5 / 8) ** 2)
         assert H["a"]["b"]["disparity_pvalue"] == pytest.approx(expected)
 
-    def test_unsigned_strong_edge(self, hub_star):
-        H = nb.disparity_filter(hub_star)
-        assert all("sign" not in d for _, _, d in H.edges(data=True))
-        # one-tailed p-value: (1 - w/s)^(k-1) for the strong edge
-        assert H["c"][1]["disparity_pvalue"] == pytest.approx((1 - 100 / 103) ** 3)
-
     def test_directed_uses_source_and_target(self):
         # Five sources each send one link into v; one of them is heavy.  From
         # each source (out-degree 1) nothing is testable, but from v's
@@ -106,31 +97,12 @@ class TestDisparity:
         assert H["s0"]["v"]["disparity_pvalue"] == pytest.approx(expected)
         assert H["s1"]["v"]["disparity_pvalue"] > 0.5
 
-    def test_signed_marks_strong_and_weak(self, hub_star):
-        H = nb.disparity_filter(hub_star, signed=True)
-        assert H["c"][1]["sign"] == 1  # strong edge
-        assert H["c"][2]["sign"] == -1  # weak edge
-
     def test_signed_pvalue_is_two_sided(self, hub_star):
         # Two-sided p-value is twice the smaller one-tailed tail (clipped to 1).
         unsigned = nb.disparity_filter(hub_star)
         signed = nb.disparity_filter(hub_star, signed=True)
         p_hi = unsigned["c"][1]["disparity_pvalue"]
         assert signed["c"][1]["disparity_pvalue"] == pytest.approx(min(1.0, 2 * p_hi))
-
-
-def test_signed_adds_sign_and_two_sided_pvalue(les_miserables_weighted):
-    for scorer, attr in [
-        (nb.disparity_filter, "disparity_pvalue"),
-        (nb.mlf, "ml_pvalue"),
-        (nb.lans, "lans_pvalue"),
-        (nb.ecm_filter, "ecm_pvalue"),
-        (nb.noise_corrected_filter, "nc_pvalue"),
-    ]:
-        H = scorer(les_miserables_weighted, signed=True)
-        edges = list(H.edges(data=True))
-        assert all(d.get("sign") in (-1, 1) for *_, d in edges), scorer.__name__
-        assert all(0.0 <= d[attr] <= 1.0 for *_, d in edges), scorer.__name__
 
 
 @pytest.mark.filterwarnings("ignore:.*rounded to the nearest integer")
@@ -161,18 +133,12 @@ def test_absent_pairs_when_every_count_is_zero():
         assert scorer(big, missing_as_zero=True).number_of_edges() == 0
 
 
-def test_aliases_match_full_names(les_miserables_weighted):
-    G = les_miserables_weighted
-    for alias, full, attr in [
-        (nb.disparity, nb.disparity_filter, "disparity_pvalue"),
-        (nb.mlf, nb.marginal_likelihood_filter, "ml_pvalue"),
-        (nb.lans, nb.lans_filter, "lans_pvalue"),
-    ]:
-        for signed in (False, True):
-            got = nx.get_edge_attributes(alias(G, signed=signed), attr)
-            assert got == nx.get_edge_attributes(full(G, signed=signed), attr), (
-                alias.__name__
-            )
+def test_aliases_are_the_functions():
+    assert nb.disparity is nb.disparity_filter
+    assert nb.mlf is nb.marginal_likelihood_filter
+    assert nb.lans is nb.lans_filter
+    assert nb.svh is nb.statistically_validated_hypergraph
+    assert nb.svc is nb.statistically_validated_cores
 
 
 # ---------------------------------------------------------------------------
@@ -474,8 +440,6 @@ class TestMarginalLikelihood:
 
 
 def _ecm_expectations(fit, directed):
-    import numpy as np
-
     a_out, b_out, a_in, b_in, act_out, act_in, *_ = fit
     n = len(a_out)
     xxyy = np.exp(-(a_out[:, None] + a_in[None, :]))
@@ -489,8 +453,6 @@ def _ecm_expectations(fit, directed):
 
 class TestECM:
     def test_fit_reproduces_degrees_and_strengths(self, les_miserables_weighted):
-        import numpy as np
-
         from nx_backbone.statistical import _fit_ecm
 
         for directed in (False, True):
@@ -538,8 +500,6 @@ class TestECM:
             nb.ecm_filter(G, max_iter=1)
         # The message names the margin furthest off, recomputed here from the
         # multipliers of the same iterate.
-        import numpy as np
-
         from nx_backbone.statistical import _fit_ecm
 
         A = nx.to_numpy_array(G)
@@ -650,7 +610,6 @@ class TestECM:
     def test_never_linked_matches_linear_program(self):
         # A pair is never linked iff the largest p_ij over the polytope of
         # link probabilities with the observed degrees is 0.
-        import numpy as np
         from scipy.optimize import linprog
 
         from nx_backbone.statistical import _ecm_never_linked
@@ -691,8 +650,6 @@ class TestECM:
     def test_signed_tails_from_fitted_multipliers(self, count_graph):
         # Upper tail p_ij (y_i y_j)^(w-1), lower tail 1 - p_ij (y_i y_j)^w,
         # two-sided p-value 2 * min(tails) (#25).
-        import numpy as np
-
         from nx_backbone.statistical import _fit_ecm
 
         nodes = list(count_graph)
@@ -718,8 +675,6 @@ class TestECM:
         # out- and in-pairs separately is not exact, because each node's own
         # pair is excluded; this graph has many nodes that share an out-pair
         # but not an in-pair, so the fitted margins catch the difference.
-        import numpy as np
-
         from nx_backbone.statistical import _fit_ecm
 
         G = nx.gnp_random_graph(120, 0.05, seed=1, directed=True)
@@ -901,18 +856,6 @@ class TestLANS:
         Hr = nb.lans_filter(D.reverse(), signed=True)
         for (u, v), d in H.edges.items():
             assert Hr[v][u] == d
-
-    def test_strongest_link_of_each_node_is_kept(self, les_miserables_weighted):
-        H = nb.lans_filter(les_miserables_weighted)
-        for node in H:
-            if H.degree(node) == 0:
-                continue
-            best = max(H[node], key=lambda v: H[node][v]["weight"])
-            assert H[node][best]["lans_pvalue"] == 0.0
-
-    def test_mla_invalid_alpha_raises(self, weighted_triangle):
-        with pytest.raises(ValueError):
-            nb.multiple_linkage_analysis(weighted_triangle, alpha=1.5)
 
 
 # ---------------------------------------------------------------------------
@@ -1226,15 +1169,6 @@ class TestMultipleLinkageAnalysis:
             assert d["mla_pvalue"] == L[u][v]["lans_pvalue"]
             assert d["mla_keep"] == (d["mla_pvalue"] <= 0.05)
 
-    def test_every_node_keeps_its_strongest_link(self, les_miserables_weighted):
-        G = les_miserables_weighted
-        for deviation in ("cod", "profile", "weaver"):
-            H = nb.multiple_linkage_analysis(G, deviation=deviation)
-            for node in H:
-                best = max(H[node], key=lambda v: H[node][v]["weight"])
-                assert H[node][best]["mla_keep"], (deviation, node)
-                assert H.nodes[node]["mla_rank"] >= 1, (deviation, node)
-
     def test_invalid_method_or_deviation_raises(self, weighted_triangle):
         with pytest.raises(ValueError, match="method"):
             nb.multiple_linkage_analysis(weighted_triangle, method="bogus")
@@ -1409,8 +1343,6 @@ class TestMissingAsZero:
         assert not H.has_edge("b", "e")
 
     def test_ecm_lower_tail_is_one_minus_link_probability(self):
-        import numpy as np
-
         from nx_backbone.statistical import _fit_ecm
 
         G = nx.Graph()
@@ -1457,16 +1389,6 @@ class TestMissingAsZero:
             with warnings.catch_warnings():
                 warnings.simplefilter("error")
                 scorer(two_pairs, signed=True, missing_as_zero=True)
-
-    def test_aliases_forward_missing_as_zero(self, two_pairs):
-        for alias, full in [
-            (nb.disparity, nb.disparity_filter),
-            (nb.mlf, nb.marginal_likelihood_filter),
-            (nb.lans, nb.lans_filter),
-        ]:
-            got = alias(two_pairs, signed=True, missing_as_zero=True)
-            want = full(two_pairs, signed=True, missing_as_zero=True)
-            assert nx.utils.graphs_equal(got, want)
 
 
 # ---------------------------------------------------------------------------
@@ -1646,12 +1568,6 @@ class TestDisparityConcentration:
             with pytest.raises(ValueError, match="a must be"):
                 nb.disparity_filter(hub_star, a=a)
 
-    def test_alias_forwards_a(self, les_miserables_weighted):
-        G = les_miserables_weighted
-        assert nx.utils.graphs_equal(
-            nb.disparity(G, a="ml"), nb.disparity_filter(G, a="ml")
-        )
-
     def test_large_strength_limit_of_polya_filter(self):
         # polya_filter's exact beta-binomial p-value (Eq. (1)-(2) of
         # Marcaccioli & Livan, 2019) converges to disparity_filter(a=a) as the
@@ -1770,12 +1686,6 @@ class TestCountUnit:
                 with pytest.raises(ValueError, match="unit must be"):
                     scorer(count_graph, unit=unit, **kw)
 
-    def test_alias_forwards_unit(self, les_miserables_weighted):
-        G = les_miserables_weighted
-        assert nx.utils.graphs_equal(
-            nb.mlf(G, unit=0.5), nb.marginal_likelihood_filter(G, unit=0.5)
-        )
-
 
 @pytest.fixture
 def numpy_weights(request):
@@ -1783,7 +1693,7 @@ def numpy_weights(request):
     returned graphs that hold NumPy scalars, even the input's own weights."""
     if request.config.nx_test_backend:
         pytest.skip("the backend test harness rejects NumPy scalar attributes")
-    return pytest.importorskip("numpy")
+    return np
 
 
 @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])

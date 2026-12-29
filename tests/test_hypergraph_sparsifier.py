@@ -5,12 +5,10 @@ import random
 from itertools import combinations
 
 import networkx as nx
+import numpy as np
 import pytest
 
 import nx_backbone as nb
-
-np = pytest.importorskip("numpy")
-pytest.importorskip("scipy")
 
 
 def _random_hypergraph(rng, n=14, m=40, largest=5):

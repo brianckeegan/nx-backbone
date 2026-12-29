@@ -8,12 +8,11 @@ import textwrap
 from pathlib import Path
 
 import networkx as nx
+import numpy as np
 import pytest
+from scipy import stats
 
 import nx_backbone as nb
-
-np = pytest.importorskip("numpy")
-stats = pytest.importorskip("scipy.stats")
 
 PAGE = Path(__file__).resolve().parents[1] / "docs" / "user_guide" / "your_data.rst"
 N, LAYERS, PLANTED, NETWORKS = 100, 4, 50, 20

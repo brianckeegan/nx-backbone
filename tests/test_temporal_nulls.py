@@ -78,7 +78,8 @@ def test_edges_observed_in_every_step_carry_no_order():
 
 
 def test_configuration_probabilities_reproduce_the_degrees():
-    np = pytest.importorskip("numpy")
+    import numpy as np
+
     from nx_backbone._temporal_null import configuration_probabilities
 
     rng = np.random.default_rng(0)
@@ -102,7 +103,8 @@ def test_configuration_probabilities_reproduce_the_degrees():
 def test_configuration_probabilities_match_the_uniform_graph_when_regular():
     # Among the graphs with the same degrees, m disjoint edges link two given
     # nodes with probability 1 / (2m - 1), as in the maximum-entropy model.
-    np = pytest.importorskip("numpy")
+    import numpy as np
+
     from nx_backbone._temporal_null import configuration_probabilities
 
     for m in (1, 2, 5, 40):
@@ -112,7 +114,8 @@ def test_configuration_probabilities_match_the_uniform_graph_when_regular():
 
 
 def test_obs_pvalue_matches_enumeration():
-    np = pytest.importorskip("numpy")
+    import numpy as np
+
     from nx_backbone.bipartite import _bicm_fit
 
     rng = np.random.default_rng(3)
@@ -156,7 +159,8 @@ def test_obs_pvalue_matches_enumeration():
 
 
 def test_isolated_nodes_do_not_change_obs_pvalue():
-    np = pytest.importorskip("numpy")
+    import numpy as np
+
     X, pairs = _noise(np.random.default_rng(0), 15, 12, 1.0)
     S = _snapshots(X, pairs, 15)
     bare = [nx.Graph(G.edges) for G in S]
@@ -175,8 +179,9 @@ def test_isolated_nodes_do_not_change_obs_pvalue():
 
 def test_runs_test_is_uniform_when_randomized():
     # P(R < r) + U P(R = r) is exactly uniform if the null law is right.
-    np = pytest.importorskip("numpy")
-    stats = pytest.importorskip("scipy.stats")
+    import numpy as np
+    from scipy import stats
+
     rng = np.random.default_rng(1)
     p = []
     for _ in range(4000):
@@ -193,7 +198,8 @@ def test_runs_test_is_uniform_when_randomized():
 
 def test_both_tests_hold_their_size_with_fitted_parameters():
     # The degrees that fix the null are those of the data being tested.
-    np = pytest.importorskip("numpy")
+    import numpy as np
+
     rng = np.random.default_rng(2)
     for n_steps, mean_degree in ((10, 1.0), (60, 1.0), (60, 4.0)):
         p_obs, p_runs = [], []
@@ -217,7 +223,8 @@ def test_correction_over_observed_edges_holds_on_sparse_noise():
     # observed.  The plain tail P(X >= x) is not valid on that list: an edge
     # seen once out of an expected 0.01 has p = 0.01, and Benjamini-Hochberg
     # over the listed edges then keeps nearly all of them.
-    np = pytest.importorskip("numpy")
+    import numpy as np
+
     from nx_backbone._temporal_null import configuration_probabilities
 
     n = 1000
@@ -238,7 +245,8 @@ def test_correction_over_observed_edges_holds_on_sparse_noise():
 
 
 def test_planted_edges_are_found():
-    np = pytest.importorskip("numpy")
+    import numpy as np
+
     rng = np.random.default_rng(5)
     X, pairs = _noise(rng, 40, 50, 2.0)
     frequent, steady = {(0, 1), (2, 3), (4, 5)}, {(6, 7), (8, 9)}
@@ -264,7 +272,6 @@ def test_planted_edges_are_found():
 
 
 def test_null_only_adds_the_pvalue():
-    pytest.importorskip("numpy")
     S = [nx.gnp_random_graph(10, 0.3, seed=t) for t in range(5)]
     for func, null, key in (
         (nb.observation_fraction, "configuration", "obs_pvalue"),
@@ -287,7 +294,6 @@ def test_null_only_adds_the_pvalue():
 
 
 def test_describe_backbone_reports_the_null():
-    pytest.importorskip("numpy")
     S = [nx.gnp_random_graph(10, 0.3, seed=t) for t in range(5)]
     H = nb.observation_fraction(S, null="configuration")
     B = nb.threshold_filter(H, "obs_pvalue", 0.05, mtc="bh")

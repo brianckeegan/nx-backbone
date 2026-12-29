@@ -4,11 +4,10 @@ import itertools
 import random
 
 import networkx as nx
+import numpy as np
 import pytest
 
 import nx_backbone as nb
-
-np = pytest.importorskip("numpy")
 
 
 def _weighted(G, seed=0):
@@ -54,7 +53,8 @@ def _solution(G, **kwargs):
 def test_minimum_agrees_with_a_general_optimizer():
     # SciPy on the total effective resistance times the cost, a function of the
     # proportions of D only.  D = z^2 keeps it nonnegative.
-    optimize = pytest.importorskip("scipy.optimize")
+    from scipy import optimize
+
     for seed in range(5):
         G = _weighted(nx.gnm_random_graph(7, 13, seed=seed + 1), seed)
         assert nx.is_connected(G)

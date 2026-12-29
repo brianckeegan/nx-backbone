@@ -9,12 +9,10 @@ import math
 import warnings
 
 import networkx as nx
+import numpy as np
 import pytest
 
 import nx_backbone as nb
-
-np = pytest.importorskip("numpy")
-pytest.importorskip("scipy")
 
 
 def _network(rng, n, m, spread=1.0, mean=10, tilt=()):

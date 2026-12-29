@@ -7,10 +7,9 @@ from pathlib import Path
 import networkx as nx
 import numpy as np
 import pytest
+from scipy import sparse as sp
 
 import nx_backbone as nb
-
-sp = pytest.importorskip("scipy.sparse")
 
 
 def _nx_type(G):

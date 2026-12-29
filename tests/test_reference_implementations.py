@@ -440,13 +440,6 @@ def pair_values(H, pairs, attr):
     return np.array([float(H.edges[e][attr]) for e in pairs])
 
 
-def test_davis_agents_and_counts():
-    B, women, pairs, k = davis()
-    assert women == [n for n, d in B.nodes(data=True) if d["bipartite"] == 0]
-    assert len(pairs) == len(women) * (len(women) - 1) // 2
-    assert [len(set(B[u]) & set(B[v])) for u, v in pairs] == k.tolist()
-
-
 def test_r_bicm():
     B, women, _, _ = davis()
     P, agents, artifacts = nb.bicm(B, agent_nodes=women, return_labels=True)

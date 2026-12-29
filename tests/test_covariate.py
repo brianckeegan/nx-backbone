@@ -11,12 +11,11 @@ import warnings
 from functools import partial
 
 import networkx as nx
+import numpy as np
 import pytest
+from scipy import stats
 
 import nx_backbone as nb
-
-np = pytest.importorskip("numpy")
-stats = pytest.importorskip("scipy.stats")
 
 ATTR = "covariate_pvalue"
 
