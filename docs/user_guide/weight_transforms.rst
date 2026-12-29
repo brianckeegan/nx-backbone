@@ -183,7 +183,8 @@ use shares or ratios, and the last ones depend on the unit. A test checks every 
      - no
      - no
      - Scores are strengths: a factor :math:`c` multiplies them by :math:`c`,
-       and the core at :math:`c s` is the old core at :math:`s`.
+       and the core at :math:`c s` is the old core at :math:`s`. With
+       ``weight_exponent=x`` the factor is :math:`c^x`.
    * - :func:`~nx_backbone.effective_resistance_sparsifier`
      - no
      - no

@@ -241,6 +241,17 @@ out, so one call covers every threshold::
     backbone = nb.boolean_filter(scored, "s_core_keep")
     print(f"s-core (s=20): {backbone.number_of_edges()} edges")
 
+Two nodes with one very heavy edge between them can form the innermost core alone. To
+prevent this, let the number of edges count too, with ``weight_exponent=0.5`` (Opsahl et
+al., 2010). The default of 1 uses only the weights, and 0 only the number of edges.
+Here the innermost core grows from three characters to nine::
+
+    for x in (1, 0.5):
+        scored = nb.s_core_backbone(G, weight_exponent=x)
+        scores = dict(scored.nodes(data="s_core"))
+        innermost = [v for v in scores if scores[v] == max(scores.values())]
+        print(x, len(innermost))
+
 **Node degree filter**: Keep only nodes whose degree meets a threshold.
 The filter makes one pass, so nodes that keep fewer edges afterward stay::
 

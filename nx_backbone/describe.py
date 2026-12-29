@@ -435,6 +435,20 @@ REFERENCES = _refs(
         doi="10.1103/PhysRevE.76.066102",
     ),
     Reference(
+        "opsahl2010", "article",
+        ("Opsahl, T.", "Agneessens, F.", "Skvoretz, J."), 2010,
+        "Node centrality in weighted networks: Generalizing degree and shortest paths",
+        "Social Networks", "32", "3", "245--251",
+        doi="10.1016/j.socnet.2010.03.006",
+    ),
+    Reference(
+        "garas2012", "article",
+        ("Garas, A.", "Schweitzer, F.", "Havlin, S."), 2012,
+        "A k-shell decomposition method for weighted networks",
+        "New Journal of Physics", "14", pages="083030",
+        doi="10.1088/1367-2630/14/8/083030",
+    ),
+    Reference(
         "magelinski2021", "article",
         ("Magelinski, T.", "Bartulovic, M.", "Carley, K. M."), 2021,
         "Measuring node contribution to community structure with modularity "
@@ -1642,6 +1656,13 @@ def _model_sentences(name, params, backbone, md):
                 "The network has two kinds of nodes, and the rule was applied only to "
                 f"the nodes whose attribute {code(repr(sides))} is {code(repr(only))}."
             )
+    if name == "s_core_backbone" and (x := params.pop("weight_exponent", 1)) != 1:
+        keys += ["opsahl2010", "garas2012"]
+        sentences.append(
+            "In place of the strength, each node was ranked by a combination of its "
+            f"degree k and strength s, k^(1 - x) s^x with {code(f'x = {_num(x)}')} "
+            f"({REFERENCES['opsahl2010'].cite()}; {REFERENCES['garas2012'].cite()})."
+        )
     if name == "modularity_backbone" and params.pop("sides", None) is not None:
         keys.append("barber2007")
         sentences.append(

@@ -33,6 +33,9 @@ Unreleased
 - ``sides=`` in :func:`~nx_backbone.modularity_backbone`, for undirected graphs with two kinds
   of nodes: the modularity of Barber (2007), which expects edges only between the kinds
   (#360).
+- ``weight_exponent=`` in :func:`~nx_backbone.s_core_backbone`: cores in which the number of edges
+  counts as well as their weight (Opsahl et al., 2010), so that one very heavy edge does not
+  make a core of its own (#371).
 - :func:`~nx_backbone.transitivity_filter` (Ramirez et al., 2026), a backbone of a two-mode
   network that is not a projection. It keeps the nodes of one kind whose neighbors have more
   in common than chance explains, together with their edges (#355).

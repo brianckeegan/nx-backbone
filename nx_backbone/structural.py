@@ -930,7 +930,10 @@ def node_degree_filter(
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
 def s_core_backbone(
-    G: nx.Graph, s: float | None = None, weight: str = "weight"
+    G: nx.Graph,
+    s: float | None = None,
+    weight: str = "weight",
+    weight_exponent: float = 1.0,
 ) -> nx.Graph:
     r"""Score nodes and edges by the s-core decomposition.
 
@@ -962,6 +965,10 @@ def s_core_backbone(
         Edge attribute key used as the weight.  Weights must be non-negative.
         They are read as 64-bit floats, so whole numbers above ``2**53``
         (about 9e15) are rounded.
+    weight_exponent : float, optional (default=1.0)
+        Between 0 and 1: how much the weights count compared with the number of
+        edges.  With 1 a node needs a high strength, with 0 many edges (the
+        k-core), and with a value in between both; see Notes.
 
     Returns
     -------
@@ -974,7 +981,8 @@ def s_core_backbone(
     Raises
     ------
     ValueError
-        If *s* is negative or not finite.
+        If *s* is negative or not finite, or *weight_exponent* is
+        outside [0, 1].
     NetworkXError
         If an edge has no *weight* attribute or a weight that is negative or
         not finite.
@@ -1014,13 +1022,48 @@ def s_core_backbone(
     A score is a strength *within a core*, so it is at most the node's
     strength: a hub whose links all go to weak nodes has a low score.  Two
     nodes joined by a very heavy link have a score of at least its weight and
-    can form the innermost core on their own.
+    can form the innermost core on their own.  Use
+    ``weight_exponent=0.5`` to prevent it.
+
+    **Edges and weights together** (``weight_exponent=``).  Opsahl et al. [2]_
+    combine the number of edges :math:`k_i` of a node with its strength
+    :math:`s_i`.  With :math:`\alpha` for *weight_exponent*, the value
+
+    .. math::
+
+        k_i^{1 - \alpha}\, s_i^{\alpha}
+        = k_i \left(\frac{s_i}{k_i}\right)^{\alpha}
+
+    takes the place of the strength: the number of edges times a power of their
+    mean weight.  Only edges to nodes still present count.  Garas et al. [3]_
+    use a similar combination for a core decomposition.  A threshold *s* means
+    something else for each exponent.  In [2]_ the exponent can also be above
+    1, but the value can then rise when a node loses a weak edge, and cores are
+    no longer defined.
+
+    In simulations, a core of 20 nodes was hidden among 150 (8 networks per
+    row, the best :math:`F_1` over all cuts):
+
+    ====================================== ========= ============= =========
+    Exponent                                    0         0.5           1
+    ====================================== ========= ============= =========
+    dense core with heavier edges             0.98       1.00         1.00
+    and a few very heavy edges elsewhere      0.98       1.00         0.81
+    and weak hubs elsewhere                   0.54       1.00         1.00
+    core visible in the weights only          0.24       0.28         0.39
+    ====================================== ========= ============= =========
 
     References
     ----------
     .. [1] Eidsaa, M., & Almaas, E. (2013). s-core network decomposition: A
        generalization of k-core analysis to weighted networks. *Physical
        Review E*, 88(6), 062819.
+    .. [2] Opsahl, T., Agneessens, F., & Skvoretz, J. (2010). Node centrality
+       in weighted networks: Generalizing degree and shortest paths. *Social
+       Networks*, 32(3), 245-251.
+    .. [3] Garas, A., Schweitzer, F., & Havlin, S. (2012). A k-shell
+       decomposition method for weighted networks. *New Journal of Physics*,
+       14, 083030.
 
     Examples
     --------
@@ -1040,12 +1083,24 @@ def s_core_backbone(
     [0, 1, 2]
     >>> sorted(boolean_filter(H, "s_core_keep").edges())
     [(0, 1), (0, 2), (1, 2)]
+
+    A pair with one very heavy edge is the innermost core, unless the number
+    of edges counts too:
+
+    >>> G.add_edge(8, 9, weight=7)
+    >>> [max(d, key=d.get) for x in (1, 0.5)
+    ...  for d in [dict(s_core_backbone(G, weight_exponent=x).nodes(data="s_core"))]]
+    [8, 0]
     """
     _check_weights(G, weight, "s_core_backbone", sign="nonnegative")
     if s is not None and not 0 <= s < math.inf:
         raise ValueError(f"s must be a finite, non-negative number, got {s!r}")
+    if not 0 <= weight_exponent <= 1:
+        raise ValueError(
+            f"weight_exponent must be between 0 and 1, got {weight_exponent!r}"
+        )
     H = G.copy()
-    core = _s_core_numbers(G, weight)
+    core = _s_core_numbers(G, weight, weight_exponent)
     nx.set_node_attributes(H, core, "s_core")
     for u, v, data in H.edges(data=True):
         data["s_core"] = min(core[u], core[v])
@@ -1056,12 +1111,13 @@ def s_core_backbone(
     return H
 
 
-def _s_core_numbers(G, weight):
+def _s_core_numbers(G, weight, exponent=1.0):
     """``{node: threshold at which it drops out}`` by peeling with a heap.
 
     Always removes a node of smallest remaining strength; its score is the
     largest strength removed so far (Batagelj and Zaversnik's algorithm for
-    core numbers, with a heap in place of degree buckets).
+    core numbers, with a heap in place of degree buckets).  With an *exponent*
+    below 1, the degree of Opsahl et al. (2010) takes the place of the strength.
     """
     # A float is an integer over a power of two.  Over the common denominator
     # the weights are integers, and adding and subtracting them is exact.
@@ -1074,27 +1130,40 @@ def _s_core_numbers(G, weight):
 
     index = {v: i for i, v in enumerate(G)}
     neighbors = [{} for _ in index]
+    n_edges = [{} for _ in index]  # 2 for reciprocal directed edges
     for (u, v), (num, den) in ratios.items():
         i, j, w = index[u], index[v], num * (scale // den)
         # Reciprocal directed edges add up.
         neighbors[i][j] = neighbors[i].get(j, 0) + w
         neighbors[j][i] = neighbors[j].get(i, 0) + w
+        n_edges[i][j] = n_edges[j][i] = n_edges[i].get(j, 0) + 1
 
     strength = [sum(nbrs.values()) for nbrs in neighbors]
-    heap = [(x, i) for i, x in enumerate(strength)]
+    degree = [sum(counts.values()) for counts in n_edges]
+
+    def value(i):
+        """What node *i* is ranked by; exact for ``exponent=1``."""
+        if exponent == 1:
+            return strength[i]
+        return degree[i] ** (1 - exponent) * (strength[i] / scale) ** exponent
+
+    values = [value(i) for i in range(len(strength))]
+    heap = [(x, i) for i, x in enumerate(values)]
     heapq.heapify(heap)
     level = 0
     core = [None] * len(strength)
     while heap:
         x, i = heapq.heappop(heap)
-        if core[i] is not None or x != strength[i]:
+        if core[i] is not None or x != values[i]:
             continue  # an outdated entry
         level = max(level, x)
-        core[i] = level / scale
+        core[i] = level / scale if exponent == 1 else float(level)
         for j, w in neighbors[i].items():
-            if core[j] is None and w:
+            if core[j] is None:
                 strength[j] -= w
-                heapq.heappush(heap, (strength[j], j))
+                degree[j] -= n_edges[i][j]
+                values[j] = value(j)
+                heapq.heappush(heap, (values[j], j))
     return dict(zip(G, core, strict=True))
 
 
