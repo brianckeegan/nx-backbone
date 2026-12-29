@@ -134,6 +134,7 @@ __all__ = [
     "fixedrow",
     "fixedcol",
     "transitivity_filter",
+    "hierarchical_backbone",
     "bicm",
     "fastball",
     # High-level wrappers

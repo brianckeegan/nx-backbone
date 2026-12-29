@@ -7,7 +7,8 @@ and give every pair a p-value, which you filter as a second step (:ref:`score-at
 the significant pairs; it is on the page :doc:`wrappers`.
 
 :func:`~nx_backbone.transitivity_filter` makes no projection. It tests the nodes on one
-side and returns the bipartite graph itself.
+side and returns the bipartite graph itself. :func:`~nx_backbone.hierarchical_backbone`
+returns directed edges between agents, from the general to the specific.
 
 Every function accepts either a bipartite graph with its ``agent_nodes`` or an
 agents x artifacts incidence matrix (NumPy array, SciPy sparse array or matrix,
@@ -52,6 +53,8 @@ and sparse input), see
 
 .. autofunction:: transitivity_filter
 
+.. autofunction:: hierarchical_backbone
+
 .. autofunction:: bicm
 
 .. autofunction:: fastball
@@ -68,6 +71,7 @@ and sparse input), see
    nx_backbone.fixedrow
    nx_backbone.fixedcol
    nx_backbone.transitivity_filter
+   nx_backbone.hierarchical_backbone
    :add-heading: Gallery Examples
 
 .. rubric:: Method gallery

@@ -274,6 +274,8 @@ REGISTRY = [
     Spec(nb.fixedcol, B, {"fixedcol_pvalue": P, "weight": NONNEG}),
     Spec(nb.transitivity_filter, B, {"transitivity_pvalue": P},
          kwargs={"trials": 20, "seed": 0}, two_mode=True),
+    Spec(nb.hierarchical_backbone, B,
+         {"hierarchy": P, "fixedrow_pvalue": P, "weight": NONNEG}),
     Spec(nb.backbone_from_projection, B, {"fixedrow_pvalue": P, "weight": NONNEG},
          kwargs={"method": "fixedrow"}),
     # --- temporal (snapshots of Les Misérables) ------------------------------
@@ -810,6 +812,9 @@ CORRECTED = {
     "backbone_from_projection": lambda mtc: _edge_data(
         nb.backbone_from_projection(*_inputs(B), alpha=0.2, mtc=mtc)
     ),
+    "hierarchical_backbone": lambda mtc: _edge_data(
+        nb.hierarchical_backbone(*_inputs(B), mtc=mtc)
+    ),
     "describe_backbone": lambda mtc: nb.describe_backbone(
         "disparity_filter", alpha=0.05, mtc=mtc
     ),
@@ -978,6 +983,7 @@ ALPHAS = {
     "multiple_linkage_analysis": lambda a: nb.multiple_linkage_analysis(
         *_inputs(W), alpha=a
     ),
+    "hierarchical_backbone": lambda a: nb.hierarchical_backbone(*_inputs(B), alpha=a),
     "describe_backbone": lambda a: nb.describe_backbone("disparity_filter", alpha=a),
     "statistically_validated_hypergraph": lambda a: (
         nb.statistically_validated_hypergraph([(1, 2)] * 3, alpha=a)

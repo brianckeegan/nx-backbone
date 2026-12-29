@@ -2477,3 +2477,67 @@ def test_transitivity_filter_checks_its_input(bipartite_graph):
             nb.transitivity_filter(bipartite_graph, AGENTS, **bad)
     star = nb.transitivity_filter(nx.star_graph(4), range(1, 5), trials=5, seed=1)
     assert {d["transitivity_pvalue"] for *_, d in star.edges(data=True)} == {1.0}
+
+
+# ---------------------------------------------------------------------------
+# Hierarchical backbone
+# ---------------------------------------------------------------------------
+
+
+def test_hierarchical_backbone_is_the_papers_formula(
+    davis_southern_women_graph, davis_women_nodes
+):
+    B, women = davis_southern_women_graph, davis_women_nodes
+    H = nb.hierarchical_backbone(B, women)
+    events = {w: set(B[w]) for w in women}
+    significant = {}
+    for u, v in itertools.combinations(women, 2):
+        shared = len(events[u] & events[v])
+        p = stats.hypergeom.sf(shared - 1, 14, len(events[u]), len(events[v]))
+        if p < 0.05:
+            significant[u, v] = shared
+    k = {w: sum(w in pair for pair in significant) for w in women}
+    expected = {}
+    for (u, v), shared in significant.items():
+        a, b = shared / len(events[v]), shared / len(events[u])  # P(u|v), P(v|u)
+        if a != b:
+            edge = (u, v) if a > b else (v, u)
+            expected[edge] = min(k[u], k[v]) / max(k.values()) * abs(a - b)
+    assert len(expected) == 10 < len(significant)
+    assert dict(nx.get_edge_attributes(H, "hierarchy")) == pytest.approx(expected)
+    assert nx.is_directed_acyclic_graph(H)
+    assert nb.hierarchical_backbone(B, women, alpha=0).size() == 0
+
+
+def test_hierarchical_backbone_finds_the_committee_of_a_subcommittee():
+    """A code such as SSAP12 is a subcommittee of SSAP, the known answer."""
+    B = nb.load_dataset("us_senators")
+    code = {
+        c: data["code"]
+        for c, data in B.nodes(data=True)
+        if data["bipartite"] == 1 and data["congress"] == 119
+    }
+    senators = {s for c in code for s in B[c]}
+    H = nb.hierarchical_backbone(B.subgraph([*code, *senators]), code, mtc="bh")
+    subcommittees = [c for c in code if len(code[c]) > 4]
+    correct = 0
+    for c in subcommittees:
+        above = H.in_edges(c, data="hierarchy")
+        best = max(above, key=lambda edge: edge[2], default=(c,))[0]
+        correct += code[best] == code[c][:4]
+    assert (len(code), len(subcommittees), correct) == (91, 70, 68)
+
+    backbone = nb.threshold_filter(H, "hierarchy", 0.1, mode="above")
+    shorter = backbone.edge_subgraph(nx.transitive_reduction(backbone).edges)
+    assert shorter.size() < backbone.size()
+    assert all("hierarchy" in data for *_, data in shorter.edges(data=True))
+
+
+def test_hierarchical_backbone_takes_a_matrix():
+    M = np.zeros((3, 20), dtype=int)
+    M[0, :8] = M[1, :4] = M[2, 4:8] = 1
+    H = nb.hierarchical_backbone(M, agent_labels=["all", "half", "rest"])
+    assert set(H.edges) == {("all", "half"), ("all", "rest")}
+    # P(all|half) = 1, P(half|all) = 1/2, one pair of the most, which is two.
+    assert H["all"]["half"]["hierarchy"] == pytest.approx(0.25)
+    assert H["all"]["half"]["weight"] == 4

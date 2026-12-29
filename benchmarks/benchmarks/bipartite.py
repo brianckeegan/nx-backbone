@@ -8,6 +8,7 @@ import nx_backbone as nb
 from ._data import bipartite_graph
 
 MODELS = ["sdsm", "fdsm", "fixedfill", "fixedrow", "fixedcol", "transitivity_filter"]
+MODELS += ["hierarchical_backbone"]
 
 # The cost of these two is linear in the number of Monte Carlo samples; 100
 # keeps the benchmark short while still exercising the curveball sampler.

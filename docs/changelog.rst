@@ -23,6 +23,9 @@ Unreleased
 - :func:`~nx_backbone.transitivity_filter` (Ramirez et al., 2026), a backbone of a two-mode
   network that is not a projection. It keeps the nodes of one kind whose neighbors have more
   in common than chance explains, together with their edges (#355).
+- :func:`~nx_backbone.hierarchical_backbone` (Jo et al., 2020), which finds a hierarchy among
+  the nodes of one kind in a two-mode network: directed edges from general to specific nodes
+  (#355).
 
 **Documentation**
 

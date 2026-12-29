@@ -437,6 +437,21 @@ def method_specs():
         _bipartite("fixedcol"),
         _bipartite("fixedrow", signed=True),
         MethodSpec(
+            "hierarchical_backbone",
+            "bipartite",
+            "davis",
+            "hierarchy ≥ 0.1",
+            lambda c: nb.threshold_filter(
+                nb.hierarchical_backbone(c["davis"], c["women"]),
+                "hierarchy",
+                0.1,
+                mode="above",
+                include_all_nodes=False,
+            ),
+            note="Every edge has a direction, which the drawing leaves out: from the "
+            "woman who attended more events to the one who attended fewer.",
+        ),
+        MethodSpec(
             "transitivity_filter",
             "bipartite",
             "davis_two_mode",

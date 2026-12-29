@@ -537,6 +537,12 @@ REFERENCES = _refs(
     ),
     # --- bipartite ---------------------------------------------------------
     Reference(
+        "jo2020", "misc",
+        ("Jo, W. S.", "Park, J.", "Luhur, A.", "Kim, B. J.", "Ahn, Y.-Y."), 2020,
+        "Extracting hierarchical backbones from bipartite networks",
+        doi="10.48550/arXiv.2002.07239", eprint="2002.07239",
+    ),
+    Reference(
         "ramirez2026", "article",
         ("Ramirez, L. S.", "Aliakbarisani, R.", "Serrano, M. Á.", "Boguñá, M."),
         2026, "Extracting the transitivity backbone of bipartite networks",
@@ -1120,6 +1126,15 @@ METHODS = {
         "which tests each pair of agents' co-occurrence count against a null "
         "model that preserves every artifact's degree exactly",
         ("neal2021",), B, test=True,
+    ),
+    "hierarchical_backbone": Method(
+        "the hierarchical backbone",
+        "which compares agents that share more artifacts than the fixed row "
+        "model explains, directs each edge from the agent with more artifacts to "
+        "the one with fewer, and scores it by the difference between the shares "
+        "of their artifacts that they have in common, times the smaller of their "
+        "numbers of such pairs relative to the largest",
+        ("jo2020", "neal2021"), B, test=True,
     ),
     "transitivity_filter": Method(  # its backbone is part of the input graph
         "the transitivity filter",
