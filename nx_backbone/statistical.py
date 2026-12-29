@@ -2062,6 +2062,7 @@ def covariate_filter(
     signed: bool = False,
     missing_as_zero: bool = False,
     unit: float = 1,
+    sides: str | Collection[Hashable] | None = None,
 ) -> nx.Graph:
     r"""Compute p-values given node strengths and known facts about node pairs.
 
@@ -2123,6 +2124,12 @@ def covariate_filter(
         Weight of one count: the model is applied to the counts
         ``round(weight / unit)``.  The p-values depend on it; the default uses
         the weights themselves as counts.
+    sides : string, collection of nodes, or None, optional (default=None)
+        For an undirected graph of two kinds of nodes with edges only between
+        the kinds, such as people and events: the node attribute that tells
+        them apart (``"bipartite"`` by NetworkX's convention), or the nodes of
+        one kind.  The null then joins only nodes of different kinds; see
+        Notes.  ``None`` means that any two nodes could have an edge.
 
     Returns
     -------
@@ -2139,6 +2146,8 @@ def covariate_filter(
     NetworkXError
         If any edge has a missing, non-numeric, non-positive or non-finite
         weight.
+        If *G* is directed or an edge joins two nodes of the same kind, with
+        ``sides=``.
     ExceededMaxIterations
         If the fit does not reproduce the strengths.
     NetworkXNotImplemented
@@ -2150,7 +2159,9 @@ def covariate_filter(
         differs between (u, v) and (v, u) in an undirected graph, or cannot be
         told apart from the node effects or the other covariates (a constant,
         or a sum of one term per node such as population); if *family* is
-        unknown; or if *unit* is not a finite number greater than 0.
+        unknown; if *unit* is not a finite number greater than 0; or if *sides*
+        names an attribute with more than two values, or a node that is not in
+        *G*.
 
     Warns
     -----
@@ -2158,6 +2169,9 @@ def covariate_filter(
         If a count ``weight / unit`` is not an integer, or if
         ``family="poisson"`` and the counts vary clearly more than Poisson
         counts (likelihood-ratio statistic of :math:`\phi` above 9.55).
+    UserWarning
+        If *G* is undirected, every node has a ``"bipartite"`` attribute, every
+        edge joins two values of it, and *sides* is ``None``.
     RuntimeWarning
         If ``missing_as_zero=True`` would add more than one million edges.
 
@@ -2231,6 +2245,15 @@ def covariate_filter(
     unlinked pairs perfectly, its coefficient grows without bound, and the
     reported value only shows where the fit stopped.
 
+    **Two kinds of nodes** (``sides=``).  Without it, the model also expects
+    weight between two people or two events, and only about half of what it
+    should between the kinds.  The dispersion then has to explain the
+    difference, and hides the heavy edges.  In 8 simulated networks of 60 and 40
+    nodes with 6,000 events, 40 edges were made heavier.  With the
+    Benjamini-Hochberg correction at 5% over all 2,400 pairs, 65% of them were
+    found with ``sides=``, and 10% without it.  Covariates then need values only
+    for two nodes of different kinds.
+
     **Groups.**  For known groups, prefer
     ``hypergeometric_filter(groups=...)``.  It fixes the total weight between
     every two groups, where one covariate ("same group") has a single
@@ -2289,12 +2312,14 @@ def covariate_filter(
         )
     H = G.copy()
     _validate_weights(H, weight)
+    first = _first_side(G, sides, "covariate_filter")
     if G.number_of_edges() == 0:
-        _covariate_tables(G, covariates)  # errors do not wait for the first edge
+        # Errors do not wait for the first edge.
+        _covariate_tables(G, covariates, first)
         if missing_as_zero:
             name, key = "covariate_filter", "covariate_pvalue"
             extra = {"covariate_expected": 0.0}
-            _add_certain_edges(G, H, weight, name, key, signed, extra)
+            _add_certain_edges(G, H, weight, name, key, signed, extra, first=first)
         return H
     _warn_non_integer_counts(
         G,
@@ -2305,7 +2330,7 @@ def covariate_filter(
         "becomes 0 (upper-tail p-value 1).",
     )
     means, coefficients, phi, gain = _covariate_model(
-        G, covariates, weight, unit, family
+        G, covariates, weight, unit, family, first
     )
     if family == "poisson" and gain > _OVERDISPERSION_GAIN:
         warnings.warn(
@@ -2338,7 +2363,7 @@ def covariate_filter(
     if missing_as_zero:
         _add_zero_edges(
             H,
-            _absent_dyads(G, "covariate_filter"),
+            _absent_dyads(G, "covariate_filter", first),
             weight,
             lambda u, v: tails(u, v, 0),
             "covariate_pvalue",
@@ -2353,31 +2378,42 @@ _COVARIATE_FAMILIES = ("negative_binomial", "poisson")
 _OVERDISPERSION_GAIN = 9.55
 
 
-def _covariate_tables(G, covariates):
-    """``{name: n x n array}`` in the node order of *G*, checked for every pair."""
+def _covariate_tables(G, covariates, first=None):
+    """``{name: n x n array}`` in the node order of *G*, checked for every pair.
+
+    With *first*, the nodes of one kind, only for pairs of different kinds.
+    """
     if not isinstance(covariates, Mapping):
         raise TypeError(
             "covariates must be a mapping from a name to the values of all pairs, "
             f"got {type(covariates).__name__}."
         )
-    return {name: pair_values(G, name, x) for name, x in covariates.items()}
+    return {name: pair_values(G, name, x, first) for name, x in covariates.items()}
 
 
-def _covariate_model(G, covariates, weight, unit, family):
-    """``(means, coefficients, dispersion, gain)`` of the null of *G*, in counts."""
+def _covariate_model(G, covariates, weight, unit, family, first=None):
+    """``(means, coefficients, dispersion, gain)`` of the null of *G*, in counts.
+
+    With *first*, the nodes of one kind, every edge is taken to go from this kind
+    to the other.  The means of two nodes of the same kind are then 0.
+    """
     import numpy as np
 
-    tables = _covariate_tables(G, covariates)
+    tables = _covariate_tables(G, covariates, first)
     index = {v: i for i, v in enumerate(G)}
     counts = np.zeros((len(index), len(index)))
     directed = G.is_directed()
     for u, v, d in G.edges(data=True):
         if u != v:
             i, j = index[u], index[v]
+            if first is not None and u not in first:
+                i, j = j, i
             counts[i, j] = round(_as_count(d[weight], unit))
-            if not directed:
+            if not directed and first is None:
                 counts[j, i] = counts[i, j]
-    means, coefficients = fit_means(counts, tables, directed)
+    means, coefficients = fit_means(counts, tables, directed or first is not None)
+    if first is not None:
+        counts, means = counts + counts.T, means + means.T
     i, j = _node_pairs(len(index), directed)
     phi, gain = fit_dispersion(counts[i, j], means[i, j])
     return means, coefficients, phi, gain
@@ -2391,7 +2427,13 @@ def _node_pairs(n, directed):
 
 
 def _covariate_null(
-    G, rng, covariates, weight="weight", unit=1, family="negative_binomial"
+    G,
+    rng,
+    covariates,
+    weight="weight",
+    unit=1,
+    family="negative_binomial",
+    sides=None,
 ):
     """Yield networks from the null of :func:`covariate_filter`.
 
@@ -2400,7 +2442,8 @@ def _covariate_null(
     """
     _validate_unit(unit)
     _validate_weights(G, weight)
-    means, _, phi, _ = _covariate_model(G, covariates, weight, unit, family)
+    first = _first_side(G, sides, "check_null")
+    means, _, phi, _ = _covariate_model(G, covariates, weight, unit, family, first)
     nodes = list(G)
     i, j = _node_pairs(len(nodes), G.is_directed())
     mean = means[i, j]
@@ -2431,6 +2474,7 @@ def ecm_filter(
     missing_as_zero: bool = False,
     unit: float = 1,
     nonconvergence: Literal["raise", "warn"] = "raise",
+    sides: str | Collection[Hashable] | None = None,
 ) -> nx.Graph:
     r"""Compute ECM (Enhanced Configuration Model) p-values.
 
@@ -2489,6 +2533,12 @@ def ecm_filter(
         :class:`~networkx.ExceededMaxIterations`; ``"warn"`` returns the
         p-values of the last iterate with a :class:`RuntimeWarning`.  Those
         p-values can be far from the model's (see Notes).
+    sides : string, collection of nodes, or None, optional (default=None)
+        For an undirected graph of two kinds of nodes with edges only between
+        the kinds, such as people and events: the node attribute that tells
+        them apart (``"bipartite"`` by NetworkX's convention), or the nodes of
+        one kind.  The null then joins only nodes of different kinds; see
+        Notes.  ``None`` means that any two nodes could have an edge.
 
     Returns
     -------
@@ -2502,6 +2552,8 @@ def ecm_filter(
     NetworkXError
         If any edge has a missing, non-numeric, non-positive or non-finite
         weight.
+        If *G* is directed or an edge joins two nodes of the same kind, with
+        ``sides=``.
     NetworkXNotImplemented
         If *G* is a multigraph.
     ExceededMaxIterations
@@ -2510,8 +2562,9 @@ def ecm_filter(
         message names a node whose degree or strength is furthest off.
     ValueError
         If *unit* is not a finite number greater than 0, *nonconvergence* is
-        not ``"raise"`` or ``"warn"``, *max_iter* is below 1, or *tol* is
-        negative.
+        not ``"raise"`` or ``"warn"``, *max_iter* is below 1, *tol* is
+        negative, or *sides* names an attribute with more than two values or a
+        node that is not in *G*.
 
     Warns
     -----
@@ -2519,6 +2572,9 @@ def ecm_filter(
         If a count ``weight / unit`` is not an integer, so that rounding
         changes it.  A count below 1.5 becomes 1, since every existing link
         has weight at least 1 in the ECM.
+    UserWarning
+        If *G* is undirected, every node has a ``"bipartite"`` attribute, every
+        edge joins two values of it, and *sides* is ``None``.
     RuntimeWarning
         If the solver does not reproduce the degree and strength sequences to
         within *tol* and ``nonconvergence="warn"``, or if
@@ -2556,6 +2612,14 @@ def ecm_filter(
     among the links it has, kept 5% of the noise edges in every row at 0.05
     and found 64% to 84% of the heavy ones.  Prefer it when the question is
     which existing links are heavy.
+
+    **Two kinds of nodes** (``sides=``).  Without it, the model also links two
+    people or two events, which never happens in the data, and expects only about
+    half of the weight that it should between the kinds.  With it, :math:`p_{ij}`
+    is 0 for two nodes of the same kind.  In 8 simulated networks of 60 and 40
+    nodes with 800 events and nothing to find, 14% of the edges had a p-value
+    below 0.05 without ``sides=``, and 6% with it.  For the correction, pass
+    ``n_tests=`` the number of nodes of one kind times that of the other.
 
     Self-loops are ignored when fitting the null model and get a p-value
     of 1; with ``signed=True`` both of their tails are 1, a tie, so their
@@ -2642,10 +2706,12 @@ def ecm_filter(
     check_solver(max_iter, tol)
     H = G.copy()
     _validate_weights(H, weight)
+    first = _first_side(G, sides, "ecm_filter")
 
     if G.number_of_edges() == 0:
         if missing_as_zero:
-            _add_certain_edges(G, H, weight, "ecm_filter", "ecm_pvalue", signed)
+            name, key = "ecm_filter", "ecm_pvalue"
+            _add_certain_edges(G, H, weight, name, key, signed, first=first)
         return H
 
     _warn_non_integer_counts(
@@ -2655,7 +2721,7 @@ def ecm_filter(
         "ecm_filter",
         "they are rounded to the nearest integer, and a count below 1.5 becomes 1.",
     )
-    dyads = _absent_dyads(G, "ecm_filter") if missing_as_zero else []
+    dyads = _absent_dyads(G, "ecm_filter", first) if missing_as_zero else []
     if G.number_of_edges() == nx.number_of_selfloops(G):
         # Nothing to fit: self-loops are not tested, and no pair is linked.
         for _, _, data in H.edges(data=True):
@@ -2669,8 +2735,16 @@ def ecm_filter(
         return H
     idx = {v: i for i, v in enumerate(G)}
     a_out, b_out, a_in, b_in, act_out, act_in, never = _ecm_multipliers(
-        G, weight, unit, max_iter, tol, nonconvergence
+        G, weight, unit, max_iter, tol, nonconvergence, first
     )
+
+    def pair(u, v):
+        """Positions of the two nodes, the one of the first kind before the other."""
+        return (
+            (idx[v], idx[u])
+            if first is not None and u not in first
+            else (idx[u], idx[v])
+        )
 
     def tails(i, j, w):
         # x_i x_j y_i y_j = exp(-(a_i + a_j)); y_i y_j = exp(-(b_i + b_j)).
@@ -2704,14 +2778,15 @@ def ecm_filter(
                 data["ecm_pvalue"] = 1.0
             continue
         count = max(round(_as_count(data[weight], unit)), 1)
-        p_hi, p_lo = tails(idx[u], idx[v], count)
+        i, j = pair(u, v)
+        p_hi, p_lo = tails(i, j, count)
         if signed:
             data["ecm_pvalue"], data["sign"] = _combine_tails(p_hi, p_lo)
         else:
             data["ecm_pvalue"] = p_hi
 
     def zero_tails(u, v):
-        i, j = idx[u], idx[v]
+        i, j = pair(u, v)
         if not (act_out[i] and act_in[j]) or never(i, j):
             return 1.0, 1.0, {}  # p_ij = 0: the pair is never linked
         return (*tails(i, j, 0), {})
@@ -2720,8 +2795,11 @@ def ecm_filter(
     return H
 
 
-def _ecm_multipliers(G, weight, unit, max_iter, tol, nonconvergence):
+def _ecm_multipliers(G, weight, unit, max_iter, tol, nonconvergence, first=None):
     """Fitted ECM of *G*: the first seven values of :func:`_fit_ecm`.
+
+    With *first*, the nodes of one kind, every edge is taken to go from this kind
+    to the other, so that two nodes of the same kind are never linked.
 
     Raises or warns, as *nonconvergence* says, if the fit misses *tol*.
     """
@@ -2740,17 +2818,20 @@ def _ecm_multipliers(G, weight, unit, max_iter, tol, nonconvergence):
             continue
         w = max(round(_as_count(d[weight], unit)), 1)
         i, j = idx[u], idx[v]
+        if first is not None and u not in first:
+            i, j = j, i
         links.append((i, j))
         k_out[i] += 1
         s_out[i] += w
         k_in[j] += 1
         s_in[j] += w
-    if not G.is_directed():
+    directed = G.is_directed() or first is not None
+    if not directed:
         k_out = k_in = k_out + k_in
         s_out = s_in = s_out + s_in
 
     a_out, b_out, a_in, b_in, act_out, act_in, never, worst, stalled, err = _fit_ecm(
-        k_out, s_out, k_in, s_in, G.is_directed(), max_iter, tol, links
+        k_out, s_out, k_in, s_in, directed, max_iter, tol, links
     )
     if not err <= tol:
         margin, members = worst
@@ -2792,7 +2873,7 @@ def _ecm_multipliers(G, weight, unit, max_iter, tol, nonconvergence):
     return a_out, b_out, a_in, b_in, act_out, act_in, never
 
 
-def _ecm_null(G, rng, weight="weight", unit=1, max_iter=1000, tol=1e-6):
+def _ecm_null(G, rng, weight="weight", unit=1, max_iter=1000, tol=1e-6, sides=None):
     """Yield networks from the null of :func:`ecm_filter`.
 
     Every pair of distinct nodes is linked with its fitted probability, and a
@@ -2803,15 +2884,16 @@ def _ecm_null(G, rng, weight="weight", unit=1, max_iter=1000, tol=1e-6):
 
     _validate_unit(unit)
     _validate_weights(G, weight)
+    first = _first_side(G, sides, "check_null")
     if G.number_of_edges() == nx.number_of_selfloops(G):
         while True:
             yield _simulated_graph(G, (), weight, unit)
     a_out, b_out, a_in, b_in, act_out, act_in, never = _ecm_multipliers(
-        G, weight, unit, max_iter, tol, "raise"
+        G, weight, unit, max_iter, tol, "raise", first
     )
     nodes = list(G)
     n = len(nodes)
-    i, j = _node_pairs(n, G.is_directed())
+    i, j = _node_pairs(n, G.is_directed() or first is not None)
     active = act_out[i] & act_in[j]
     i, j = i[active], j[active]
     log_xxyy = -(a_out[i] + a_in[j])

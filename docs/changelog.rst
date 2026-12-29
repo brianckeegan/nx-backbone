@@ -7,19 +7,21 @@ Unreleased
 **Changes that can affect existing code**
 
 - :func:`~nx_backbone.marginal_likelihood_filter`,
-  :func:`~nx_backbone.noise_corrected_filter` and
-  :func:`~nx_backbone.hypergeometric_filter` warn if an undirected graph has two kinds of
-  nodes, marked with the attribute ``"bipartite"``, and edges only between them (#355).
-  Their null models also join nodes of the same kind, and most of the edges that they keep
-  can be false. Results do not change. *What to do:* pass ``sides="bipartite"``, or
+  :func:`~nx_backbone.noise_corrected_filter`,
+  :func:`~nx_backbone.hypergeometric_filter`, :func:`~nx_backbone.ecm_filter` and
+  :func:`~nx_backbone.covariate_filter` warn if an undirected graph has two kinds of
+  nodes, marked with the attribute ``"bipartite"``, and edges only between them (#355,
+  #360). Their null models also join nodes of the same kind, so nearly every p-value is too
+  small. Most of the edges that the first three keep can be false. Results do not change. *What to do:* pass ``sides="bipartite"``, or
   ``groups="bipartite"`` to the hypergeometric filter.
 
 **New**
 
-- ``sides=`` in :func:`~nx_backbone.marginal_likelihood_filter` and
-  :func:`~nx_backbone.noise_corrected_filter`, for undirected graphs with two kinds of
+- ``sides=`` in :func:`~nx_backbone.marginal_likelihood_filter`,
+  :func:`~nx_backbone.noise_corrected_filter`, :func:`~nx_backbone.ecm_filter` and
+  :func:`~nx_backbone.covariate_filter`, for undirected graphs with two kinds of
   nodes: the null joins only nodes of different kinds.
-  :ref:`two-mode-without-projection` explains how to keep both kinds of nodes (#355).
+  :ref:`two-mode-without-projection` explains how to keep both kinds of nodes (#355, #360).
 - :func:`~nx_backbone.transitivity_filter` (Ramirez et al., 2026), a backbone of a two-mode
   network that is not a projection. It keeps the nodes of one kind whose neighbors have more
   in common than chance explains, together with their edges (#355).

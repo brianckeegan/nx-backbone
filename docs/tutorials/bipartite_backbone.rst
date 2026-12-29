@@ -420,9 +420,10 @@ can be false. Pass ``sides=``, and count the possible pairs for the correction::
     print(backbone.number_of_edges())   # 1342
 
 ``sides=`` takes the node attribute that tells the kinds apart, or a list of the nodes of
-one kind. It works the same way in :func:`~nx_backbone.noise_corrected_filter`. For
-:func:`~nx_backbone.hypergeometric_filter`, pass ``groups="bipartite"``. All three are for
-undirected graphs here.
+one kind. It works the same way in :func:`~nx_backbone.noise_corrected_filter`,
+:func:`~nx_backbone.covariate_filter` and :func:`~nx_backbone.ecm_filter`. For
+:func:`~nx_backbone.hypergeometric_filter`, pass ``groups="bipartite"``. All of this is for
+undirected graphs.
 
 **Check that the null fits.** For these data it does not. An editor saves many small edits
 in a row, so the edits are not independent. The largest weight is 308, but no more than

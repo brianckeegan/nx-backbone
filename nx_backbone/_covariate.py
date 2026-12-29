@@ -15,17 +15,22 @@ import networkx as nx
 __all__: list[str] = []
 
 
-def pair_values(G, name, values):
+def pair_values(G, name, values, first=None):
     """Covariate *values* as an ``n x n`` array in the node order of *G*.
 
     Every pair of distinct nodes must have a finite value, and an undirected
-    graph a symmetric one; the errors say which pair does not.
+    graph a symmetric one; the errors say which pair does not.  With *first*, the
+    nodes of one kind, two nodes of the same kind need no value and get 0.
     """
     import numpy as np
 
     nodes = list(G)
     n = len(nodes)
     directed = G.is_directed()
+
+    def unused(u, v):
+        return u == v or (first is not None and (u in first) == (v in first))
+
     if isinstance(values, str):
         raise TypeError(
             f"Covariate {name!r} is the string {values!r}. An edge attribute has no "
@@ -33,12 +38,12 @@ def pair_values(G, name, values):
             "function of two nodes, a mapping with every pair, or an n x n table."
         )
     if callable(values):
-        rows = [[0.0 if u == v else values(u, v) for v in nodes] for u in nodes]
+        rows = [[0.0 if unused(u, v) else values(u, v) for v in nodes] for u in nodes]
     elif isinstance(values, Mapping):
         missing = []
 
         def look_up(u, v):
-            if u == v:
+            if unused(u, v):
                 return 0.0
             if (u, v) in values:
                 return values[u, v]
@@ -73,6 +78,9 @@ def pair_values(G, name, values):
             "column for every node."
         )
     np.fill_diagonal(x, 0.0)
+    if first is not None:
+        kind = np.array([v in first for v in nodes])
+        x[kind[:, None] == kind] = 0.0
     bad = np.argwhere(~np.isfinite(x))
     if len(bad):
         u, v = (nodes[k] for k in bad[0])
