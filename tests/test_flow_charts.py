@@ -31,7 +31,6 @@ QUESTIONS = [q for chart in flow.CHARTS.values() for q in chart.questions]
 
 #: Function -> the words that open its row in a table of the page.
 ROWS = {
-    "sdsm": "Two kinds of nodes",
     "mdl_hypergraph_backbone": "Groups of any",
     "correlation_filter": "A correlation matrix",
     "lspar": "Edges without weights",
@@ -44,6 +43,13 @@ ROWS = {
     "marginal_likelihood_filter": "Which pairs interact",
     "disparity_filter": "The edges that are heavier",
 }
+TWO_MODE_ROWS = {
+    "sdsm": "One kind of node: who",
+    "hierarchical_backbone": "One kind of node, from general",
+    "transitivity_filter": "Both kinds, no weights",
+    "marginal_likelihood_filter": "Both kinds, weights that count",
+    "disparity_filter": "Both kinds, other weights",
+}
 
 
 def test_every_method_is_the_first_one_of_its_row():
@@ -53,10 +59,12 @@ def test_every_method_is_the_first_one_of_its_row():
         name, _, answer = " ".join(row.split()).partition(" - ")
         methods = re.findall(r":func:`~nx_backbone\.(\w+)`", answer)
         first[name] = methods[0] if methods else None
-    chart = {a.function for q in flow.CHARTS["choose"].questions for a in q.answers}
-    assert chart == set(ROWS)
-    for function, words in ROWS.items():
-        assert [m for name, m in first.items() if name.startswith(words)] == [function]
+    for name, rows in (("choose", ROWS), ("two-mode", TWO_MODE_ROWS)):
+        answers = [a for q in flow.CHARTS[name].questions for a in q.answers]
+        assert {a.function for a in answers if a.function} == set(rows)
+        for function, words in rows.items():
+            found = [m for name, m in first.items() if name.startswith(words)]
+            assert found == [function]
 
 
 def test_functions_and_labels_exist():
@@ -69,7 +77,8 @@ def test_functions_and_labels_exist():
         else:
             assert f".. _{answer.ref}:\n" in labels
     assert callable(getattr(nb, flow.CHARTS["check"].end_function))
-    assert [q.number for q in QUESTIONS] == list(range(1, len(QUESTIONS) + 1))
+    numbers = [q.number for q in QUESTIONS]
+    assert numbers == ["1", "2", "3", "1a", "1b", "4", "5", "6", "7"]
 
 
 @pytest.mark.parametrize("name", flow.CHARTS)

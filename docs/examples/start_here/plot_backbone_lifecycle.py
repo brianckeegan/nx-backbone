@@ -2,8 +2,8 @@
 The lifecycle of a backbone
 ===========================
 
-This page follows one network from the data to a report, in seven short steps. Two flow
-charts show the way: the first leads from your data to a method, the second from scores to
+This page follows one network from the data to a report, in seven short steps. Flow
+charts show the way: the first leads from your data to a method, the last from scores to
 a report. Dashed boxes are steps back, and one of them is taken here on purpose.
 
 It takes about five minutes. The next tutorial, :ref:`from a hairball to a backbone
@@ -18,7 +18,11 @@ From your data to a method
 
 The chart is a starting point: it names one method for each case.
 :doc:`/user_guide/choosing_method` has the others, and says when they are better. The
-methods for groups of any size return the groups to keep, so they skip the second chart.
+methods for groups of any size return the groups to keep, so they skip the last chart.
+
+If your data have two kinds of nodes, such as people and events, go on here:
+
+.. flow-chart:: two-mode
 
 .. _lifecycle-check:
 

@@ -84,6 +84,9 @@ and rejects too often when they come in bursts.
 Hierarchy or circulation?
 -------------------------
 
+This section is about directed edges. To find a hierarchy in a network of two kinds of
+nodes, see :ref:`two-mode-hierarchy`.
+
 :func:`~nx_backbone.hodge_decomposition` looks at the **net** flow of each pair and
 splits it in two: a hierarchy, in which every node has a position and flow runs from
 lower to higher, and circulation around cycles. It keeps the edges on which the part

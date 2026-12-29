@@ -29,7 +29,7 @@ class Answer:
 
 @dataclass(frozen=True)
 class Question:
-    number: int
+    number: str
     text: str
     answers: tuple[Answer, ...]
     otherwise: str | None = None  # the answer that leads to the next question
@@ -50,10 +50,15 @@ CHARTS = {
         start="Your data",
         questions=(
             Question(
-                1,
+                "1",
                 "What is in your data?",
                 (
-                    Answer("Two kinds of nodes", "sdsm"),
+                    Answer(
+                        "Two kinds of nodes",
+                        text="The chart for\ntwo kinds of nodes",
+                        ref="choosing-two-mode",
+                        onward=False,
+                    ),
                     Answer(
                         "Groups that must\nstay groups",
                         "mdl_hypergraph_backbone",
@@ -65,7 +70,7 @@ CHARTS = {
                 otherwise="Edges with weights",
             ),
             Question(
-                2,
+                "2",
                 "What should the backbone show?",
                 (
                     Answer("The same distances", "metric_backbone"),
@@ -81,11 +86,41 @@ CHARTS = {
                 otherwise="Edges heavier than chance",
             ),
             Question(
-                3,
+                "3",
                 "Do the weights count independent events?",
                 (
                     Answer("Yes, and check_null\nagrees", "marginal_likelihood_filter"),
                     Answer("No, or not sure", "disparity_filter"),
+                ),
+            ),
+        ),
+        end="A graph with scores: go to question 4",
+    ),
+    "two-mode": Chart(
+        title="From two kinds of nodes to a method",
+        start="Two kinds of nodes",
+        questions=(
+            Question(
+                "1a",
+                "What should the backbone have?",
+                (
+                    Answer("One kind, and who\nshares much", "sdsm"),
+                    Answer(
+                        "One kind, from general\nto specific", "hierarchical_backbone"
+                    ),
+                ),
+                otherwise="Both kinds",
+            ),
+            Question(
+                "1b",
+                "Do the edges have weights?",
+                (
+                    Answer("No", "transitivity_filter"),
+                    Answer(
+                        "Yes, counts of\nindependent events",
+                        "marginal_likelihood_filter",
+                    ),
+                    Answer("Yes, other weights", "disparity_filter"),
                 ),
             ),
         ),
@@ -96,7 +131,7 @@ CHARTS = {
         start="A graph with scores",
         questions=(
             Question(
-                4,
+                "4",
                 "What did the method add?",
                 (
                     Answer("A p-value", "threshold_filter"),
@@ -105,7 +140,7 @@ CHARTS = {
                 ),
             ),
             Question(
-                5,
+                "5",
                 "How much is left?",
                 (
                     Answer(
@@ -124,7 +159,7 @@ CHARTS = {
                 otherwise="A useful part",
             ),
             Question(
-                6,
+                "6",
                 "Must certain edges be in it?",
                 (
                     Answer(
@@ -136,7 +171,7 @@ CHARTS = {
                 otherwise="No",
             ),
             Question(
-                7,
+                "7",
                 "Can you rely on it?",
                 (
                     Answer("Compare it with\nanother method", "compare_backbones"),

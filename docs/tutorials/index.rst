@@ -8,7 +8,7 @@ narrative ones are computed when the documentation is built.
 Start here
 ----------
 
-After the :doc:`../quickstart`, read these two in order. The first is short: two flow charts
+After the :doc:`../quickstart`, read these two in order. The first is short: flow charts
 of the whole way, and one network that follows them. The second is a case study that takes
 two weighted networks from a tangled drawing to a reported backbone and explains why each
 step is needed.

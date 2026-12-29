@@ -102,6 +102,7 @@ question to one method, and says when not to use it.
 | [What must survive: distances, connections, diffusion?](https://www.brianckeegan.com/nx-backbone/tutorials/structural_methods.html) | `metric_backbone`, `spanner_backbone`, `maximum_spanning_tree_backbone`, `adaptive_flow_backbone` |
 | [Which edges are inside groups, bridges, or errors?](https://www.brianckeegan.com/nx-backbone/tutorials/proximity_scoring.html) | `jaccard_backbone`, `link_reliability`; without weights, `lspar` |
 | [Who shares more events, papers or votes than expected?](https://www.brianckeegan.com/nx-backbone/tutorials/bipartite_backbone.html) | `sdsm`, `fdsm` |
+| [How do I keep both kinds of nodes, such as people and events, or find a hierarchy?](https://www.brianckeegan.com/nx-backbone/tutorials/bipartite_backbone.html) | `transitivity_filter`, `hierarchical_backbone` |
 | [Which groups of any size matter?](https://www.brianckeegan.com/nx-backbone/tutorials/hypergraph_backbone.html) | `mdl_hypergraph_backbone`, `statistically_validated_hypergraph` |
 | [What lasts in a network over time?](https://www.brianckeegan.com/nx-backbone/tutorials/temporal_backbones.html) | `flatten_temporal`, `persistence` |
 
