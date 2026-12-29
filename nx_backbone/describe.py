@@ -65,6 +65,8 @@ __all__ = ["describe_backbone"]
 
 PACKAGE = "nx-backbone"
 REPOSITORY = "https://github.com/brianckeegan/nx-backbone"
+#: Year in the citation of the package, the same as in the README.
+CITATION_YEAR = 2026
 
 #: Modules whose public functions are helpers rather than backbone methods.
 HELPER_MODULES = frozenset(
@@ -1507,7 +1509,10 @@ def _package_text(version, markdown):
     if markdown:
         title = f"*{title}*"
     url = f"<{REPOSITORY}>" if markdown else REPOSITORY
-    return f"Keegan, B. C. (n.d.). {title} (Version {version}) [Python package]. {url}"
+    return (
+        f"Keegan, B. C. ({CITATION_YEAR}). {title} (Version {version}) "
+        f"[Python package]. {url}"
+    )
 
 
 def _package_bibtex(version):
@@ -1516,6 +1521,7 @@ def _package_bibtex(version):
         "  author = {Keegan, Brian C.},\n"
         "  title = {nx-backbone: Backbone extraction algorithms for "
         "complex networks},\n"
+        f"  year = {{{CITATION_YEAR}}},\n"
         f"  version = {{{version}}},\n"
         f"  url = {{{REPOSITORY}}},\n"
         "  note = {Python package}\n"
@@ -2143,9 +2149,9 @@ def describe_backbone(
 
     Notes
     -----
-    The package is cited without a year ("n.d.") because the version, not
-    the date, identifies the code; ``CITATION.cff`` in the repository
-    carries the same metadata.
+    The package is cited with the year 2026 and the installed version, which
+    identifies the code; ``CITATION.cff`` in the repository carries the same
+    metadata.
 
     Examples
     --------
@@ -2167,11 +2173,11 @@ def describe_backbone(
     correction for multiple comparisons. The backbone retains 9 of 254
     edges (3.5%) and 10 of 77 non-isolated nodes (13.0%), and 17.1% of the
     total edge weight. Backbones were computed with nx-backbone
-    version ... (Keegan, n.d.).
+    version ... (Keegan, 2026).
     <BLANKLINE>
     References
     <BLANKLINE>
-    Keegan, B. C. (n.d.). nx-backbone: Backbone extraction algorithms
+    Keegan, B. C. (2026). nx-backbone: Backbone extraction algorithms
     for complex networks (Version ...) [Python package].
     https://github.com/brianckeegan/nx-backbone
     Serrano, M. A., Boguñá, M., & Vespignani, A. (2009). Extracting the
@@ -2194,6 +2200,7 @@ def describe_backbone(
     @misc{keegan_nx_backbone,
       author = {Keegan, Brian C.},
       title = {nx-backbone: Backbone extraction algorithms for complex networks},
+      year = {2026},
       version = {...},
       url = {https://github.com/brianckeegan/nx-backbone},
       note = {Python package}
@@ -2307,7 +2314,8 @@ def describe_backbone(
             size += _sign_sentence(backbone)
         sentences.append(size)
     sentences.append(
-        f"Backbones were computed with nx-backbone version {version} (Keegan, n.d.)."
+        f"Backbones were computed with nx-backbone version {version} "
+        f"(Keegan, {CITATION_YEAR})."
     )
 
     refs = [REFERENCES[k] for k in keys]

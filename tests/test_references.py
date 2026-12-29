@@ -107,8 +107,9 @@ def test_readme_says_how_to_cite_the_package():
     (bibtex,) = re.findall(r"```bibtex\n(.*?)```", citation, re.S)
     fields = _fields(bibtex)
     package = _fields(describe._package_bibtex("1.0"))
-    assert fields.pop("year") == "2026"
+    assert fields["year"] == "2026"
     assert package.pop("version") and fields == package
+    assert "(2026). " in describe._package_text("1.0", markdown=False)
     cff = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
     assert f'title: "{fields["title"]}"' in cff and fields["url"] in cff
     assert f"(2026). *{fields['title']}*" in citation
