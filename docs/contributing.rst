@@ -1,3 +1,5 @@
+.. _contributing:
+
 Contributing
 ============
 
@@ -165,6 +167,11 @@ Build the documentation locally, treating warnings as errors as CI does::
     make html SPHINXOPTS="-W --keep-going -n"
 
 The built documentation will be in ``docs/_build/html/``.
+
+The *Development* page includes ``compatibility.rst``, ``contributing.rst`` and
+``roadmap.rst``; edit those files, not ``development.rst``. If you move or merge a page,
+add one with the old name to ``docs/_redirects/`` that forwards to the new address, because
+release notes and papers link to it.
 
 The build validates every rendered docstring with numpydoc: each public
 function needs a docstring with a summary, every parameter documented in
@@ -480,7 +487,7 @@ One-time setup:
 4. For anaconda.org uploads, add an ``ANACONDA_TOKEN`` repository secret.
 
 Between 1.0 and 2.0, no function or argument is removed or renamed, and a new argument
-comes last and has a default (:doc:`compatibility`). ``tests/test_compatibility.py`` checks
+comes last and has a default (:ref:`compatibility`). ``tests/test_compatibility.py`` checks
 this against ``tests/public_api_1.0.json``; do not edit that file to make the test pass.
 To rename something, keep the old name with a ``DeprecationWarning``. Put any other change
 that existing code can notice under *Changes that can affect existing code* in the

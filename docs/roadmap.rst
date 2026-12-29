@@ -1,3 +1,5 @@
+.. _roadmap:
+
 Roadmap
 =======
 
@@ -97,7 +99,7 @@ Released in 1.0.0
 -----------------
 
 Released 2026-12-28: a promise that function names and arguments stay until 2.0
-(:doc:`compatibility`), corrections from a review of the whole package, and documentation
+(:ref:`compatibility`), corrections from a review of the whole package, and documentation
 for readers new to backbones. The :doc:`changelog` says which results change.
 
 Stability

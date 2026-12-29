@@ -63,7 +63,7 @@ After that, go by your question:
      - :doc:`tutorials/validating_backbones`, for example
        :func:`~nx_backbone.check_null` and :func:`~nx_backbone.describe_backbone`
 
-The :doc:`glossary` explains the words, such as :term:`p-value` and :term:`null model`, and
+The :ref:`glossary` explains the words, such as :term:`p-value` and :term:`null model`, and
 the :doc:`API reference <api/index>` lists every function by module. All functions have
 type annotations, and those that take and return graphs can run on NetworkX backends
 (:doc:`user_guide/backends`).
@@ -74,8 +74,6 @@ type annotations, and those that take and return graphs can run on NetworkX back
 
    install
    quickstart
-   concepts
-   glossary
 
 .. toctree::
    :maxdepth: 2
@@ -99,7 +97,4 @@ type annotations, and those that take and return graphs can run on NetworkX back
    :maxdepth: 1
    :caption: Development
 
-   compatibility
-   changelog
-   roadmap
-   contributing
+   development

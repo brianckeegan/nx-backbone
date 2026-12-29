@@ -1,10 +1,20 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+**Documentation**
+
+- The top bar shows all six parts of the documentation, and no longer hides the tutorials
+  and the API reference under *More*. :doc:`concepts` includes the glossary, and
+  :doc:`development` has the versions, contributing and roadmap pages in one. Links to the
+  old pages still work (#347).
+
 Version 1.0.0 (2026-12-28)
 --------------------------
 
-From this version on, function names and arguments stay until 2.0; :doc:`compatibility` says
+From this version on, function names and arguments stay until 2.0; :ref:`compatibility` says
 what can still change. No function or argument was removed or renamed since 0.6.0.
 
 The other changes are corrections from a review of the whole package, and documentation. For
@@ -116,7 +126,7 @@ they do not.
   - **New:** :doc:`user_guide/your_data`, from a table, a matrix or correlations to a
     graph (#316); :ref:`own-network`, from a CSV file to a saved backbone (#319);
     :ref:`empty-or-full`, for a backbone that has no edges or nearly all (#323); and a
-    :doc:`glossary` (#327).
+    :ref:`glossary` (#327).
   - **Start here:** all pages name the same four to read first (#329). The Quickstart shows
     what it prints (#317), :doc:`user_guide/choosing_method` starts with an ordinary
     weighted network (#321), :doc:`concepts` puts reading a p-value first (#333), and the
@@ -837,7 +847,7 @@ next two sections. There is no 0.3.1 release: its changes are part of this one.
   ``page-figure`` directive, which can also reuse a method-gallery figure;
   the first one is on :doc:`user_guide/workflow`. A new test requires a
   figure on every how-to and user-guide page, with the pages still to do
-  listed explicitly. :doc:`contributing` explains how to write figures.
+  listed explicitly. :ref:`contributing` explains how to write figures.
 - Figures on six how-to tutorials (#121): the disparity p-value distribution
   and the eight statistical backbones' sizes
   (:doc:`tutorials/statistical_backbone`), the structural backbones' edges,
@@ -955,11 +965,11 @@ next two sections. There is no 0.3.1 release: its changes are part of this one.
   release tag, after checking its setuptools-scm version, so a failed release
   run can be finished from a fixed workflow (a re-run uses the workflow file
   as it was at the tag). A manual run without ``tag`` stays a dry run.
-  :doc:`contributing` explains how.
+  :ref:`contributing` explains how.
 - The old documentation address, ``/networkx_backbone/``, redirects to the
   same pages under ``/nx-backbone/`` after the rename in 0.3.0, keeping the
   query and the anchor (#138).
-- :doc:`contributing` explains the ``v*`` tag rule that the ``github-pages``
+- :ref:`contributing` explains the ``v*`` tag rule that the ``github-pages``
   environment needs so a release run can deploy the docs (#120); without it
   the 0.3.0 docs deploy was refused and was run by hand.
 - The workflows pin every GitHub Action to a commit, with Dependabot to update
@@ -981,7 +991,7 @@ code review that checked every method against its paper, and checks p-values
 and backbones against R ``backbone`` 3.0.4 and netbone, which they now match
 (signed backbones included) except where the documented conventions differ.
 **Several methods now return different results**; see *Changes in results*
-below. Open work is tracked in the :doc:`roadmap` and in GitHub issues.
+below. Open work is tracked in the :ref:`roadmap` and in GitHub issues.
 
 **Renamed (breaking)**
 
@@ -1703,7 +1713,7 @@ Davis counts are significant woman-woman pairs at alpha = 0.05.
   longer upload (they had published ``0.2.0.post1.dev9``). The conda recipe
   takes its version from the tag instead of a hardcoded 0.1.0. The
   ``Development Status`` classifier is now ``4 - Beta`` (#16).
-- New :doc:`roadmap`; full numpydoc sections for the bipartite, hypergraph,
+- New :ref:`roadmap`; full numpydoc sections for the bipartite, hypergraph,
   and structural APIs; corrected citations (Van Nuffel, 2007; Lü et
   al., 2009; Lindner et al., 2015); the docs version is taken from the package
   metadata.

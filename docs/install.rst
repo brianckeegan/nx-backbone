@@ -38,7 +38,7 @@ From source on GitHub
 ---------------------
 
 These commands need Git. The latest development version has changes that are not
-in a release yet and may still change (:doc:`compatibility`)::
+in a release yet and may still change (:ref:`compatibility`)::
 
     pip install "nx-backbone @ git+https://github.com/brianckeegan/nx-backbone.git"
 
@@ -55,7 +55,7 @@ To change the code, install an editable copy with the test dependencies::
     pip install -e ".[test]"
     pytest
 
-See :doc:`contributing` for the documentation and lint tools.
+See :ref:`contributing` for the documentation and lint tools.
 
 Upgrading from networkx-backbone
 --------------------------------

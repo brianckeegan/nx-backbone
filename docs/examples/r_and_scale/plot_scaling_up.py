@@ -512,7 +512,7 @@ figures.show(
 # - The API pages :doc:`/api/convert` (:func:`~nx_backbone.to_graph`),
 #   :doc:`/api/statistical` and :doc:`/api/bipartite`.
 # - The ``asv`` benchmark suite in ``benchmarks/``, described in
-#   :doc:`/contributing`, for timing a change.
+#   :ref:`contributing`, for timing a change.
 #
 # References
 # ----------
