@@ -607,7 +607,8 @@ def check_null(
         ``"simulated"``, for a histogram or a box plot.
     **null_kwargs : dict
         The arguments of *method* that change its null: ``unit``; ``sides`` of
-        :func:`marginal_likelihood_filter` and :func:`noise_corrected_filter`;
+        :func:`marginal_likelihood_filter`, :func:`noise_corrected_filter`,
+        :func:`covariate_filter` and :func:`ecm_filter`;
         ``groups`` and ``self_loops`` of :func:`hypergeometric_filter`;
         ``covariates`` and ``family`` of :func:`covariate_filter`;
         ``max_iter`` and ``tol`` of :func:`ecm_filter`; ``agent_nodes`` of the
@@ -707,7 +708,8 @@ def check_null(
     - ``covariate_filter``: independent negative binomial or Poisson counts
       with the fitted means.
     - ``ecm_filter``: independent links with the fitted probabilities, and
-      geometric weights.
+      geometric weights.  With ``sides=``, both join only nodes of different
+      kinds.
     - ``gloss_filter``: the links of *G*, with weights drawn from the
       observed ones.
     - ``sdsm``: independent cells with the :func:`bicm` probabilities.
@@ -848,7 +850,10 @@ def check_null(
         observed.add_edges_from(sorted(edges, key=lambda e: (rank[e[0]], rank[e[1]])))
         if "covariates" in null_kwargs:  # arrays follow the order of G
             order = [i for i, _ in sorted(enumerate(G), key=lambda e: rank[e[1]])]
-            tables = statistical._covariate_tables(G, null_kwargs["covariates"])
+            sides, first = null_kwargs.get("sides"), None
+            if sides is not None:
+                first = statistical._first_side(G, sides, "check_null")
+            tables = statistical._covariate_tables(G, null_kwargs["covariates"], first)
             null_kwargs["covariates"] = {
                 name: x[np.ix_(order, order)] for name, x in tables.items()
             }

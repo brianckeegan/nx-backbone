@@ -1663,7 +1663,12 @@ def _model_sentences(name, params, backbone, md):
                 "Instead of the binomial approximation, the p-values were computed "
                 "with the exact distribution of the number of shared hyperedges."
             )
-    if name in ("marginal_likelihood_filter", "noise_corrected_filter"):
+    if name in (
+        "marginal_likelihood_filter",
+        "noise_corrected_filter",
+        "covariate_filter",
+        "ecm_filter",
+    ):
         if params.pop("sides", None) is not None:
             sentences.append(
                 "The network has two kinds of nodes, and the null model joined only "

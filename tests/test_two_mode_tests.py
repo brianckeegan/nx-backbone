@@ -1,4 +1,4 @@
-"""Significance tests on undirected graphs with two kinds of nodes (#355).
+"""Significance tests on undirected graphs with two kinds of nodes (#355, #360).
 
 With ``sides=`` (or ``groups=``) the null joins only nodes of different kinds, so the
 results equal those of the graph whose edges all go from one kind to the other.
@@ -137,6 +137,110 @@ def test_sides_as_nodes_and_errors(name):
     G.nodes[people[0]]["bipartite"] = 2
     with pytest.raises(ValueError, match="two values"):
         method(G, sides="bipartite")
+
+
+def _distance(u, v):
+    """A covariate that has no value for two nodes of the same kind."""
+    assert u[0] != v[0]
+    person, event = sorted((u, v), reverse=True)
+    return (int(person[1:]) * 7 + int(event[1:]) * 3) % 11 / 10
+
+
+#: Filters whose fit has to know the two kinds, and their arguments.
+FITTED = {
+    "ecm_filter": ("ecm_pvalue", {}),
+    "covariate_filter": ("covariate_pvalue", {"covariates": {"d": _distance}}),
+}
+
+
+@pytest.mark.parametrize("signed", [False, True])
+@pytest.mark.parametrize("name", FITTED)
+def test_fitted_nulls_equal_the_graph_with_directed_edges(name, signed):
+    _, kwargs = FITTED[name]
+    D, _ = _network(0, planted=5, events=800)
+    # Edges stored in both orders: which node comes first must not matter.
+    G = nx.Graph()
+    G.add_nodes_from(reversed(list(D.nodes(data=True))))
+    G.add_edges_from((v, u, d) for u, v, d in D.edges(data=True))
+    method = getattr(nb, name)
+    H = method(G, sides="bipartite", signed=signed, missing_as_zero=True, **kwargs)
+    assert H.number_of_edges() == SIZES[0] * SIZES[1]
+    if kwargs:
+        kwargs = {
+            "covariates": {"d": lambda u, v: 0 if u[0] == v[0] else _distance(u, v)}
+        }
+    expected = method(D, signed=signed, missing_as_zero=True, **kwargs)
+    for u, v in ((f"p{i}", f"e{j}") for i in range(SIZES[0]) for j in range(SIZES[1])):
+        for k, value in expected.edges[u, v].items():
+            assert H.edges[u, v][k] == pytest.approx(value, rel=1e-5, abs=1e-9), k
+
+
+def test_false_and_found_edges_of_fitted_nulls():
+    false = {False: [], True: []}
+    found = {False: [], True: []}
+    for seed in range(8):
+        quiet = _network(seed, events=800)[0].to_undirected()
+        D, heavier = _network(seed, planted=40)
+        for right in (False, True):
+            sides = {"sides": "bipartite"} if right else {}
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                H = nb.ecm_filter(quiet, **sides)
+                K = nb.covariate_filter(D.to_undirected(), {}, **sides)
+            false[right].append(
+                np.mean([p < 0.05 for *_, p in H.edges(data="ecm_pvalue")])
+            )
+            kept = nb.threshold_filter(
+                K, "covariate_pvalue", 0.05, mtc="bh", n_tests=SIZES[0] * SIZES[1]
+            )
+            assert _ordered(kept) <= heavier
+            found[right].append(len(_ordered(kept)) / len(heavier))
+    # The docstrings say 14% and 6%, and 10% and 65%.
+    assert np.mean(false[False]) == pytest.approx(0.14, abs=0.02)
+    assert np.mean(false[True]) == pytest.approx(0.06, abs=0.02)
+    assert np.mean(found[False]) == pytest.approx(0.10, abs=0.03)
+    assert np.mean(found[True]) == pytest.approx(0.65, abs=0.03)
+
+
+@pytest.mark.parametrize("name", FITTED)
+def test_fitted_nulls_warn_and_check(name):
+    _, kwargs = FITTED[name]
+    G = _network(2, events=800)[0].to_undirected()
+    if kwargs:
+        kwargs = {"covariates": {}}
+    with pytest.warns(UserWarning, match="sides='bipartite'"):
+        getattr(nb, name)(G, **kwargs)
+    with pytest.raises(nx.NetworkXError, match="same kind"):
+        getattr(nb, name)(G, sides=["p0"], **kwargs)
+
+    def same_kind(H):
+        return sum(u[0] == v[0] for u, v in H.edges)
+
+    options = {"statistics": ["edges", same_kind], "n_simulations": 19, "seed": 1}
+    kwargs = FITTED[name][1]
+    fit = nb.check_null(G, name, sides="bipartite", **kwargs, **options)
+    assert fit["same_kind"]["high"] == 0
+    assert fit["edges"]["low"] <= fit["edges"]["observed"] <= fit["edges"]["high"]
+    text = nb.describe_backbone(name, alpha=0.05, sides="bipartite")
+    assert "two kinds of nodes" in text and "sides" not in text
+
+
+def test_covariates_of_two_kinds_as_mapping_and_table():
+    G = _network(1, events=800)[0].to_undirected()
+    nodes = list(G)
+    cross = {(u, v): _distance(u, v) for u in nodes for v in nodes if u[0] > v[0]}
+    table = np.full((len(nodes),) * 2, np.nan)
+    for (u, v), x in cross.items():
+        i, j = nodes.index(u), nodes.index(v)
+        table[i, j] = table[j, i] = x
+    first, *others = (
+        dict(nb.covariate_filter(G, {"d": x}, sides="bipartite").edges)
+        for x in (_distance, cross, table)
+    )
+    assert all(other == first for other in others)
+    del cross["p0", "e0"]
+    with pytest.raises(ValueError, match="no value for 1 pairs"):
+        nb.covariate_filter(G, {"d": cross}, sides="bipartite")
 
 
 def test_edges_without_weight_left():
