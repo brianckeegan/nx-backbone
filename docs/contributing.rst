@@ -3,7 +3,10 @@
 Contributing
 ============
 
-Contributions to ``nx-backbone`` are welcome.
+Contributions to ``nx-backbone`` are welcome. Coding agents, and people who work with them,
+should first read `AGENTS.md
+<https://github.com/brianckeegan/nx-backbone/blob/main/AGENTS.md>`__. It has the rules that are
+easy to miss.
 
 Development setup
 -----------------
