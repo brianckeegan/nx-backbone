@@ -145,8 +145,9 @@ Decide first whether the backbone should have one kind of node or both.
      - :func:`~nx_backbone.disparity_filter`, or a structural method such as
        :func:`~nx_backbone.maximum_spanning_tree_backbone`.
 
-Scores that count shared neighbors, such as :func:`~nx_backbone.jaccard_backbone`, do not
-work here if both kinds stay: a person and an event never share a neighbor. The tutorial
+Scores that count shared neighbors, such as :func:`~nx_backbone.jaccard_backbone`, need
+``sides=`` here, because a person and an event never share a neighbor. They then find the
+edges inside groups (:ref:`two-mode-neighbor-scores`). The tutorial
 :doc:`../tutorials/bipartite_backbone` has an example of each row, and
 :ref:`a list of the methods that work <two-mode-which-methods>`.
 
@@ -431,9 +432,8 @@ in the network always stay connected. :doc:`workflow` names the attribute that
 each method adds.
 
 Most of these methods also work in a network with two kinds of nodes, such as people and
-events, without a projection. Tests for counts need the argument ``sides=`` there, and scores
-that count shared neighbors do not work. :ref:`two-mode-which-methods` goes through all of
-them.
+events, without a projection. Tests for counts and scores that count shared neighbors need
+the argument ``sides=`` there. :ref:`two-mode-which-methods` goes through all of them.
 
 .. csv-table:: Edges that stand out from a null model or from the other weights
    :header: Method, Keeps, Weights, Directed, Connected

@@ -17,8 +17,8 @@ Unreleased
 - :func:`~nx_backbone.jaccard_backbone` and the other eight scores that count shared neighbors,
   :func:`~nx_backbone.lspar`, and :func:`~nx_backbone.sparsify` with ``escore="jaccard"`` or
   ``"triangles"`` warn for the same graphs, because every edge then gets the same score (#360).
-  Results do not change. *What to do:* score a projection onto one kind of node, or choose
-  another method from :ref:`two-mode-which-methods`.
+  Results do not change. *What to do:* pass ``sides="bipartite"``, or score a projection onto
+  one kind of node. For :func:`~nx_backbone.sparsify`, use ``escore="quadrangles"``.
 
 **New**
 
@@ -33,6 +33,10 @@ Unreleased
 - ``sides=`` in :func:`~nx_backbone.modularity_backbone`, for undirected graphs with two kinds
   of nodes: the modularity of Barber (2007), which expects edges only between the kinds
   (#360).
+- ``sides=`` in :func:`~nx_backbone.jaccard_backbone`, the other eight scores that count
+  shared neighbors, and :func:`~nx_backbone.lspar`: in a network with two kinds of nodes, each
+  end of an edge is compared with the other neighbors of the other end (Zhang et al., 2008).
+  :ref:`two-mode-neighbor-scores` has an example (#355).
 - ``weight_exponent=`` in :func:`~nx_backbone.s_core_backbone`: cores in which the number of edges
   counts as well as their weight (Opsahl et al., 2010), so that one very heavy edge does not
   make a core of its own (#371).
