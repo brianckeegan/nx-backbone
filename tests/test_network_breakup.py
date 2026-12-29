@@ -127,7 +127,7 @@ def test_findings_follow_from_the_results(page):
     needed = {method: _middle("edges90", method) for method in (*SCORED, "random")}
     salience, lans = "high_salience_skeleton", "lans_filter"
     assert sorted(needed, key=needed.get)[:2] in ([salience, lans], [lans, salience])
-    assert f"`~nx_backbone.{lans}` comes close with {needed[lans]:.0%}" in text
+    assert f"`~nx_backbone.{lans}` is next with {needed[lans]:.0%}" in text
     in_pieces = ("drug_classes", "social_networks_journal")
     each = {
         (r["method"], r["network"]): f"{float(r['edges90']):.0%}"

@@ -1,9 +1,9 @@
 """
 Networks to try the methods on, and to compare them with.
 
-Thirteen networks from biology, society, infrastructure and language ship with the
+Fourteen networks from biology, society, infrastructure and language ship with the
 package as CSV files, so that they load without an internet connection: six
-weighted graphs, five bipartite graphs and two hypergraphs.  Their weights are
+weighted graphs, six bipartite graphs and two hypergraphs.  Their weights are
 counts, flows, capacities, shares and similarities.  None has more than 12,000
 edges.
 
@@ -136,6 +136,7 @@ def dataset_info(name: str | None = None) -> dict[str, Any]:
     us_senators: bipartite graph, 7519 edges
     sp500_boards: bipartite graph, 5435 edges
     country_languages: bipartite graph, 1579 edges
+    southern_women: bipartite graph, 89 edges
     >>> nb.dataset_info("us_airports")["weight"]
     'Seats on scheduled flights between two airports, both directions'
     """
@@ -153,7 +154,7 @@ def load_dataset(name: str) -> nx.Graph:
         ``"c_elegans"``, ``"florida_bay"``, ``"cs_faculty_hiring"``,
         ``"us_airports"``, ``"power_grid"``, ``"shakespeare_sonnets"``,
         ``"social_networks_journal"``, ``"wikipedia_editors"``, ``"us_senators"``,
-        ``"sp500_boards"`` or ``"country_languages"``.
+        ``"sp500_boards"``, ``"country_languages"`` or ``"southern_women"``.
         :func:`dataset_info` describes them.
 
     Returns
@@ -165,9 +166,8 @@ def load_dataset(name: str) -> nx.Graph:
         :func:`dataset_info`, with the citation and the license.
 
         In a bipartite graph, the node attribute ``"bipartite"`` is 0 for the
-        authors, articles, senators, companies and countries, and 1 for the
-        papers, editors, committees, directors and languages, as in
-        ``networkx.davis_southern_women_graph``.
+        authors, articles, senators, companies, countries and women, and 1 for
+        the papers, editors, committees, directors, languages and events.
 
     Raises
     ------

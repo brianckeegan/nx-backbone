@@ -163,7 +163,7 @@ backbone = nb.threshold_filter(H, "n_obs", 3, mode="above")
 </picture>
 
 The senators and the editors are two of the
-[thirteen example networks](https://www.brianckeegan.com/nx-backbone/user_guide/datasets.html) in the package. Each has its own
+[fourteen example networks](https://www.brianckeegan.com/nx-backbone/user_guide/datasets.html) in the package. Each has its own
 source, citation and license, which the package's license does not replace.
 
 ## Contributing

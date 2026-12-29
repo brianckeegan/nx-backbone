@@ -26,6 +26,9 @@ Unreleased
 - :func:`~nx_backbone.hierarchical_backbone` (Jo et al., 2020), which finds a hierarchy among
   the nodes of one kind in a two-mode network: directed edges from general to specific nodes
   (#355).
+- A fourteenth example network, ``southern_women``: the 18 women and 14 social events of Davis
+  et al. (1941), as in NetworkX. The :doc:`benchmarks <user_guide/network_benchmark>` and
+  :doc:`drawings <user_guide/network_drawings>` include it.
 
 **Documentation**
 
