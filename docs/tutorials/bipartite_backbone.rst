@@ -408,6 +408,21 @@ the structural methods, such as :func:`~nx_backbone.metric_backbone`,
 :func:`~nx_backbone.maximum_spanning_tree_backbone` and
 :func:`~nx_backbone.strongest_n_ties`.
 
+**Choose whose view counts.** Most of the 6,391 editors have one edge, and every article has
+several. If every node selects its three strongest edges, nearly all edges stay (9,334),
+because the editors select theirs too. With ``only=``, one kind of node selects. In this
+network the attribute ``"bipartite"`` is 0 for articles, so this gives the three main
+editors of each article, and all that are tied for third place::
+
+    H = nb.strongest_n_ties(B, n=3, only=0)
+    backbone = nb.boolean_filter(H, "strongest_n_ties_keep")
+    print(backbone.number_of_edges())   # 1043
+
+``only=`` works the same way in :func:`~nx_backbone.disparity_filter`, where an edge is then
+tested only as a share of the article's edits, and in
+:func:`~nx_backbone.node_degree_filter`, for example for editors of at least three articles.
+If another attribute tells the kinds apart, name it with ``sides=``.
+
 **Tests for counts must know the two kinds.** Otherwise their null model also joins two
 people or two events, which cannot happen in the data, and most of the edges that they keep
 can be false. Pass ``sides=``, and count the possible pairs for the correction::

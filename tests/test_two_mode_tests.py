@@ -302,11 +302,13 @@ def test_page_prints_what_it_says(start, end, printed, capsys):
 
 
 def test_page_example():
-    first, second, check = _page_blocks("Edges with weights", "Edges without weights")
+    first, view, second, check = _page_blocks(
+        "Edges with weights", "Edges without weights"
+    )
     space = {"nb": nb}
     with warnings.catch_warnings():
         warnings.simplefilter("error")
-        for block in (first, second):
+        for block in (first, view, second):
             code = textwrap.dedent(block)
             exec(code, space)
             stated = int(re.search(r"\)   # (\d+)$", code, re.MULTILINE)[1])

@@ -81,6 +81,8 @@ from nx_backbone._typing import not_implemented_for, py_random_state
 from nx_backbone._weights import python_weights
 
 if TYPE_CHECKING:
+    from collections.abc import Hashable
+
     from nx_backbone._typing import Seed
 
 __all__ = [
@@ -327,7 +329,12 @@ def global_threshold_filter(
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
 def strongest_n_ties(
-    G: nx.Graph, n: int = 1, weight: str | None = "weight", rule: str = "either"
+    G: nx.Graph,
+    n: int = 1,
+    weight: str | None = "weight",
+    rule: str = "either",
+    sides: str = "bipartite",
+    only: Hashable | None = None,
 ) -> nx.Graph:
     """Score edges by strongest-*n* membership per node.
 
@@ -359,6 +366,15 @@ def strongest_n_ties(
           the source ranks its out-edges and the target its in-edges, so an
           edge is kept if it is among the source's top *n* out-edges and the
           target's top *n* in-edges.
+    sides : string, optional (default="bipartite")
+        Node attribute that tells the two kinds of nodes apart.  Only used
+        with *only*.
+    only : optional (default=None)
+        For an undirected graph of two kinds of nodes with edges only between
+        the kinds: the value of the attribute *sides* of the nodes that
+        select edges, as in "the three main editors of each article".  The
+        other nodes select none.
+        ``None`` means both kinds, and any other graph.
 
     Returns
     -------
@@ -369,10 +385,14 @@ def strongest_n_ties(
     Raises
     ------
     ValueError
-        If *n* < 1 or *rule* is unknown.
+        If *n* < 1 or *rule* is unknown; if ``rule="both"`` is used with
+        *only*; or if no node has the value *only*, or the attribute has more
+        than two values.
     NetworkXError
         If an edge has no *weight* attribute or a weight that is not a
         finite number.
+        If *G* is directed, a node has no attribute *sides*, or an edge joins
+        two nodes of the same kind, with ``only=``.
     NetworkXNotImplemented
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
@@ -429,20 +449,38 @@ def strongest_n_ties(
     >>> H = strongest_n_ties(G, n=1, rule="both")
     >>> sorted(boolean_filter(H, "strongest_n_ties_keep").edges())
     [('a', 'b')]
+
+    The two women who came most often to each of two events:
+
+    >>> B = nx.Graph()
+    >>> B.add_nodes_from(["Eva", "Ida", "Ruth"], bipartite=0)
+    >>> B.add_nodes_from(["club", "party"], bipartite=1)
+    >>> B.add_weighted_edges_from([
+    ...     ("Eva", "club", 9), ("Ida", "club", 7), ("Ruth", "club", 2),
+    ...     ("Ruth", "party", 1),
+    ... ])
+    >>> H = strongest_n_ties(B, n=2, only=1)
+    >>> sorted(boolean_filter(H, "strongest_n_ties_keep").edges())
+    [('Eva', 'club'), ('Ida', 'club'), ('Ruth', 'party')]
     """
     if not n >= 1:  # also refuses NaN
         raise ValueError("n must be >= 1")
     if rule not in ("either", "both"):
         raise ValueError(f"rule must be 'either' or 'both', got {rule!r}")
+    if only is not None and rule == "both":
+        raise ValueError("rule='both' needs both kinds of nodes to select; omit only=")
     if weight is not None:
         _check_weights(G, weight, "strongest_n_ties")
+    from nx_backbone.statistical import _only_side
+
+    chosen, _ = _only_side(G, sides, only, "strongest_n_ties")
 
     def _selected(adj):
         """Pairs ``(u, v)`` where ``v`` is among the top *n* of ``adj[u]``."""
         pairs = set()
         # Only weights are compared, so mixed-type node labels are never
         # compared and adjacency order cannot affect the result.
-        for u in G.nodes():
+        for u in G if chosen is None else chosen:
             nbrs = [
                 (_number(data.get(weight, 0)), v)
                 for v, data in adj[u].items()
@@ -803,7 +841,12 @@ def edge_betweenness_filter(
 
 @not_implemented_for("multigraph")
 @_dispatchable
-def node_degree_filter(G: nx.Graph, min_degree: int = 1) -> nx.Graph:
+def node_degree_filter(
+    G: nx.Graph,
+    min_degree: int = 1,
+    sides: str = "bipartite",
+    only: Hashable | None = None,
+) -> nx.Graph:
     """Score nodes and edges by a minimum node-degree criterion.
 
     Parameters
@@ -812,6 +855,15 @@ def node_degree_filter(G: nx.Graph, min_degree: int = 1) -> nx.Graph:
         A NetworkX graph.
     min_degree : int, optional (default=1)
         Minimum degree required for a node to be retained.
+    sides : string, optional (default="bipartite")
+        Node attribute that tells the two kinds of nodes apart.  Only used
+        with *only*.
+    only : optional (default=None)
+        For an undirected graph of two kinds of nodes with edges only between
+        the kinds: the value of the attribute *sides* of the nodes that
+        need the minimum degree, such as editors of at least three articles.
+        The other nodes are all retained.
+        ``None`` means both kinds, and any other graph.
 
     Returns
     -------
@@ -822,7 +874,11 @@ def node_degree_filter(G: nx.Graph, min_degree: int = 1) -> nx.Graph:
     Raises
     ------
     ValueError
-        If ``min_degree`` is negative.
+        If ``min_degree`` is negative; or if no node has the value *only*, or
+        the attribute has more than two values.
+    NetworkXError
+        If *G* is directed, a node has no attribute *sides*, or an edge joins
+        two nodes of the same kind, with ``only=``.
     NetworkXNotImplemented
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
@@ -850,7 +906,14 @@ def node_degree_filter(G: nx.Graph, min_degree: int = 1) -> nx.Graph:
     if not min_degree >= 0:  # also refuses NaN
         raise ValueError("min_degree must be >= 0")
     H = G.copy()
-    keep_nodes = {n for n, deg in G.degree() if deg >= min_degree}
+    from nx_backbone.statistical import _only_side
+
+    chosen, _ = _only_side(G, sides, only, "node_degree_filter")
+    keep_nodes = {
+        n
+        for n, deg in G.degree()
+        if deg >= min_degree or (chosen is not None and n not in chosen)
+    }
     for n in H.nodes():
         H.nodes[n]["node_degree_keep"] = n in keep_nodes
     for u, v, data in H.edges(data=True):

@@ -256,6 +256,29 @@ def _first_side(G, sides, func_name):
     return first
 
 
+def _only_side(G, sides, only, func_name):
+    """``(chosen, first)``: the nodes with the value *only*, and :func:`_first_side`.
+
+    *chosen* is ``None`` if *only* is: the rule then applies to every node.
+    """
+    if only is None:
+        return None, None
+    if not isinstance(sides, str):
+        raise TypeError(
+            f"{func_name}: with only=, sides must be the name of a node attribute, "
+            f"not {type(sides).__name__}."
+        )
+    first = _first_side(G, sides, func_name)
+    side = dict(G.nodes(data=sides))
+    chosen = {v for v in G if side[v] == only}
+    if len(G) and not chosen:
+        values = " and ".join(map(repr, dict.fromkeys(side.values())))
+        raise ValueError(
+            f"{func_name}: no node has {sides!r} = {only!r}; the values are {values}."
+        )
+    return chosen, first
+
+
 def _absent_dyads(G, func_name, first=None):
     """List the node pairs of *G* that have no edge (``missing_as_zero``).
 
@@ -340,6 +363,8 @@ def disparity_filter(
     signed: bool = False,
     missing_as_zero: bool = False,
     a: float | str = 1.0,
+    sides: str = "bipartite",
+    only: Hashable | None = None,
 ) -> nx.Graph:
     r"""Compute disparity filter p-values for each edge.
 
@@ -386,6 +411,15 @@ def disparity_filter(
         uniform null of [1]_.  Values above 1 tolerate more heterogeneous weights than
         the uniform null.  ``"ml"`` fits *a* by maximum likelihood and
         stores it in ``H.graph["disparity_a"]`` (see Notes).
+    sides : string, optional (default="bipartite")
+        Node attribute that tells the two kinds of nodes apart.  Only used
+        with *only*.
+    only : optional (default=None)
+        For an undirected graph of two kinds of nodes with edges only between
+        the kinds: the value of the attribute *sides* of the nodes whose
+        view counts.  An edge is then tested only as a share of the weight of
+        its node of this kind, such as the edits of an article; see Notes.
+        ``None`` means both kinds, and any other graph.
 
     Returns
     -------
@@ -402,11 +436,14 @@ def disparity_filter(
     NetworkXError
         If any edge has a missing, non-numeric, non-positive or non-finite
         weight.
+        If *G* is directed, a node has no attribute *sides*, or an edge joins
+        two nodes of the same kind, with ``only=``.
     NetworkXNotImplemented
         If *G* is a multigraph.  Collapse parallel edges first with
         :func:`~nx_backbone.multigraph_to_weighted`.
     ValueError
-        If *a* is not ``"ml"`` or a finite number greater than 0.
+        If *a* is not ``"ml"`` or a finite number greater than 0; or if no node
+        has the value *only*, or the attribute has more than two values.
 
     Warns
     -----
@@ -487,6 +524,14 @@ def disparity_filter(
     holds: about 0.08 at :math:`\alpha = 0.05` on 8-regular graphs with
     independent exponential weights (``tests/test_calibration.py``).
 
+    **Two kinds of nodes** (``only=``).  In a two-mode network, the two ends of
+    an edge ask different questions: is this editor important for the article,
+    and is this article important for the editor?  With *only*, one of them is
+    asked, and its p-value is used as it is, without taking the smaller of two.
+    ``a="ml"`` is then fitted to the nodes of this kind.  An edge of a node of
+    this kind with no other edge has a p-value of 1.  With
+    ``missing_as_zero=True``, only pairs of different kinds are tested.
+
     **Comparison with R backbone.**  The one-tailed p-values equal R
     ``backbone::disparity`` and netbone ``disparity``.  For ``signed=True`` R
     takes the lower tail as ``1 - upper``, the complement of the combined
@@ -545,6 +590,7 @@ def disparity_filter(
 
     H = G.copy()
     _validate_weights(H, weight)
+    chosen, first = _only_side(G, sides, only, "disparity_filter")
 
     s_out, s_in = strengths(G, weight)
     if G.is_directed():
@@ -554,7 +600,7 @@ def disparity_filter(
         k_out = k_in = dict(G.degree())
 
     if a == "ml":
-        a_value = _disparity_ml_a(G, weight)
+        a_value = _disparity_ml_a(G, weight, chosen)
         H.graph["disparity_a"] = a_value
     else:
         a_value = float(a)
@@ -572,6 +618,9 @@ def disparity_filter(
             return table[(w, s, k)]
 
     def tails(u, v, w):
+        if chosen is not None:
+            # The rule of one kind of node: both ends stand for that node.
+            u = v = u if u in chosen else v
         if w == 0:
             # missing_as_zero: from an endpoint of degree >= 2 a share of 0
             # has upper tail 1 and lower tail 0 for every a.
@@ -585,7 +634,7 @@ def disparity_filter(
 
     # Without edges no pair can be tested.
     tested = missing_as_zero and G.number_of_edges() > 0
-    dyads = _absent_dyads(G, "disparity_filter") if tested else []
+    dyads = _absent_dyads(G, "disparity_filter", first) if tested else []
 
     for u, v, data in H.edges(data=True):
         p_hi, p_lo = tails(u, v, python_number(data[weight]))
@@ -638,8 +687,10 @@ def _disparity_beta_tails(tests, c):
     return table
 
 
-def _disparity_profiles(G, weight):
+def _disparity_profiles(G, weight, chosen=None):
     """``(k, sum_j log(w_j / s))`` for every share profile with ``k >= 2``.
+
+    With *chosen*, only for these nodes.
 
     An undirected node's profile holds the weights of its links (a self-loop
     twice, as in ``G.degree``); a directed graph contributes the out-link
@@ -652,8 +703,8 @@ def _disparity_profiles(G, weight):
         side = "in" if G.is_directed() else "out"
         profiles.setdefault((side, v), []).append(w)
     rows = []
-    for ws in profiles.values():
-        if len(ws) < 2:
+    for (_, node), ws in profiles.items():
+        if len(ws) < 2 or (chosen is not None and node not in chosen):
             continue
         log_s = math.log(math.fsum(ws))
         rows.append((len(ws), math.fsum(math.log(w) - log_s for w in ws)))
@@ -664,14 +715,14 @@ def _disparity_profiles(G, weight):
 _DISPARITY_A_BOUNDS = (1e-4, 1e4)
 
 
-def _disparity_ml_a(G, weight):
+def _disparity_ml_a(G, weight, chosen=None):
     """Maximum-likelihood *a* of the symmetric Dirichlet share null.
 
     Maximizes the composite log-likelihood over every share profile with at
     least two links (see the Notes of :func:`disparity_filter`).  Returns
     ``nan`` when there is no such profile.
     """
-    rows = _disparity_profiles(G, weight)
+    rows = _disparity_profiles(G, weight, chosen)
     if not rows:
         return math.nan
     import numpy as np
