@@ -117,3 +117,13 @@ def test_tutorial_figure_folders_are_unique():
         m["name"] for path in TUTORIALS for m in _HELPER.finditer(path.read_text())
     ]
     assert len(names) == len(set(names)), names
+
+
+def test_download_note_of_the_examples_is_hidden():
+    """The rule only works while Sphinx-Gallery gives the box this class."""
+    css = (DOCS / "_static" / "nxbb-figures.css").read_text(encoding="utf-8")
+    assert re.search(r"^\.sphx-glr-download-link-note \{ display: none; \}$", css, re.M)
+    gen_rst = pytest.importorskip("sphinx_gallery.gen_rst")
+    box = gen_rst.EXAMPLE_HEADER.split(":class: ")[1]
+    assert box.startswith("sphx-glr-download-link-note\n")
+    assert "Go to the end" in box and "download the full example code" in box
