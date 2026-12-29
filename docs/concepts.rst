@@ -177,6 +177,11 @@ needs no simulation; :func:`~nx_backbone.fdsm` (Neal et al., 2021) keeps them
 exactly, by simulation; :func:`~nx_backbone.fixedrow`,
 :func:`~nx_backbone.fixedcol` and :func:`~nx_backbone.fixedfill` keep less.
 
+:func:`~nx_backbone.transitivity_filter` (Ramirez et al., 2026) needs no projection. It
+tests one kind of node: do the neighbors of a node have more in common than in random
+two-mode networks with the same degrees? The nodes that pass stay, with their edges, and
+the result still has both kinds.
+
 A **hypergraph** keeps the groups themselves instead of turning them into pairs. The
 :mod:`~nx_backbone.hypergraph` methods return some of the groups:
 

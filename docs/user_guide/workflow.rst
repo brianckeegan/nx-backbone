@@ -50,6 +50,7 @@ The kind of score that a method adds decides the second step.
    :func:`~nx_backbone.fixedfill`, "``fixedfill_pvalue``", 
    :func:`~nx_backbone.fixedrow`, "``fixedrow_pvalue``", 
    :func:`~nx_backbone.fixedcol`, "``fixedcol_pvalue``", 
+   :func:`~nx_backbone.transitivity_filter`, "``transitivity_pvalue``", "the same on the tested nodes, and their ``bipartite_clustering``"
 
 .. csv-table:: Flags: keep the edges that have one, ``boolean_filter(H, name)``
    :header: Method, Attribute, It also adds

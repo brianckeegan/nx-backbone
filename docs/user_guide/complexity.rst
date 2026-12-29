@@ -36,6 +36,7 @@ Which methods are slow
        matrix, :func:`~nx_backbone.triangulated_maximally_filtered_graph` replaces the
        planar graph in a fraction of the time.
    * - :func:`~nx_backbone.link_reliability`, :func:`~nx_backbone.fdsm`,
+       :func:`~nx_backbone.transitivity_filter`,
        :func:`~nx_backbone.bootstrap_support`, :func:`~nx_backbone.check_null`,
        :func:`~nx_backbone.qap_test`
      - They repeat a random step many times. Fewer repetitions are faster and less
@@ -384,6 +385,10 @@ Bipartite
      - ``O(e_b + n_a^2 + sum_z d(z)^2)``
      - ``O(e_b + B)``
      - n_a=agents, n_f=artifacts, e_b=bipartite edges, d(z)=artifact degree; sparse products over blocks of B = 2^20 agent-pair cells.
+   * - ``transitivity_filter``
+     - ``O(T (S d + sum_i sum_a c(a)))``
+     - ``O(e_b + nnz(R^T R))``
+     - T=trials, S=curveball trades per random graph, d=max degree; the sum runs over the agents i and their artifacts a, and c(a) is the number of artifacts that share an agent with a.
    * - ``ycn_projection``
      - ``O(e_b + n_a^2 + sum_z d(z)^2)``
      - ``O(e_b + B)``

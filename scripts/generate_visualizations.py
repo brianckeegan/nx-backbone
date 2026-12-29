@@ -68,6 +68,7 @@ class Dataset:
     alt: str  # what the original graph is, for alt text
     graph: Callable[[dict], nx.Graph]
     layout_weight: str | None = None
+    squares: Callable[[dict], Any] | None = None  # nodes to draw as squares
 
 
 @dataclass(frozen=True)
@@ -189,6 +190,14 @@ DATASETS = {
             "edge joins two women who attended at least one event together)",
             lambda c: c["women_projection"],
             layout_weight="weight",
+        ),
+        Dataset(
+            "davis_two_mode",
+            "Davis Southern Women",
+            "the Davis Southern Women network (18 women, circles, linked to the 14 "
+            "events they attended, squares)",
+            lambda c: c["davis"],
+            squares=lambda c: c["events"],
         ),
         Dataset(
             "ranked_flow",
@@ -427,6 +436,20 @@ def method_specs():
         _bipartite("fixedrow"),
         _bipartite("fixedcol"),
         _bipartite("fixedrow", signed=True),
+        MethodSpec(
+            "transitivity_filter",
+            "bipartite",
+            "davis_two_mode",
+            "transitivity_pvalue < 0.05",
+            lambda c: nb.threshold_filter(
+                nb.transitivity_filter(c["davis"], c["women"], seed=42),
+                "transitivity_pvalue",
+                0.05,
+                include_all_nodes=False,
+            ),
+            note="The women (circles) are tested. An event (square) is dropped only "
+            "if no woman who attended it is left.",
+        ),
         # Temporal (the temporal backbones tutorial's snapshots)
         _temporal("observation_fraction", "obs_fraction", 0.4),
         _temporal("persistence", "persistence", 0.8),
@@ -556,7 +579,27 @@ def _figure(mode, title, subtitle):
     return fig, ax
 
 
-def _draw_method(spec, original, backbone, pos):
+def _draw_squares(ax, p, pos, nodes, kept):
+    """Draw *nodes* as squares over the round marks, in color if in *kept*."""
+    for group, color in (
+        ([v for v in nodes if v not in kept], p.node_removed),
+        ([v for v in nodes if v in kept], p.node),
+    ):
+        if group:
+            xy = [pos[v] for v in group]
+            ax.scatter(
+                [x for x, _ in xy],
+                [y for _, y in xy],
+                marker="s",
+                s=style.NODE_SIZE * 1.4,
+                c=color,
+                edgecolors=p.surface,
+                linewidths=style.RING_WIDTH,
+                zorder=5,
+            )
+
+
+def _draw_method(spec, original, backbone, pos, squares=()):
     counts = {}
 
     def draw(mode):
@@ -564,6 +607,7 @@ def _draw_method(spec, original, backbone, pos):
         counts[mode] = style.draw_backbone(
             ax, original, backbone, pos, mode=mode, sign=spec.sign
         )
+        _draw_squares(ax, style.palette(mode), pos, squares, backbone)
         return fig
 
     return draw, counts
@@ -605,22 +649,8 @@ def _draw_hypergraph(name, ctx, pos):
         fig, ax = _figure(mode, name, HYPERGRAPH_METHODS[name])
         style.draw_backbone(ax, original, backbone, pos, mode=mode, legend=False)
         # Hyperedges (events) as squares on top of the round women.
-        for group, color in (
-            ([e for e in hyperedges if e not in kept], p.node_removed),
-            (kept, p.node),
-        ):
-            if group:
-                xy = [pos[("e", e)] for e in group]
-                ax.scatter(
-                    [x for x, _ in xy],
-                    [y for _, y in xy],
-                    marker="s",
-                    s=style.NODE_SIZE * 1.4,
-                    c=color,
-                    edgecolors=p.surface,
-                    linewidths=style.RING_WIDTH,
-                    zorder=5,
-                )
+        events = [("e", e) for e in hyperedges]
+        _draw_squares(ax, p, pos, events, {("e", e) for e in kept})
         handles = style.legend_handles(mode)
         handles[0].set_label("Membership in a kept hyperedge")
         handles[1].set_label("Membership in a removed hyperedge")
@@ -780,7 +810,8 @@ def build(out_dir, *, static_prefix="/_gallery"):
                 f"{spec.file}: {len(stray)} backbone edges are not in the "
                 f"{spec.dataset} graph the figure draws, e.g. {stray[0]}"
             )
-        draw, counts = _draw_method(spec, original, backbone, pos)
+        squares = dataset.squares(ctx) if dataset.squares else ()
+        draw, counts = _draw_method(spec, original, backbone, pos, squares)
         style.save_variants(draw, out / spec.dataset / spec.file, **_SAVE)
         c = counts["light"]
         stem = f"{static_prefix}/{spec.dataset}/{spec.file}"

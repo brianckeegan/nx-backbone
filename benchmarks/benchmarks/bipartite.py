@@ -7,11 +7,11 @@ import nx_backbone as nb
 
 from ._data import bipartite_graph
 
-MODELS = ["sdsm", "fdsm", "fixedfill", "fixedrow", "fixedcol"]
+MODELS = ["sdsm", "fdsm", "fixedfill", "fixedrow", "fixedcol", "transitivity_filter"]
 
-# FDSM's cost is linear in the number of Monte Carlo samples; 100 keeps the
-# benchmark short while still exercising the curveball sampler.
-FDSM_TRIALS = 100
+# The cost of these two is linear in the number of Monte Carlo samples; 100
+# keeps the benchmark short while still exercising the curveball sampler.
+MONTE_CARLO = {"fdsm": 100, "transitivity_filter": 100}
 
 
 class BipartiteNullModels:
@@ -27,7 +27,7 @@ class BipartiteNullModels:
         self.B, self.agents = bipartite_graph(400, 300)
 
     def time_score(self, model):
-        if model == "fdsm":
-            nb.fdsm(self.B, self.agents, trials=FDSM_TRIALS, seed=0)
-        else:
-            getattr(nb, model)(self.B, self.agents)
+        kwargs = {}
+        if model in MONTE_CARLO:
+            kwargs = {"trials": MONTE_CARLO[model], "seed": 0}
+        getattr(nb, model)(self.B, self.agents, **kwargs)

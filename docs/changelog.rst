@@ -20,6 +20,9 @@ Unreleased
   :func:`~nx_backbone.noise_corrected_filter`, for undirected graphs with two kinds of
   nodes: the null joins only nodes of different kinds.
   :ref:`two-mode-without-projection` explains how to keep both kinds of nodes (#355).
+- :func:`~nx_backbone.transitivity_filter` (Ramirez et al., 2026), a backbone of a two-mode
+  network that is not a projection. It keeps the nodes of one kind whose neighbors have more
+  in common than chance explains, together with their edges (#355).
 
 **Documentation**
 
