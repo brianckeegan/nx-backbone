@@ -88,7 +88,14 @@ How steadily: persistence
 
 :func:`~nx_backbone.persistence` looks at runs of consecutive observed
 steps. Its ``persistence`` score is the share of an edge's observed steps
-whose next step is also observed:
+whose next step is also observed.
+
+How the method decides, on a small example:
+
+.. method-steps:: time
+
+In the synthetic network, the block edges score high, and the flicker edges about half as
+high:
 
 >>> P = nb.persistence(snaps)
 >>> mean(P, block, "persistence"), mean(P, flicker, "persistence")

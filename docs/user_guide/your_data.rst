@@ -106,6 +106,11 @@ few observations are partly noise.
 :func:`~nx_backbone.correlation_filter` (MacMahon & Garlaschelli, 2015)
 removes the noise that random-matrix theory predicts for the number of
 observations, and by default the global mode that moves all variables together.
+
+How the method decides, on a small example:
+
+.. method-steps:: correlations
+
 It returns a dense graph whose weights are the filtered correlations, positive
 or negative. They are not significance scores, so continue with a sparsifier
 rather than a p-value cut::

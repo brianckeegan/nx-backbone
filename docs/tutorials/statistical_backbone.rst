@@ -39,6 +39,10 @@ counts.
 Disparity filter
 ~~~~~~~~~~~~~~~~
 
+How the method decides, on a small example:
+
+.. method-steps:: share
+
 The disparity filter (Serrano et al., 2009) tests whether an edge takes a larger share
 of a node's strength than a random split of that strength would give it::
 
@@ -99,6 +103,10 @@ The calls below do so. If that leaves nothing, use a test of one node's edges in
 
 Marginal likelihood filter
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+How the method decides, on a small example:
+
+.. method-steps:: activity
 
 The marginal likelihood filter (Dianati, 2016) lets every event pick its two nodes
 at random, in proportion to their strengths::
@@ -282,6 +290,10 @@ as networkx-backbone 0.2 and earlier did.
 
 MDL backbone
 ~~~~~~~~~~~~
+
+How the method decides, on a small example:
+
+.. method-steps:: description
 
 The minimum description length (MDL) backbone (Kirkley, 2025) splits
 each node's edges into a backbone and the rest, describes the weights of the two

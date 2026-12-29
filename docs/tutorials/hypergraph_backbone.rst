@@ -55,6 +55,10 @@ choose::
     print(result.compression_ratio)   # inverse compression ratio eta in [0, 1]
     print(result.assignment)          # parent -> [pruned child hyperedges]
 
+How the method decides, on a small example:
+
+.. method-steps:: hypergraph
+
 The result is a :class:`~nx_backbone.HypergraphBackbone`. The inverse compression ratio
 ``eta`` (also available via :func:`~nx_backbone.hypergraph_compression_ratio`) is near 0
 for highly redundant hypergraphs and equals 1 when no compression is possible. If few

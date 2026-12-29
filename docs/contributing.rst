@@ -253,6 +253,12 @@ graph. The conventions:
   downloads; an executed tutorial should build in under about 30 s
   (``docs/sg_execution_times.rst`` lists the times after a build).
 
+**The rule behind a method.** Three small drawings on its API page show what a method looks
+at, what it compares that with, and what stays. Methods with a similar rule share them. For a
+new method, add a sentence on its rule to ``docs/_figures/ideas.py``, or a new idea with
+drawings in ``docs/_figures/pages/method_ideas.py``. ``.. method-steps:: <idea>`` shows them
+on other pages.
+
 **In an executed tutorial**, create one ``TutorialFigures`` per file, named
 after it, and make each ``figures.show(...)`` call the last expression of its
 code block; Sphinx-Gallery then shows the figure below the code.

@@ -31,6 +31,10 @@ a share of the edges, with ``ascending=False`` because high is good::
     print(f"Backbone: {backbone.number_of_edges()} edges")
     print(f"Edge fraction: {nb.edge_fraction(G, backbone):.1%}")
 
+How the method decides, on a small example:
+
+.. method-steps:: neighbors
+
 .. page-figure:: gallery:proximity/jaccard_backbone
 
 When another score is better

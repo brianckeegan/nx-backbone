@@ -55,7 +55,7 @@ def _build_page_figures(app: Sphinx) -> None:
     logger.info("page figures: %d registered", len(manifest))
 
 
-def _manifest(path: Path) -> dict[str, Any]:
+def read_manifest(path: Path) -> dict[str, Any]:
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except OSError:
@@ -74,17 +74,20 @@ class PageFigureDirective(SphinxDirective):
     }
 
     def run(self) -> list[nodes.Node]:
+        return self.show(self.arguments[0])
+
+    def show(self, ref: str) -> list[nodes.Node]:
+        """The figure *ref*, and messages about its caption."""
         from _figures.tutorial import image_size
 
         srcdir = Path(self.env.srcdir)
-        ref = self.arguments[0]
         if ref.startswith(GALLERY_PREFIX):
             key = ref.removeprefix(GALLERY_PREFIX)
-            manifest = _manifest(srcdir / GALLERY / "manifest.json")
+            manifest = read_manifest(srcdir / GALLERY / "manifest.json")
             source = srcdir.parent / "scripts" / "generate_visualizations.py"
         else:
             key = ref
-            manifest = _manifest(srcdir / PAGE_FIGURES / "manifest.json")
+            manifest = read_manifest(srcdir / PAGE_FIGURES / "manifest.json")
             page = key.partition("/")[0]
             source = srcdir / "_figures" / "pages" / f"{page}.py"
         entry = manifest.get(key)

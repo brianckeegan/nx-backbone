@@ -56,6 +56,9 @@ extensions = [
     # directive and the docs/_figures/pages/ registry ("Writing docs figures"
     # in docs/contributing.rst).
     "page_figures",
+    # The rule behind each method in small drawings: the ``method-steps``
+    # directive, and what the API pages show (docs/_figures/ideas.py).
+    "method_steps",
     # Flow charts with links, as inline SVG (docs/_figures/flow.py).
     "flow_chart",
     # Drop the empty code blocks Sphinx-Gallery leaves where a tutorial's
