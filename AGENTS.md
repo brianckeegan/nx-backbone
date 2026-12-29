@@ -73,7 +73,9 @@ documentation and how to build it.
 - **A new method or option** needs a docstring with its source and an example, a test against the
   definition or the numbers in the paper, an entry in `nx_backbone/describe.py`, a line in
   [changelog.rst](docs/changelog.rst), and its place in the guides. Tests name what is missing.
-- **Check each paper and DOI you cite** at the publisher, Crossref or OpenAlex.
+- **Check each paper and DOI you cite** at the publisher, Crossref or OpenAlex, and add it to
+  [references.bib](references.bib). `python scripts/check_references.py` compares the file with
+  OpenAlex and Semantic Scholar.
 - **Import NumPy, SciPy, Matplotlib and pandas inside functions**, not at the top of a module.
 - **Do not run `ruff format` on all of `docs`.** Use the paths above.
 - **Write plain American English** and follow the style section of

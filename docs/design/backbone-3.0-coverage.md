@@ -22,7 +22,7 @@ Backbone 3.0 adds four options that apply to several models:
 |---------|-----------|--------|
 | `mtc` | Adjusts edge p-values for many tests (Bonferroni, Holm, Hochberg, BH, BY) | `adjust_pvalues`, `threshold_filter(mtc=...)` |
 | `signed` | Tests both tails: keeps significantly strong (+) and significantly weak (−) edges, with a `sign` attribute | `signed=` on the disparity, MLF and LANS filters and on `sdsm`, `fdsm` and `fixed*` |
-| SDSM-EC | `sdsm` with prohibited or required edges (Neal & Neal 2023) | `sdsm(prohibited=, required=)` |
+| SDSM-EC | `sdsm` with prohibited or required edges (Neal & Neal 2024) | `sdsm(prohibited=, required=)` |
 | `narrative` | Writes a methods text with citations | `describe_backbone` |
 
 ## 2. What Backbone 3.0 provides
@@ -96,7 +96,7 @@ p-value, stores a two-sided p-value (`2·min(p_hi, p_lo)`, clipped to 1) and a
 
 ### 4.3 SDSM with edge constraints (SDSM-EC)
 
-Backbone 3.0's `sdsm` switches to SDSM-EC (Neal & Neal 2023) when the
+Backbone 3.0's `sdsm` switches to SDSM-EC (Neal & Neal 2024) when the
 incidence matrix carries structural values: `10` = prohibited edge, `11` =
 required edge.
 
@@ -125,6 +125,6 @@ Backbone 3.0 can write a methods text with citations for a backbone.
   backbones.* PLOS ONE. https://doi.org/10.1371/journal.pone.0349258
 - Neal, Z. P. (2022). *backbone: An R package to extract network backbones.* PLOS
   ONE, 17(5), e0269137. https://doi.org/10.1371/journal.pone.0269137
-- Neal, Z. P., & Neal, J. W. (2023). *Stochastic Degree Sequence Model with Edge
-  Constraints (SDSM-EC) for Backbone Extraction.* Complex Networks 12, 127-136.
+- Neal, Z. P., & Neal, J. W. (2024). *Stochastic Degree Sequence Model with Edge
+  Constraints (SDSM-EC) for Backbone Extraction.* Complex Networks & Their Applications XII, 127-136.
   https://doi.org/10.1007/978-3-031-53468-3_11

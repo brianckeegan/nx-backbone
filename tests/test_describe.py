@@ -65,7 +65,7 @@ def test_registry_matches_public_api():
 
 def test_references_exist_and_are_used():
     used = {k for entry in METHODS.values() for k in entry.refs}
-    used |= {"neal2023", "holm1979", "hochberg1988", "benjamini1995"}
+    used |= {"neal2024", "holm1979", "hochberg1988", "benjamini1995"}
     used |= {"benjamini2001", "vandepol1990"}
     used |= {"brito1997"}  # strongest_n_ties, cited only with rule="both"
     used |= {"barber2007"}  # modularity_backbone, cited only with sides=
@@ -99,17 +99,6 @@ def test_citations_match_docstring_references():
             surname = _ascii(ref.authors[0].split(",")[0])
             assert surname in refs_text, f"{name}: {key} not in its References"
             assert str(ref.year) in refs_text, f"{name}: {key} year mismatch"
-
-
-def test_dois_are_documented_in_the_repository():
-    # DOIs are copied from the repository, never invented.
-    readme = ROOT / "README.md"
-    if not readme.exists():
-        pytest.skip("README.md not available")
-    text = readme.read_text(encoding="utf-8")
-    for key, ref in REFERENCES.items():
-        if ref.doi:
-            assert ref.doi in text, f"{key}: DOI {ref.doi} not found in README"
 
 
 def _render_problems(name, style):
@@ -321,9 +310,9 @@ def test_bibtex_entries():
 
 def test_sdsm_edge_constraints_cite_sdsm_ec():
     plain = nb.describe_backbone("sdsm", alpha=0.05)
-    assert "Neal & Neal, 2023" not in plain
+    assert "Neal & Neal, 2024" not in plain
     ec = nb.describe_backbone("sdsm", alpha=0.05, prohibited=[("a", "b")])
-    assert "Neal & Neal, 2023" in ec
+    assert "Neal & Neal, 2024" in ec
 
 
 def test_sdsm_without_constraints_does_not_cite_sdsm_ec():
