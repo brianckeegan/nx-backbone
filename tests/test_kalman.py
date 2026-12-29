@@ -9,14 +9,13 @@ import warnings
 from functools import partial
 
 import networkx as nx
+import numpy as np
 import pytest
+from scipy import stats
 
-np = pytest.importorskip("numpy")
-stats = pytest.importorskip("scipy.stats")
-
-import nx_backbone as nb  # noqa: E402
-from nx_backbone import _kalman as kal  # noqa: E402
-from nx_backbone.statistical import _combine_tails  # noqa: E402
+import nx_backbone as nb
+from nx_backbone import _kalman as kal
+from nx_backbone.statistical import _combine_tails
 
 MODES = ("smoother", "filter")
 

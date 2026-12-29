@@ -12,8 +12,6 @@ import pytest
 
 import nx_backbone as nb
 
-pytest.importorskip("scipy")
-
 PAGE = Path(__file__).resolve().parents[1] / "docs" / "user_guide" / "workflow.rst"
 
 

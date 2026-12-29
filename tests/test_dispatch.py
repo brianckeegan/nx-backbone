@@ -24,9 +24,6 @@ import pytest
 import nx_backbone as nb
 from nx_backbone._dispatch import DISPATCH_PREFIX
 
-pytest.importorskip("numpy")
-pytest.importorskip("scipy")
-
 # Every dispatchable function, with the extra arguments it needs on the
 # karate club graph (edge "weight" and "flag", node "club", graph "name").
 DISPATCHABLE = {

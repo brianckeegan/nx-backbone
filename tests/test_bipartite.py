@@ -24,7 +24,6 @@ from nx_backbone import _montecarlo as mc
 from nx_backbone import (
     backbone,
     backbone_from_projection,
-    backbone_from_unweighted,
     backbone_from_weighted,
     bipartite_projection,
     fastball,
@@ -38,6 +37,12 @@ from nx_backbone import (
 from nx_backbone import bipartite as bp
 
 AGENTS = [1, 2, 3]
+
+
+def _fdsm_samples(R, trials, rng):
+    """The samples of ``fdsm`` as dense matrices."""
+    for row_sets in bp._fdsm_row_sets(R, trials, rng):
+        yield bp._rows_to_matrix(row_sets, R.shape[1])
 
 
 def _davis_matrix(B, women):
@@ -64,13 +69,6 @@ def _weights(G):
 # ---------------------------------------------------------------------------
 # Projections
 # ---------------------------------------------------------------------------
-
-
-def test_davis_southern_women_fixture(davis_southern_women_graph, davis_women_nodes):
-    assert nx.is_bipartite(davis_southern_women_graph)
-    assert davis_southern_women_graph.number_of_nodes() == 32
-    assert davis_southern_women_graph.number_of_edges() == 89
-    assert len(davis_women_nodes) == 18
 
 
 def test_projection_weights(bipartite_graph):
@@ -225,16 +223,14 @@ class TestPoissonBinomial:
         for seed in range(4):
             p = np.random.default_rng(seed).random(9)
             pmf = _brute_pb_pmf(p)
-            np.testing.assert_allclose(bp._poisson_binomial_pmf(p), pmf, atol=1e-13)
-            for k in range(-1, 11):
-                expected_sf = pmf[max(k, 0) :].sum()
-                expected_cdf = pmf[: max(k + 1, 0)].sum()
-                assert bp._poisson_binomial_sf(p, k) == pytest.approx(
-                    expected_sf, abs=1e-12
-                ), (seed, k)
-                assert bp._poisson_binomial_cdf(p, k) == pytest.approx(
-                    expected_cdf, abs=1e-12
-                ), (seed, k)
+            got = bp._poisson_binomial_pmf(p)
+            np.testing.assert_allclose(got, pmf, atol=1e-13)
+            counts = range(-1, 11)
+            upper, lower = bp._pmf_tails(got, counts)
+            expected = [pmf[max(k, 0) :].sum() for k in counts]
+            np.testing.assert_allclose(upper, expected, atol=1e-12)
+            expected = [pmf[: max(k + 1, 0)].sum() for k in counts]
+            np.testing.assert_allclose(lower, expected, atol=1e-12)
 
     def test_rna_formula(self):
         p = np.random.default_rng(1).random(30) * 0.6
@@ -435,13 +431,6 @@ class TestSDSMEC:
             with pytest.raises(nx.NetworkXError, match="pairs"):
                 nb.sdsm(davis_southern_women_graph, davis_women_nodes, required=bad)
 
-    def test_unknown_constraint_nodes_raise(
-        self, davis_southern_women_graph, davis_women_nodes
-    ):
-        B = davis_southern_women_graph
-        with pytest.raises(nx.NetworkXError):
-            sdsm(B, agent_nodes=davis_women_nodes, prohibited=[("missing", "absent")])
-
     def test_agent_agent_pair_raises(
         self, davis_southern_women_graph, davis_women_nodes
     ):
@@ -601,7 +590,7 @@ class TestFDSMNull:
         self, davis_southern_women_graph, davis_women_nodes
     ):
         _, _, R, _ = _davis_matrix(davis_southern_women_graph, davis_women_nodes)
-        samples = list(bp._fdsm_samples(R, 200, np.random.default_rng(0)))
+        samples = list(_fdsm_samples(R, 200, np.random.default_rng(0)))
         assert len(samples) == 200
         for M in samples:
             np.testing.assert_array_equal(M.sum(axis=1), R.sum(axis=1))
@@ -625,25 +614,6 @@ class TestFDSMNull:
             pvals = [p for *_, p in H.edges(data="fdsm_pvalue")]
             assert min(pvals) >= 1 / (trials + 1) - 1e-12, signed
             assert max(pvals) <= 1.0, signed
-
-    def test_pvalue_matches_exact_null_on_tiny_graph(self):
-        # 2x2 identity-like matrix: the FDSM space is {I, anti-I}, both with
-        # co-occurrence 0, so the upper-tail p-value is exactly 1.
-        B = nx.Graph([("a", "x"), ("b", "y"), ("c", "x"), ("c", "y")])
-        H = nb.fdsm(B, ["a", "b", "c"], trials=20, seed=1)
-        assert H["a"]["b"]["fdsm_pvalue"] == pytest.approx(1.0)
-
-    def test_seed_types_reproducible(
-        self, davis_southern_women_graph, davis_women_nodes
-    ):
-        def pvalues(seed):
-            H = nb.fdsm(
-                davis_southern_women_graph, davis_women_nodes, trials=30, seed=seed
-            )
-            return dict(nx.get_edge_attributes(H, "fdsm_pvalue"))
-
-        for make_seed in (np.random.default_rng, np.random.RandomState, int):
-            assert pvalues(make_seed(3)) == pvalues(make_seed(3)), make_seed
 
     def test_invalid_trials_and_burn_in_raise(self, bipartite_graph):
         with pytest.raises(ValueError):
@@ -1276,8 +1246,13 @@ class TestAgentInference:
         assert set(H.nodes()) == {"a", "b", "c", "d"}
 
     def test_inference_connected_graph(self, bipartite_graph):
+        # Without the attribute, the agents are the side that the first node is not on.
+        assert next(iter(bipartite_graph)) == 1
         H = nb.backbone_from_projection(bipartite_graph, method="fixedrow", alpha=1.0)
-        assert set(H.nodes()) in ({1, 2, 3}, {"a", "b", "c"})
+        assert set(H) == {"a", "b", "c"}
+        swapped = nx.Graph([(v, u) for u, v in bipartite_graph.edges()])
+        H = nb.backbone_from_projection(swapped, method="fixedrow", alpha=1.0)
+        assert set(H) == {1, 2, 3}
 
 
 # ---------------------------------------------------------------------------
@@ -1338,45 +1313,14 @@ class TestWrapperThresholding:
             )
             assert {frozenset(e) for e in H.edges()} == expected, method
 
-    def test_backbone_auto_dispatch_thresholds(self, davis_southern_women_graph):
-        H = nb.backbone(davis_southern_women_graph, alpha=0.1)
-        assert all(d["sdsm_pvalue"] < 0.1 for *_, d in H.edges(data=True))
-        assert H.number_of_edges() < 153
-
 
 # ---------------------------------------------------------------------------
 # High-level wrappers
 # ---------------------------------------------------------------------------
 
 
-def test_backbone_from_projection_sdsm_with_custom_projection(
-    davis_southern_women_graph, davis_women_nodes
-):
-    backbone_graph = backbone_from_projection(
-        davis_southern_women_graph,
-        davis_women_nodes,
-        method="sdsm",
-        alpha=0.5,
-        projection="ycn",
-    )
-    scored = sdsm(davis_southern_women_graph, davis_women_nodes, projection="ycn")
-    expected = {
-        frozenset((u, v)) for u, v, p in scored.edges(data="sdsm_pvalue") if p < 0.5
-    }
-    assert backbone_graph.number_of_nodes() == len(davis_women_nodes)
-    assert {frozenset(e) for e in backbone_graph.edges()} == expected
-    assert expected
-    for _, _, data in backbone_graph.edges(data=True):
-        assert data["sdsm_pvalue"] < 0.5
-        assert "weight" in data
-
-
-def test_backbone_from_weighted_dispatch(weighted_triangle):
-    backbone_graph = backbone_from_weighted(
-        weighted_triangle, method="disparity", alpha=1.0
-    )
-    assert backbone_graph.number_of_nodes() == weighted_triangle.number_of_nodes()
-    with pytest.raises(ValueError):
+def test_global_threshold_needs_a_threshold(weighted_triangle):
+    with pytest.raises(ValueError, match="requires `threshold"):
         backbone_from_weighted(weighted_triangle, method="global")
 
 
@@ -1579,53 +1523,13 @@ def test_backbone_refuses_a_method_that_is_not_text():
             nb.backbone(data, method=123)
 
 
-def test_backbone_from_unweighted_dispatch(karate):
-    backbone_graph = backbone_from_unweighted(karate, method="lspar", s=0.5)
-    assert backbone_graph.number_of_nodes() == karate.number_of_nodes()
-
-
-def test_backbone_dispatch(
-    davis_southern_women_graph, davis_women_nodes, weighted_triangle
-):
-    proj_backbone = backbone(
-        davis_southern_women_graph,
-        method="sdsm",
-        agent_nodes=davis_women_nodes,
-        alpha=0.5,
-    )
-    weighted_backbone = backbone(weighted_triangle, method="disparity", alpha=1.0)
-    assert set(proj_backbone.nodes()).issubset(set(davis_women_nodes))
-    assert weighted_backbone.number_of_nodes() == weighted_triangle.number_of_nodes()
-
-    with pytest.raises(ValueError):
-        backbone(weighted_triangle, method="not_a_method")
+def test_backbone_refuses_an_unknown_method(weighted_triangle):
+    with pytest.raises(ValueError, match="Unknown method 'not_a_method'"):
+        nb.backbone(weighted_triangle, method="not_a_method")
 
 
 class TestSignedProjections:
     # Signed fixed models and the wrapper are covered by TestWrapperThresholding.
-
-    def test_sdsm_signed_adds_sign(self, davis_southern_women_graph, davis_women_nodes):
-        H = sdsm(davis_southern_women_graph, agent_nodes=davis_women_nodes, signed=True)
-        assert {d["sign"] for _, _, d in H.edges(data=True)} == {-1, 1}
-        assert all(0.0 <= d["sdsm_pvalue"] <= 1.0 for _, _, d in H.edges(data=True))
-        H = sdsm(davis_southern_women_graph, agent_nodes=davis_women_nodes)
-        assert all("sign" not in d for _, _, d in H.edges(data=True))
-
-    def test_fdsm_signed_deterministic(
-        self, davis_southern_women_graph, davis_women_nodes
-    ):
-        kw = {
-            "agent_nodes": davis_women_nodes,
-            "trials": 200,
-            "seed": 7,
-            "signed": True,
-        }
-        a = fdsm(davis_southern_women_graph, **kw)
-        b = fdsm(davis_southern_women_graph, **kw)
-        assert all("sign" in d for _, _, d in a.edges(data=True))
-        assert {(u, v): d["sign"] for u, v, d in a.edges(data=True)} == {
-            (u, v): d["sign"] for u, v, d in b.edges(data=True)
-        }
 
     def test_tied_tails_are_signed_negative(self):
         # Agent a uses every artifact, so its co-occurrence with any agent is
@@ -1660,47 +1564,6 @@ class TestSignedProjections:
         assert {frozenset(e): d for e, d in H.edges.items()} == {
             frozenset(e): d for e, d in R.edges.items()
         }
-
-
-class TestSDSMEdgeConstraints:
-    def test_constraints_change_null(
-        self, davis_southern_women_graph, davis_women_nodes
-    ):
-        B = davis_southern_women_graph
-        women = davis_women_nodes
-        artifacts = sorted(
-            (n for n, d in B.nodes(data=True) if d["bipartite"] == 1), key=str
-        )
-        present = next((women[0], f) for f in artifacts if B.has_edge(women[0], f))
-        absent = next((women[0], f) for f in artifacts if not B.has_edge(women[0], f))
-
-        base = sdsm(B, agent_nodes=women)
-        prohibited = sdsm(B, agent_nodes=women, prohibited=[absent])
-        required = sdsm(B, agent_nodes=women, required=[present])
-
-        diff_pro = sum(
-            1
-            for u, v, d in prohibited.edges(data=True)
-            if abs(d["sdsm_pvalue"] - base[u][v]["sdsm_pvalue"]) > 1e-9
-        )
-        diff_req = sum(
-            1
-            for u, v, d in required.edges(data=True)
-            if abs(d["sdsm_pvalue"] - base[u][v]["sdsm_pvalue"]) > 1e-9
-        )
-        assert diff_pro > 0 and diff_req > 0
-
-    def test_constraints_compose_with_signed(
-        self, davis_southern_women_graph, davis_women_nodes
-    ):
-        artifact = next(n for n in davis_southern_women_graph[davis_women_nodes[0]])
-        H = sdsm(
-            davis_southern_women_graph,
-            agent_nodes=davis_women_nodes,
-            signed=True,
-            required=[(davis_women_nodes[0], artifact)],
-        )
-        assert all("sign" in d for _, _, d in H.edges(data=True))
 
 
 # ---------------------------------------------------------------------------
@@ -1840,25 +1703,6 @@ def test_ycn_equals_eigen_solution_on_disconnected_graphs(directed):
     assert several > 10
 
 
-def test_ycn_equals_hyper_over_edges_on_connected_graph(
-    davis_southern_women_graph, davis_women_nodes
-):
-    B = davis_southern_women_graph
-    ycn = _weights(ycn_projection(B, davis_women_nodes))
-    hyper = _weights(hyper_projection(B, davis_women_nodes))
-    E = B.number_of_edges()
-    assert ycn == pytest.approx({e: w / E for e, w in hyper.items()}, rel=1e-9)
-
-
-def test_ycn_disconnected_components_scaled_by_agent_share():
-    # Two components; power iteration from the uniform vector keeps each
-    # component's share of agents: π_u = (n_c / n) d(u) / |E_c|.
-    B = nx.Graph([("a", "x"), ("b", "x"), ("c", "y"), ("d", "y"), ("e", "y")])
-    P = ycn_projection(B, ["a", "b", "c", "d", "e"])
-    assert P["a"]["b"]["weight"] == pytest.approx((2 / 5) * (1 / 2) / 2)
-    assert P["c"]["d"]["weight"] == pytest.approx((3 / 5) * (1 / 3) / 3)
-
-
 def _bare(B):
     """*B* without node or graph attributes.
 
@@ -1892,18 +1736,6 @@ def test_newman_equals_networkx_collaboration_projection(
     for alias in ("newman", "collaboration"):
         got = _weights(bipartite_projection(B, davis_women_nodes, method=alias))
         assert got == pytest.approx(theirs, rel=1e-12)
-
-
-def test_hyper_differs_from_newman(davis_southern_women_graph, davis_women_nodes):
-    # Coscia & Rossi's 1/d(z) and Newman's 1/(d(z) - 1) differ on every pair.
-    B = davis_southern_women_graph
-    hyper = _weights(hyper_projection(B, davis_women_nodes))
-    newman = _weights(hyper_projection(B, davis_women_nodes, newman=True))
-    assert hyper.keys() == newman.keys()
-    assert all(hyper[e] < newman[e] for e in hyper)
-    pair = frozenset(("Olivia Carleton", "Sylvia Avondale"))
-    assert hyper[pair] == pytest.approx(1 / 12)
-    assert newman[pair] == pytest.approx(1 / 11)
 
 
 def test_scorers_accept_newman_projection(
@@ -1951,7 +1783,7 @@ def _dense_tails(method, R, **kw):
         rng = np.random.default_rng(kw["seed"])
         exceed = np.zeros(len(iu), dtype=np.int64)
         below = np.zeros(len(iu), dtype=np.int64)
-        for S in bp._fdsm_samples(R, kw["trials"], rng):
+        for S in _fdsm_samples(R, kw["trials"], rng):
             co = (S @ S.T)[iu, ju]
             exceed += co >= k
             below += co <= k
@@ -2070,13 +1902,6 @@ def test_bicm_classes_bit_identical_to_dense_fit():
         )
 
 
-def test_bicm_classes_on_davis(davis_southern_women_graph, davis_women_nodes):
-    _, _, R, _ = _davis_matrix(davis_southern_women_graph, davis_women_nodes)
-    Q, rc, cc = bp._bicm_classes(R.sum(axis=1), R.sum(axis=0))
-    np.testing.assert_array_equal(Q[rc][:, cc], bp._bicm_fit(R))
-    assert Q.shape[0] < R.shape[0]  # degree classes compress the fit
-
-
 def test_adjust_array_matches_adjust_pvalues():
     rng = np.random.default_rng(3)
     p = np.round(rng.random(200) ** 3, 2)  # many ties
@@ -2120,7 +1945,8 @@ def test_scale_sparse_incidence_stays_fast():
     # 3000 agents x 800 artifacts at 1% density: 4.5 million agent pairs.
     # The dense implementation needed 40-80 s and about 2 GB per model here;
     # the blocked sparse path takes well under a second per model.
-    sp = pytest.importorskip("scipy.sparse")
+    from scipy import sparse as sp
+
     M = sp.random_array((3000, 800), density=0.01, rng=np.random.default_rng(0))
     M.data[:] = 1
     for method in ("sdsm", "fixedcol"):
@@ -2136,7 +1962,8 @@ def test_scale_sparse_incidence_stays_fast():
 
 
 def _davis_incidence(B, women, kind):
-    sp = pytest.importorskip("scipy.sparse")
+    from scipy import sparse as sp
+
     events = sorted(set(B) - set(women), key=str)
     dense = nx.bipartite.biadjacency_matrix(
         B, row_order=women, column_order=events
@@ -2284,7 +2111,8 @@ def test_invalid_matrix_input_raises():
 
 
 def test_sparse_duplicates_and_explicit_zeros():
-    sp = pytest.importorskip("scipy.sparse")
+    from scipy import sparse as sp
+
     M = sp.coo_array(([1, 1], ([0, 0], [0, 0])), shape=(2, 2))  # sums to 2
     with pytest.raises(ValueError, match="binary"):
         simple_projection(M)

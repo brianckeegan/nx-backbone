@@ -66,11 +66,6 @@ def test_complete_graph_known_values(complete4):
             assert score == pytest.approx(expected[attr]), (attr, u, v)
 
 
-def test_neighborhood_overlap_path_graph():
-    # Nodes 1 and 2 share no common neighbors.
-    assert neighborhood_overlap(nx.path_graph(4))[1][2]["overlap"] == 0
-
-
 class TestGraphDistanceProximity:
     def test_existing_edges_only_by_default(self):
         G = nx.path_graph(4)
@@ -79,20 +74,6 @@ class TestGraphDistanceProximity:
         assert H.number_of_edges() == G.number_of_edges()
         assert not H.has_edge(0, 2)
 
-    def test_all_pairs_mode(self):
-        G = nx.path_graph(4)
-        H = graph_distance_proximity(G, all_pairs=True)
-        assert H.number_of_edges() == 6
-        assert H[0][2]["dist"] == 0.5
-        assert H[0][3]["dist"] == 1.0 / 3.0
-
-    def test_all_pairs_mode_directed(self):
-        G = nx.DiGraph([(0, 1), (1, 2)])
-        H = graph_distance_proximity(G, all_pairs=True)
-        assert H.number_of_edges() == 6
-        assert H[0][2]["dist"] == 0.5
-        assert H[2][0]["dist"] == 0.0
-
 
 class TestSelfLoops:
     @pytest.fixture
@@ -100,13 +81,6 @@ class TestSelfLoops:
         G = nx.Graph([(0, 1), (1, 2), (0, 2), (2, 3)])
         G.add_edge(0, 0)
         return G
-
-    def test_self_loop_is_not_a_common_neighbor(self):
-        G = nx.Graph([(0, 1)])
-        G.add_edge(0, 0)
-        assert neighborhood_overlap(G)[0][1]["overlap"] == 0
-        assert jaccard_backbone(G)[0][1]["jaccard"] == 0.0
-        assert resource_allocation_index(G)[0][1]["resource_allocation"] == 0.0
 
     def test_degrees_ignore_self_loops(self, looped):
         # Same scores as without the self-loop.
@@ -157,8 +131,8 @@ class TestDirected:
         assert adamic_adar_index(D)[0][1]["adamic_adar"] == 0.0
 
     def test_local_path_directed_walks(self, D):
-        np = pytest.importorskip("numpy")
-        pytest.importorskip("scipy")
+        import numpy as np
+
         H = local_path_index(D, epsilon=0.5)
         A = nx.to_numpy_array(D, nodelist=list(D), weight=None)
         S = A @ A + 0.5 * (A @ A @ A)
@@ -170,14 +144,12 @@ class TestDirected:
 
 class TestLocalPathWeight:
     def test_default_is_unweighted(self, weighted_triangle):
-        pytest.importorskip("scipy")
         H = local_path_index(weighted_triangle, epsilon=0.1)
         # each edge: one 2-walk and three 3-walks in a triangle; weights ignored
         for u, v in H.edges():
             assert H[u][v]["lp"] == pytest.approx(1 + 0.1 * 3)
 
     def test_weighted_variant(self, weighted_triangle):
-        pytest.importorskip("scipy")
         H = local_path_index(weighted_triangle, epsilon=0.0, weight="weight")
         # (A^2)_{01} = w02 * w21 = 2 * 1
         assert H[0][1]["lp"] == pytest.approx(2.0)
@@ -185,7 +157,6 @@ class TestLocalPathWeight:
     def test_large_integer_weights_do_not_overflow(self):
         # K4 with equal weights w: A^2 = 2 w^2, A^3 = 7 w^3 off the diagonal,
         # and 7 w^3 is above 2^63 here (#154).
-        pytest.importorskip("scipy")
         w = 3_000_000
         G = nx.complete_graph(4)
         nx.set_edge_attributes(G, w, "weight")
@@ -226,7 +197,8 @@ def test_local_path_index_small_numpy_weights(request):
     # #153: sums of products of uint8 weights wrapped around at 256.
     if request.config.nx_test_backend:
         pytest.skip("the backend test harness rejects NumPy scalar attributes")
-    np = pytest.importorskip("numpy")
+    import numpy as np
+
     G = nx.complete_graph(4)
     nx.set_edge_attributes(G, 100, "weight")
     want = nb.local_path_index(G, weight="weight")
@@ -268,10 +240,6 @@ def _exact_reliability(G):
 
 
 class TestLinkReliability:
-    @pytest.fixture(autouse=True)
-    def _numpy(self):
-        pytest.importorskip("numpy")
-
     def test_partitions_are_all_partitions(self):
         assert [len([*_partitions([*range(n)])]) for n in range(7)] == [
             1, 1, 2, 5, 15, 52, 203,

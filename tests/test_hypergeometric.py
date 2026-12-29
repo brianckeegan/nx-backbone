@@ -86,7 +86,8 @@ def test_matches_enumerated_urn():
 
 def _expected_without_self_pairs(A, group, steps=3000):
     """Dense iterative proportional fitting with a zero diagonal."""
-    np = pytest.importorskip("numpy")
+    import numpy as np
+
     Z = np.eye(max(group) + 1)[group]
     M = 1.0 - np.eye(len(A))
     for _ in range(steps):
@@ -100,7 +101,8 @@ def _expected_without_self_pairs(A, group, steps=3000):
 
 @pytest.mark.parametrize("cls", [nx.Graph, nx.DiGraph])
 def test_without_self_pairs_matches_a_dense_fit(cls):
-    np = pytest.importorskip("numpy")
+    import numpy as np
+
     rng = np.random.default_rng(5)
     n, group = 9, [0, 0, 0, 0, 1, 1, 1, 2, 2]
     A = rng.integers(0, 4, (n, n)) * (1 - np.eye(n, dtype=int))
@@ -184,7 +186,6 @@ def test_tails_match_integer_arithmetic():
 
 def test_large_counts_use_an_accurate_approximation(monkeypatch):
     # Wise's approximation against the full sum, with and without odds.
-    pytest.importorskip("scipy")
     rng = random.Random(3)
     pairs = list(itertools.combinations(range(6), 2))
     for cls in (nx.Graph, nx.DiGraph):
@@ -212,7 +213,6 @@ def test_integer_weights_beyond_float_range():
 
 def test_close_to_mlf_with_the_same_urn():
     # The numbers quoted in the docstring.
-    pytest.importorskip("scipy")
     kept = {}
     for name, G in [
         ("les_miserables", nx.les_miserables_graph()),

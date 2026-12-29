@@ -11,12 +11,10 @@ import math
 from itertools import combinations
 
 import networkx as nx
+import numpy as np
 import pytest
 
 import nx_backbone as nb
-
-np = pytest.importorskip("numpy")
-pytest.importorskip("scipy")
 
 PARTS = ("hodge_gradient", "hodge_curl", "hodge_harmonic")
 

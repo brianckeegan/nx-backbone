@@ -88,7 +88,6 @@ class TestCompareBackbones:
         }
 
     def test_forwards_weight(self):
-        pytest.importorskip("scipy")
         G = nx.Graph()
         G.add_edge(0, 1, w=1)
         G.add_edge(1, 2, w=5)
@@ -117,7 +116,6 @@ def test_weight_fraction_small_numpy_weights(request):
     # #153: uint8 sums wrapped around at 256, for fractions above 1.
     if request.config.nx_test_backend:
         pytest.skip("the backend test harness rejects NumPy scalar attributes")
-    np = pytest.importorskip("numpy")
     G = nx.star_graph(4)
     nx.set_edge_attributes(G, np.uint8(100), "weight")
     B = G.edge_subgraph([(0, 1), (0, 2)]).copy()

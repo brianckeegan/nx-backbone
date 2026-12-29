@@ -8,13 +8,11 @@ import textwrap
 from pathlib import Path
 
 import networkx as nx
+import numpy as np
 import pytest
 from networkx.algorithms.approximation import steiner_tree
 
 import nx_backbone as nb
-
-np = pytest.importorskip("numpy")
-pytest.importorskip("scipy")
 
 PAGE = Path(__file__).resolve().parents[1] / "docs" / "user_guide" / "workflow.rst"
 NETWORKS = 20

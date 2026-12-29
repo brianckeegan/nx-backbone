@@ -10,12 +10,10 @@ import warnings
 from pathlib import Path
 
 import networkx as nx
+import numpy as np
 import pytest
 
 import nx_backbone as nb
-
-np = pytest.importorskip("numpy")
-pytest.importorskip("scipy")
 
 METHODS = {
     "marginal_likelihood_filter": ("ml_pvalue", "sides"),

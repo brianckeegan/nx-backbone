@@ -469,22 +469,6 @@ def _pmf_tails(pmf, k):
     return np.clip(upper, 0.0, 1.0), np.clip(lower, 0.0, 1.0)
 
 
-def _poisson_binomial_sf(probs, k):
-    """Exact Poisson-binomial upper tail ``P(X >= k)`` (via convolution)."""
-    import numpy as np
-
-    upper, _ = _pmf_tails(_poisson_binomial_pmf(np.ravel(probs)), k)
-    return upper if np.ndim(k) else float(upper)
-
-
-def _poisson_binomial_cdf(probs, k):
-    """Exact Poisson-binomial lower tail ``P(X <= k)`` (via convolution)."""
-    import numpy as np
-
-    _, lower = _pmf_tails(_poisson_binomial_pmf(np.ravel(probs)), k)
-    return lower if np.ndim(k) else float(lower)
-
-
 def _rna_tails(mu, s2, s3, k):
     """Refined normal approximation (Hong 2013) to Poisson-binomial tails.
 
@@ -2027,12 +2011,6 @@ def _fdsm_row_sets(R, trials, rng, burn_in=None, thin=None):
     for _ in range(trials):
         _curveball_trades(row_sets, thin, rng)
         yield row_sets
-
-
-def _fdsm_samples(R, trials, rng, burn_in=None, thin=None):
-    """Dense-matrix version of :func:`_fdsm_row_sets`."""
-    for row_sets in _fdsm_row_sets(R, trials, rng, burn_in=burn_in, thin=thin):
-        yield _rows_to_matrix(row_sets, R.shape[1])
 
 
 def _sorted_upper_keys(C, n):

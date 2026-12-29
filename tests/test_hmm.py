@@ -12,12 +12,11 @@ import math
 import warnings
 
 import networkx as nx
+import numpy as np
 import pytest
 
-np = pytest.importorskip("numpy")
-
-import nx_backbone as nb  # noqa: E402
-from nx_backbone import _hmm  # noqa: E402
+import nx_backbone as nb
+from nx_backbone import _hmm
 
 TRUE_BINARY = {"a01": 0.1, "a10": 0.2, "alpha": 0.05, "beta": 0.15}
 TRUE_PVALUE = {"a01": 0.1, "a10": 0.2, "a": 0.2}
@@ -501,7 +500,8 @@ def test_stationary_fit_climbs_to_the_maximum(observation, n_classes, fixed):
     # The first step's probability a01 / (a01 + a10) is part of the M-step
     # (#163): EM never loses likelihood, and a direct maximization from its
     # solution gains nothing.
-    optimize = pytest.importorskip("scipy.optimize")
+    from scipy import optimize
+
     o, m = _short_series(observation)
     fit = _fit_k(
         o, m, n_classes, observation=observation, fixed=fixed, max_iter=20000, tol=1e-9
@@ -971,8 +971,6 @@ def test_edge_persistence_hmm_errors():
 
 @pytest.mark.filterwarnings("ignore:HMM identifiability")
 def test_edge_persistence_hmm_checks_options():
-    import numpy as np
-
     S = [nx.Graph([("a", "b"), ("b", "c")]), nx.Graph([("a", "b")])] * 4
     hmm = nb.edge_persistence_hmm
     with pytest.raises(ValueError, match="sign only apply with observe='keep'"):

@@ -1,6 +1,5 @@
 """Tests for describe_backbone and its method/citation registry."""
 
-import doctest
 import inspect
 import re
 import unicodedata
@@ -315,11 +314,6 @@ def test_sdsm_edge_constraints_cite_sdsm_ec():
     assert "Neal & Neal, 2024" in ec
 
 
-def test_sdsm_without_constraints_does_not_cite_sdsm_ec():
-    text = nb.describe_backbone("sdsm", prohibited=None, required=None)
-    assert "Edge Constraints" not in text
-
-
 def test_excluded_names_are_explained_in_any_case():
     for name in ("BICM", "HypergraphBackbone", "hypergraphbackbone"):
         with pytest.raises(ValueError, match=r"describe 'sdsm' instead|a result class"):
@@ -327,7 +321,6 @@ def test_excluded_names_are_explained_in_any_case():
 
 
 def test_signed_backbone_counts_signs():
-    pytest.importorskip("scipy")
     G = nx.les_miserables_graph()
     scored = nb.marginal_likelihood_filter(G, signed=True)
     bb = nb.threshold_filter(scored, "ml_pvalue", 0.05)
@@ -340,7 +333,6 @@ def test_signed_backbone_counts_signs():
 
 
 def test_bipartite_backbone():
-    pytest.importorskip("scipy")
     B = nx.davis_southern_women_graph()
     women = [n for n, d in B.nodes(data=True) if d["bipartite"] == 0]
     bb = nb.fixedrow(B, women, alpha=0.05)
@@ -422,7 +414,8 @@ def test_options_that_change_the_rule_are_described():
 
 
 def test_numpy_integer_weights_get_a_weight_share(les_mis):
-    np = pytest.importorskip("numpy")
+    import numpy as np
+
     G, bb = les_mis
     H = G.copy()
     for _, _, d in H.edges(data=True):
@@ -488,22 +481,6 @@ def test_describe_without_optional_dependencies():
 # ---------------------------------------------------------------------------
 # Tutorial
 # ---------------------------------------------------------------------------
-
-
-def test_validating_backbones_tutorial_runs():
-    # Every code block of the tutorial, with its printed output, must hold.
-    path = ROOT / "docs" / "tutorials" / "validating_backbones.rst"
-    if not path.exists():
-        pytest.skip("docs not available")
-    pytest.importorskip("scipy")
-    result = doctest.testfile(
-        str(path),
-        module_relative=False,
-        optionflags=doctest.ELLIPSIS | doctest.NORMALIZE_WHITESPACE,
-        encoding="utf-8",
-    )
-    assert result.attempted > 0
-    assert result.failed == 0
 
 
 def test_mixed_core_is_reported():

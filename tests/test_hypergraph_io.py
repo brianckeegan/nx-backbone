@@ -430,7 +430,7 @@ def test_from_hat_incidence_matrix_variants():
 
 
 def test_from_hat_sparse_and_missing_matrix():
-    sparse = pytest.importorskip("scipy.sparse")
+    from scipy import sparse
 
     class H:
         IM = sparse.csr_matrix(np.array([[1, 0], [1, 1], [0, 1]]))

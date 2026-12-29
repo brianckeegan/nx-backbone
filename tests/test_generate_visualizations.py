@@ -34,7 +34,6 @@ def test_every_public_method_has_a_gallery_figure(gv):
 
 def test_specs_build_the_documented_backbones(gv):
     # Spot checks against the counts the issue (#88) and the changelog report.
-    pytest.importorskip("scipy")
     ctx = gv.context()
     specs = {s.file: s for s in gv.method_specs()}
     assert specs["ecm_filter"].build(ctx).number_of_edges() == 72

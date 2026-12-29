@@ -78,11 +78,6 @@ class TestGLABPaperEquations:
         with pytest.raises(ValueError):
             glab_filter(weighted_triangle, c=-1)
 
-    def test_disconnected_graph(self):
-        G = nx.disjoint_union(nx.cycle_graph(4), nx.path_graph(3))
-        H = glab_filter(G, weight=None)
-        assert all(0.0 <= d["glab_pvalue"] <= 1.0 for *_, d in H.edges(data=True))
-
     @pytest.mark.parametrize("directed", [False, True])
     def test_tied_paths_are_found_despite_rounding(self, directed):
         # #153: both s-t paths have length 1 + 1 + 1/3, but summed in

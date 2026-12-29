@@ -9,12 +9,11 @@ import math
 import random
 
 import networkx as nx
+import numpy as np
 import pytest
+from scipy import optimize
 
 import nx_backbone as nb
-
-np = pytest.importorskip("numpy")
-optimize = pytest.importorskip("scipy.optimize")
 
 SCORE = "ricci_curvature"
 

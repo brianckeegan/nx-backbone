@@ -71,7 +71,6 @@ def test_disparity_filter(B, signed):
 
 
 def test_disparity_filter_fits_one_kind():
-    pytest.importorskip("scipy")
     B = nx.Graph()
     # Events have one share each of 1/2, and people very uneven shares.
     people = {"a": (90, 1, 1), "b": (1, 90, 1), "c": (1, 1, 90)}

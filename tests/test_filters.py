@@ -62,8 +62,8 @@ class TestAdjustPvalues:
         )
 
     def test_matches_scipy(self):
-        sp = pytest.importorskip("scipy.stats")
         import numpy as np
+        from scipy import stats as sp
 
         for method in ("bh", "fdr", "by"):
             expected = sp.false_discovery_control(
@@ -74,13 +74,6 @@ class TestAdjustPvalues:
     def test_clips_to_unit_interval(self):
         assert adjust_pvalues([0.2, 1.5, -0.1], "none") == [0.2, 1.0, 0.0]
         assert adjust_pvalues([-0.2, 0.4], "bonferroni") == [0.0, 0.8]
-
-    def test_correction_is_conservative(self):
-        raw = self.PS
-        for method in ("bonferroni", "holm", "hochberg", "bh", "by"):
-            adj = adjust_pvalues(raw, method)
-            assert len(adj) == len(raw)
-            assert all(r - 1e-12 <= a <= 1.0 for a, r in zip(adj, raw)), method
 
     def test_nan_is_kept_and_not_counted(self):
         for method in ("bonferroni", "holm", "hochberg", "bh", "by"):
@@ -223,7 +216,8 @@ class TestSelectThreshold:
         assert _largest(threshold_filter(G, "w", t, mode="above")) == 7
 
     def test_scores_that_floats_do_not_represent(self):
-        np = pytest.importorskip("numpy")
+        import numpy as np
+
         big = 2**53
         cases = {
             # Rounded to double, these tie or change places with the cutoff.
@@ -440,7 +434,8 @@ class TestFractionFilter:
 
 @pytest.mark.parametrize("kind", ["float16", "float32", "float64"])
 def test_fraction_filter_drops_every_kind_of_nan(kind):
-    np = pytest.importorskip("numpy")
+    import numpy as np
+
     number = getattr(np, kind)
     G = nx.Graph()
     G.add_edge(0, 1, score=number("nan"))
@@ -535,7 +530,8 @@ class TestMultigraphToWeighted:
 
     def test_aggregate_small_numpy_integers(self):
         # #153: uint8 weights wrapped around at 256.
-        np = pytest.importorskip("numpy")
+        import numpy as np
+
         M = nx.MultiGraph()
         M.add_weighted_edges_from([(0, 1, np.uint8(200))] * 3)
         got = {

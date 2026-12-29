@@ -179,7 +179,6 @@ def _invariance_problem(row, G, transformed):
 def test_invariance_claim(les_miserables_weighted):
     # Every row of the docs table in one test; a failure lists every row whose
     # claim does not hold.  The transformed graphs are built once.
-    pytest.importorskip("scipy")
     graphs = {}
     for make in {row.graph for row in ROWS}:
         G = make() if make else les_miserables_weighted
@@ -346,7 +345,8 @@ class TestTransformWeights:
         assert list(H.adj[0]) == list(G.adj[0])
 
     def test_fit_transform_is_called_once_on_a_column(self, small):
-        np = pytest.importorskip("numpy")
+        import numpy as np
+
         t = Doubler()
         H = nb.transform_weights(small, t)
         # NetworkX's dispatch test harness (NETWORKX_TEST_BACKEND) runs the
@@ -362,7 +362,6 @@ class TestTransformWeights:
         assert H.graph["weight_transforms"][0]["transform"] == "Doubler()"
 
     def test_transform_only_object(self, small):
-        pytest.importorskip("numpy")
         H = nb.transform_weights(small, FittedShift())
         assert H["a"]["b"]["weight"] == 5.0
 
@@ -374,7 +373,6 @@ class TestTransformWeights:
         assert H.graph["weight_transforms"][0]["transform"] == "Doubler()"
 
     def test_wrong_shape(self, small):
-        pytest.importorskip("numpy")
 
         class TwoColumns:
             def fit_transform(self, X):
@@ -416,7 +414,7 @@ class TestTransformWeights:
             assert rec[0].filename == __file__
 
     def test_equal_weights_given_different_values_warns(self, small):
-        np = pytest.importorskip("numpy")
+        import numpy as np
 
         class RowNumber:
             def fit_transform(self, X):

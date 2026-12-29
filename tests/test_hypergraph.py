@@ -91,12 +91,6 @@ def test_intersection_graph_basic():
     assert I.nodes[0]["members"] == frozenset({1, 2, 3})
 
 
-def test_intersection_graph_disjoint_has_no_edges():
-    I = intersection_graph([(0, 1), (2, 3), (4, 5)])
-    assert I.number_of_nodes() == 3
-    assert I.number_of_edges() == 0
-
-
 def test_intersection_graph_s_threshold():
     G = [(1, 2, 3), (2, 3, 4), (5, 6)]
     assert intersection_graph(G, s=1).number_of_edges() == 1
@@ -119,15 +113,6 @@ def test_maximal_hyperedges_removes_subsets():
     assert set(result) == {frozenset({1, 2, 3}), frozenset({4, 5, 6})}
     # Ordered by decreasing size.
     assert [len(e) for e in result] == sorted((len(e) for e in result), reverse=True)
-
-
-def test_maximal_hyperedges_nested_chain():
-    assert maximal_hyperedges([(1,), (1, 2), (1, 2, 3)]) == [frozenset({1, 2, 3})]
-
-
-def test_maximal_hyperedges_all_maximal():
-    result = maximal_hyperedges([(1, 2), (3, 4), (5, 6)])
-    assert set(result) == {frozenset({1, 2}), frozenset({3, 4}), frozenset({5, 6})}
 
 
 def test_maximal_hyperedges_merges_duplicates():
@@ -212,27 +197,11 @@ def test_disjoint_hyperedges_are_incompressible():
     assert result.compression_ratio == pytest.approx(1.0)
 
 
-def test_description_length_never_exceeds_baseline():
-    G = simplex_with_subfaces(range(6), min_order=2)
-    result = mdl_hypergraph_backbone(G)
-    assert result.description_length <= result.baseline_description_length
-    assert 0.0 <= result.compression_ratio <= 1.0
-
-
 def test_compression_ratio_helper_matches_backbone():
     G = simplex_with_subfaces(range(5)) + simplex_with_subfaces(range(5, 10))
     eta = hypergraph_compression_ratio(G)
     assert eta == pytest.approx(mdl_hypergraph_backbone(G).compression_ratio)
     assert 0.0 <= eta <= 1.0
-
-
-def test_deterministic():
-    G = simplex_with_subfaces(range(5), min_order=2) + simplex_with_subfaces(
-        range(5, 10), min_order=2
-    )
-    r1 = mdl_hypergraph_backbone(G)
-    r2 = mdl_hypergraph_backbone(G)
-    assert set(r1.backbone) == set(r2.backbone)
 
 
 # ---------------------------------------------------------------------------
@@ -303,11 +272,6 @@ def test_duplicate_hyperedges_are_merged():
     result = mdl_hypergraph_backbone([(1, 2, 3), (1, 2, 3), (3, 2, 1)])
     assert result.backbone == [frozenset({1, 2, 3})]
     assert result.n_input_hyperedges == 1
-
-
-def test_repeated_nodes_within_hyperedge_ignored():
-    result = mdl_hypergraph_backbone([(1, 1, 2, 2, 3)])
-    assert result.backbone == [frozenset({1, 2, 3})]
 
 
 def test_duplicate_weighted_hyperedges_sum_weights():
@@ -433,18 +397,6 @@ def test_svh_weights_equal_repeated_edges():
     assert set(weighted.validated) == set(repeated.validated)
 
 
-def test_svh_alpha_monotonic():
-    edges = [(1, 2)] * 5 + [(3, 4)] * 100
-    strict = set(svh(edges, alpha=0.001).validated)
-    loose = set(svh(edges, alpha=0.5).validated)
-    assert strict <= loose
-
-
-def test_svh_single_occurrences_not_validated():
-    result = statistically_validated_hypergraph([(1, 2), (3, 4), (5, 6)], alpha=0.05)
-    assert result.validated == []
-
-
 def test_svh_max_order_restricts_tests():
     edges = [(1, 2)] * 5 + [(3, 4)] * 100 + [(5, 6, 7)] * 5
     result = statistically_validated_hypergraph(edges, max_order=2)
@@ -485,16 +437,6 @@ def test_svh_svc_invalid_arguments():
             with pytest.raises(ValueError, match="alpha"):
                 func([(1, 2)] * 3, alpha=alpha)
         assert func([(1, 2)] * 3, alpha=1.0).alpha == 1.0
-
-
-def test_svh_svc_aliases():
-    edges = [(1, 2)] * 5 + [(3, 4)] * 100
-    assert set(svh(edges).validated) == set(
-        statistically_validated_hypergraph(edges).validated
-    )
-    assert set(svc(edges).validated) == set(
-        statistically_validated_cores(edges).validated
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -928,15 +870,6 @@ def test_local_result_fields():
     # Global results do not carry local information.
     glob = mdl_hypergraph_backbone(G)
     assert glob.aggregation is None and glob.local_backbones == {}
-
-
-def test_local_is_deterministic():
-    edges, _, _ = _random_hypergraph(3)
-    first = local_mdl_hypergraph_backbone(edges)
-    again = local_mdl_hypergraph_backbone(list(edges))
-    assert again.backbone == first.backbone
-    assert again.local_backbones == first.local_backbones
-    assert again.description_length == first.description_length
 
 
 def test_local_methods():

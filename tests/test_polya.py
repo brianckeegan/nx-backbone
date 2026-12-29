@@ -14,11 +14,9 @@ from fractions import Fraction
 
 import networkx as nx
 import pytest
+from scipy import special, stats
 
 import nx_backbone as nb
-
-pytest.importorskip("scipy")
-from scipy import special, stats
 
 
 def urn_tail(w, k, s, a):

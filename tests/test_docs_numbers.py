@@ -36,9 +36,6 @@ import pytest
 
 import nx_backbone as nb
 
-pytest.importorskip("numpy")
-pytest.importorskip("scipy")
-
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 ALPHA = 0.05
 
