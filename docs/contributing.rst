@@ -168,7 +168,7 @@ Build the documentation locally, treating warnings as errors as CI does::
 
 The built documentation will be in ``docs/_build/html/``.
 
-The two flow charts come from one definition, ``docs/_figures/flow.py``. ``.. flow-chart::
+The flow charts come from one definition, ``docs/_figures/flow.py``. ``.. flow-chart::
 choose`` puts one into a page as inline SVG with links, and the same content as text.
 
 The *Development* page includes ``compatibility.rst``, ``contributing.rst`` and

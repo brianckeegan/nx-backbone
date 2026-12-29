@@ -73,10 +73,9 @@ These need a step or a method of their own first.
        :func:`~nx_backbone.direction_filter`. See :doc:`directed_graphs`.
    * - Two kinds of nodes: people and events, authors and papers (a
        :term:`two-mode network`)
-     - :func:`~nx_backbone.sdsm`. It projects the network onto one kind of node
-       and tests whether two of them share more than their degrees explain. See
-       :doc:`../tutorials/bipartite_backbone`. To keep both kinds of nodes, see
-       :ref:`two-mode-without-projection`.
+     - :func:`~nx_backbone.sdsm` in most cases. It projects the network onto one kind
+       of node and tests whether two of them share more than their degrees explain. To
+       keep both kinds of nodes, or to find a hierarchy, see :ref:`choosing-two-mode`.
    * - Groups of any size that must stay groups: teams, complexes
      - :func:`~nx_backbone.mdl_hypergraph_backbone` to drop groups that others
        already contain or nearly contain;
@@ -101,6 +100,43 @@ These need a step or a method of their own first.
      - If the weights have the same unit, add the networks and go on as below
        (:ref:`workflow-layers`). For questions about time itself, see
        :doc:`temporal`.
+
+.. _choosing-two-mode:
+
+Two kinds of nodes
+------------------
+
+Decide first whether the backbone should have one kind of node or both.
+
+.. flow-chart:: two-mode
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 66
+
+   * - The backbone has
+     - Start with
+   * - One kind of node: who shares more than expected
+     - :func:`~nx_backbone.sdsm`. The edges are new: they join two people who go to the
+       same events, for example. Which kind you choose matters (:ref:`dataset-sides`).
+   * - One kind of node, from general to specific
+     - :func:`~nx_backbone.hierarchical_backbone`. Its edges have a direction, such as from
+       a committee to its subcommittees. The direction comes from the number of edges of
+       each node, so check that it makes sense.
+   * - Both kinds, no weights
+     - :func:`~nx_backbone.transitivity_filter`. It tests the nodes of one kind and keeps
+       those whose neighbors have more in common than chance explains. To keep connections
+       or cuts instead, use :func:`~nx_backbone.effective_resistance_sparsifier`.
+   * - Both kinds, weights that count independent events
+     - :func:`~nx_backbone.marginal_likelihood_filter` with ``sides=``, so that its null
+       model joins only nodes of different kinds.
+   * - Both kinds, other weights
+     - :func:`~nx_backbone.disparity_filter`, or a structural method such as
+       :func:`~nx_backbone.maximum_spanning_tree_backbone`.
+
+Scores that count shared neighbors, such as :func:`~nx_backbone.jaccard_backbone`, do not
+work here if both kinds stay: a person and an event never share a neighbor. The tutorial
+:doc:`../tutorials/bipartite_backbone` has an example of each row.
 
 .. _choosing-statistical:
 

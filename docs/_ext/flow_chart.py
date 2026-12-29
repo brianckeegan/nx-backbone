@@ -28,7 +28,7 @@ def _text_version(name: str) -> str:
     from _figures.flow import CHARTS
 
     chart, out = CHARTS[name], []
-    for question in chart.questions:
+    for i, question in enumerate(chart.questions, 1):
         out += [f"{question.number}. {question.text}", ""]
         for answer in question.answers:
             says = answer.says.replace("\n", " ")
@@ -40,7 +40,7 @@ def _text_version(name: str) -> str:
             out.append(f"   - {says}: {to}")
         if question.otherwise:
             out.append(
-                f"   - {question.otherwise}: go to question {question.number + 1}"
+                f"   - {question.otherwise}: go to question {chart.questions[i].number}"
             )
         out.append("")
     last = f" :func:`~nx_backbone.{chart.end_function}`" if chart.end_function else ""

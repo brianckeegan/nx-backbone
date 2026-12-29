@@ -25,7 +25,7 @@ keep.
 1. :doc:`install`
 2. :doc:`quickstart`: a first backbone, and one from your own file
 3. :doc:`user_guide/choosing_method`: which method fits your data and your question
-4. :doc:`auto_examples/start_here/plot_backbone_lifecycle`: the whole way in two flow
+4. :doc:`auto_examples/start_here/plot_backbone_lifecycle`: the whole way in flow
    charts, with one network that follows them
 5. :doc:`auto_examples/start_here/plot_hairball_to_backbone`: a case study, from a tangled
    drawing to a reported backbone, with the reasons
@@ -48,7 +48,8 @@ After that, go by your question:
      - :doc:`tutorials/proximity_scoring`, for example
        :func:`~nx_backbone.jaccard_backbone`
    * - Who shares more events, papers or votes than expected?
-     - :doc:`tutorials/bipartite_backbone`, for example :func:`~nx_backbone.sdsm`
+     - :doc:`tutorials/bipartite_backbone`, for example :func:`~nx_backbone.sdsm`; or
+       :func:`~nx_backbone.transitivity_filter` to keep the events, papers or votes
    * - Which groups of any size matter?
      - :doc:`tutorials/hypergraph_backbone`, for example
        :func:`~nx_backbone.mdl_hypergraph_backbone`

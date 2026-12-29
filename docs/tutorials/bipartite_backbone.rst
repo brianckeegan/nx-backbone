@@ -1,11 +1,17 @@
-Bipartite Projection Backbones
-===============================
+Backbones of Two-Mode (Bipartite) Networks
+==========================================
 
 People who attend events, or senators who sit on committees, form a network with two
-kinds of nodes (a :term:`two-mode network`). This page links the nodes of one kind, the
+kinds of nodes (a :term:`two-mode network`). Decide first which nodes the backbone should
+have:
+
+.. flow-chart:: two-mode
+
+Most of this page is about the first case. It links the nodes of one kind, the
 :term:`agents <agent>`, when they share more of the other kind, the *artifacts*, than
 chance would give. For the reasons behind the choices, with figures, read the narrative
-tutorial :doc:`/auto_examples/bipartite/plot_bipartite_projections`.
+tutorial :doc:`/auto_examples/bipartite/plot_bipartite_projections`. The other cases are at
+the end: :ref:`two-mode-hierarchy` and :ref:`two-mode-without-projection`.
 
 The short way
 -------------
@@ -328,10 +334,54 @@ data are ignored with a ``RuntimeWarning`` that lists them; pairs naming nodes
 that are not an ``(agent, artifact)`` pair of ``B``, or listed as both
 required and prohibited, raise ``NetworkXError``.
 
+.. _two-mode-hierarchy:
+
+From general to specific: a hierarchy
+-------------------------------------
+
+A projection says that two nodes belong together, but not that one is a part of the other.
+:func:`~nx_backbone.hierarchical_backbone` (Jo et al., 2020) looks for that. If nearly every
+member of one committee is also in another, but not the reverse, it draws an edge from the
+larger one to the smaller one.
+
+The Senate's committees have subcommittees, so here the right answer is known. The method
+sees only who sits where in 2025 and 2026::
+
+    B = nb.load_dataset("us_senators")
+    committees = [
+        n for n, d in B.nodes(data=True) if d["bipartite"] == 1 and d["congress"] == 119
+    ]
+    members = {senator for c in committees for senator in B[c]}
+
+    H = nb.hierarchical_backbone(B.subgraph([*committees, *members]), committees, mtc="bh")
+    backbone = nb.threshold_filter(H, "hierarchy", 0.1, mode="above")
+    print(backbone.number_of_edges())   # 68
+
+.. page-figure:: bipartite_backbone/committee-hierarchy
+
+47 of the 68 edges run from a committee to one of its subcommittees. The others are all
+between subcommittees of the same committee, which often share members. If you take only
+the strongest edge into each subcommittee, it comes from the right committee for 68 of 70.
+
+**Choose the cutoff by looking.** The score depends on the network, so there is no usual
+value. A lower one gives more edges, and more shortcuts: if A leads to B and B to C, there
+is often also an edge from A to C. To leave these out::
+
+    import networkx as nx
+
+    shorter = backbone.edge_subgraph(nx.transitive_reduction(backbone).edges)
+
+**The direction is not proof.** It always runs from the node with more edges to the one
+with fewer. Among committees that is a hierarchy. Among people it may only mean that one
+of them went to more events.
+
 .. _two-mode-without-projection:
 
 Without a projection: keep both kinds of nodes
 ----------------------------------------------
+
+Edges with weights
+~~~~~~~~~~~~~~~~~~
 
 If the edges between the two kinds have weights, you can filter them directly. The result
 still has both kinds of nodes. Which articles does a Wikipedia editor work on most?
@@ -375,12 +425,54 @@ instead::
 
 **Do not use scores that count shared neighbors,** such as
 :func:`~nx_backbone.jaccard_backbone` and :func:`~nx_backbone.lspar`. An editor and an
-article never share a neighbor, so every edge gets the same score. If the edges have no
-weights, use a projection.
+article never share a neighbor, so every edge gets the same score.
 
 Marotta et al. (2016) filter a network of banks and firms this way, with a test like the
 disparity filter. Bruno et al. (2023) describe a null model that fixes the total weight of
 every node on both sides; it is not in this package.
+
+Edges without weights
+~~~~~~~~~~~~~~~~~~~~~
+
+Without weights, ask about the nodes. :func:`~nx_backbone.transitivity_filter` (Ramirez et
+al., 2026) tests the nodes of one kind: do the neighbors of a node have more in common than
+in random networks in which every node keeps its number of edges? This example looks for
+languages that belong to a group of countries, and are not just spoken in many places::
+
+    B = nb.load_dataset("country_languages")
+    languages = [n for n, side in B.nodes(data="bipartite") if side == 1]
+
+    H = nb.transitivity_filter(B, languages, seed=1)
+    backbone = nb.threshold_filter(H, "transitivity_pvalue", 0.05)
+    print(backbone.number_of_edges())   # 229
+
+    passed = [n for n in languages if backbone.degree(n)]
+    print(len(passed))   # 52
+
+.. page-figure:: bipartite_backbone/transitivity-languages
+
+German and Italian pass, because the countries that share them also share other
+languages. English, French, Spanish and Arabic do not: they are spoken in many countries that
+have little else in common. Only 184 of the 771 languages are in two or more countries, and
+the others cannot pass.
+
+**Read it as a group, not name by name.** About nine of the 184 would pass by chance, so
+most of the 52 are real, but the test does not say which. With a correction no single
+language is certain. The correction has to count languages, not edges::
+
+    passed = nb.threshold_filter(
+        H, "transitivity_pvalue", 0.05, filter_on="nodes", mtc="bh"
+    )
+    print(len(passed))   # 0
+    backbone = H.edge_subgraph(H.edges(passed))
+
+**Choose the side.** The filter drops languages, and a country only if none of its languages
+is left. Pass the countries to test them instead.
+
+Methods that look at paths or connections also work without weights and keep both kinds:
+:func:`~nx_backbone.effective_resistance_sparsifier`,
+:func:`~nx_backbone.edge_betweenness_filter` and :func:`~nx_backbone.local_degree`. They
+choose edges, not nodes.
 
 References
 ----------
@@ -407,6 +499,11 @@ References
   cnac049.
 - Neal, Z. P., & Neal, J. W. (2023). *Stochastic Degree Sequence Model with Edge
   Constraints (SDSM-EC) for Backbone Extraction*. Complex Networks 12, 127-136.
+- Jo, W. S., Park, J., Luhur, A., Kim, B. J., & Ahn, Y.-Y. (2020). *Extracting
+  hierarchical backbones from bipartite networks*. arXiv:2002.07239.
+- Ramirez, L. S., Aliakbarisani, R., Serrano, M. Á., & Boguñá, M. (2026). *Extracting the
+  transitivity backbone of bipartite networks*. Nature Communications, 17, 8111.
+  https://doi.org/10.1038/s41467-026-74723-4
 - Marotta, L., Miccichè, S., Fujiwara, Y., Iyetomi, H., Aoyama, H., Gallegati, M., &
   Mantegna, R. N. (2016). *Backbone of credit relationships in the Japanese credit
   market*. EPJ Data Science, 5, 10. https://doi.org/10.1140/epjds/s13688-016-0071-7

@@ -1350,6 +1350,8 @@ assert (_found, _exact.number_of_edges() - _found) == _rows[2000, "auto"]
 # - :doc:`/tutorials/bipartite_backbone`: the how-to reference for every call
 #   on this page (projections, SDSM, FDSM, the fixed models, signed
 #   backbones, SDSM-EC, incidence-matrix input).
+# - :ref:`two-mode-without-projection` and :ref:`two-mode-hierarchy`: backbones that
+#   keep both kinds of nodes, and edges from general to specific nodes.
 # - :doc:`/api/bipartite`: the API reference, including
 #   :func:`~nx_backbone.backbone_from_projection`,
 #   :func:`~nx_backbone.sdsm`, :func:`~nx_backbone.fdsm`,
