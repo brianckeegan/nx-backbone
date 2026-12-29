@@ -276,9 +276,7 @@ l(c) = Σ_i [ lnΓ(k_i c) − k_i lnΓ(c) + (c − 1) Σ_j ln(w_ij / s_i) ]
 ### P3 — Explicit count semantics: `unit=` and integer checks for MLF, ECM, NC (Priority: MEDIUM-HIGH)
 
 ```python
-marginal_likelihood_filter(
-    G, weight="weight", signed=False, missing_as_zero=False, unit=1
-)
+marginal_likelihood_filter(G, weight="weight", signed=False, missing_as_zero=False, unit=1)
 ecm_filter(..., unit=1)
 noise_corrected_filter(..., unit=1)
 ```
