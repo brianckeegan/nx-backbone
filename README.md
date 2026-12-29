@@ -194,6 +194,7 @@ Key papers behind the implemented methods:
 - Eidsaa, M., & Almaas, E. (2013). [s-core network decomposition: A generalization of k-core analysis to weighted networks](https://doi.org/10.1103/PhysRevE.88.062819). *Physical Review E*, 88(6), 062819.
 - Feizi, S., Marbach, D., Médard, M., & Kellis, M. (2013). [Network deconvolution as a general method to distinguish direct dependencies in networks](https://doi.org/10.1038/nbt.2635). *Nature Biotechnology*, 31(8), 726-733.
 - Foti, N. J., Hughes, J. M., & Rockmore, D. N. (2011). [Nonparametric sparsification of complex multiscale networks](https://doi.org/10.1371/journal.pone.0016431). *PLoS One*, 6(2), e16431.
+- Garas, A., Schweitzer, F., & Havlin, S. (2012). [A k-shell decomposition method for weighted networks](https://doi.org/10.1088/1367-2630/14/8/083030). *New Journal of Physics*, 14, 083030. [arXiv:1205.3720](https://arxiv.org/abs/1205.3720).
 - Gemmetto, V., Cardillo, A., & Garlaschelli, D. (2017). [Irreducible network backbones: unbiased graph filtering via maximum entropy](https://arxiv.org/abs/1706.00230). arXiv:1706.00230.
 - Ghosh, A., Boyd, S., & Saberi, A. (2008). [Minimizing effective resistance of a graph](https://doi.org/10.1137/050645452). *SIAM Review*, 50(1), 37-66.
 - Girvan, M., & Newman, M. E. J. (2002). [Community structure in social and biological networks](https://doi.org/10.1073/pnas.122653799). *PNAS*, 99(12), 7821-7826.
@@ -225,6 +226,7 @@ Key papers behind the implemented methods:
 - Newman, M. E. J. (2023). [Efficient computation of rankings from pairwise comparisons](https://arxiv.org/abs/2207.00076). *Journal of Machine Learning Research*, 24(238), 1-25.
 - Ni, C.-C., Lin, Y.-Y., Luo, F., & Gao, J. (2019). [Community detection on networks with Ricci flow](https://doi.org/10.1038/s41598-019-46380-9). *Scientific Reports*, 9, 9984. [arXiv:1907.03993](https://arxiv.org/abs/1907.03993).
 - Ollivier, Y. (2009). [Ricci curvature of Markov chains on metric spaces](https://doi.org/10.1016/j.jfa.2008.11.001). *Journal of Functional Analysis*, 256(3), 810-864. [arXiv:math/0701886](https://arxiv.org/abs/math/0701886).
+- Opsahl, T., Agneessens, F., & Skvoretz, J. (2010). [Node centrality in weighted networks: Generalizing degree and shortest paths](https://doi.org/10.1016/j.socnet.2010.03.006). *Social Networks*, 32(3), 245-251.
 - Rabiner, L. R. (1989). [A tutorial on hidden Markov models and selected applications in speech recognition](https://doi.org/10.1109/5.18626). *Proceedings of the IEEE*, 77(2), 257-286.
 - Radicchi, F., Ramasco, J. J., & Fortunato, S. (2011). [Information filtering in complex weighted networks](https://doi.org/10.1103/PhysRevE.83.046101). *Physical Review E*, 83(4), 046101.
 - Rajeh, S., Savonnet, M., Leclercq, E., & Cherifi, H. (2022). [Modularity-based backbone extraction in weighted complex networks](https://arxiv.org/abs/2201.12905). *NetSci-X 2022*, 67-79.

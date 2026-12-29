@@ -69,6 +69,7 @@ def test_references_exist_and_are_used():
     used |= {"benjamini2001", "vandepol1990"}
     used |= {"brito1997"}  # strongest_n_ties, cited only with rule="both"
     used |= {"barber2007"}  # modularity_backbone, cited only with sides=
+    used |= {"opsahl2010", "garas2012"}  # s_core_backbone, only with weight_exponent=
     for entry in METHODS.values():  # cited only when tested with null=
         used |= {k for _, keys in entry.nulls.values() for k in keys}
     assert used <= set(REFERENCES)
@@ -511,3 +512,13 @@ def test_validating_backbones_tutorial_runs():
     )
     assert result.attempted > 0
     assert result.failed == 0
+
+
+def test_mixed_core_is_reported():
+    text = nb.describe_backbone("s_core_backbone", s=5, weight_exponent=0.5)
+    assert (
+        "k^(1 - x) s^x with x = 0.5 (Opsahl et al., 2010; Garas et al., 2012)" in text
+    )
+    plain = nb.describe_backbone("s_core_backbone", s=5, weight_exponent=1)
+    assert plain == nb.describe_backbone("s_core_backbone", s=5)
+    assert "Opsahl" not in plain

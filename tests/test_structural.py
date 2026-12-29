@@ -1646,6 +1646,81 @@ def test_modularity_backbone_small_numpy_weights(request):
 # ---------------------------------------------------------------------------
 
 
+def _mixed_core_by_removal(G, s, exponent, rng):
+    """Remove any node whose mixed degree is not above *s*, in random order."""
+    left = set(G)
+    while True:
+        value = {}
+        for v in left:
+            ws = [d["weight"] for u, d in G[v].items() if u in left and u != v]
+            value[v] = len(ws) ** (1 - exponent) * sum(ws) ** exponent if ws else 0
+        out = [v for v in left if value[v] <= s * (1 + 1e-9)]
+        if not out:
+            return left
+        left.remove(rng.choice(sorted(out)))
+
+
+@pytest.mark.parametrize("exponent", [0.25, 0.5, 0.8])
+def test_mixed_core_is_what_repeated_removal_leaves(exponent):
+    rng = random.Random(3)
+    for seed in range(6):
+        G = nx.gnp_random_graph(14, 0.3, seed=seed)
+        for u, v in G.edges():
+            G[u][v]["weight"] = rng.choice([0, 0.5, 1, 2, 3, 20])
+        scores = dict(s_core_backbone(G, weight_exponent=exponent).nodes(data="s_core"))
+        for s in {0.0, *scores.values()}:
+            core = _mixed_core_by_removal(G, s, exponent, rng)
+            assert core == {v for v in G if scores[v] > s * (1 + 1e-9)}
+
+
+def test_mixed_core_ends_at_the_two_known_cores():
+    G = nx.les_miserables_graph()
+    G.add_edge("Valjean", "Valjean", weight=9)
+    zero = dict(s_core_backbone(G, weight_exponent=0).nodes(data="s_core"))
+    G.remove_edge("Valjean", "Valjean")
+    assert zero == nx.core_number(G)
+    same = s_core_backbone(G, weight_exponent=1)
+    assert dict(same.nodes(data="s_core")) == dict(
+        s_core_backbone(G).nodes(data="s_core")
+    )
+    D = nx.gnp_random_graph(20, 0.2, seed=1, directed=True)
+    nx.set_edge_attributes(D, 2.5, "weight")
+    assert dict(
+        s_core_backbone(D, weight_exponent=0).nodes(data="s_core")
+    ) == nx.core_number(D)
+    half = dict(s_core_backbone(D, weight_exponent=0.5).nodes(data="s_core"))
+    assert half == pytest.approx(
+        {v: 2.5**0.5 * k for v, k in nx.core_number(D).items()}
+    )
+
+
+def test_mixed_core_does_not_stop_at_one_heavy_pair():
+    G = nx.complete_graph(6)
+    nx.set_edge_attributes(G, 2, "weight")
+    G.add_edge("a", "b", weight=30)
+    for exponent, innermost in (
+        (1, {"a", "b"}),
+        (0.5, set(range(6))),
+        (0, set(range(6))),
+    ):
+        scores = dict(s_core_backbone(G, weight_exponent=exponent).nodes(data="s_core"))
+        assert {v for v in G if scores[v] == max(scores.values())} == innermost
+    lesmis = nx.les_miserables_graph()
+    for exponent, size in ((1, 3), (0.5, 9)):  # stated in the tutorial
+        scores = list(
+            dict(
+                s_core_backbone(lesmis, weight_exponent=exponent).nodes(data="s_core")
+            ).values()
+        )
+        assert scores.count(max(scores)) == size
+
+
+@pytest.mark.parametrize("exponent", [-0.1, 1.5, float("nan")])
+def test_mixed_core_needs_exponent_between_0_and_1(exponent):
+    with pytest.raises(ValueError, match="weight_exponent must be between 0 and 1"):
+        s_core_backbone(nx.les_miserables_graph(), weight_exponent=exponent)
+
+
 def _s_core_by_removal(nodes, weights, s, rng):
     """Remove one node of strength <= *s* at a time, in random order.
 
