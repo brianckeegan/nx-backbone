@@ -563,6 +563,13 @@ REFERENCES = _refs(
         doi="10.48550/arXiv.2002.07239", eprint="2002.07239",
     ),
     Reference(
+        "opsahl2013", "article", ("Opsahl, T.",), 2013,
+        "Triadic closure in two-mode networks: Redefining the global and local "
+        "clustering coefficients",
+        "Social Networks", "35", "2", "159--167",
+        doi="10.1016/j.socnet.2011.07.001",
+    ),
+    Reference(
         "ramirez2026", "article",
         ("Ramirez, L. S.", "Aliakbarisani, R.", "Serrano, M. Á.", "Boguñá, M."),
         2026, "Extracting the transitivity backbone of bipartite networks",
@@ -1663,6 +1670,15 @@ def _model_sentences(name, params, backbone, md):
             f"degree k and strength s, k^(1 - x) s^x with {code(f'x = {_num(x)}')} "
             f"({REFERENCES['opsahl2010'].cite()}; {REFERENCES['garas2012'].cite()})."
         )
+    if name == "transitivity_filter":
+        if params.pop("statistic", "shared") == "closure":
+            keys.append("opsahl2013")
+            sentences.append(
+                "Clustering was measured as the share of closed four-paths "
+                "through a node: paths between two nodes of its kind that have "
+                "another neighbor in common "
+                f"({REFERENCES['opsahl2013'].cite()})."
+            )
     if name == "modularity_backbone" and params.pop("sides", None) is not None:
         keys.append("barber2007")
         sentences.append(

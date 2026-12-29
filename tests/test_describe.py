@@ -70,6 +70,7 @@ def test_references_exist_and_are_used():
     used |= {"brito1997"}  # strongest_n_ties, cited only with rule="both"
     used |= {"barber2007"}  # modularity_backbone, cited only with sides=
     used |= {"opsahl2010", "garas2012"}  # s_core_backbone, only with weight_exponent=
+    used |= {"opsahl2013"}  # transitivity_filter, only with statistic="closure"
     for entry in METHODS.values():  # cited only when tested with null=
         used |= {k for _, keys in entry.nulls.values() for k in keys}
     assert used <= set(REFERENCES)
@@ -522,3 +523,10 @@ def test_mixed_core_is_reported():
     plain = nb.describe_backbone("s_core_backbone", s=5, weight_exponent=1)
     assert plain == nb.describe_backbone("s_core_backbone", s=5)
     assert "Opsahl" not in plain
+
+
+def test_closure_statistic_is_reported():
+    text = nb.describe_backbone("transitivity_filter", alpha=0.05, statistic="closure")
+    assert "closed four-paths" in text and "Opsahl, T. (2013)" in text
+    plain = nb.describe_backbone("transitivity_filter", alpha=0.05, statistic="shared")
+    assert "Opsahl" not in plain and "statistic" not in plain

@@ -135,7 +135,8 @@ Decide first whether the backbone should have one kind of node or both.
        each node, so check that it makes sense.
    * - Both kinds, no weights
      - :func:`~nx_backbone.transitivity_filter`. It tests the nodes of one kind and keeps
-       those whose neighbors have more in common than chance explains. To keep connections
+       those whose neighbors have more in common than chance explains, or with
+       ``statistic="closure"`` those whose partners also meet each other. To keep connections
        or cuts instead, use :func:`~nx_backbone.effective_resistance_sparsifier`.
    * - Both kinds, weights that count independent events
      - :func:`~nx_backbone.marginal_likelihood_filter` with ``sides=``, so that its null

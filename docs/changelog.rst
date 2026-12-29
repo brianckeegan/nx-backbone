@@ -36,6 +36,9 @@ Unreleased
 - ``weight_exponent=`` in :func:`~nx_backbone.s_core_backbone`: cores in which the number of edges
   counts as well as their weight (Opsahl et al., 2010), so that one very heavy edge does not
   make a core of its own (#371).
+- ``statistic="closure"`` in :func:`~nx_backbone.transitivity_filter`: keep the nodes whose
+  partners also meet each other elsewhere (Opsahl, 2013), instead of those who meet the same
+  partners repeatedly (#355).
 - :func:`~nx_backbone.transitivity_filter` (Ramirez et al., 2026), a backbone of a two-mode
   network that is not a projection. It keeps the nodes of one kind whose neighbors have more
   in common than chance explains, together with their edges (#355).

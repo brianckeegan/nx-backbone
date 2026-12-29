@@ -1111,6 +1111,7 @@ def test_workflow_lists_the_attribute_of_every_method():
         "edge_collapse_backbone": {"persistent": True},
         "fdsm": {"trials": 20, "seed": 1},
     }
+    also = {"transitivity_filter": {"statistic": "closure"}}  # other attributes
     listed, problems = {"sparsify", "local_degree"}, {}  # these two: row of lspar
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.startswith("   :func:`~nx_backbone."):
@@ -1125,6 +1126,9 @@ def test_workflow_lists_the_attribute_of_every_method():
             H = getattr(nb, name)(_DIRECTED)
         added = set(H.graph).union(*(d for *_, d in H.edges(data=True)))
         added = added.union(*(d for _, d in H.nodes(data=True)))
+        if name in also:
+            H = getattr(nb, name)(*args, **options.get(name, {}), **also[name])
+            added = added.union(*(d for _, d in H.nodes(data=True)))
         named = set(re.findall(r"``([a-z][a-z_]*)``", attribute + more))
         if not named <= added:
             problems[name] = sorted(named - added)
