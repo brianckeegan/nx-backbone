@@ -14,6 +14,11 @@ Unreleased
   #360). Their null models also join nodes of the same kind, so nearly every p-value is too
   small. Most of the edges that the first three keep can be false. Results do not change. *What to do:* pass ``sides="bipartite"``, or
   ``groups="bipartite"`` to the hypergeometric filter.
+- :func:`~nx_backbone.jaccard_backbone` and the other eight scores that count shared neighbors,
+  :func:`~nx_backbone.lspar`, and :func:`~nx_backbone.sparsify` with ``escore="jaccard"`` or
+  ``"triangles"`` warn for the same graphs, because every edge then gets the same score (#360).
+  Results do not change. *What to do:* score a projection onto one kind of node, or choose
+  another method from :ref:`two-mode-which-methods`.
 
 **New**
 

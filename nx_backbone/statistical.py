@@ -222,6 +222,19 @@ def _warn_two_mode(G, func_name, argument):
         )
 
 
+def _warn_no_shared_neighbors(G, func_name):
+    """Warn if *G* is marked as two-mode, where edges never close a triangle."""
+    if _marked_two_mode(G):
+        warnings.warn(
+            f"{func_name}: the graph has two kinds of nodes, so two nodes that are "
+            "joined by an edge never share a neighbor, and every edge gets the same "
+            "score. Score a projection onto one kind of node, or use a method that "
+            "works with both kinds, such as local_degree or transitivity_filter.",
+            UserWarning,
+            stacklevel=_external_stacklevel(),
+        )
+
+
 def _first_side(G, sides, func_name):
     """The nodes of one kind, as a set, from ``sides=``; ``None`` without it."""
     if sides is None:

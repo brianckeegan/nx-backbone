@@ -26,6 +26,7 @@ from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._params import check_exponent
 from nx_backbone._typing import not_implemented_for, py_random_state
+from nx_backbone.statistical import _warn_no_shared_neighbors
 
 if TYPE_CHECKING:
     import networkx as nx
@@ -120,6 +121,13 @@ def sparsify(
         If *G* is directed or a multigraph.  Collapse a multigraph first
         with :func:`~nx_backbone.multigraph_to_weighted`.
 
+    Warns
+    -----
+    UserWarning
+        If the nodes of *G* are marked as two kinds (``"bipartite"``), with edges
+        only between the kinds: every edge then gets the same score
+        with ``escore="jaccard"`` or ``"triangles"``.
+
     See Also
     --------
     lspar : The Jaccard variant with one parameter.
@@ -185,6 +193,8 @@ def sparsify(
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
+    if escore in ("jaccard", "triangles"):
+        _warn_no_shared_neighbors(G, "sparsify")
     return _sparsify(G, escore, normalize, filter, s, umst, seed, rounding="ceil")
 
 
@@ -225,6 +235,12 @@ def lspar(
         If *convention* is not ``"satuluri"`` or ``"r"``, or *s* is negative.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.
+
+    Warns
+    -----
+    UserWarning
+        If the nodes of *G* are marked as two kinds (``"bipartite"``), with edges
+        only between the kinds: every edge then gets the same score.
 
     See Also
     --------
@@ -289,6 +305,7 @@ def lspar(
     [54, 30]
     """
     check_exponent(s)
+    _warn_no_shared_neighbors(G, "lspar")
     if convention == "r":
         return _lspar_r(G, s)
     if convention != "satuluri":
