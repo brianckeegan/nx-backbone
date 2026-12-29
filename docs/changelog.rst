@@ -22,6 +22,9 @@ Unreleased
   :func:`~nx_backbone.covariate_filter`, for undirected graphs with two kinds of
   nodes: the null joins only nodes of different kinds.
   :ref:`two-mode-without-projection` explains how to keep both kinds of nodes (#355, #360).
+- ``only=`` in :func:`~nx_backbone.strongest_n_ties`, :func:`~nx_backbone.disparity_filter` and
+  :func:`~nx_backbone.node_degree_filter`: in a network with two kinds of nodes, the rule then
+  applies to one kind, as in "the three main editors of each article" (#360).
 - :func:`~nx_backbone.transitivity_filter` (Ramirez et al., 2026), a backbone of a two-mode
   network that is not a projection. It keeps the nodes of one kind whose neighbors have more
   in common than chance explains, together with their edges (#355).

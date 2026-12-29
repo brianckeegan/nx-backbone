@@ -1629,6 +1629,13 @@ def _model_sentences(name, params, backbone, md):
     def code(text):
         return f"`{text}`" if md else text
 
+    if name in ("disparity_filter", "strongest_n_ties", "node_degree_filter"):
+        sides, only = params.pop("sides", "bipartite"), params.pop("only", None)
+        if only is not None:
+            sentences.append(
+                "The network has two kinds of nodes, and the rule was applied only to "
+                f"the nodes whose attribute {code(repr(sides))} is {code(repr(only))}."
+            )
     if name == "disparity_filter" and "a" in params:
         a = params.pop("a")
         if a == "ml":
