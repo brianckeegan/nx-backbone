@@ -10,6 +10,8 @@ Unreleased
   and the API reference under *More*. :doc:`concepts` includes the glossary, and
   :doc:`development` has the versions, contributing and roadmap pages in one. Links to the
   old pages still work (#347).
+- :ref:`workflow-required-edges` shows how to check that edges you cannot do without are in
+  a backbone, and how to add them (#348).
 
 Version 1.0.0 (2026-12-28)
 --------------------------

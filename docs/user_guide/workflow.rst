@@ -247,3 +247,56 @@ anything special links them. When the hidden edges are no heavier than the other
 only 49% of the tree's edges belong to the set. To keep noise out of the routes,
 score and filter the network first, and check that the chosen nodes are still
 connected.
+
+.. _workflow-required-edges:
+
+Edges that must be in the backbone
+----------------------------------
+
+You may know that some edges must stay: a dependency that a system cannot do without, or a
+border crossing that your question is about. **No method knows which edges these are**, and
+a backbone that keeps the whole network connected can still drop them. In 64 random
+networks with 6 required edges each, the maximum spanning tree kept about a quarter of
+them.
+
+**Check** which required edges are not in the network, and which the method dropped::
+
+    required = [("Javert", "Fantine"), ("Marius", "Valjean"), ("Myriel", "Fantine")]
+
+    H = nb.disparity_filter(G)
+    backbone = nb.threshold_filter(H, "disparity_pvalue", 0.05)
+
+    not_in_network = [e for e in required if not G.has_edge(*e)]
+    dropped = [e for e in required if G.has_edge(*e) and not backbone.has_edge(*e)]
+
+Here Myriel and Fantine have no edge in the network, and the method dropped the edge
+between Javert and Fantine. Look into the first kind before you go on: the data may be
+incomplete, or the edge may have another name.
+
+**Add the dropped edges** to the backbone of any method. They keep their scores::
+
+    complete = nx.compose(H.edge_subgraph(dropped), backbone)
+
+Say in the report which edges you added. They did not pass the test: the edge between
+Javert and Fantine has a p-value of 0.17.
+
+**Keep a spanning tree a tree.** Adding edges to a tree makes loops. If the number of edges
+matters, make the required edges the heaviest ones in a copy, so that the tree takes them
+first::
+
+    present = [e for e in required if G.has_edge(*e)]
+    if present and not nx.is_forest(nx.Graph(present)):
+        raise ValueError("The required edges form a loop, so no tree has them all.")
+
+    raised = G.copy()
+    top = max(w for _, _, w in G.edges(data="weight"))
+    for u, v in present:
+        raised[u][v]["weight"] += top
+    marked = nb.maximum_spanning_tree_backbone(raised)
+    kept = nb.boolean_filter(marked, "mst_keep").edges
+    tree = G.edge_subgraph(kept)  # with the original weights
+
+**What this does not show.** The check is as good as your list. If the list is incomplete,
+neither a connected backbone nor a stable one shows that nothing important is missing. An
+edge that is not in the backbone, or not in the data, can still exist. Keep the original
+network, and answer questions about single edges with it.
