@@ -16,6 +16,7 @@ import warnings
 import networkx as nx
 import numpy as np
 import pytest
+from scipy import sparse as sp
 from scipy import stats
 
 import nx_backbone as nb
@@ -2457,6 +2458,83 @@ def test_transitivity_filter_on_davis(davis_southern_women_graph, davis_women_no
     assert set(H.edge_subgraph(H.edges(passed))) & set(women) == set(passed)
 
 
+def _four_paths_by_definition(M):
+    """Closed and all paths a - p - i - q - b, by looking at every one."""
+    n, m = M.shape
+    closed, total = np.zeros(n), np.zeros(n)
+    for i, a, b in itertools.permutations(range(n), 3):
+        for p, q in itertools.permutations(range(m), 2):
+            if M[i, p] and M[i, q] and M[a, p] and M[b, q]:
+                total[i] += 1
+                others = [x for x in range(m) if x not in (p, q)]
+                closed[i] += any(M[a, x] and M[b, x] for x in others)
+    return closed, total
+
+
+def test_closed_four_paths_are_counted_as_defined():
+    seen = set()
+    for seed in range(12):
+        rng = np.random.default_rng(seed)
+        M = rng.random((rng.integers(2, 9), rng.integers(2, 8))) < [0.3, 0.6][seed % 2]
+        closed, total = bp._closed_four_paths(sp.csr_array(M.astype(int)))
+        want = _four_paths_by_definition(M)
+        assert closed.tolist() == want[0].tolist()
+        assert total.tolist() == want[1].tolist()
+        seen |= set(np.minimum(M.astype(int) @ M.T, 3).ravel().tolist())
+    assert seen == {0, 1, 2, 3}
+    # A few rows among many others: the sums stay sparse, with the same result.
+    big = np.zeros((90, 45), dtype=int)
+    for j in range(0, 90, 6):
+        big[j : j + 6, j // 2 : j // 2 + 3] = rng.random((6, 3)) < 0.7
+    closed, total = bp._closed_four_paths(sp.csr_array(big))
+    parts = [
+        _four_paths_by_definition(big[j : j + 6, j // 2 : j // 2 + 3])
+        for j in range(0, 90, 6)
+    ]
+    assert closed.tolist() == [x for c, _ in parts for x in c]
+    assert total.tolist() == [x for _, t in parts for x in t] and closed.any()
+
+
+def test_closure_agrees_with_the_paper_on_davis(
+    davis_southern_women_graph, davis_women_nodes
+):
+    """Tables 1 and 2 of Opsahl (2013)."""
+    B, women = davis_southern_women_graph, sorted(davis_women_nodes)
+    M = nx.bipartite.biadjacency_matrix(B, women, weight=None)
+    closed, total = bp._closed_four_paths(sp.csr_array(M))
+    assert closed.sum() / total.sum() == pytest.approx(0.7719, abs=5e-5)
+    H = nb.transitivity_filter(B, women, trials=20, seed=1, statistic="closure")
+    paper = {
+        "Evelyn Jefferson": 0.7667,
+        "Ruth DeSand": 0.6703,
+        "Dorothy Murchison": 0.5407,
+        "Flora Price": 0.5806,
+    }
+    for woman, value in paper.items():
+        assert H.nodes[woman]["triadic_closure"] == pytest.approx(value, abs=5e-5)
+
+
+def test_closure_finds_people_who_meet_in_pairs():
+    rng = np.random.default_rng(3)
+    M = np.zeros((90, 60), dtype=bool)
+    for j in range(0, 60, 3):  # each pair of three people has its own event
+        M[j : j + 3, j : j + 3] = ~np.eye(3, dtype=bool)
+    for i in range(60, 90):
+        M[i, rng.choice(60, 2, replace=False)] = True
+    found = {}
+    for statistic in ("shared", "closure"):
+        H = nb.transitivity_filter(_two_mode(M), trials=60, seed=1, statistic=statistic)
+        found[statistic] = np.array(_tested(H)) < 0.05
+    assert found["shared"][:60].mean() < 0.1
+    assert found["closure"][:60].mean() > 0.9
+    assert found["closure"][60:].mean() < 0.1
+    # Random networks: about 5 percent.
+    p = np.outer(rng.uniform(0.02, 0.35, 150), rng.uniform(0.2, 1, 80))
+    chance = _two_mode(rng.random(p.shape) < p)
+    H = nb.transitivity_filter(chance, trials=100, seed=1, statistic="closure")
+    assert 0.01 < np.mean(np.array(_tested(H)) < 0.05) < 0.1
+
+
 def test_transitivity_filter_takes_a_matrix(
     davis_southern_women_graph, davis_women_nodes
 ):
@@ -2475,8 +2553,13 @@ def test_transitivity_filter_checks_its_input(bipartite_graph):
     for bad in ({"trials": 0}, {"burn_in": -1}, {"thin": -1}):
         with pytest.raises(ValueError, match="must be >="):
             nb.transitivity_filter(bipartite_graph, AGENTS, **bad)
-    star = nb.transitivity_filter(nx.star_graph(4), range(1, 5), trials=5, seed=1)
-    assert {d["transitivity_pvalue"] for *_, d in star.edges(data=True)} == {1.0}
+    with pytest.raises(ValueError, match="statistic must be"):
+        nb.transitivity_filter(bipartite_graph, AGENTS, statistic="latapy")
+    for name in ("shared", "closure"):  # nobody has two events
+        star = nb.transitivity_filter(
+            nx.star_graph(4), range(1, 5), trials=5, seed=1, statistic=name
+        )
+        assert {d["transitivity_pvalue"] for *_, d in star.edges(data=True)} == {1.0}
 
 
 # ---------------------------------------------------------------------------

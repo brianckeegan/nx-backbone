@@ -180,7 +180,8 @@ exactly, by simulation; :func:`~nx_backbone.fixedrow`,
 :func:`~nx_backbone.transitivity_filter` (Ramirez et al., 2026) needs no projection. It
 tests one kind of node: do the neighbors of a node have more in common than in random
 two-mode networks with the same degrees? The nodes that pass stay, with their edges, and
-the result still has both kinds.
+the result still has both kinds. With ``statistic="closure"`` the question is whether two
+partners of a node also meet without it, in another place (Opsahl, 2013).
 
 :func:`~nx_backbone.hierarchical_backbone` (Jo et al., 2020) finds an order. If nearly every
 paper on optics is also on physics, but not the reverse, it draws an edge from physics to

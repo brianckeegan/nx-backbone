@@ -392,7 +392,7 @@ Bipartite
    * - ``transitivity_filter``
      - ``O(T (S d + sum_i sum_a c(a)))``
      - ``O(e_b + nnz(R^T R))``
-     - T=trials, S=curveball trades per random graph, d=max degree; the sum runs over the agents i and their artifacts a, and c(a) is the number of artifacts that share an agent with a.
+     - T=trials, S=curveball trades per random graph, d=max degree; the sum runs over the agents i and their artifacts a, and c(a) is the number of artifacts that share an agent with a.  statistic='closure' takes O(n_a^3) at most, less if few agents share artifacts.
    * - ``ycn_projection``
      - ``O(e_b + n_a^2 + sum_z d(z)^2)``
      - ``O(e_b + B)``

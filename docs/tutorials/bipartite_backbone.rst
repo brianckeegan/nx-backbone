@@ -599,6 +599,25 @@ language is certain. The correction has to count languages, not edges::
     print(len(passed))   # 0
     backbone = H.edge_subgraph(H.edges(passed))
 
+**Same partners, or partners who know each other?** The filter as used above looks for
+nodes whose neighbors share the *same* other nodes. In a network of authors and papers, that
+finds authors who write with the same people again and again. Opsahl (2013) asks another
+question. If Ann wrote one paper with Bob and one with Cem, did Bob and Cem also write one,
+without needing the first two? ``statistic="closure"`` tests this::
+
+    papers = nb.load_dataset("social_networks_journal")
+    authors = [n for n, side in papers.nodes(data="bipartite") if side == 0]
+
+    H = nb.transitivity_filter(papers, authors, trials=100, seed=1)
+    print(sum(H.nodes[n]["transitivity_pvalue"] < 0.05 for n in authors))   # 288
+
+    H = nb.transitivity_filter(papers, authors, trials=100, seed=1, statistic="closure")
+    print(sum(H.nodes[n]["transitivity_pvalue"] < 0.05 for n in authors))   # 126
+
+Use the default to find stable groups, and closure to find groups that hold together
+through different events or papers. A projection cannot answer the second question, because
+one paper with three authors already makes a triangle.
+
 **Choose the side.** The filter drops languages, and a country only if none of its languages
 is left. Pass the countries to test them instead.
 
@@ -634,6 +653,9 @@ References
   Constraints (SDSM-EC) for Backbone Extraction*. Complex Networks 12, 127-136.
 - Jo, W. S., Park, J., Luhur, A., Kim, B. J., & Ahn, Y.-Y. (2020). *Extracting
   hierarchical backbones from bipartite networks*. arXiv:2002.07239.
+- Opsahl, T. (2013). *Triadic closure in two-mode networks: Redefining the global and local
+  clustering coefficients*. Social Networks, 35(2), 159-167.
+  https://doi.org/10.1016/j.socnet.2011.07.001
 - Ramirez, L. S., Aliakbarisani, R., Serrano, M. Á., & Boguñá, M. (2026). *Extracting the
   transitivity backbone of bipartite networks*. Nature Communications, 17, 8111.
   https://doi.org/10.1038/s41467-026-74723-4

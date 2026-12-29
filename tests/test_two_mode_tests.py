@@ -297,7 +297,7 @@ def _table():
     ("start", "end", "printed"),
     [
         ("From general to specific: a hierarchy", "Edges with weights", 1),
-        ("Edges without weights", "References", 3),
+        ("Edges without weights", "References", 5),
     ],
 )
 def test_page_prints_what_it_says(start, end, printed, capsys):
