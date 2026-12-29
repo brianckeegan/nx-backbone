@@ -56,6 +56,14 @@ MANIFEST = "manifest.json"
 #: Resolution of PNG page figures (dense network drawings).
 PNG_DPI = 144
 
+#: Functions without an underscore.  The others are aliases or the word "backbone".
+SHORT_NAMES = frozenset(
+    {
+        *("sdsm", "fdsm", "bicm", "fixedfill", "fixedrow", "fixedcol", "fastball"),
+        *("lspar", "sparsify", "persistence", "reachability"),
+    }
+)
+
 _KEY = re.compile(r"[a-z0-9][a-z0-9_-]*")
 _REGISTRY: dict[str, PageFigure] = {}
 
@@ -147,6 +155,14 @@ def _text(value: Text) -> str:
     return text
 
 
+def linked_names() -> frozenset[str]:
+    """Names that become links where a figure shows them: functions and datasets."""
+    import nx_backbone as nb
+
+    functions = {name for name in nb.__all__ if "_" in name and name.islower()}
+    return frozenset(functions | SHORT_NAMES | set(nb.dataset_info()))
+
+
 def _fingerprint(page: str) -> str:
     """What a page's figures depend on: its module, the shared code, the library.
 
@@ -190,7 +206,8 @@ def build(out_dir: str | Path, *, static_prefix: str = "/_page_figures") -> dict
     -------
     dict
         The manifest: ``{ref: {"files": {mode: path}, "alt", "caption",
-        "fingerprint"}}``.
+        "links", "fingerprint"}}``.  ``links`` holds the names of functions and
+        datasets in the figure, with their places (:func:`style.find_names`).
     """
     import matplotlib
 
@@ -222,8 +239,14 @@ def build(out_dir: str | Path, *, static_prefix: str = "/_page_figures") -> dict
             manifest[ref] = cached
             continue
         kw = {"dpi": fig.dpi or PNG_DPI} if fig.fmt == "png" else {}
+        links: list[list[Any]] = []
         paths = style.save_variants(
-            fig.draw, out / fig.page / fig.key, fmt=fig.fmt, **kw
+            fig.draw,
+            out / fig.page / fig.key,
+            fmt=fig.fmt,
+            names=linked_names(),
+            links=links,
+            **kw,
         )
         manifest[ref] = {
             "files": {
@@ -231,6 +254,7 @@ def build(out_dir: str | Path, *, static_prefix: str = "/_page_figures") -> dict
                 for mode, path in paths.items()
             },
             "fmt": fig.fmt,
+            "links": links,
             "alt": _text(fig.alt),
             "caption": _text(fig.caption),
             "fingerprint": fingerprint,

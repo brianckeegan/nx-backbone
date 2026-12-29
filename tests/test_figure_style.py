@@ -1,5 +1,6 @@
 """Tests for the shared docs figure style (docs/_figures/style.py)."""
 
+import io
 import sys
 from pathlib import Path
 
@@ -162,3 +163,26 @@ def test_page_figure_registry_builds_and_caches(style, tmp_path):
     stamp = {p: p.stat().st_mtime_ns for p in tmp_path.rglob("*.png")}
     assert pages.build(tmp_path) == manifest
     assert stamp == {p: p.stat().st_mtime_ns for p in tmp_path.rglob("*.png")}
+
+
+def test_find_names_gives_the_place_of_a_name(style):
+    pytest.importorskip("matplotlib")
+    import matplotlib.pyplot as plt
+
+    with style.rc_context("light"):
+        fig = plt.figure(figsize=(4, 2))
+        say = {"fontsize": 10, "va": "bottom"}
+        fig.text(0.5, 0.5, "an idea\nlans_filter(alpha=1)", ha="left", **say)
+        fig.text(0.0, 0.0, "sdsm", ha="left", **say)
+        fig.text(1.0, 1.0, "sdsm in a sentence", ha="right", va="top")
+        fig.text(0.9, 0.1, "lans_filter", rotation=90, **say)
+        fig.text(0.2, 0.7, "lans_filter", rotation=35, **say)
+        fig.savefig(io.BytesIO(), format="svg")
+        found = style.find_names(fig, {"lans_filter", "sdsm"})
+        plt.close(fig)
+    assert [name for name, *_ in found] == ["lans_filter", "sdsm", "lans_filter"]
+    (_, left, top, width, height), (_, x, y, _, h), (*_, wide, high) = found
+    assert 45 < left < 55 and 40 < top < 55  # the second line of its text
+    assert width < 25 and 5 < height < 12
+    assert x < 3 and y + h > 95  # the lower left corner
+    assert high > 2 * wide  # upright

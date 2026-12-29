@@ -2,6 +2,7 @@
 
 import io
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -84,6 +85,35 @@ def test_page_figure_and_gallery_reuse(build):
     assert 'height="120"' in html and 'width="240"' in html
     # The caption follows the wrapper of the two images (#116).
     assert "</div>\n<figcaption>" in html
+
+
+def test_names_in_a_figure_are_links(build, monkeypatch):
+    from _figures import style
+
+    def names(fig, wanted):
+        assert {"disparity_filter", "sdsm", "us_senators"} <= wanted
+        assert not {"backbone", "disparity"} & wanted
+        places = [["disparity_filter", 1.5, 2, 30, 4], ["us_senators", 1, 9, 5, 5]]
+        return [*places, places[0]]
+
+    monkeypatch.setattr(style, "find_names", names)
+    html, warnings = build(
+        ".. page-figure:: workflow/score-then-filter\n\n"
+        ".. _dataset-us_senators:\n\nA dataset\n---------\n\n"
+        ".. py:function:: nx_backbone.disparity_filter()\n"
+    )
+    assert "targets for" not in warnings, warnings
+    links = re.findall(r'<a class="nxbb-figure-link"[^>]*>', html)
+    assert len(links) == 3
+    assert 'href="#nx_backbone.disparity_filter"' in links[0]
+    assert 'aria-label="disparity_filter"' in links[0]
+    assert "left:1.5%;top:2%;width:30%;height:4%" in links[0]
+    assert 'href="#dataset-us-senators"' in links[1]
+    # The same name again is not one more stop for the Tab key.
+    assert ["tabindex" in link for link in links] == [False, False, True]
+
+    _, warnings = build(".. page-figure:: workflow/score-then-filter\n")
+    assert "0 targets for 'disparity_filter'" in warnings
 
 
 def test_unknown_page_figure_is_an_error(build):

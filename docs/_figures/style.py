@@ -58,7 +58,8 @@ Re-run the checks after changing any value:
 from __future__ import annotations
 
 import contextlib
-from collections.abc import Callable, Hashable, Iterable, Mapping
+import re
+from collections.abc import Callable, Collection, Hashable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -300,12 +301,70 @@ def reset_gallery(gallery_conf: Any, fname: str) -> None:
     apply("light")
 
 
+def find_names(fig: Figure, names: Collection[str]) -> list[list[Any]]:
+    """Where a saved figure shows one of *names* at the start of a line of text.
+
+    Call it after ``savefig``, which arranges the figure.  Each entry is ``[name,
+    left, top, width, height]``, in percent of the image, for a link to put there
+    (``docs/_ext/page_figures.py``).  Slanted text is left out.
+    """
+    import matplotlib as mpl
+    from matplotlib.text import Text
+
+    renderer = fig.canvas.get_renderer()
+    image = fig.get_tightbbox(renderer).padded(mpl.rcParams["savefig.pad_inches"])
+    found = []
+    for text in fig.findobj(Text):
+        lines = text.get_text().split("\n")
+        turned = round(text.get_rotation()) % 180 != 0
+        if not text.get_visible() or round(text.get_rotation()) % 90:
+            continue
+        box = text.get_window_extent(renderer).transformed(
+            fig.dpi_scale_trans.inverted()
+        )
+        height = box.height / len(lines)
+        for k, line in enumerate(lines):
+            start = re.match(r"\w+", line)
+            if start is None or start[0] not in names:
+                continue
+            rest = line[start.end() :].strip()
+            if "_" not in start[0] and rest and not rest.startswith("("):
+                continue  # a word in a sentence
+            x0, x1, y0, y1 = box.x0, box.x1, box.y0, box.y1
+            if not turned:
+
+                def width(part: str) -> float:
+                    size = renderer.get_text_width_height_descent
+                    return size(part, text.get_fontproperties(), False)[0] / fig.dpi  # noqa: B023
+
+                room = box.width - width(line)
+                align = {"left": 0.0, "center": 0.5, "right": 1.0}
+                x0 += room * align[text.get_horizontalalignment()]
+                x1 = x0 + width(start[0])
+                y1 -= k * height
+                y0 = y1 - height
+            if x1 < image.x0 or x0 > image.x1 or y1 < image.y0 or y0 > image.y1:
+                continue
+            found.append(
+                [
+                    start[0],
+                    round(100 * (x0 - image.x0) / image.width, 2),
+                    round(100 * (image.y1 - y1) / image.height, 2),
+                    round(100 * (x1 - x0) / image.width, 2),
+                    round(100 * (y1 - y0) / image.height, 2),
+                ]
+            )
+    return found
+
+
 def save_variants(
     draw: Callable[[str], Figure],
     stem: str | Path,
     *,
     fmt: str = "svg",
     modes: Iterable[str] = MODES,
+    names: Collection[str] = (),
+    links: list[list[Any]] | None = None,
     **savefig_kw: Any,
 ) -> dict[str, Path]:
     """Draw and save one file per mode: ``<stem>-light.<fmt>``, ``<stem>-dark.<fmt>``.
@@ -321,6 +380,10 @@ def save_variants(
         SVG by default; PNG (at 200 dpi) where an SVG would be too heavy.
     modes : iterable of str
         The variants to write.
+    names : collection of str
+        Names to look for with :func:`find_names` in the first variant.
+    links : list, optional
+        Receives the result.
     **savefig_kw
         Passed to ``Figure.savefig``.
 
@@ -341,6 +404,8 @@ def save_variants(
             fig = draw(mode)
             path = stem.with_name(f"{stem.name}-{mode}.{fmt}")
             fig.savefig(path, format=fmt, **savefig_kw)
+            if links is not None and not paths:
+                links += find_names(fig, names)
         plt.close(fig)
         paths[mode] = path
     return paths

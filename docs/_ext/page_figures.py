@@ -18,11 +18,15 @@ Either way the page gets one ``<figure>`` with the light and the dark image
 their sizes, the registered alt text, and the caption below a wrapper
 ``<div>`` (#116: the theme hides a caption right after an ``only-dark``
 image).
+
+Names of functions and datasets in a page figure are links: the figure says where
+they are, and transparent links are laid over the image.
 """
 
 from __future__ import annotations
 
 import json
+from html import escape
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -31,12 +35,17 @@ from docutils.parsers.rst import directives
 from sphinx.application import Sphinx
 from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
+from targets import addresses
 
 logger = logging.getLogger(__name__)
 
 PAGE_FIGURES = "_page_figures"  # under the docs source directory
 GALLERY = "_gallery"  # written by scripts/generate_visualizations.py
 GALLERY_PREFIX = "gallery:"
+
+
+class figure_links(nodes.General, nodes.Element):
+    """Placeholder until the addresses of all functions are known."""
 
 
 def _build_page_figures(app: Sphinx) -> None:
@@ -101,13 +110,46 @@ class PageFigureDirective(SphinxDirective):
                 width=str(width),
                 height=str(height),
             )
+        if entry.get("links"):
+            variants["classes"].append("nxbb-figure-linked")
+            variants += figure_links(names=entry["links"], ref=ref)
         figure += variants
         text_nodes, messages = self.parse_inline(entry["caption"], lineno=self.lineno)
         figure += nodes.caption(entry["caption"], "", *text_nodes)
         return [figure, *messages]
 
 
+def _place_links(app: Sphinx, doctree: nodes.document, docname: str) -> None:
+    import nx_backbone as nb
+
+    datasets = set(nb.dataset_info())
+    for node in list(doctree.findall(figure_links)):
+        if app.builder.format != "html":
+            node.parent.remove(node)
+            continue
+        html, seen = [], set()
+        for name, left, top, width, height in node["names"]:
+            if name in datasets:
+                found = addresses(app, docname, ref=f"dataset-{name}")
+            else:
+                found = addresses(app, docname, function=name)
+            if len(found) != 1:
+                logger.warning("%s: %d targets for %r", node["ref"], len(found), name)
+                continue
+            # A name that is there again needs no second stop for the Tab key.
+            again = ' tabindex="-1" aria-hidden="true"' if name in seen else ""
+            seen.add(name)
+            html.append(
+                f'<a class="nxbb-figure-link" href="{escape(found[0])}" '
+                f'title="{name}" aria-label="{name}"{again} style="left:{left}%;'
+                f'top:{top}%;width:{width}%;height:{height}%"></a>'
+            )
+        node.replace_self(nodes.raw("", "".join(html), format="html"))
+
+
 def setup(app: Sphinx) -> dict[str, Any]:
+    app.add_node(figure_links)
+    app.connect("doctree-resolved", _place_links)
     app.connect("builder-inited", _build_page_figures)
     app.add_directive("page-figure", PageFigureDirective)
     app.add_css_file("nxbb-figures.css")

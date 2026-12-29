@@ -6,3 +6,13 @@ figure.nxbb-figure img {
   width: 100%;
   height: auto;
 }
+
+/* Names in a figure are links: transparent boxes over the image. */
+.nxbb-figure-linked { position: relative; }
+.nxbb-figure-linked img { display: block; margin: 0; }
+a.nxbb-figure-link { position: absolute; border-radius: 2px; }
+a.nxbb-figure-link:hover {
+  background: color-mix(in srgb, var(--pst-color-link) 14%, transparent);
+  box-shadow: 0 1px 0 var(--pst-color-link);
+}
+a.nxbb-figure-link:focus-visible { outline: 2px solid var(--pst-color-link); }
