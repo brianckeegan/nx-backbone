@@ -25,6 +25,9 @@ Unreleased
 - ``only=`` in :func:`~nx_backbone.strongest_n_ties`, :func:`~nx_backbone.disparity_filter` and
   :func:`~nx_backbone.node_degree_filter`: in a network with two kinds of nodes, the rule then
   applies to one kind, as in "the three main editors of each article" (#360).
+- ``sides=`` in :func:`~nx_backbone.modularity_backbone`, for undirected graphs with two kinds
+  of nodes: the modularity of Barber (2007), which expects edges only between the kinds
+  (#360).
 - :func:`~nx_backbone.transitivity_filter` (Ramirez et al., 2026), a backbone of a two-mode
   network that is not a projection. It keeps the nodes of one kind whose neighbors have more
   in common than chance explains, together with their edges (#355).

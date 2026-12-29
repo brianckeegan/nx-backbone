@@ -68,6 +68,7 @@ import warnings
 from bisect import bisect_right
 from collections import Counter
 from decimal import Decimal
+from fractions import Fraction
 from itertools import accumulate, chain
 from typing import TYPE_CHECKING, cast
 
@@ -81,7 +82,7 @@ from nx_backbone._typing import not_implemented_for, py_random_state
 from nx_backbone._weights import python_weights
 
 if TYPE_CHECKING:
-    from collections.abc import Hashable
+    from collections.abc import Collection, Hashable
 
     from nx_backbone._typing import Seed
 
@@ -3536,7 +3537,11 @@ def h_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
 @py_random_state("seed")
 @_dispatchable(edge_attrs="weight")
 def modularity_backbone(
-    G: nx.Graph, weight: str | None = "weight", seed: Seed = None, fraction: float = 0.3
+    G: nx.Graph,
+    weight: str | None = "weight",
+    seed: Seed = None,
+    fraction: float = 0.3,
+    sides: str | Collection[Hashable] | None = None,
 ) -> nx.Graph:
     r"""Keep the nodes that contribute most to the network's modularity.
 
@@ -3571,6 +3576,12 @@ def modularity_backbone(
     fraction : float, optional (default=0.3)
         Share of the nodes to keep, in (0, 1].  The default is the backbone
         size used in the experiments of [1]_.
+    sides : string, collection of nodes, or None, optional (default=None)
+        For a graph of two kinds of nodes with edges only between the kinds,
+        such as people and events: the node attribute that tells them apart
+        (``"bipartite"`` by NetworkX's convention), or the nodes of one kind.
+        The modularity then expects edges only between the kinds; see Notes.
+        ``None`` means that any two nodes could have an edge.
 
     Returns
     -------
@@ -3582,10 +3593,12 @@ def modularity_backbone(
     Raises
     ------
     ValueError
-        If *fraction* is outside (0, 1].
+        If *fraction* is outside (0, 1], or *sides* names an attribute with
+        more than two values, or a node that is not in *G*.
     NetworkXError
         If an edge has no *weight* attribute or a weight that is negative or
         not a finite number.
+        If an edge joins two nodes of the same kind, with ``sides=``.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse parallel edges first
         with :func:`~nx_backbone.multigraph_to_weighted`.
@@ -3611,6 +3624,21 @@ def modularity_backbone(
     be kept and no tie is broken by input order.  If all weights are zero,
     every vitality is 0 and every edge is kept.  For another cut, filter on
     the absolute value of ``"vitality"``.
+
+    **Two kinds of nodes** (``sides=``).  The usual modularity compares the
+    weight inside the communities with a random network in which any two nodes
+    can have an edge.  With *sides*, it is Barber's modularity [3]_, in which
+    only nodes of different kinds can,
+
+    .. math::
+
+        Q = \frac{1}{m} \sum_{i, j} \Big(w_{ij} - \frac{s_i s_j}{m}\Big)
+        \, \delta(c_i, c_j),
+
+    where *i* runs over the nodes of one kind, *j* over those of the other,
+    *m* is the total weight and *s* the strength.  It is used to find the
+    communities, which hold nodes of both kinds, and for the vitality.
+    *fraction* counts the nodes of both kinds together.
 
     **Order and seed.**  Given the partition, the result does not depend on
     the order of nodes and edges.  The partition does: Louvain is randomized,
@@ -3639,6 +3667,8 @@ def modularity_backbone(
     .. [2] Magelinski, T., Bartulovic, M., & Carley, K. M. (2021). Measuring
        node contribution to community structure with modularity vitality.
        *IEEE Transactions on Network Science and Engineering*, 8(1), 707-723.
+    .. [3] Barber, M. J. (2007). Modularity and community detection in bipartite
+       networks. *Physical Review E*, 76(6), 066102.
 
     Examples
     --------
@@ -3661,18 +3691,34 @@ def modularity_backbone(
         raise ValueError("fraction must be in (0, 1]")
     if weight is not None:
         _check_weights(G, weight, "modularity_backbone", sign="nonnegative")
+    first = None
+    if sides is not None:
+        from nx_backbone.statistical import _first_side
+
+        first = _first_side(G, sides, "modularity_backbone")
     H = G.copy()
     if not len(G):
         return H
 
     G = python_weights(G, weight)
+    if first is not None:
+        # The modularity of a directed graph whose edges all go from one kind to
+        # the other is Barber's: only such pairs have both an out- and in-strength.
+        D: nx.DiGraph = nx.DiGraph()
+        D.add_nodes_from(G)
+        D.add_edges_from(
+            (u, v, data) if u in first else (v, u, data)
+            for u, v, data in G.edges(data=True)
+        )
+        G = D
     if G.size(weight=weight) > 0:
         communities = nx.community.louvain_communities(
             G,
             weight=weight,
             seed=seed,  # type: ignore[arg-type]
         )
-        vitality = _modularity_vitality(G, communities, weight)
+        score = _modularity_vitality if first is None else _two_mode_vitality
+        vitality = score(G, communities, weight)
     else:
         vitality = dict.fromkeys(G, 0.0)
 
@@ -3747,6 +3793,54 @@ def _modularity_vitality(G, communities, weight):
             lost = w + (degree[i] if c == own else 0.0)
             rest_squares += (degree_sum[c] - lost) ** 2 - degree_sum[c] ** 2
         vitality[i] = modularity - (rest_internal / rest - rest_squares / (4 * rest**2))
+    return vitality
+
+
+def _two_mode_vitality(D, communities, weight):
+    """:func:`_modularity_vitality` for Barber's modularity.
+
+    Every edge of *D* goes from one kind of node to the other.  With the strengths
+    ``r_c`` and ``q_c`` of the two kinds in each community, ``Q = L / m - sum_c r_c
+    * q_c / m**2``.  The sums are exact, so that symmetric nodes tie.
+    """
+    community = {v: c for c, members in enumerate(communities) for v in members}
+    edges = [
+        (u, v, Fraction(w)) for u, v, w in D.edges(data=weight, default=1) if w > 0
+    ]
+    size = len(communities)
+    total, internal = Fraction(0), Fraction(0)
+    strengths = ([Fraction(0)] * size, [Fraction(0)] * size)
+    incident = {v: [] for v in D}
+    for u, v, w in edges:
+        total += w
+        internal += w if community[u] == community[v] else 0
+        strengths[0][community[u]] += w
+        strengths[1][community[v]] += w
+        incident[u].append((v, w))
+        incident[v].append((u, w))
+    expected = sum(map(operator.mul, *strengths))
+    modularity = internal / total - expected / total**2
+
+    sources = {u for u, _, _ in edges}
+    vitality = {}
+    for i, links in incident.items():
+        own = community[i]
+        mine, theirs = strengths if i in sources else strengths[::-1]
+        strength = sum((w for _, w in links), Fraction(0))
+        rest = total - strength
+        if not rest:  # no weight is left: modularity 0
+            vitality[i] = float(modularity)
+            continue
+        to_community = {own: Fraction(0)}  # weight from i to each community
+        for j, w in links:
+            c = community[j]
+            to_community[c] = to_community.get(c, 0) + w
+        rest_expected = expected
+        for c, w in to_community.items():
+            left = mine[c] - (strength if c == own else 0)
+            rest_expected += left * (theirs[c] - w) - mine[c] * theirs[c]
+        left = (internal - to_community[own]) / rest - rest_expected / rest**2
+        vitality[i] = float(modularity - left)
     return vitality
 
 

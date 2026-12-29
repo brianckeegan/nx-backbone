@@ -429,6 +429,12 @@ REFERENCES = _refs(
         "NetSci-X 2022", pages="67--79",
     ),
     Reference(
+        "barber2007", "article", ("Barber, M. J.",), 2007,
+        "Modularity and community detection in bipartite networks",
+        "Physical Review E", "76", "6", "066102",
+        doi="10.1103/PhysRevE.76.066102",
+    ),
+    Reference(
         "magelinski2021", "article",
         ("Magelinski, T.", "Bartulovic, M.", "Carley, K. M."), 2021,
         "Measuring node contribution to community structure with modularity "
@@ -1636,6 +1642,12 @@ def _model_sentences(name, params, backbone, md):
                 "The network has two kinds of nodes, and the rule was applied only to "
                 f"the nodes whose attribute {code(repr(sides))} is {code(repr(only))}."
             )
+    if name == "modularity_backbone" and params.pop("sides", None) is not None:
+        keys.append("barber2007")
+        sentences.append(
+            "The network has two kinds of nodes, and the modularity expected edges "
+            f"only between nodes of different kinds ({REFERENCES['barber2007'].cite()})."
+        )
     if name == "disparity_filter" and "a" in params:
         a = params.pop("a")
         if a == "ml":

@@ -68,6 +68,7 @@ def test_references_exist_and_are_used():
     used |= {"neal2023", "holm1979", "hochberg1988", "benjamini1995"}
     used |= {"benjamini2001", "vandepol1990"}
     used |= {"brito1997"}  # strongest_n_ties, cited only with rule="both"
+    used |= {"barber2007"}  # modularity_backbone, cited only with sides=
     for entry in METHODS.values():  # cited only when tested with null=
         used |= {k for _, keys in entry.nulls.values() for k in keys}
     assert used <= set(REFERENCES)
