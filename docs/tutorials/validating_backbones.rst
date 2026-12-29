@@ -324,13 +324,13 @@ that counts every pair, pass ``backbone=strict`` and ``n_tests=pairs``:
 >>> print(nb.describe_backbone(
 ...     "marginal_likelihood_filter", alpha=0.05, mtc="bh", original=G, backbone=bb
 ... ))  # doctest: +ELLIPSIS
-We extracted the backbone with the marginal likelihood filter (Dianati, 2016), which tests each edge's weight against a binomial null model in which unit edges choose their endpoints with probability proportional to node strength. Edges were kept if their p-value was below alpha = 0.05 after a Benjamini-Hochberg false discovery rate correction for multiple comparisons (Benjamini & Hochberg, 1995). The backbone retains 100 of 254 edges (39.4%) and 65 of 77 non-isolated nodes (84.4%), and 60.5% of the total edge weight. Backbones were computed with nx-backbone version ... (Keegan, n.d.).
+We extracted the backbone with the marginal likelihood filter (Dianati, 2016), which tests each edge's weight against a binomial null model in which unit edges choose their endpoints with probability proportional to node strength. Edges were kept if their p-value was below alpha = 0.05 after a Benjamini-Hochberg false discovery rate correction for multiple comparisons (Benjamini & Hochberg, 1995). The backbone retains 100 of 254 edges (39.4%) and 65 of 77 non-isolated nodes (84.4%), and 60.5% of the total edge weight. Backbones were computed with nx-backbone version ... (Keegan, 2026).
 <BLANKLINE>
 References
 <BLANKLINE>
 Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate: a practical and powerful approach to multiple testing. Journal of the Royal Statistical Society: Series B, 57(1), 289-300. https://doi.org/10.1111/j.2517-6161.1995.tb02031.x
 Dianati, N. (2016). Unwinding the hairball graph: Pruning algorithms for weighted complex networks. Physical Review E, 93, 012304. https://doi.org/10.1103/PhysRevE.93.012304
-Keegan, B. C. (n.d.). nx-backbone: Backbone extraction algorithms for complex networks (Version ...) [Python package]. https://github.com/brianckeegan/nx-backbone
+Keegan, B. C. (2026). nx-backbone: Backbone extraction algorithms for complex networks (Version ...) [Python package]. https://github.com/brianckeegan/nx-backbone
 
 ``style="markdown"`` returns the same text formatted for Markdown, and
 ``style="bibtex"`` returns the BibTeX entries for your reference manager:

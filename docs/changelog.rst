@@ -26,6 +26,8 @@ Unreleased
   OpenAlex, Semantic Scholar and Crossref. It replaces the list in the README, which now says how
   to cite the package. :func:`~nx_backbone.describe_backbone` gives 22 more DOIs, and the year
   of Neal & Neal (2024) is corrected; it was 2023 (#370).
+- :func:`~nx_backbone.describe_backbone` cites the package with the year 2026, as the README
+  does, instead of "n.d."
 - ``sides=`` in :func:`~nx_backbone.marginal_likelihood_filter`,
   :func:`~nx_backbone.noise_corrected_filter`, :func:`~nx_backbone.ecm_filter` and
   :func:`~nx_backbone.covariate_filter`, for undirected graphs with two kinds of
