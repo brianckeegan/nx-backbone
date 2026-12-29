@@ -32,6 +32,8 @@ fixedfill, fixedrow, fixedcol
 transitivity_filter
     Bipartite clustering of the agents against random bipartite graphs
     (Ramirez et al. 2026).  The result is bipartite, not a projection.
+hierarchical_backbone
+    Directed edges from general to specific agents (Jo et al. 2020).
 """
 
 from __future__ import annotations
@@ -71,6 +73,8 @@ __all__ = [
     "fixedcol",
     # Without a projection
     "transitivity_filter",
+    # Directed
+    "hierarchical_backbone",
     # Utilities
     "bicm",
     "fastball",
@@ -4413,6 +4417,167 @@ def transitivity_filter(
     return H
 
 
+# =====================================================================
+# Hierarchical backbone -- Jo et al. (2020)
+# =====================================================================
+
+
+@_graph_or_matrix
+def hierarchical_backbone(
+    B: GraphInput,
+    agent_nodes: Iterable[Hashable] | None = None,
+    alpha: float = 0.05,
+    mtc: str | None = "none",
+    *,
+    agent_labels: Sequence[Hashable] | None = None,
+    artifact_labels: Sequence[Hashable] | None = None,
+) -> nx.DiGraph:
+    r"""Score directed edges from general to specific agents.
+
+    Suppose that the agents are keywords and the artifacts papers.  Nearly
+    every paper on statistical physics is also a paper on physics, but most
+    papers on physics are not on statistical physics.  Two things show that
+    one keyword is a part of the other: they occur together more often than by
+    chance, and one mostly occurs where the other does, but not the reverse.
+    The hierarchical backbone [1]_ looks for both.  The result is a directed
+    graph on the agents only.
+
+    **Pairs.**  Two agents are compared if they share more artifacts than the
+    fixed row model explains (:func:`fixedrow` [2]_, p-value below *alpha*).
+
+    **Direction and score.**  Let :math:`N_u` be the number of artifacts of
+    agent :math:`u`, and :math:`N_{uv}` the number that :math:`u` and
+    :math:`v` share.  An edge runs from the agent with more artifacts,
+    :math:`u`, to the one with fewer, :math:`v`, with the score
+
+    .. math::
+
+        \frac{\min(k_u, k_v)}{\max_w k_w}
+        \left(\frac{N_{uv}}{N_v} - \frac{N_{uv}}{N_u}\right),
+
+    where :math:`k` counts the pairs from the first step that an agent is in.
+    The term in brackets is the share of :math:`v`'s artifacts that :math:`u`
+    has, less the share of :math:`u`'s that :math:`v` has.  The factor before
+    it favors edges between agents with many such pairs.
+
+    Parameters
+    ----------
+    B : graph or array-like
+        An undirected bipartite NetworkX graph, or an agents x artifacts
+        binary incidence matrix (NumPy array, SciPy sparse array or matrix,
+        or pandas ``DataFrame``).  Edge weights are ignored.
+    agent_nodes : iterable or None, optional (default=None)
+        The nodes to put in a hierarchy, one side of the graph *B*.  If
+        ``None`` they are inferred as in :func:`backbone_from_projection`.
+        Must be ``None`` for a matrix *B*.
+    alpha : float, optional (default=0.05)
+        Significance level for the pairs of the first step.  It also affects
+        the scores, through :math:`k`.
+    mtc : string or None, optional (default="none")
+        Multiple-testing correction over all pairs of agents, see
+        :func:`~nx_backbone.adjust_pvalues`.
+    agent_labels, artifact_labels : sequence or None, optional
+        Row and column labels of a matrix *B*.  Only valid with a matrix *B*.
+
+    Returns
+    -------
+    H : directed graph
+        All agents, and an edge for every pair of the first step with
+        different numbers of artifacts.  Edges have the score
+        ``"hierarchy"``, in (0, 1); ``"weight"``, the number of shared
+        artifacts; and ``"fixedrow_pvalue"``.  *H* has no directed cycles.
+        Keep the strong edges with
+        ``threshold_filter(H, "hierarchy", 0.1, mode="above")``.
+
+    Raises
+    ------
+    NetworkXError
+        If *B* is not bipartite, or *agent_nodes* is not one side of it.
+    NetworkXNotImplemented
+        If *B* is directed or a multigraph.
+    ValueError
+        If *alpha* is outside [0, 1], *mtc* is unknown, or a matrix *B* is
+        invalid.
+
+    See Also
+    --------
+    fixedrow : The undirected pairs of the first step.
+    hodge_decomposition : The hierarchy in a network of directed flows.
+
+    Notes
+    -----
+    **Leaving out shortcuts.**  If physics leads to statistical physics and
+    that to spin glasses, there is often also an edge from physics to spin
+    glasses.  [1]_ removes such edges as an optional last step.  Do it after
+    the threshold::
+
+        backbone = nb.threshold_filter(H, "hierarchy", 0.1, mode="above")
+        backbone = backbone.edge_subgraph(nx.transitive_reduction(backbone).edges)
+
+    **Choosing the threshold.**  The scores are not probabilities and depend
+    on the network, through the largest :math:`k`.  [1]_ uses 0.03 and 0.06.
+
+    **Differences from the paper.**  [1]_ compares the shared artifacts with
+    the same hypergeometric distribution, but asks for a minimum z-score.
+    Here the exact tail probability is used, because a z-score misleads if few
+    shared artifacts are expected, and because *mtc* needs a p-value.
+
+    **What the direction means.**  It comes from the number of artifacts
+    alone.  An agent that is merely more frequent than another also comes
+    first, so read the edges as candidates for a hierarchy.
+
+    References
+    ----------
+    .. [1] Jo, W. S., Park, J., Luhur, A., Kim, B. J., & Ahn, Y.-Y. (2020).
+       Extracting hierarchical backbones from bipartite networks.
+       arXiv:2002.07239.
+    .. [2] Neal, Z. P., Domagalski, R., & Sagan, B. (2021). Comparing
+       alternatives to the fixed degree sequence model. *Scientific
+       Reports*, 11, 23929.
+
+    Examples
+    --------
+    Twenty papers and their keywords:
+
+    >>> import networkx as nx
+    >>> from nx_backbone import hierarchical_backbone, threshold_filter
+    >>> papers = {
+    ...     "physics": range(10),
+    ...     "optics": range(5),
+    ...     "spin glasses": range(5, 10),
+    ...     "biology": range(10, 20),
+    ...     "genetics": range(10, 15),
+    ... }
+    >>> B = nx.Graph((word, paper) for word in papers for paper in papers[word])
+    >>> H = hierarchical_backbone(B, papers)
+    >>> for u, v, score in sorted(H.edges(data="hierarchy")):
+    ...     print(f"{u} -> {v}: {score:.2f}")
+    biology -> genetics: 0.25
+    physics -> optics: 0.25
+    physics -> spin glasses: 0.25
+    """
+    check_alpha(alpha)
+    inc = _incidence(B, agent_nodes, agent_labels, artifact_labels)
+    pairs = _score_pairs(
+        inc, _fixedrow_tails(inc), "fixedrow_pvalue", alpha=alpha, mtc=mtc
+    )
+    size = dict(zip(inc.agents, _degrees(inc.R)[0].tolist(), strict=True))
+    k = dict(pairs.degree())
+    k_max = max(k.values(), default=0)
+
+    H: nx.DiGraph = nx.DiGraph()
+    H.add_nodes_from(pairs.nodes(data=True))
+    for u, v, data in pairs.edges(data=True):
+        if size[u] < size[v]:
+            u, v = v, u
+        shared = data["weight"]
+        if size[u] > size[v] and shared:
+            score = shared / size[v] - shared / size[u]
+            score *= min(k[u], k[v]) / k_max
+            H.add_edge(u, v, hierarchy=score, **data)
+    return H
+
+
 _COMPLEXITY = {
     "simple_projection": {
         "time": "O(e_b + n_a^2 + sum_z d(z)^2)",
@@ -4470,6 +4635,10 @@ _COMPLEXITY = {
     "fixedcol": {
         "time": "O(n_f^2 + n_a^2 + sum_z d(z)^2)",
         "space": "O(e_b + n_f + B)",
+    },
+    "hierarchical_backbone": {
+        "time": "O(n_a^2 + sum_z d(z)^2)",
+        "space": "O(e_b + B + kept edges); O(n_a^2) floats with mtc",
     },
     "transitivity_filter": {
         "time": "O(T (S d + sum_i sum_a c(a)))",

@@ -101,6 +101,7 @@ The kind of score that a method adds decides the second step.
    :func:`~nx_backbone.preferential_attachment_score`, "``pa``", "high for edges between hubs, not for embedded ones"
    :func:`~nx_backbone.ricci_curvature_backbone`, "``ricci_curvature``", "in [-2, 1], negative on bridges"
    :func:`~nx_backbone.link_reliability`, "``link_reliability``", "a probability; read it as a ranking"
+   :func:`~nx_backbone.hierarchical_backbone`, "``hierarchy``", "on new, directed edges; in (0, 1)"
 
 Hypergraph methods return an object with the kept groups instead of a graph; see
 :doc:`../tutorials/hypergraph_backbone`.

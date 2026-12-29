@@ -182,6 +182,10 @@ tests one kind of node: do the neighbors of a node have more in common than in r
 two-mode networks with the same degrees? The nodes that pass stay, with their edges, and
 the result still has both kinds.
 
+:func:`~nx_backbone.hierarchical_backbone` (Jo et al., 2020) finds an order. If nearly every
+paper on optics is also on physics, but not the reverse, it draws an edge from physics to
+optics. The result is a directed graph on one kind of node.
+
 A **hypergraph** keeps the groups themselves instead of turning them into pairs. The
 :mod:`~nx_backbone.hypergraph` methods return some of the groups:
 

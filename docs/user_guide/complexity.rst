@@ -369,6 +369,10 @@ Bipartite
      - ``O(n_a^2 + sum_z d(z)^2)``
      - ``O(e_b + B)``
      -
+   * - ``hierarchical_backbone``
+     - ``O(n_a^2 + sum_z d(z)^2)``
+     - ``O(e_b + B + kept edges); O(n_a^2) floats with mtc``
+     -
    * - ``hyper_projection``
      - ``O(e_b + n_a^2 + sum_z d(z)^2)``
      - ``O(e_b + B)``
