@@ -2345,3 +2345,135 @@ def test_missing_as_zero_counts_only_tested_pairs(
     assert set(backbone_from_projection(B, **kw).edges) == set(
         backbone_from_projection(B, missing_as_zero=False, **kw).edges
     )
+
+
+# ---------------------------------------------------------------------------
+# Transitivity filter
+# ---------------------------------------------------------------------------
+
+
+def _clustering_by_definition(M, i):
+    """Equation 3 of Ramirez et al. (2026), pair by pair."""
+    mine = np.flatnonzero(M[i])
+    total = 0.0
+    for a, b in itertools.combinations(mine, 2):
+        others = sum(1 for j in range(len(M)) if j != i and M[j, a] and M[j, b])
+        if others:
+            total += others / (min(M[:, a].sum(), M[:, b].sum()) - 1)
+    k = len(mine)
+    return 2 * total / (k * (k - 1)) if k > 1 else 0.0
+
+
+def _two_mode(M):
+    """The bipartite graph of a matrix, with labels that sort by position."""
+    B = nx.Graph()
+    B.add_nodes_from((f"a{i:03}" for i in range(M.shape[0])), bipartite=0)
+    B.add_nodes_from((f"x{k:03}" for k in range(M.shape[1])), bipartite=1)
+    B.add_edges_from((f"a{i:03}", f"x{k:03}") for i, k in zip(*np.nonzero(M)))
+    return B
+
+
+def _tested(H):
+    return [d["transitivity_pvalue"] for v, d in H.nodes(data=True) if v[0] == "a"]
+
+
+def test_transitivity_clustering_is_the_papers_definition():
+    rng = np.random.default_rng(4)
+    for shape in ((9, 14), (14, 9)):
+        M = (rng.random(shape) < 0.3).astype(int)
+        labels = {"agent_labels": [f"a{i:02}" for i in range(shape[0])]}
+        labels["artifact_labels"] = [f"x{k:02}" for k in range(shape[1])]
+        H = nb.transitivity_filter(M, trials=1, seed=1, **labels)
+        for i, agent in enumerate(labels["agent_labels"]):
+            got = H.nodes[agent]["bipartite_clustering"]
+            assert got == pytest.approx(_clustering_by_definition(M, i))
+            assert 0 <= got <= 1 + 1e-12
+
+
+def test_transitivity_pvalues_are_exact_tail_probabilities():
+    """Against every matrix with the observed row and column sums."""
+    M = np.array([[1, 1, 1, 0, 0], [1, 1, 0, 0, 0], [0, 0, 1, 1, 0], [0, 0, 0, 1, 1]])
+    rows = [
+        [np.isin(range(5), c).astype(int) for c in itertools.combinations(range(5), k)]
+        for k in M.sum(axis=1)
+    ]
+    same = [
+        X
+        for X in map(np.array, itertools.product(*rows))
+        if (X.sum(axis=0) == M.sum(axis=0)).all()
+    ]
+    null = np.array([[_clustering_by_definition(X, i) for i in range(4)] for X in same])
+    assert len(same) > 20
+    names = {"agent_labels": list("abcd"), "artifact_labels": list("vwxyz")}
+    H = nb.transitivity_filter(M, trials=4000, seed=1, **names)
+    exact = [
+        (null[:, i] >= _clustering_by_definition(M, i) - 1e-9).mean() for i in range(4)
+    ]
+    got = [H.nodes[a]["transitivity_pvalue"] for a in "abcd"]
+    assert got == pytest.approx(exact, abs=0.04)
+    assert min(exact) < 0.2 and max(exact) > 0.5  # the comparison can fail
+
+
+def test_transitivity_filter_keeps_its_level_and_finds_groups():
+    rng = np.random.default_rng(7)
+    p = np.outer(rng.uniform(0.02, 0.35, 150), rng.uniform(0.2, 1, 80))
+    chance = _two_mode(rng.random(p.shape) < p)
+    pvalues = _tested(nb.transitivity_filter(chance, trials=200, seed=1))
+    share = np.mean(np.array(pvalues) < 0.05)
+    assert 0.01 < share < 0.1  # 0.05 expected of 150 agents
+
+    # Ten groups of ten people with ten events each; 30 people go anywhere.
+    M = np.zeros((130, 100), dtype=bool)
+    for i in range(100):
+        block = 10 * (i // 10)
+        M[i, block : block + 10] = rng.random(10) < 0.7
+    for i in range(100, 130):
+        M[i, rng.choice(100, 7, replace=False)] = True
+    pvalues = np.array(
+        _tested(nb.transitivity_filter(_two_mode(M), trials=200, seed=1))
+    )
+    assert (pvalues[:100] < 0.05).mean() > 0.95
+    assert (pvalues[100:] < 0.05).mean() < 0.1
+
+
+def test_transitivity_filter_on_davis(davis_southern_women_graph, davis_women_nodes):
+    B, women = davis_southern_women_graph, davis_women_nodes
+    H = nb.transitivity_filter(B, women, seed=1)
+    for v, data in H.nodes(data=True):
+        assert ("transitivity_pvalue" in data) == (v in women)
+    for u, v, data in H.edges(data=True):
+        woman = u if u in women else v
+        assert data["transitivity_pvalue"] == H.nodes[woman]["transitivity_pvalue"]
+
+    backbone = nb.threshold_filter(H, "transitivity_pvalue", 0.05)
+    kept = {v for v in women if backbone.degree(v)}
+    assert len(kept) == 8 and "Evelyn Jefferson" in kept
+    assert all(backbone.degree(v) == B.degree(v) for v in kept)  # all or nothing
+    # The correction over the women, as the docstring shows it.
+    passed = nb.threshold_filter(
+        H, "transitivity_pvalue", 0.05, filter_on="nodes", mtc="bh"
+    )
+    assert set(passed) < kept
+    assert set(H.edge_subgraph(H.edges(passed))) & set(women) == set(passed)
+
+
+def test_transitivity_filter_takes_a_matrix(
+    davis_southern_women_graph, davis_women_nodes
+):
+    B, women = davis_southern_women_graph, sorted(davis_women_nodes)
+    events = sorted(set(B) - set(women))
+    M = nx.to_numpy_array(B, [*women, *events], weight=None)[: len(women), len(women) :]
+    names = {"agent_labels": women, "artifact_labels": events}
+    H = nb.transitivity_filter(M, trials=50, seed=1, **names)
+    G = nb.transitivity_filter(B, women, trials=50, seed=1)
+    assert H.adj == G.adj and H.nodes == G.nodes
+    with pytest.raises(ValueError, match="labels must differ"):
+        nb.transitivity_filter(M)
+
+
+def test_transitivity_filter_checks_its_input(bipartite_graph):
+    for bad in ({"trials": 0}, {"burn_in": -1}, {"thin": -1}):
+        with pytest.raises(ValueError, match="must be >="):
+            nb.transitivity_filter(bipartite_graph, AGENTS, **bad)
+    star = nb.transitivity_filter(nx.star_graph(4), range(1, 5), trials=5, seed=1)
+    assert {d["transitivity_pvalue"] for *_, d in star.edges(data=True)} == {1.0}

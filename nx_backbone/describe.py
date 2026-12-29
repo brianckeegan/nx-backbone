@@ -537,6 +537,13 @@ REFERENCES = _refs(
     ),
     # --- bipartite ---------------------------------------------------------
     Reference(
+        "ramirez2026", "article",
+        ("Ramirez, L. S.", "Aliakbarisani, R.", "Serrano, M. Á.", "Boguñá, M."),
+        2026, "Extracting the transitivity backbone of bipartite networks",
+        "Nature Communications", "17", pages="8111",
+        doi="10.1038/s41467-026-74723-4", eprint="2509.18726",
+    ),
+    Reference(
         "neal2014", "article", ("Neal, Z. P.",), 2014,
         "The backbone of bipartite projections: Inferring relationships from "
         "co-authorship, co-sponsorship, co-attendance and other co-behaviors",
@@ -1113,6 +1120,14 @@ METHODS = {
         "which tests each pair of agents' co-occurrence count against a null "
         "model that preserves every artifact's degree exactly",
         ("neal2021",), B, test=True,
+    ),
+    "transitivity_filter": Method(  # its backbone is part of the input graph
+        "the transitivity filter",
+        "which tests the bipartite clustering of each node on one side against "
+        "nodes of the same degree in random bipartite graphs with exactly the "
+        "observed degrees, and gives every edge the p-value of its node on that "
+        "side",
+        ("ramirez2026",), U, test=True,
     ),
     # --- hypergraph --------------------------------------------------------
     "mdl_hypergraph_backbone": Method(

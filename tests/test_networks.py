@@ -117,7 +117,8 @@ def _run(spec, G, *agents):
     if isinstance(H, np.ndarray):
         assert np.all((H >= 0) & (H <= 1)), "probabilities outside [0, 1]"
     elif spec.kind == contract.B:
-        contract._check_scored_graph(spec, G, H, nodes=agents[0])
+        nodes, edges = contract._nodes_and_edges(spec, G, *agents)
+        contract._check_scored_graph(spec, G, H, nodes=nodes, edges=edges)
     else:
         contract._check_scored_graph(spec, G, H, edges=contract._edge_set(G))
         if spec.order_invariant and G.number_of_edges() <= REVERSED:

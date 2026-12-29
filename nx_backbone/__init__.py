@@ -133,6 +133,7 @@ __all__ = [
     "fixedfill",
     "fixedrow",
     "fixedcol",
+    "transitivity_filter",
     "bicm",
     "fastball",
     # High-level wrappers

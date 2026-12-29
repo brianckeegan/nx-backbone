@@ -90,6 +90,8 @@ class Spec:
         the expected message pattern (or None).
     all_pairs
         Bipartite scorer returns every agent pair, not just co-occurring ones.
+    two_mode
+        Bipartite scorer returns the graph itself, not a projection.
     """
 
     func: Any
@@ -104,6 +106,7 @@ class Spec:
     allow_inf: bool = False
     bad_weights: dict = field(default_factory=dict)
     all_pairs: bool = False
+    two_mode: bool = False
 
     @property
     def name(self):
@@ -269,6 +272,8 @@ REGISTRY = [
     Spec(nb.fixedfill, B, {"fixedfill_pvalue": P, "weight": NONNEG}),
     Spec(nb.fixedrow, B, {"fixedrow_pvalue": P, "weight": NONNEG}),
     Spec(nb.fixedcol, B, {"fixedcol_pvalue": P, "weight": NONNEG}),
+    Spec(nb.transitivity_filter, B, {"transitivity_pvalue": P},
+         kwargs={"trials": 20, "seed": 0}, two_mode=True),
     Spec(nb.backbone_from_projection, B, {"fixedrow_pvalue": P, "weight": NONNEG},
          kwargs={"method": "fixedrow"}),
     # --- temporal (snapshots of Les Misérables) ------------------------------
@@ -388,6 +393,11 @@ def _assert_same_scores(spec, expected, got, what):
 # ---------------------------------------------------------------------------
 
 
+def _nodes_and_edges(spec, B, agents):
+    """What a bipartite scorer returns: *B* itself, or some pairs of agents."""
+    return (B, _edge_set(B)) if spec.two_mode else (agents, None)
+
+
 def _check_scored_graph(spec, G, H, nodes=None, edges=None):
     name = spec.name
     assert H is not G, f"{name}: must return a new graph, not the input"
@@ -480,17 +490,19 @@ def _check_bipartite_scorer(spec, Bg, women):
         assert np.all((H >= 0) & (H <= 1)), f"{name}: probabilities outside [0, 1]"
         np.testing.assert_allclose(from_gen, H, err_msg=f"{name}: generator input")
     else:
-        _check_scored_graph(spec, Bg, H, nodes=women)
+        nodes, edges = _nodes_and_edges(spec, Bg, women)
+        _check_scored_graph(spec, Bg, H, nodes=nodes, edges=edges)
         n = len(women)
         if spec.all_pairs:
             assert H.number_of_edges() == n * (n - 1) // 2, f"{name}: not all pairs"
         assert _edge_set(from_gen) == _edge_set(H), f"{name}: generator input"
-        _check_scored_graph(spec, Bg, from_gen, nodes=women)
+        _check_scored_graph(spec, Bg, from_gen, nodes=nodes, edges=edges)
 
     M, labels = _mixed_labels(Bg)
     HM = spec(M, [labels[w] for w in women])
     if not isinstance(HM, np.ndarray):
-        _check_scored_graph(spec, M, HM, nodes=[labels[w] for w in women])
+        nodes, edges = _nodes_and_edges(spec, M, [labels[w] for w in women])
+        _check_scored_graph(spec, M, HM, nodes=nodes, edges=edges)
 
     E = spec(nx.Graph(), [])
     assert len(E) == 0, f"{name}: empty bipartite graph should give empty output"
@@ -709,6 +721,9 @@ SEEDED = {
         )
     ),
     "fdsm": lambda s: _edge_data(nb.fdsm(*_inputs(B), trials=20, seed=s)),
+    "transitivity_filter": lambda s: _edge_data(
+        nb.transitivity_filter(*_inputs(B), trials=20, seed=s)
+    ),
     "fastball": lambda s: nb.fastball(
         np.random.default_rng(0).integers(0, 2, (12, 12)), seed=s
     ).tolist(),

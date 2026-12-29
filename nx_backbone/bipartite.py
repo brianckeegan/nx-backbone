@@ -29,6 +29,9 @@ fdsm
     Fixed Degree Sequence Model (Neal et al. 2021).
 fixedfill, fixedrow, fixedcol
     Fixed fill / row / column null models (Neal et al. 2021).
+transitivity_filter
+    Bipartite clustering of the agents against random bipartite graphs
+    (Ramirez et al. 2026).  The result is bipartite, not a projection.
 """
 
 from __future__ import annotations
@@ -66,6 +69,8 @@ __all__ = [
     "fixedfill",
     "fixedrow",
     "fixedcol",
+    # Without a projection
+    "transitivity_filter",
     # Utilities
     "bicm",
     "fastball",
@@ -4185,6 +4190,229 @@ def fdsm(
     )
 
 
+# =====================================================================
+# Transitivity filter -- Ramirez et al. (2026)
+# =====================================================================
+
+
+def _bipartite_clustering(M):
+    """Clustering of the rows of a sparse binary matrix (Ramirez et al., eq. 3).
+
+    For every pair of a row's columns: the number of *other* rows that both
+    have, over the largest number that their degrees allow; averaged over the
+    pairs.  Rows with fewer than two columns score 0.
+    """
+    import numpy as np
+    import scipy.sparse as sp
+
+    k_row, k_col = np.diff(M.indptr), np.bincount(M.indices, minlength=M.shape[1])
+    C = (M.T @ M).tocoo()
+    off = C.row != C.col
+    a, b = C.row[off], C.col[off]
+    # Two columns that share a row besides this one have degree 2 or more.
+    most = np.maximum(np.minimum(k_col[a], k_col[b]) - 1, 1)
+    closed = sp.csr_array(((C.data[off] - 1) / most, (a, b)), shape=C.shape)
+    total = np.asarray((M @ closed).multiply(M).sum(axis=1)).ravel()
+    return total / np.maximum(k_row * (k_row - 1), 1)
+
+
+def _two_mode_graph(B, inc):
+    """A copy of the graph *B*, or a graph from the incidence matrix *B*."""
+    if isinstance(B, nx.Graph):
+        return B.copy()
+    if not set(inc.agents).isdisjoint(inc.artifacts):
+        raise ValueError(
+            "the result contains agents and artifacts, so their labels must differ; "
+            "pass agent_labels and artifact_labels."
+        )
+    H = nx.Graph()
+    H.add_nodes_from(inc.agents, bipartite=0)
+    H.add_nodes_from(inc.artifacts, bipartite=1)
+    R = inc.R.tocoo()
+    H.add_edges_from(
+        (inc.agents[i], inc.artifacts[k])
+        for i, k in zip(R.row.tolist(), R.col.tolist(), strict=True)
+    )
+    return H
+
+
+@_graph_or_matrix
+def transitivity_filter(
+    B: GraphInput,
+    agent_nodes: Iterable[Hashable] | None = None,
+    trials: int = 1000,
+    seed: Seed = None,
+    burn_in: int | None = None,
+    thin: int | None = None,
+    *,
+    agent_labels: Sequence[Hashable] | None = None,
+    artifact_labels: Sequence[Hashable] | None = None,
+) -> nx.Graph:
+    r"""Score the nodes on one side of a bipartite graph by their clustering.
+
+    The transitivity filter [1]_ keeps both kinds of nodes: its result is a
+    bipartite graph, not a projection.  It asks of each agent whether the
+    artifacts it is linked to also share *other* agents, more than they would
+    by chance.  An agent that joins artifacts with nothing else in common is
+    likely to be there for no reason that the network can show, such as a
+    language spoken in countries that share no other language.
+
+    The clustering of agent :math:`i` with degree :math:`k_i` is the average
+    over all pairs of its artifacts,
+
+    .. math::
+
+        C_i = \frac{2}{k_i (k_i - 1)} \sum_{\alpha < \beta}
+              \frac{T_{\alpha\beta}(i)}{\min(k_\alpha, k_\beta) - 1},
+
+    where :math:`T_{\alpha\beta}(i)` is the number of agents other than
+    :math:`i` that are linked to both :math:`\alpha` and :math:`\beta`, and
+    the denominator is the largest number that their degrees allow.  So
+    :math:`C_i` is 1 if every pair shares as many agents as it can.  It is 0
+    for an agent with fewer than two artifacts.
+
+    The p-value compares :math:`C_i` with the clustering of agents of the same
+    degree in random bipartite graphs in which every node keeps its degree.
+
+    Parameters
+    ----------
+    B : graph or array-like
+        An undirected bipartite NetworkX graph, or an agents x artifacts
+        binary incidence matrix (NumPy array, SciPy sparse array or matrix,
+        or pandas ``DataFrame``).  Edge weights are ignored.
+    agent_nodes : iterable or None, optional (default=None)
+        The nodes to test, one side of the graph *B*.  If ``None`` they are
+        inferred as in :func:`backbone_from_projection`.  Must be ``None``
+        for a matrix *B*.  The two sides give different results: see Notes.
+    trials : int, optional (default=1000)
+        Number of random bipartite graphs.
+    seed : integer, random_state, or None (default)
+        Random state for the random graphs: an integer, a
+        :class:`random.Random`, or a NumPy ``RandomState`` or ``Generator``.
+        See :ref:`Randomness<networkx:randomness>`.
+    burn_in, thin : int or None, optional (default=None)
+        Trades of the curveball Markov chain (see :func:`fastball`) before the
+        first random graph and between two of them.  Defaults to 10 and 5
+        times the number of nodes on the smaller side.
+    agent_labels, artifact_labels : sequence or None, optional
+        Row and column labels of a matrix *B*.  Only valid with a matrix *B*,
+        and needed unless it is a ``DataFrame``.
+
+    Returns
+    -------
+    H : graph
+        A copy of *B*, or for a matrix a bipartite graph with the node
+        attribute ``"bipartite"``.  Every agent has the attributes
+        ``"bipartite_clustering"``, :math:`C_i`, and
+        ``"transitivity_pvalue"``.  Every edge has the
+        ``"transitivity_pvalue"`` of its agent, so
+        :func:`~nx_backbone.threshold_filter` keeps or drops the edges of an
+        agent together.
+
+    Raises
+    ------
+    NetworkXError
+        If *B* is not bipartite, or *agent_nodes* is not one side of it.
+    NetworkXNotImplemented
+        If *B* is directed or a multigraph.
+    ValueError
+        If *trials* is below 1, *burn_in* or *thin* is negative, or a matrix
+        *B* is invalid or has the same label for a row and a column.
+
+    See Also
+    --------
+    sdsm : Which pairs of agents share more artifacts than by chance.
+    fdsm : The same with the random graphs that this function uses.
+
+    Notes
+    -----
+    **Only the agents are tested.**  An artifact stays as long as one of its
+    agents does.  To test the other side, pass its nodes as *agent_nodes*; to
+    ask the question of both, run the function twice on *B*.  Running it again
+    on the result of the first run changes the degrees, and so the null model.
+
+    **Agents of the same degree share a null distribution.**  All agents with
+    a given degree are interchangeable in the random graphs, so their values
+    from all trials are pooled, as in [1]_.  With :math:`m` agents of degree
+    :math:`k_i` the p-value is :math:`(1 + x) / (1 + m \cdot trials)`, where
+    :math:`x` counts the random values that are at least :math:`C_i`.  Agents
+    with one artifact always score 0, and their p-value is 1.
+
+    **Differences from the paper.**  [1]_ keeps an agent if :math:`C_i`
+    exceeds a percentile of the random values, such as the 95th.  That is a
+    p-value below 0.05 here.  The random graphs come from a curveball chain
+    instead of single edge swaps; both draw all graphs with the given degrees
+    with equal probability.
+
+    **Correcting for many tests.**  Correct over the agents, not over the
+    edges, which repeat the p-value of their agent::
+
+        passed = nb.threshold_filter(
+            H, "transitivity_pvalue", 0.05, filter_on="nodes", mtc="bh"
+        )
+        backbone = H.edge_subgraph(H.edges(passed))
+
+    References
+    ----------
+    .. [1] Ramirez, L. S., Aliakbarisani, R., Serrano, M. Á., & Boguñá, M.
+       (2026). Extracting the transitivity backbone of bipartite networks.
+       *Nature Communications*, 17, 8111.
+       https://doi.org/10.1038/s41467-026-74723-4
+
+    Examples
+    --------
+    Ada and Bob go to the same three events and Cem and Dee to three others.
+    Eva goes to one event of each group.  Her two events share nobody else:
+
+    >>> import networkx as nx
+    >>> from nx_backbone import threshold_filter, transitivity_filter
+    >>> groups = {"Ada": "123", "Bob": "123", "Cem": "456", "Dee": "456", "Eva": "14"}
+    >>> B = nx.Graph((person, event) for person in groups for event in groups[person])
+    >>> H = transitivity_filter(B, groups, seed=1)
+    >>> [(v, H.nodes[v]["bipartite_clustering"]) for v in groups]
+    [('Ada', 1.0), ('Bob', 1.0), ('Cem', 1.0), ('Dee', 1.0), ('Eva', 0.0)]
+    >>> backbone = threshold_filter(H, "transitivity_pvalue", 0.05)
+    >>> sorted(v for v in groups if backbone.degree(v))
+    ['Ada', 'Bob', 'Cem', 'Dee']
+    """
+    import numpy as np
+    import scipy.sparse as sp
+
+    if trials < 1:
+        raise ValueError("trials must be >= 1")
+    inc = _incidence(B, agent_nodes, agent_labels, artifact_labels)
+    H = _two_mode_graph(B, inc)
+    R = inc.R
+    degree = np.diff(R.indptr)
+    observed = _bipartite_clustering(R)
+
+    # One number per agent that sorts by degree first and clustering second
+    # (which is at most 1), so that one search counts within each degree.
+    _, group = np.unique(degree, return_inverse=True)
+    size = np.bincount(group)
+    end = np.cumsum(size)[group]
+    target = 2.0 * group + observed - 1e-9  # equal values can differ by rounding
+    at_least = np.zeros(len(degree), dtype=np.int64)
+
+    # The chain trades between pairs of rows: put the smaller side there.
+    flip = R.shape[0] > R.shape[1]
+    chain = sp.csr_array(R.T) if flip else R
+    for rows in _fdsm_row_sets(chain, trials, as_generator(seed), burn_in, thin):
+        sample = _row_sets_to_csr(rows, chain.shape[1])
+        sample = sp.csr_array(sample.T) if flip else sample
+        random = np.sort(2.0 * group + _bipartite_clustering(sample))
+        at_least += end - np.searchsorted(random, target)
+    pvalue = (1 + at_least) / (1 + trials * size[group])
+
+    p_of = dict(zip(inc.agents, pvalue.tolist(), strict=True))
+    for agent, clustering in zip(inc.agents, observed.tolist(), strict=True):
+        H.nodes[agent]["bipartite_clustering"] = clustering
+        H.nodes[agent]["transitivity_pvalue"] = p_of[agent]
+    for u, v, data in H.edges(data=True):
+        data["transitivity_pvalue"] = p_of[u if u in p_of else v]
+    return H
+
+
 _COMPLEXITY = {
     "simple_projection": {
         "time": "O(e_b + n_a^2 + sum_z d(z)^2)",
@@ -4242,6 +4470,15 @@ _COMPLEXITY = {
     "fixedcol": {
         "time": "O(n_f^2 + n_a^2 + sum_z d(z)^2)",
         "space": "O(e_b + n_f + B)",
+    },
+    "transitivity_filter": {
+        "time": "O(T (S d + sum_i sum_a c(a)))",
+        "space": "O(e_b + nnz(R^T R))",
+        "notes": (
+            "T=trials, S=curveball trades per random graph, d=max degree; the sum "
+            "runs over the agents i and their artifacts a, and c(a) is the number "
+            "of artifacts that share an agent with a."
+        ),
     },
     "bicm": {
         "time": "O(I c_a c_f + n_a n_f + e_b)",

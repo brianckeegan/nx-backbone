@@ -451,6 +451,7 @@ each method adds.
    :func:`~nx_backbone.sdsm`, "pairs that share more than both sets of degrees explain; no simulation, so start here"
    :func:`~nx_backbone.fdsm`, "the same with the degrees fixed exactly; simulated, so slower and with a floor under the p-values"
    :func:`~nx_backbone.fixedrow`, "the same, given only the degrees of the nodes you keep (:func:`~nx_backbone.fixedcol`: only the others; :func:`~nx_backbone.fixedfill`: only the number of edges)"
+   :func:`~nx_backbone.transitivity_filter`, "nodes whose neighbors have more in common than their degrees explain, with their edges; no projection, so both kinds of nodes stay"
    :func:`~nx_backbone.mdl_hypergraph_backbone`, "groups from which the rest can be described (:func:`~nx_backbone.local_mdl_hypergraph_backbone`: node by node, usually more of them)"
    :func:`~nx_backbone.maximal_hyperedges`, "groups that no other group contains"
    :func:`~nx_backbone.statistically_validated_hypergraph`, "groups that repeat more often than chance"

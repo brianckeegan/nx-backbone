@@ -6,6 +6,9 @@ and give every pair a p-value, which you filter as a second step (:ref:`score-at
 :func:`~nx_backbone.backbone_from_projection` does both steps in one call and keeps only
 the significant pairs; it is on the page :doc:`wrappers`.
 
+:func:`~nx_backbone.transitivity_filter` makes no projection. It tests the nodes on one
+side and returns the bipartite graph itself.
+
 Every function accepts either a bipartite graph with its ``agent_nodes`` or an
 agents x artifacts incidence matrix (NumPy array, SciPy sparse array or matrix,
 or pandas ``DataFrame``) with optional ``agent_labels`` / ``artifact_labels``.
@@ -47,6 +50,8 @@ and sparse input), see
 
 .. autofunction:: fixedcol
 
+.. autofunction:: transitivity_filter
+
 .. autofunction:: bicm
 
 .. autofunction:: fastball
@@ -62,6 +67,7 @@ and sparse input), see
    nx_backbone.fixedfill
    nx_backbone.fixedrow
    nx_backbone.fixedcol
+   nx_backbone.transitivity_filter
    :add-heading: Gallery Examples
 
 .. rubric:: Method gallery
