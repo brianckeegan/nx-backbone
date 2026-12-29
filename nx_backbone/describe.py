@@ -442,6 +442,12 @@ REFERENCES = _refs(
         doi="10.1016/j.physa.2008.09.006",
     ),
     Reference(
+        "opsahl2009", "article", ("Opsahl, T.", "Panzarasa, P."), 2009,
+        "Clustering in weighted networks",
+        "Social Networks", "31", "2", "155--163",
+        doi="10.1016/j.socnet.2009.02.002",
+    ),
+    Reference(
         "opsahl2010", "article",
         ("Opsahl, T.", "Agneessens, F.", "Skvoretz, J."), 2010,
         "Node centrality in weighted networks: Generalizing degree and shortest paths",
@@ -1701,6 +1707,15 @@ def _model_sentences(name, params, backbone, md):
                 "through a node: paths between two nodes of its kind that have "
                 "another neighbor in common "
                 f"({REFERENCES['opsahl2013'].cite()})."
+            )
+    if name in ("dice_backbone", "cosine_backbone"):
+        weight = params.pop("weight", None)
+        if weight is not None:
+            keys.append("opsahl2009")
+            sentences.append(
+                f"Neighbors were compared by the edge weights {code(repr(weight))}, "
+                "an idea from the weighted clustering coefficient of "
+                f"{REFERENCES['opsahl2009'].cite()}."
             )
     if name in _SHARED_NEIGHBORS and params.pop("sides", None) is not None:
         keys.append("zhang2008")

@@ -69,6 +69,7 @@ def test_references_exist_and_are_used():
     used |= {"benjamini2001", "vandepol1990"}
     used |= {"brito1997"}  # strongest_n_ties, cited only with rule="both"
     used |= {"barber2007"}  # modularity_backbone, cited only with sides=
+    used |= {"opsahl2009"}  # dice_backbone and cosine_backbone, only with weight=
     used |= {"zhang2008"}  # scores from shared neighbors, only with sides=
     used |= {"opsahl2010", "garas2012"}  # s_core_backbone, only with weight_exponent=
     used |= {"opsahl2013"}  # transitivity_filter, only with statistic="closure"
@@ -531,3 +532,10 @@ def test_closure_statistic_is_reported():
     assert "closed four-paths" in text and "Opsahl, T. (2013)" in text
     plain = nb.describe_backbone("transitivity_filter", alpha=0.05, statistic="shared")
     assert "Opsahl" not in plain and "statistic" not in plain
+
+
+@pytest.mark.parametrize("name", ["dice_backbone", "cosine_backbone"])
+def test_weights_of_similarity_scores_are_reported(name):
+    text = nb.describe_backbone(name, weight="value")
+    assert "edge weights 'value'" in text and "Opsahl & Panzarasa, 2009" in text
+    assert nb.describe_backbone(name, weight=None) == nb.describe_backbone(name)

@@ -352,3 +352,96 @@ class TestLinkReliability:
             with pytest.raises(ValueError, match=next(iter(kwargs))):
                 link_reliability(G, **kwargs)
         assert link_reliability(G, samples=1, burn_in=0, chains=1).number_of_edges()
+
+
+def _weighted_by_definition(G, u, v):
+    """Weighted Dice and cosine from rows of the weight matrix."""
+    import numpy as np
+
+    W = nx.to_numpy_array(G)
+    np.fill_diagonal(W, 0)
+    nodes = list(G)
+    a, b = W[nodes.index(u)], W[nodes.index(v)]
+    common = np.array([z in G[u] and z in G[v] and z not in (u, v) for z in nodes])
+    dice = (a + b)[common].sum() / max(a.sum() + b.sum(), 1e-300)
+    return dice, a @ b / max(np.sqrt((a @ a) * (b @ b)), 1e-300)
+
+
+@pytest.mark.parametrize("directed", [False, True])
+def test_weighted_dice_and_cosine_are_as_defined(directed):
+    rng = random.Random(5)
+    for seed in range(5):
+        G = nx.gnp_random_graph(12, 0.5, seed=seed, directed=directed)
+        G.add_edge(3, 3)
+        for *_, data in G.edges(data=True):
+            data["weight"] = rng.choice([0, 0.1, 1, 2.5, 40])
+        D = dice_backbone(G, weight="weight")
+        C = cosine_backbone(G, weight="weight")
+        for u, v in G.edges():
+            want = (0, 0) if u == v else _weighted_by_definition(G, u, v)
+            assert D[u][v]["dice"] == pytest.approx(want[0], abs=1e-12)
+            assert C[u][v]["cosine"] == pytest.approx(want[1], abs=1e-12)
+            assert 0 <= C[u][v]["cosine"] <= 1 and 0 <= D[u][v]["dice"] <= 1
+
+
+@pytest.mark.parametrize(
+    ("score", "key"), [(dice_backbone, "dice"), (cosine_backbone, "cosine")]
+)
+def test_weighted_similarity_does_not_depend_on_unit_or_order(score, key):
+    G = nx.les_miserables_graph()
+    want = nx.get_edge_attributes(score(G, weight="weight"), key)
+    R = nx.Graph()
+    R.add_edges_from((v, u, d) for u, v, d in reversed(list(G.edges(data=True))))
+    other = score(R, weight="weight")
+    assert want == {(u, v): other[u][v][key] for u, v in want}
+    for unit in (1e-300, 1e305):
+        scaled = nx.Graph()
+        scaled.add_weighted_edges_from(
+            (u, v, w * unit) for u, v, w in G.edges.data("weight")
+        )
+        got = score(scaled, weight="weight")
+        assert want == pytest.approx({(u, v): got[u][v][key] for u, v in want})
+    # Equal weights change nothing, and None ignores them.
+    plain = nx.get_edge_attributes(score(G), key)
+    assert nx.get_edge_attributes(score(G, weight=None), key) == plain
+    nx.set_edge_attributes(G, 0.3, "same")
+    assert nx.get_edge_attributes(score(G, weight="same"), key) == pytest.approx(plain)
+
+
+@pytest.mark.parametrize("score", [dice_backbone, cosine_backbone])
+def test_weighted_similarity_checks_its_input(score):
+    G = nx.complete_graph(4)
+    with pytest.raises(nx.NetworkXError, match="has no 'weight' attribute"):
+        score(G, weight="weight")
+    nx.set_edge_attributes(G, 0, "weight")
+    assert {
+        s for *_, d in score(G, weight="weight").edges(data=True) for s in d.values()
+    } == {0}
+    G[0][1]["weight"] = -1
+    with pytest.raises(nx.NetworkXError, match="negative"):
+        score(G, weight="weight")
+    B = nx.complete_bipartite_graph(2, 3)
+    with pytest.raises(ValueError, match="do not work together"):
+        score(B, sides="bipartite", weight="weight")
+
+
+def test_weights_help_only_if_they_show_the_groups():
+    """The claim in the Notes: larger inside groups, or without information."""
+    rng = random.Random(2)
+    better = {}
+    for ratio in (3, 1):
+        G = nx.Graph()
+        for i, j in itertools.combinations(range(120), 2):
+            same = i % 4 == j % 4
+            if rng.random() < (0.55 if same else 0.25):
+                w = rng.expovariate(1) * (ratio if same else 1) + 0.05
+                G.add_edge(i, j, weight=w, same=same)
+        for weight in (None, "weight"):
+            H = cosine_backbone(G, weight=weight)
+            pair = {True: [], False: []}
+            for *_, d in H.edges(data=True):
+                pair[d["same"]].append(d["cosine"])
+            wins = sum(a > b for a in pair[True] for b in pair[False])
+            better[ratio, weight] = wins / (len(pair[True]) * len(pair[False]))
+    assert better[3, "weight"] > better[3, None] + 0.03
+    assert better[1, "weight"] < better[1, None] - 0.03

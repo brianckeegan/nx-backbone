@@ -227,6 +227,7 @@ Key papers behind the implemented methods:
 - Ni, C.-C., Lin, Y.-Y., Luo, F., & Gao, J. (2019). [Community detection on networks with Ricci flow](https://doi.org/10.1038/s41598-019-46380-9). *Scientific Reports*, 9, 9984. [arXiv:1907.03993](https://arxiv.org/abs/1907.03993).
 - Ollivier, Y. (2009). [Ricci curvature of Markov chains on metric spaces](https://doi.org/10.1016/j.jfa.2008.11.001). *Journal of Functional Analysis*, 256(3), 810-864. [arXiv:math/0701886](https://arxiv.org/abs/math/0701886).
 - Opsahl, T. (2013). [Triadic closure in two-mode networks: Redefining the global and local clustering coefficients](https://doi.org/10.1016/j.socnet.2011.07.001). *Social Networks*, 35(2), 159-167.
+- Opsahl, T., & Panzarasa, P. (2009). [Clustering in weighted networks](https://doi.org/10.1016/j.socnet.2009.02.002). *Social Networks*, 31(2), 155-163.
 - Opsahl, T., Agneessens, F., & Skvoretz, J. (2010). [Node centrality in weighted networks: Generalizing degree and shortest paths](https://doi.org/10.1016/j.socnet.2010.03.006). *Social Networks*, 32(3), 245-251.
 - Rabiner, L. R. (1989). [A tutorial on hidden Markov models and selected applications in speech recognition](https://doi.org/10.1109/5.18626). *Proceedings of the IEEE*, 77(2), 257-286.
 - Radicchi, F., Ramasco, J. J., & Fortunato, S. (2011). [Information filtering in complex weighted networks](https://doi.org/10.1103/PhysRevE.83.046101). *Physical Review E*, 83(4), 046101.

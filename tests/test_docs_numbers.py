@@ -1178,3 +1178,20 @@ def test_docstrings_state_the_complexity_at_most_once():
         if (getattr(nb, name).__doc__ or "").count("complexity estimate is") > 1
     ]
     assert not twice
+
+
+def test_proximity_page_states_the_overlap_with_weights():
+    path = DOCS / "tutorials" / "proximity_scoring.rst"
+    if not path.exists():
+        pytest.skip("docs not available")
+    G = nx.les_miserables_graph()
+    plain, weighted = (
+        nb.fraction_filter(
+            nb.cosine_backbone(G, weight=weight), "cosine", 0.3, ascending=False
+        )
+        for weight in (None, "weight")
+    )
+    same = sum(plain.has_edge(u, v) for u, v in weighted.edges())
+    stated = f"have {same} of {plain.number_of_edges()} edges in common"
+    assert weighted.number_of_edges() == plain.number_of_edges()
+    assert stated in " ".join(path.read_text(encoding="utf-8").split())
