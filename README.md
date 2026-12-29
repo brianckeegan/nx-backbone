@@ -47,7 +47,7 @@ It needs Python 3.12 or later. Plotting needs Matplotlib: `pip install "nx-backb
 The [installation guide](https://www.brianckeegan.com/nx-backbone/install.html) covers the optional libraries (pathpy 2, for
 temporal networks, is AGPL-3.0-or-later and not bundled), an editable copy, and upgrading from `networkx-backbone`.
 Function names and arguments stay the same until version 2.0; defaults and results can change
-([compatibility](https://www.brianckeegan.com/nx-backbone/development.html#versions-and-compatibility)).
+([compatibility](https://www.brianckeegan.com/nx-backbone/compatibility.html)).
 
 ## Quick start
 
@@ -165,8 +165,8 @@ source, citation and license, which the package's license does not replace.
 
 ## Contributing
 
-The [contributing guide](https://www.brianckeegan.com/nx-backbone/development.html#contributing) says how to run the tests and build the
-documentation, and the [roadmap](https://www.brianckeegan.com/nx-backbone/development.html#roadmap) lists planned work. To cite the package,
+The [contributing guide](https://www.brianckeegan.com/nx-backbone/contributing.html) says how to run the tests and build the
+documentation, and the [roadmap](https://www.brianckeegan.com/nx-backbone/roadmap.html) lists planned work. To cite the package,
 use [`CITATION.cff`](CITATION.cff).
 
 ## References
