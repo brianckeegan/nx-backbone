@@ -75,7 +75,8 @@ These need a step or a method of their own first.
        :term:`two-mode network`)
      - :func:`~nx_backbone.sdsm`. It projects the network onto one kind of node
        and tests whether two of them share more than their degrees explain. See
-       :doc:`../tutorials/bipartite_backbone`.
+       :doc:`../tutorials/bipartite_backbone`. To keep both kinds of nodes, see
+       :ref:`two-mode-without-projection`.
    * - Groups of any size that must stay groups: teams, complexes
      - :func:`~nx_backbone.mdl_hypergraph_backbone` to drop groups that others
        already contain or nearly contain;

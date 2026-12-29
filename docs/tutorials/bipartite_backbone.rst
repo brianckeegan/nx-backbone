@@ -324,6 +324,60 @@ data are ignored with a ``RuntimeWarning`` that lists them; pairs naming nodes
 that are not an ``(agent, artifact)`` pair of ``B``, or listed as both
 required and prohibited, raise ``NetworkXError``.
 
+.. _two-mode-without-projection:
+
+Without a projection: keep both kinds of nodes
+----------------------------------------------
+
+If the edges between the two kinds have weights, you can filter them directly. The result
+still has both kinds of nodes. Which articles does a Wikipedia editor work on most?
+
+::
+
+    B = nb.load_dataset("wikipedia_editors")  # the weight counts edits
+
+    H = nb.disparity_filter(B)
+    backbone = nb.threshold_filter(H, "disparity_pvalue", 0.05, mtc="bh")
+    print(backbone.number_of_edges())   # 170
+
+These are 170 of the 10,764 pairs of an editor and an article. The disparity filter looks at
+one node at a time, so it does not matter that there are two kinds. The same is true for
+the structural methods, such as :func:`~nx_backbone.metric_backbone`,
+:func:`~nx_backbone.maximum_spanning_tree_backbone` and
+:func:`~nx_backbone.strongest_n_ties`.
+
+**Tests for counts must know the two kinds.** Otherwise their null model also joins two
+people or two events, which cannot happen in the data, and most of the edges that they keep
+can be false. Pass ``sides=``, and count the possible pairs for the correction::
+
+    editors = [n for n, side in B.nodes(data="bipartite") if side == 1]
+    pairs = len(editors) * (len(B) - len(editors))
+
+    H = nb.marginal_likelihood_filter(B, sides="bipartite")
+    backbone = nb.threshold_filter(H, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs)
+    print(backbone.number_of_edges())   # 1342
+
+``sides=`` takes the node attribute that tells the kinds apart, or a list of the nodes of
+one kind. It works the same way in :func:`~nx_backbone.noise_corrected_filter`. For
+:func:`~nx_backbone.hypergeometric_filter`, pass ``groups="bipartite"``. All three are for
+undirected graphs here.
+
+**Check that the null fits.** For these data it does not. An editor saves many small edits
+in a row, so the edits are not independent. The largest weight is 308, but no more than
+about 72 in half of the simulated networks. Use the 170 edges of the disparity filter
+instead::
+
+    fit = nb.check_null(B, sides="bipartite", statistics=["max_weight"], seed=1)
+
+**Do not use scores that count shared neighbors,** such as
+:func:`~nx_backbone.jaccard_backbone` and :func:`~nx_backbone.lspar`. An editor and an
+article never share a neighbor, so every edge gets the same score. If the edges have no
+weights, use a projection.
+
+Marotta et al. (2016) filter a network of banks and firms this way, with a test like the
+disparity filter. Bruno et al. (2023) describe a null model that fixes the total weight of
+every node on both sides; it is not in this package.
+
 References
 ----------
 
@@ -349,3 +403,9 @@ References
   cnac049.
 - Neal, Z. P., & Neal, J. W. (2023). *Stochastic Degree Sequence Model with Edge
   Constraints (SDSM-EC) for Backbone Extraction*. Complex Networks 12, 127-136.
+- Marotta, L., Miccichè, S., Fujiwara, Y., Iyetomi, H., Aoyama, H., Gallegati, M., &
+  Mantegna, R. N. (2016). *Backbone of credit relationships in the Japanese credit
+  market*. EPJ Data Science, 5, 10. https://doi.org/10.1140/epjds/s13688-016-0071-7
+- Bruno, M., Mazzilli, D., Patelli, A., Squartini, T., & Saracco, F. (2023). *Inferring
+  comparative advantage via entropy maximization*. Journal of Physics: Complexity, 4,
+  045011. https://doi.org/10.1088/2632-072x/ad1411

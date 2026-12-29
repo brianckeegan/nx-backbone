@@ -4,6 +4,23 @@ Changelog
 Unreleased
 ----------
 
+**Changes that can affect existing code**
+
+- :func:`~nx_backbone.marginal_likelihood_filter`,
+  :func:`~nx_backbone.noise_corrected_filter` and
+  :func:`~nx_backbone.hypergeometric_filter` warn if an undirected graph has two kinds of
+  nodes, marked with the attribute ``"bipartite"``, and edges only between them (#355).
+  Their null models also join nodes of the same kind, and most of the edges that they keep
+  can be false. Results do not change. *What to do:* pass ``sides="bipartite"``, or
+  ``groups="bipartite"`` to the hypergeometric filter.
+
+**New**
+
+- ``sides=`` in :func:`~nx_backbone.marginal_likelihood_filter` and
+  :func:`~nx_backbone.noise_corrected_filter`, for undirected graphs with two kinds of
+  nodes: the null joins only nodes of different kinds.
+  :ref:`two-mode-without-projection` explains how to keep both kinds of nodes (#355).
+
 **Documentation**
 
 - The top bar shows all six parts of the documentation, and no longer hides the tutorials

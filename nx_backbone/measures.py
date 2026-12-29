@@ -606,7 +606,8 @@ def check_null(
         If ``True``, each entry also holds the simulated values, under
         ``"simulated"``, for a histogram or a box plot.
     **null_kwargs : dict
-        The arguments of *method* that change its null: ``unit``;
+        The arguments of *method* that change its null: ``unit``; ``sides`` of
+        :func:`marginal_likelihood_filter` and :func:`noise_corrected_filter`;
         ``groups`` and ``self_loops`` of :func:`hypergeometric_filter`;
         ``covariates`` and ``family`` of :func:`covariate_filter`;
         ``max_iter`` and ``tol`` of :func:`ecm_filter`; ``agent_nodes`` of the
@@ -697,7 +698,7 @@ def check_null(
       unit edge picks both endpoints in proportion to their strengths.  A
       unit edge can join a node to itself; if *G* has no self-loops, these
       are discarded, so that the simulated networks have slightly less
-      weight than *G*.
+      weight than *G*.  With ``sides=``, it joins nodes of different kinds.
     - ``hypergeometric_filter``: the same within each pair of groups, with
       the block totals fixed.  Unit edges are drawn with replacement; the
       filter draws without, from an urn so large that this changes the
