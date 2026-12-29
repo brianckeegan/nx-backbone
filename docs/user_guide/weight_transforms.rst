@@ -147,6 +147,14 @@ use shares or ratios, and the last ones depend on the unit. A test checks every 
      - yes
      - no
      - Weights set each neighbor's share of the mass.
+   * - :func:`~nx_backbone.dice_backbone` (``weight=...``)
+     - yes
+     - no
+     - Scores are shares of the nodes' strengths.
+   * - :func:`~nx_backbone.cosine_backbone` (``weight=...``)
+     - yes
+     - no
+     - Scores are angles between lists of weights.
    * - :func:`~nx_backbone.marginal_likelihood_filter`
      - no
      - no

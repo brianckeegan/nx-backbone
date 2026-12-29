@@ -48,6 +48,20 @@ sums, so they grow with the degrees of the two ends::
     H = nb.resource_allocation_index(G)
     H = nb.adamic_adar_index(G)
 
+**The weights show the groups.** The scores above count neighbors and ignore weights. If
+edges inside groups are not only more common but also stronger, pass ``weight=`` to
+:func:`~nx_backbone.cosine_backbone` or :func:`~nx_backbone.dice_backbone` (the idea is from
+Opsahl & Panzarasa, 2009). Two nodes are then similar if they have the same *strong*
+neighbors::
+
+    H = nb.cosine_backbone(G, weight="weight")
+    backbone = nb.fraction_filter(H, "cosine", 0.3, ascending=False)
+
+With and without weights, the two backbones of *Les Misérables* have 59 of 76 edges in common.
+In simulations of dense groups the weights helped a lot when they were larger inside groups,
+and hurt when they said nothing about the groups. So use them only if you know what they
+mean.
+
 **Few triangles.** In a sparse network many linked nodes share no neighbor, and all
 these edges tie at 0. :func:`~nx_backbone.ricci_curvature_backbone` (Ollivier, 2009; Ni
 et al., 2019) also counts neighbors that are linked to each other. It measures how far one
@@ -80,7 +94,7 @@ The other scores
 They differ from Jaccard mostly in how they correct for degree. Use them if your field
 does, or to compare with published results.
 
-- :func:`~nx_backbone.dice_backbone` ranks edges exactly as Jaccard does.
+- Without weights, :func:`~nx_backbone.dice_backbone` ranks edges exactly as Jaccard does.
 - :func:`~nx_backbone.cosine_backbone` divides by the geometric mean of the two degrees;
   :func:`~nx_backbone.hub_promoted_index` by the smaller degree, which favors the edges
   of hubs; :func:`~nx_backbone.hub_depressed_index` by the larger one, which does the

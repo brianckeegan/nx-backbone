@@ -103,6 +103,8 @@ ROWS = [
         *_row("ricci_curvature_backbone", "(``weight=...``)"),
         {"weight": "weight"},
     ),
+    Row(*_row("dice_backbone", "(``weight=...``)"), {"weight": "weight"}),
+    Row(*_row("cosine_backbone", "(``weight=...``)"), {"weight": "weight"}),
     Row(*_row("marginal_likelihood_filter"), rescaling=False),
     Row(*_row("hypergeometric_filter"), rescaling=False),
     Row(*_row("covariate_filter"), {"covariates": {}}, rescaling=False),
