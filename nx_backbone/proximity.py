@@ -77,6 +77,7 @@ from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._typing import Seed, not_implemented_for, py_random_state
 from nx_backbone._weights import python_number
+from nx_backbone.statistical import _warn_no_shared_neighbors
 from nx_backbone.structural import _check_weights
 
 __all__ = [
@@ -151,6 +152,12 @@ def neighborhood_overlap(G: nx.Graph) -> nx.Graph:
     NetworkXNotImplemented
         If *G* is a multigraph.
 
+    Warns
+    -----
+    UserWarning
+        If the nodes of *G* are marked as two kinds (``"bipartite"``), with edges
+        only between the kinds: every edge then gets the same score.
+
     See Also
     --------
     jaccard_backbone : Overlap as a share of all neighbors.
@@ -166,6 +173,7 @@ def neighborhood_overlap(G: nx.Graph) -> nx.Graph:
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
+    _warn_no_shared_neighbors(G, "neighborhood_overlap")
     H = G.copy()
     nbrs = _neighbor_sets(G)
     for u, v in H.edges():
@@ -201,6 +209,12 @@ def jaccard_backbone(G: nx.Graph) -> nx.Graph:
     NetworkXNotImplemented
         If *G* is a multigraph.
 
+    Warns
+    -----
+    UserWarning
+        If the nodes of *G* are marked as two kinds (``"bipartite"``), with edges
+        only between the kinds: every edge then gets the same score.
+
     See Also
     --------
     neighborhood_overlap : The count of shared neighbors.
@@ -223,6 +237,7 @@ def jaccard_backbone(G: nx.Graph) -> nx.Graph:
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
+    _warn_no_shared_neighbors(G, "jaccard_backbone")
     H = G.copy()
     nbrs = _neighbor_sets(G)
     for u, v in H.edges():
@@ -260,6 +275,12 @@ def dice_backbone(G: nx.Graph) -> nx.Graph:
     NetworkXNotImplemented
         If *G* is a multigraph.
 
+    Warns
+    -----
+    UserWarning
+        If the nodes of *G* are marked as two kinds (``"bipartite"``), with edges
+        only between the kinds: every edge then gets the same score.
+
     See Also
     --------
     jaccard_backbone : The same ranking of the edges, on another scale.
@@ -280,6 +301,7 @@ def dice_backbone(G: nx.Graph) -> nx.Graph:
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
+    _warn_no_shared_neighbors(G, "dice_backbone")
     H = G.copy()
     nbrs = _neighbor_sets(G)
     deg = _degrees(nbrs)
@@ -318,6 +340,12 @@ def cosine_backbone(G: nx.Graph) -> nx.Graph:
     NetworkXNotImplemented
         If *G* is a multigraph.
 
+    Warns
+    -----
+    UserWarning
+        If the nodes of *G* are marked as two kinds (``"bipartite"``), with edges
+        only between the kinds: every edge then gets the same score.
+
     See Also
     --------
     dice_backbone : Divide by the arithmetic mean of the degrees.
@@ -338,6 +366,7 @@ def cosine_backbone(G: nx.Graph) -> nx.Graph:
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
+    _warn_no_shared_neighbors(G, "cosine_backbone")
     H = G.copy()
     nbrs = _neighbor_sets(G)
     deg = _degrees(nbrs)
@@ -376,6 +405,12 @@ def hub_promoted_index(G: nx.Graph) -> nx.Graph:
     NetworkXNotImplemented
         If *G* is a multigraph.
 
+    Warns
+    -----
+    UserWarning
+        If the nodes of *G* are marked as two kinds (``"bipartite"``), with edges
+        only between the kinds: every edge then gets the same score.
+
     See Also
     --------
     hub_depressed_index : Divide by the larger degree instead.
@@ -397,6 +432,7 @@ def hub_promoted_index(G: nx.Graph) -> nx.Graph:
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
+    _warn_no_shared_neighbors(G, "hub_promoted_index")
     H = G.copy()
     nbrs = _neighbor_sets(G)
     deg = _degrees(nbrs)
@@ -435,6 +471,12 @@ def hub_depressed_index(G: nx.Graph) -> nx.Graph:
     NetworkXNotImplemented
         If *G* is a multigraph.
 
+    Warns
+    -----
+    UserWarning
+        If the nodes of *G* are marked as two kinds (``"bipartite"``), with edges
+        only between the kinds: every edge then gets the same score.
+
     See Also
     --------
     hub_promoted_index : Divide by the smaller degree instead.
@@ -456,6 +498,7 @@ def hub_depressed_index(G: nx.Graph) -> nx.Graph:
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
+    _warn_no_shared_neighbors(G, "hub_depressed_index")
     H = G.copy()
     nbrs = _neighbor_sets(G)
     deg = _degrees(nbrs)
@@ -494,6 +537,12 @@ def lhn_local_index(G: nx.Graph) -> nx.Graph:
     NetworkXNotImplemented
         If *G* is a multigraph.
 
+    Warns
+    -----
+    UserWarning
+        If the nodes of *G* are marked as two kinds (``"bipartite"``), with edges
+        only between the kinds: every edge then gets the same score.
+
     See Also
     --------
     cosine_backbone : Divide by the square root of the same product.
@@ -513,6 +562,7 @@ def lhn_local_index(G: nx.Graph) -> nx.Graph:
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
+    _warn_no_shared_neighbors(G, "lhn_local_index")
     H = G.copy()
     nbrs = _neighbor_sets(G)
     deg = _degrees(nbrs)
@@ -606,6 +656,12 @@ def adamic_adar_index(G: nx.Graph) -> nx.Graph:
     NetworkXNotImplemented
         If *G* is a multigraph.
 
+    Warns
+    -----
+    UserWarning
+        If the nodes of *G* are marked as two kinds (``"bipartite"``), with edges
+        only between the kinds: every edge then gets the same score.
+
     See Also
     --------
     resource_allocation_index : Discount common hubs more strongly.
@@ -626,6 +682,7 @@ def adamic_adar_index(G: nx.Graph) -> nx.Graph:
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
+    _warn_no_shared_neighbors(G, "adamic_adar_index")
     H = G.copy()
     nbrs = _neighbor_sets(G)
     deg = _degrees(nbrs)
@@ -666,6 +723,12 @@ def resource_allocation_index(G: nx.Graph) -> nx.Graph:
     NetworkXNotImplemented
         If *G* is a multigraph.
 
+    Warns
+    -----
+    UserWarning
+        If the nodes of *G* are marked as two kinds (``"bipartite"``), with edges
+        only between the kinds: every edge then gets the same score.
+
     See Also
     --------
     adamic_adar_index : Discount common hubs less strongly.
@@ -687,6 +750,7 @@ def resource_allocation_index(G: nx.Graph) -> nx.Graph:
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
+    _warn_no_shared_neighbors(G, "resource_allocation_index")
     H = G.copy()
     nbrs = _neighbor_sets(G)
     deg = _degrees(nbrs)

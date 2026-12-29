@@ -423,6 +423,52 @@ tested only as a share of the article's edits, and in
 :func:`~nx_backbone.node_degree_filter`, for example for editors of at least three articles.
 If another attribute tells the kinds apart, name it with ``sides=``.
 
+**The methods keep different nodes.** Compare how many nodes of each kind still have an
+edge::
+
+    from collections import Counter
+
+    trees = nb.maximum_spanning_tree_backbone(B)
+    backbones = {
+        "ten or more edits": nb.threshold_filter(B, "weight", 10, mode="above"),
+        "disparity filter": nb.threshold_filter(
+            nb.disparity_filter(B), "disparity_pvalue", 0.05, mtc="bh"
+        ),
+        "three main editors": nb.boolean_filter(H, "strongest_n_ties_keep"),
+        "spanning tree": nb.boolean_filter(trees, "mst_keep"),
+    }
+    for name, backbone in backbones.items():
+        kinds = Counter(B.nodes[n]["bipartite"] for n, k in backbone.degree() if k)
+        print(name, backbone.number_of_edges(), kinds[0], kinds[1])
+
+.. list-table::
+   :header-rows: 1
+   :widths: 46 18 18 18
+
+   * - Rule
+     - Edges
+     - Articles
+     - Editors
+   * - Ten or more edits
+     - 327
+     - 142
+     - 227
+   * - Disparity filter
+     - 170
+     - 114
+     - 125
+   * - Three main editors of each article
+     - 1,043
+     - 236
+     - 655
+   * - Maximum spanning tree
+     - 6,626
+     - 236
+     - 6,391
+
+The first two drop articles that few people edit much. The third keeps every article, and the
+spanning tree keeps every node, so most of its edges belong to editors with one article.
+
 **Tell the modularity about the two kinds.** With ``sides="bipartite"``,
 :func:`~nx_backbone.modularity_backbone` uses the modularity of Barber (2007), which expects
 edges only between the kinds. This matters most in small networks. In the Southern Women
@@ -453,9 +499,60 @@ instead::
 
     fit = nb.check_null(B, sides="bipartite", statistics=["max_weight"], seed=1)
 
-**Do not use scores that count shared neighbors,** such as
-:func:`~nx_backbone.jaccard_backbone` and :func:`~nx_backbone.lspar`. An editor and an
-article never share a neighbor, so every edge gets the same score.
+.. _two-mode-which-methods:
+
+Which methods work
+~~~~~~~~~~~~~~~~~~
+
+**These work as they are,** because their rule looks at one node or one path at a time, or at
+all weights together:
+
+- **Tests:** :func:`~nx_backbone.disparity_filter`, :func:`~nx_backbone.polya_filter`,
+  :func:`~nx_backbone.lans_filter`, :func:`~nx_backbone.gloss_filter`,
+  :func:`~nx_backbone.glab_filter`, :func:`~nx_backbone.multiple_linkage_analysis`,
+  :func:`~nx_backbone.mdl_backbone`
+- **Strong edges and nodes:** :func:`~nx_backbone.global_threshold_filter`,
+  :func:`~nx_backbone.global_sparsification`, :func:`~nx_backbone.strongest_n_ties`,
+  :func:`~nx_backbone.primary_linkage_analysis`,
+  :func:`~nx_backbone.local_scaling_backbone`, :func:`~nx_backbone.h_backbone`,
+  :func:`~nx_backbone.s_core_backbone`, :func:`~nx_backbone.node_degree_filter`
+- **Paths and connections:** :func:`~nx_backbone.maximum_spanning_tree_backbone`,
+  :func:`~nx_backbone.orthogonal_mst_backbone`, :func:`~nx_backbone.ultrametric_backbone`,
+  :func:`~nx_backbone.metric_backbone`, :func:`~nx_backbone.spanner_backbone`,
+  :func:`~nx_backbone.high_salience_skeleton`, :func:`~nx_backbone.edge_betweenness_filter`,
+  :func:`~nx_backbone.effective_resistance_sparsifier`,
+  :func:`~nx_backbone.adaptive_flow_backbone`,
+  :func:`~nx_backbone.planar_maximally_filtered_graph`
+- **The network around an edge:** :func:`~nx_backbone.local_degree`,
+  :func:`~nx_backbone.preferential_attachment_score`, :func:`~nx_backbone.local_path_index`,
+  :func:`~nx_backbone.ricci_curvature_backbone`, :func:`~nx_backbone.link_reliability`
+
+**These need to know the two kinds.** Pass ``sides=``, or ``groups=`` to the last one:
+
+- :func:`~nx_backbone.marginal_likelihood_filter`,
+  :func:`~nx_backbone.noise_corrected_filter`, :func:`~nx_backbone.covariate_filter`,
+  :func:`~nx_backbone.ecm_filter`, :func:`~nx_backbone.modularity_backbone`,
+  :func:`~nx_backbone.hypergeometric_filter`
+
+**These do not work without a projection:**
+
+- **Scores that count shared neighbors:** :func:`~nx_backbone.jaccard_backbone`,
+  :func:`~nx_backbone.neighborhood_overlap`, :func:`~nx_backbone.dice_backbone`,
+  :func:`~nx_backbone.cosine_backbone`, :func:`~nx_backbone.hub_promoted_index`,
+  :func:`~nx_backbone.hub_depressed_index`, :func:`~nx_backbone.lhn_local_index`,
+  :func:`~nx_backbone.adamic_adar_index`, :func:`~nx_backbone.resource_allocation_index`,
+  :func:`~nx_backbone.lspar`, and :func:`~nx_backbone.sparsify` with its default score. An
+  editor and an article never share a neighbor, so every edge gets the same score. These
+  methods warn if the nodes are marked with the attribute ``"bipartite"``.
+- **Triangles:** :func:`~nx_backbone.edge_collapse_backbone` and
+  :func:`~nx_backbone.triangulated_maximally_filtered_graph`. There are no triangles here, and
+  the first keeps every edge.
+- **Equal strengths:** :func:`~nx_backbone.doubly_stochastic_filter` gives every node the same
+  strength. That is impossible unless there are as many nodes of one kind as of the other.
+- **Directions:** :func:`~nx_backbone.direction_filter` and
+  :func:`~nx_backbone.hodge_decomposition` need directed edges.
+- **Distance:** :func:`~nx_backbone.graph_distance_proximity` gives every edge a distance of 1
+  with its default settings, in any network.
 
 Marotta et al. (2016) filter a network of banks and firms this way, with a test like the
 disparity filter. Bruno et al. (2023) describe a null model that fixes the total weight of

@@ -146,7 +146,8 @@ Decide first whether the backbone should have one kind of node or both.
 
 Scores that count shared neighbors, such as :func:`~nx_backbone.jaccard_backbone`, do not
 work here if both kinds stay: a person and an event never share a neighbor. The tutorial
-:doc:`../tutorials/bipartite_backbone` has an example of each row.
+:doc:`../tutorials/bipartite_backbone` has an example of each row, and
+:ref:`a list of the methods that work <two-mode-which-methods>`.
 
 .. _choosing-statistical:
 
@@ -427,6 +428,11 @@ of the edges as it is; *counts* of events, where it does not (see ``unit=`` in
 :doc:`weight_transforms`); only their *order*; or *none*. **Connected** says whether nodes that are connected
 in the network always stay connected. :doc:`workflow` names the attribute that
 each method adds.
+
+Most of these methods also work in a network with two kinds of nodes, such as people and
+events, without a projection. Tests for counts need the argument ``sides=`` there, and scores
+that count shared neighbors do not work. :ref:`two-mode-which-methods` goes through all of
+them.
 
 .. csv-table:: Edges that stand out from a null model or from the other weights
    :header: Method, Keeps, Weights, Directed, Connected

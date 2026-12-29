@@ -27,6 +27,7 @@ import importlib
 import inspect
 import pkgutil
 import re
+import warnings
 from fractions import Fraction
 from pathlib import Path
 
@@ -978,6 +979,68 @@ def test_comparison_table_says_which_methods_take_directed_graphs():
             if row[2] != directed:
                 wrong[name] = (row[2], directed)
     assert not wrong, f"(table, library): {wrong}"
+
+
+def _two_mode_lists():
+    """``{method: "yes", "option" or "no"}`` from the page on two-mode networks."""
+    path = DOCS / "tutorials" / "bipartite_backbone.rst"
+    if not path.exists():
+        pytest.skip("docs not available")
+    text = path.read_text(encoding="utf-8").split("\nWhich methods work\n~~~", 1)[1]
+    rest, no = text.split("\nEdges without weights\n~~~")[0].split(
+        "**These do not work without a projection:**"
+    )
+    yes, option = rest.split("**These need to know the two kinds.**")
+    listed = {}
+    for answer, part in (("yes", yes), ("option", option), ("no", no)):
+        for name in re.findall(r"~nx_backbone\.(\w+)", part.split("\nMarotta")[0]):
+            assert name not in listed, name
+            listed[name] = answer
+    return listed
+
+
+def test_page_says_which_methods_work_with_two_kinds_of_nodes():
+    B = nx.Graph()  # three groups of people with their events, and a few bridges
+    for g in range(3):
+        people = [f"p{g}{i}" for i in range(4)]
+        events = [f"e{g}{i}" for i in range(3 + g)]
+        B.add_nodes_from(people, bipartite=0)
+        B.add_nodes_from(events, bipartite=1)
+        for i, p in enumerate(people):
+            for j, e in enumerate(events):
+                if (i + j) % 4:
+                    B.add_edge(p, e, weight=1 + (3 * i + 5 * j + g) ** 2 % 11)
+    B.add_weighted_edges_from([("p00", "e11", 1), ("p10", "e21", 2), ("p20", "e01", 1)])
+    settings = _REQUIRED | {  # settings that drop something here
+        "global_threshold_filter": {"threshold": 5},
+        "node_degree_filter": {"min_degree": 4},
+    }
+    wrong = {}
+    listed = _two_mode_lists()
+    assert listed.keys() == {n for m in _SCORERS for n in _methods(m)}
+    for name, answer in listed.items():
+        method = getattr(nb, name)
+        arguments = inspect.signature(method).parameters
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            try:
+                H = method(B, **settings.get(name, {}))
+            except nx.NetworkXNotImplemented:
+                works = "no"
+            else:
+                new = {k for *_, d in H.edges(data=True) for k in d} - {"weight"}
+                same = H.size() == B.size() and all(
+                    len(set(nx.get_edge_attributes(H, k).values())) == 1 for k in new
+                )
+                works = "no" if same or caught else "yes"
+        for option in ("sides", "groups"):
+            if option in arguments and "only" not in arguments:
+                works = "option"
+        if name == "triangulated_maximally_filtered_graph":
+            works = "no"  # it runs, but there are no triangles to build with
+        if answer != works:
+            wrong[name] = (answer, works, [str(w.message) for w in caught])
+    assert not wrong, f"(page, library): {wrong}"
 
 
 def test_comparison_table_says_which_methods_keep_a_network_connected():
