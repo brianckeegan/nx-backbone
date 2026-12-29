@@ -150,8 +150,8 @@ Read these next:
 
 When you need them:
 
-- :doc:`concepts`: what the kinds of methods have in common, and how to read a p-value
-- :doc:`glossary`: the words in one or two sentences each
+- :doc:`concepts`: what the kinds of methods have in common, how to read a p-value, and
+  the words in one or two sentences each
 - :doc:`user_guide/evaluation`: how to check a backbone
 - :doc:`tutorials/index`: each kind of method in depth
 - :doc:`auto_examples/r_and_scale/plot_coming_from_r`: if you know R ``backbone`` or

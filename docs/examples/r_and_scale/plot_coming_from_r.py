@@ -691,7 +691,7 @@ figures.show(
 # - The API pages :doc:`/api/bipartite`, :doc:`/api/statistical` and
 #   :doc:`/api/unweighted`.
 # - The reference tests, ``tests/test_reference_implementations.py``, and
-#   how to regenerate the fixtures, in :doc:`/contributing`.
+#   how to regenerate the fixtures, in :ref:`contributing`.
 #
 # References
 # ----------

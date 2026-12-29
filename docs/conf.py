@@ -62,7 +62,17 @@ extensions = [
 ]
 
 templates_path = ["_templates"]
-exclude_patterns = ["_build", "_gallery", "_page_figures", "Thumbs.db", ".DS_Store"]
+exclude_patterns = [
+    "_build",
+    "_gallery",
+    "_page_figures",
+    "Thumbs.db",
+    ".DS_Store",
+    # Parts of development.rst.
+    "compatibility.rst",
+    "contributing.rst",
+    "roadmap.rst",
+]
 
 # -- numpydoc settings -------------------------------------------------------
 # numpydoc alone parses the NumPy-style docstrings.  (sphinx.ext.napoleon used
@@ -176,6 +186,8 @@ html_theme_options = {
     "logo": {"text": "nx-backbone"},
     "use_edit_page_button": True,
     "show_toc_level": 2,
+    # All six tabs, and no "More" menu.
+    "header_links_before_dropdown": 6,
     "navigation_with_keys": True,
     "navbar_end": ["theme-switcher", "navbar-icon-links"],
 }
@@ -186,6 +198,8 @@ html_context = {
     "doc_path": "docs",
 }
 html_static_path = ["_static"]
+# Pages that forward old addresses, which published release notes and PyPI link to.
+html_extra_path = ["_redirects"]
 
 
 # -- Les Misérables benchmark table ------------------------------------------

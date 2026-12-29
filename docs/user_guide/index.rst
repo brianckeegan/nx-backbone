@@ -3,6 +3,11 @@ User Guide
 
 If you are new, start with :doc:`choosing_method`.
 
+**Basics**
+
+- :doc:`/concepts`: what a backbone is, the kinds of methods, how to read a p-value, and a
+  glossary.
+
 **Make a backbone**
 
 - :doc:`your_data`: get a graph from a table, a matrix, correlations or several networks.
@@ -33,6 +38,7 @@ If you are new, start with :doc:`choosing_method`.
    :hidden:
    :maxdepth: 2
 
+   /concepts
    your_data
    workflow
    choosing_method

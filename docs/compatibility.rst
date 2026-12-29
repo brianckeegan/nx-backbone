@@ -1,3 +1,5 @@
+.. _compatibility:
+
 Versions and compatibility
 ==========================
 
