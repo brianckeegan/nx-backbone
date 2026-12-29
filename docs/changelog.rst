@@ -12,6 +12,9 @@ Unreleased
   old pages still work (#347).
 - :ref:`workflow-required-edges` shows how to check that edges you cannot do without are in
   a backbone, and how to add them (#348).
+- New tutorial, :doc:`auto_examples/start_here/plot_backbone_lifecycle`: two flow charts from
+  data to a report, whose boxes link to the functions, and one network that follows them
+  (#346).
 
 Version 1.0.0 (2026-12-28)
 --------------------------

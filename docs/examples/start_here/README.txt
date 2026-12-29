@@ -1,6 +1,6 @@
 Start here
 ==========
 
-A worked case study of the whole backbone workflow, from the first plot of a
-tangled network to the methods paragraph of a paper. Read it after the
-:doc:`/quickstart`.
+The whole way from data to a report: first as two flow charts with a short example, then
+as a case study from a tangled network to the methods paragraph of a paper. Read them after
+the :doc:`/quickstart`.

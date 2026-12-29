@@ -8,13 +8,15 @@ narrative ones are computed when the documentation is built.
 Start here
 ----------
 
-After the :doc:`../quickstart` and :doc:`../user_guide/choosing_method`, read this case
-study. It takes two weighted networks from a tangled drawing to a reported backbone and
-explains why each step is needed.
+After the :doc:`../quickstart`, read these two in order. The first is short: two flow charts
+of the whole way, and one network that follows them. The second is a case study that takes
+two weighted networks from a tangled drawing to a reported backbone and explains why each
+step is needed.
 
 .. toctree::
    :maxdepth: 1
 
+   /auto_examples/start_here/plot_backbone_lifecycle
    /auto_examples/start_here/plot_hairball_to_backbone
 
 Which backbone?

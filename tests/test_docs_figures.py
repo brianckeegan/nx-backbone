@@ -25,7 +25,7 @@ SECTIONS = ("tutorials", "user_guide")
 PENDING: set[str] = set()
 
 _FIGURE = re.compile(
-    r"^\s*\.\.\s+(?:page-figure|figure|image)::\s*\S"
+    r"^\s*\.\.\s+(?:page-figure|flow-chart|figure|image)::\s*\S"
     r"|^\s*\.\.\s+include::\s*\S*_gallery/\S+\.inc\s*$",
     re.MULTILINE,
 )

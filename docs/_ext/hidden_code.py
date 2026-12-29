@@ -11,7 +11,8 @@ the code it shows, with two gaps that this extension closes:
   before Sphinx reads them; the cell's output (the figure) stays.
 - The scripts, notebooks and zip files for download keep the hidden code, which
   imports ``docs/_figures`` and fails anywhere else.  They are rewritten without
-  it, with a note that says where the figure code is.
+  it, with a note that says where the figure code is.  The flow charts
+  (``docs/_ext/flow_chart.py``) become a sentence, too.
 """
 
 from __future__ import annotations
@@ -44,6 +45,14 @@ _HIDDEN = re.compile(
     re.MULTILINE | re.DOTALL,
 )
 
+_CHART = re.compile(r"^((?:# )?)\.\. flow-chart:: \w+$", re.MULTILINE)
+_STAGE = re.compile(r"^(?:# )?\.\. flow-stage:: \w+\n(?:#?\n)?", re.MULTILINE)
+
+
+def replace_charts(text: str) -> str:
+    """Text or comments with a sentence in place of each flow chart."""
+    return _CHART.sub(r"\1(The flow chart is on the web page.)", _STAGE.sub("", text))
+
 
 def strip_hidden_code(code: str) -> str:
     """*code* without the ignore blocks and the comments for the tools."""
@@ -61,8 +70,8 @@ def clean_script(text: str) -> str:
         if len(lines[-1]) + len(word) > 78:
             lines.append("#")
         lines[-1] += f" {word}"
-    body = strip_hidden_code(text[end:]).strip("\n")
-    return f"{text[:end]}\n\n" + "\n".join(lines) + f"\n\n{body}\n"
+    body = replace_charts(strip_hidden_code(text[end:])).strip("\n")
+    return f"{replace_charts(text[:end])}\n\n" + "\n".join(lines) + f"\n\n{body}\n"
 
 
 def clean_notebook(text: str) -> str:
@@ -75,6 +84,8 @@ def clean_notebook(text: str) -> str:
             if not source:
                 continue
             cell["source"] = [source]
+        else:
+            cell["source"] = [replace_charts("".join(cell["source"]))]
         cells.append(cell)
     first = "".join(cells[0]["source"])
     if NOTE not in first:
