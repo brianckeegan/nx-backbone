@@ -177,6 +177,7 @@ use [`CITATION.cff`](CITATION.cff).
 Key papers behind the implemented methods:
 
 - Althöfer, I., Das, G., Dobkin, D., Joseph, D., & Soares, J. (1993). [On sparse spanners of weighted graphs](https://doi.org/10.1007/BF02189308). *Discrete & Computational Geometry*, 9, 81-100.
+- Barber, M. J. (2007). [Modularity and community detection in bipartite networks](https://doi.org/10.1103/PhysRevE.76.066102). *Physical Review E*, 76(6), 066102. [arXiv:0707.1616](https://arxiv.org/abs/0707.1616).
 - Berry, T., & Sauer, T. (2019). [Consistent manifold representation for topological data analysis](https://doi.org/10.3934/fods.2019001). *Foundations of Data Science*, 1(1), 1-38.
 - Boissonnat, J.-D., & Pritam, S. (2020). [Edge collapse and persistence of flag complexes](https://doi.org/10.4230/LIPIcs.SoCG.2020.19). *SoCG 2020*, LIPIcs 164, 19:1-19:15.
 - Bordier, C., Nicolini, C., & Bifone, A. (2017). [Graph analysis and modularity of brain functional connectivity networks: Searching for the optimal threshold](https://doi.org/10.3389/fnins.2017.00441). *Frontiers in Neuroscience*, 11, 441.

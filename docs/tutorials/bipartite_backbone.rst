@@ -423,6 +423,12 @@ tested only as a share of the article's edits, and in
 :func:`~nx_backbone.node_degree_filter`, for example for editors of at least three articles.
 If another attribute tells the kinds apart, name it with ``sides=``.
 
+**Tell the modularity about the two kinds.** With ``sides="bipartite"``,
+:func:`~nx_backbone.modularity_backbone` uses the modularity of Barber (2007), which expects
+edges only between the kinds. This matters most in small networks. In the Southern Women
+network it finds five groups of women and events instead of three (with ``seed=1``). In this
+network of editors and articles, the groups are about as good without it.
+
 **Tests for counts must know the two kinds.** Otherwise their null model also joins two
 people or two events, which cannot happen in the data, and most of the edges that they keep
 can be false. Pass ``sides=``, and count the possible pairs for the correction::
