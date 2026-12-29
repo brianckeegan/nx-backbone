@@ -25,8 +25,10 @@ keep.
 1. :doc:`install`
 2. :doc:`quickstart`: a first backbone, and one from your own file
 3. :doc:`user_guide/choosing_method`: which method fits your data and your question
-4. :doc:`auto_examples/start_here/plot_hairball_to_backbone`: a case study of the whole
-   way, from a tangled drawing to a reported backbone
+4. :doc:`auto_examples/start_here/plot_backbone_lifecycle`: the whole way in two flow
+   charts, with one network that follows them
+5. :doc:`auto_examples/start_here/plot_hairball_to_backbone`: a case study, from a tangled
+   drawing to a reported backbone, with the reasons
 
 After that, go by your question:
 

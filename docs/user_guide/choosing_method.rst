@@ -9,7 +9,11 @@ after that give the reasons, and say when to use something else.
 Decision guide
 --------------
 
-.. page-figure:: choosing_method/decision
+The chart is a starting point, with one method for each case. The tables below have more,
+and say when to use them. It ends with a graph with scores;
+:doc:`/auto_examples/start_here/plot_backbone_lifecycle` shows how to go on.
+
+.. flow-chart:: choose
 
 A weighted network: what do you want?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

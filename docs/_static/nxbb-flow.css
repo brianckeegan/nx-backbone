@@ -1,0 +1,32 @@
+/* Flow charts (docs/_ext/flow_chart.py). The colors are the theme's, for light and dark. */
+svg.nxbb-flow {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  height: auto;
+  margin: 1rem 0;
+  font-size: 12.5px;
+}
+.nxbb-flow text { fill: var(--pst-color-text-base); font-family: var(--pst-font-family-base); }
+.nxbb-flow text.ask { font-weight: 600; font-size: 13.5px; }
+.nxbb-flow text.function {
+  font-family: var(--pst-font-family-monospace);
+  font-size: 11.5px;
+  fill: var(--pst-color-link);
+}
+.nxbb-flow a text.says { fill: var(--pst-color-link); }
+.nxbb-flow rect { stroke-width: 1.25; fill: var(--pst-color-surface); stroke: var(--pst-color-border); }
+.nxbb-flow rect.question { fill: var(--pst-color-background); stroke: var(--pst-color-primary); stroke-width: 1.75; }
+.nxbb-flow rect.back { fill: none; stroke: var(--pst-color-text-muted); stroke-dasharray: 4 3; }
+.nxbb-flow rect.end { fill: var(--pst-color-surface); stroke: var(--pst-color-text-muted); }
+.nxbb-flow .line { fill: none; stroke: var(--pst-color-text-muted); stroke-width: 1.25; }
+.nxbb-flow .head { fill: var(--pst-color-text-muted); }
+.nxbb-flow a:hover rect, .nxbb-flow a:focus-visible rect { stroke: var(--pst-color-link-hover); stroke-width: 2; }
+.nxbb-flow a:hover text { text-decoration: underline; }
+
+details.nxbb-flow-text { margin: 0 0 1.5rem; }
+
+/* The stages of the lifecycle tutorial. */
+ol.nxbb-stages { display: flex; flex-wrap: wrap; gap: 0.35rem; list-style: none; padding: 0; margin: 0 0 1rem; font-size: 0.85rem; }
+ol.nxbb-stages li { margin: 0; padding: 0.1rem 0.6rem; border: 1px solid var(--pst-color-border); border-radius: 1rem; color: var(--pst-color-text-muted); }
+ol.nxbb-stages li[aria-current] { border-color: var(--pst-color-primary); color: var(--pst-color-text-base); font-weight: 600; }
