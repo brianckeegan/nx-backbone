@@ -47,7 +47,9 @@ How it was done
 
 All methods choose among the same edges, those of one undirected weighted graph per
 network. In a directed network, the weights of the two directions are added up. A bipartite
-network is projected, so that two nodes are linked by the number of neighbors they share. In a
+network is projected onto one kind of node: the senators in ``us_senators``, the *articles* in
+``wikipedia_editors`` (:ref:`dataset-sides` has them all). Two are linked by the number of
+neighbors they share, and the other kind is left out. In a
 hypergraph, two nodes are linked by the number of times they occur in a group together. The
 methods for bipartite networks and hypergraphs get the original data, and the pairs that
 they keep are counted.

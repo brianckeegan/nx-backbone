@@ -96,6 +96,9 @@ def dataset_info(name: str | None = None) -> dict[str, Any]:
         - ``kind``: ``"graph"``, ``"directed graph"``, ``"bipartite graph"`` or
           ``"hypergraph"``;
         - ``nodes`` and ``edges``: their numbers;
+        - ``sides``: in a bipartite graph, what the nodes with ``bipartite`` 0
+          and those with 1 are, such as ``"senators, committees"``; in a
+          hypergraph, what the nodes and the groups are; otherwise empty;
         - ``weight``: what the weights measure;
         - ``license`` and ``license_url``.  ``"none stated"`` means that we found
           no license at the source: ask its authors before you redistribute it;

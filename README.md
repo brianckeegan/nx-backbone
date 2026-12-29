@@ -114,7 +114,8 @@ by method lists for [netbone](docs/design/yassin-2025-coverage.md) and
 
 ## More examples
 
-**Two kinds of nodes.** Which senators share more committees than chance?
+**Two kinds of nodes.** Which senators share more committees than chance? The backbone links
+senators to senators; the committees are the evidence, and are not in it.
 
 ```python
 B = nb.load_dataset("us_senators")  # senators and their committees, 2015-2026
@@ -127,7 +128,7 @@ backbone = nb.threshold_filter(scored, "sdsm_pvalue", 0.05, mtc="holm")
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/senators-dark.png">
-  <img alt="Two drawings of United States senators in the same places: all 6,963 pairs that share a committee, and the 198 edges of the backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/senators-light.png" width="100%">
+  <img alt="Two drawings of United States senators in the same places: all 6,963 pairs of senators who share a committee, and the 198 edges of the backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/senators-light.png" width="100%">
 </picture>
 
 **Groups of any size.** Which groups do the others already describe?
@@ -143,7 +144,8 @@ print(result.backbone)  # [frozenset({1, 2, 3, 4}), frozenset({8, 9})]
   <img alt="The four groups of the example as outlines around their members; in the backbone, the groups 1-2-3-4 and 8-9 are left" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/groups-light.png" width="100%">
 </picture>
 
-**Networks over time.** Which editors came back to a Wikipedia article in at least three years?
+**Networks over time.** Which editors came back to a Wikipedia article in at least three
+years? This backbone keeps both kinds of nodes, editors and articles.
 
 ```python
 from datetime import timedelta

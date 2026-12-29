@@ -108,7 +108,82 @@ The networks
 
 .. page-figure:: datasets/weights
 
-In a bipartite graph, project the nodes with ``bipartite`` 0 or those with 1:
+.. _dataset-sides:
+
+Senators or committees? Which nodes a projection keeps
+------------------------------------------------------
+
+Five of the networks have two kinds of nodes. A projection keeps **one** kind, links two of
+them if they share a node of the other kind, and leaves the other kind out. The
+:doc:`drawings <network_drawings>`, the :doc:`benchmark <network_benchmark>` and
+:doc:`network_breakup` all keep the kind in the second column. Note that for
+``wikipedia_editors`` those are the *articles*. The two hypergraphs work the same way.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 22 22 26
+
+   * - Name
+     - Kept (``bipartite`` 0)
+     - Linked if they share
+     - Left out (``bipartite`` 1)
+   * - ``social_networks_journal``
+     - 2,410 authors
+     - a paper
+     - 1,547 papers
+   * - ``wikipedia_editors``
+     - 236 articles
+     - an editor
+     - 6,391 editors
+   * - ``us_senators``
+     - 152 senators
+     - a committee
+     - 541 committees
+   * - ``sp500_boards``
+     - 500 companies
+     - a director
+     - 4,536 directors
+   * - ``country_languages``
+     - 254 countries
+     - a language
+     - 771 languages
+   * - ``enron_emails``
+     - 143 people
+     - an email
+     - 1,459 groups who got emails
+   * - ``drug_classes``
+     - 1,370 classes
+     - a product
+     - 1,797 groups in products
+
+The drawings leave out the 178 authors and 41 companies that share nothing with any other.
+
+You can keep the other kind instead. It is a different network, and answers a different
+question:
+
+>>> B = nb.load_dataset("us_senators")
+>>> B.graph["sides"]
+'senators, committees'
+>>> senators = [n for n, side in B.nodes(data="bipartite") if side == 0]
+>>> committees = [n for n, side in B.nodes(data="bipartite") if side == 1]
+
+Which senators share more committees than chance explains?
+
+>>> nb.backbone_from_projection(B, senators, method="sdsm", mtc="bh").number_of_edges()
+782
+
+Which committees share more senators than chance explains?
+
+>>> nb.backbone_from_projection(B, committees, method="sdsm", mtc="bh").number_of_edges()
+2873
+
+Choose the kind that your question is about. The other kind is the evidence, so there should
+be enough of it: a pair of senators can share dozens of committees, but most pairs of
+companies share one director at most. To keep both kinds in the backbone, do not project: see
+:ref:`two-mode-without-projection`.
+
+An example with few edges is the pairs of articles that share more editors than their
+popularity explains:
 
 >>> B = nb.load_dataset("wikipedia_editors")
 >>> articles = [n for n, side in B.nodes(data="bipartite") if side == 0]
@@ -122,8 +197,7 @@ Collective classification - Link prediction
 Event chain diagram - Event chain methodology
 Network science - Network theory
 
-These are the pairs of articles that share more editors than their popularity explains. Of
-all the pairs, only six pass, and the two articles of each are about the same subject.
+Of all the pairs, only six pass, and the two articles of each are about the same subject.
 
 What the methods keep
 ---------------------

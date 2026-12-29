@@ -29,6 +29,10 @@ clear evidence that they share more than expected, given how many committees eac
 sat on and how large the committees were. ``mtc="holm"`` corrects for the number of pairs and makes even one false
 edge unlikely (at most 5%).
 
+The backbone links senators to senators. To link committees that share senators instead, pass the
+committees: ``n for n, side in B.nodes(data="bipartite") if side == 1``. That is a different
+network with other results; :ref:`dataset-sides` compares the two.
+
 This is all that most analyses need, and ``"sdsm"`` is the method to start with. The
 rest of the page explains the steps, the other null models, and what to do with large
 data. It uses a small network, so that you can check the numbers by hand: 18 women and

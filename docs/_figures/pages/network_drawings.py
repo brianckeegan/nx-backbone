@@ -123,6 +123,20 @@ def backbones(network):
     return found
 
 
+def _shown(network):
+    """The nodes of the drawing in words, and why two of them have an edge."""
+    n = f"{len(nw.base_graph(network)):,}"
+    sides = nb.dataset_info(network)["sides"]
+    if not sides:
+        return f"{n} nodes", ""
+    shown, shared = sides.split(", ")
+    article = "an" if shared[0] in "aeiou" else "a"
+    return (
+        f"{n} {shown}",
+        f", linked if they share {article} {shared.removesuffix('s')}",
+    )
+
+
 def _nodes(edges):
     return frozenset().union(*edges)
 
@@ -132,8 +146,10 @@ def _alt(network):
     found = backbones(network)
     size = len(next(iter(found.values())))
     each = "; ".join(f"{m} {len(_nodes(e)):,}" for m, e in found.items())
+    shown, linked = _shown(network)
     return (
-        f"Six drawings of {network} with the nodes in the same places. The first has "
+        f"Six drawings of {network} with the nodes in the same places: {shown}{linked}. "
+        "The first has "
         f"all {G.number_of_edges():,} edges, and the others the {size:,} edges that a "
         f"method keeps. Nodes with an edge, out of {len(G):,}: {each}."
     )
@@ -143,8 +159,9 @@ def _caption(network):
     G = nw.base_graph(network)
     size = len(next(iter(backbones(network).values())))
     share = size / G.number_of_edges()
+    shown, linked = _shown(network)
     return (
-        f"``{network}``: every method keeps {size:,} of the {G.number_of_edges():,} "
+        f"``{network}``: {shown}{linked}. Every method keeps {size:,} of the {G.number_of_edges():,} "
         f"edges ({share:.0%}). Faint dots are nodes without an edge."
     )
 
