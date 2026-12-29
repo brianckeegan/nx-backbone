@@ -46,3 +46,7 @@ a.nxbb-figure-link:focus-visible { outline: 2px solid var(--pst-color-link); }
     align-items: center;
   }
 }
+
+/* Sphinx-Gallery starts every example page with a "Go to the end to download the full
+   example code" box.  The download buttons stay at the end of the page. */
+.sphx-glr-download-link-note { display: none; }
