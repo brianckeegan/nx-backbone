@@ -172,13 +172,33 @@ def test_report_says_so():
     assert "sides" not in text
 
 
-def test_page_example():
+def _page_blocks(start, end):
+    """The code on the page about two-mode networks between two headings."""
     page = Path(__file__).resolve().parents[1] / "docs/tutorials/bipartite_backbone.rst"
     if not page.exists():
         pytest.skip("docs not available")
-    text = page.read_text(encoding="utf-8")
-    text = text[text.index(".. _two-mode-without-projection:") :]
-    first, second, check = re.findall(r"::\n\n((?:    .*\n|\n)+)", text)
+    text = page.read_text(encoding="utf-8").split(f"\n{start}\n")[1]
+    text = text.split(f"\n{end}\n")[0]
+    return re.findall(r"::\n\n((?:    .*\n|\n)+)", text)
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "printed"),
+    [
+        ("From general to specific: a hierarchy", "Edges with weights", 1),
+        ("Edges without weights", "References", 3),
+    ],
+)
+def test_page_prints_what_it_says(start, end, printed, capsys):
+    code = textwrap.dedent("".join(_page_blocks(start, end)))
+    exec(code, {"nb": nb})
+    stated = re.findall(r"^print\(.*\)   # (.*)$", code, re.MULTILINE)
+    assert capsys.readouterr().out.split("\n")[:-1] == stated
+    assert len(stated) == printed
+
+
+def test_page_example():
+    first, second, check = _page_blocks("Edges with weights", "Edges without weights")
     space = {"nb": nb}
     with warnings.catch_warnings():
         warnings.simplefilter("error")
