@@ -1,24 +1,26 @@
 Backbones of Two-Mode (Bipartite) Networks
 ==========================================
 
-People who attend events, or senators who sit on committees, form a network with two
+Two senators sit on the same committee. That says something about them, but not much, if the committee has
+twenty-five members and each of the two sits on ten committees. To find the pairs that share *more* than their
+schedules explain is the main topic of this page.
+
+Senators who sit on committees, or people who attend events, form a network with two
 kinds of nodes (a :term:`two-mode network`). Decide first which nodes the backbone should
 have:
 
 .. flow-chart:: two-mode
 
-Most of this page is about the first case. It links the nodes of one kind, the
-:term:`agents <agent>`, when they share more of the other kind, the *artifacts*, than
-chance would give. For the reasons behind the choices, with figures, read the narrative
-tutorial :doc:`/auto_examples/bipartite/plot_bipartite_projections`. The other cases are at
-the end: :ref:`two-mode-hierarchy` and :ref:`two-mode-without-projection`.
+Most of this page is about the first case. It links the nodes of one kind, the :term:`agents <agent>`, when they
+share more of the other kind, the *artifacts*, than chance would give. Senators are agents here, and committees
+artifacts. The narrative tutorial :doc:`/auto_examples/bipartite/plot_bipartite_projections` explains the reasons
+behind the choices, with figures. The other cases are at the end: :ref:`two-mode-hierarchy` and
+:ref:`two-mode-without-projection`.
 
 The short way
 -------------
 
-Which United States senators shared more committees than chance, from 2015 to 2026?
-
-::
+This finds the pairs of United States senators who shared more committees than chance explains, from 2015 to 2026::
 
     import nx_backbone as nb
 
@@ -39,10 +41,9 @@ The backbone links senators to senators. To link committees that share senators 
 committees: ``n for n, side in B.nodes(data="bipartite") if side == 1``. That is a different
 network with other results; :ref:`dataset-sides` compares the two.
 
-This is all that most analyses need, and ``"sdsm"`` is the method to start with. The
-rest of the page explains the steps, the other null models, and what to do with large
-data. It uses a small network, so that you can check the numbers by hand: 18 women and
-the 14 events they attended::
+This is all that most analyses need, and ``"sdsm"`` is the method to start with. The rest of the page explains the
+steps, the other null models, and what to do with large data. It uses a network that is small enough to check by
+hand: 18 women in a town in the American South, and the 14 social events that they went to in the 1930s::
 
     import networkx as nx
 
@@ -55,8 +56,12 @@ the 14 events they attended::
 Weighted projections
 --------------------
 
-Coscia & Rossi (2019) compare four ways to weight a projection, all built from
-the shared artifacts ``z`` of two agents ``u`` and ``v`` (``d`` is a degree):
+A projection links two women who went to the same event. Its weight should say how close they are, and there is more than
+one way to count. If two women meet at a party with three guests, that says more than if they both go to one with
+fourteen.
+
+Coscia & Rossi (2019) compare four ways to weight a projection. All are built from the artifacts ``z`` that
+two agents ``u`` and ``v`` share (``d`` is a degree):
 
 - **simple**: the number of shared artifacts, ``|Γ(u) ∩ Γ(v)|`` (equal to
   ``nx.bipartite.weighted_projected_graph``);
@@ -81,9 +86,8 @@ the shared artifacts ``z`` of two agents ``u`` and ``v`` (``d`` is a degree):
     print("ProbS edges:", G_probs.number_of_edges())
     print("YCN edges:", G_ycn.number_of_edges())
 
-All four share the simple projection's edges: two women are linked when they
-attended at least one event together, which on Davis is nearly every pair.
-Only the weights differ.
+All four have the same edges, because two women are linked when they went to at least one event together. Here that is
+nearly every pair. Only the weights differ.
 
 .. page-figure:: bipartite_backbone/incidence-projection
 
@@ -110,24 +114,28 @@ How the method decides, on a small example:
 
 .. method-steps:: projection
 
-The SDSM (Neal, 2014) computes the p-value of each co-occurrence analytically,
-from the exact tail of a Poisson-binomial distribution. It returns the
-full projection with ``"sdsm_pvalue"`` on each edge. You can choose which
-projection weights to attach to those edges via ``projection=``::
+Evelyn and Theresa went to eight events each, and seven of them were the same. To judge whether that is much, you need to know
+how many they would share if nothing drew them together. The SDSM (Neal, 2014) imagines that every woman chooses her events at
+random, but that active women still go to more events and popular events still get more guests. Under this null model it
+computes the probability of sharing seven or more, exactly and without simulation (the number of shared events
+has a Poisson-binomial distribution).
+
+The function returns the full projection with ``"sdsm_pvalue"`` on each edge. With ``projection=`` you choose which
+weights the edges get::
 
     H = nb.sdsm(B, agent_nodes=women_nodes, projection="hyper")
     backbone = nb.threshold_filter(H, "sdsm_pvalue", 0.05)
     print(backbone.number_of_edges())   # 0
 
-No pair passes, because the network is small and nearly all women met, so even sharing
-many events is no surprise.
+No pair passes. The network is small and nearly all women met, so even sharing many events is no surprise: for Evelyn and
+Theresa, the p-value is 0.19.
 
 FDSM: Fixed Degree Sequence Model
 -----------------------------------
 
-The FDSM (Neal et al., 2021) uses Monte Carlo simulation to compute p-values.
-It preserves the exact degree sequence of the bipartite graph in each random
-trial. It also returns the full projection::
+In the SDSM, Evelyn goes to eight events *on average*, sometimes to more and sometimes to fewer. The FDSM (Neal et al., 2021) is
+stricter: in every random network she goes to exactly eight. There is no formula for this, so the FDSM draws many such
+networks and counts in how many of them the two women share as much as in the data. It also returns the full projection::
 
     H = nb.fdsm(B, agent_nodes=women_nodes, trials=1000, seed=42, projection="ycn")
     backbone = nb.threshold_filter(H, "fdsm_pvalue", 0.05)
@@ -139,15 +147,16 @@ Five of the 153 pairs pass, without a correction for multiple tests. With one, f
 Additional null models
 ----------------------
 
-Three simpler models are also available. The fixed-row model keeps only the degrees of the
-agents (here the women), the fixed-column model only those of the artifacts (the events),
-and the fixed-fill model only the number of edges::
+Both models above respect how active each woman is *and* how popular each event is. Three simpler ones respect less.
+The fixed-row model keeps only the degrees of the agents (here the women), the fixed-column model only those of the
+artifacts (the events), and the fixed-fill model only the number of edges. Use them to compare with published results, or if you
+have a reason to ignore one of the two::
 
     bb_fill = nb.fixedfill(B, women_nodes, alpha=0.05)
     bb_row = nb.fixedrow(B, women_nodes, alpha=0.05)
     bb_col = nb.fixedcol(B, women_nodes, alpha=0.05)
 
-You can also use the high-level projection wrapper::
+One function covers all of them, so you can change the null model without changing the rest of your code::
 
     bb = nb.backbone_from_projection(
         B,
@@ -171,21 +180,19 @@ threshold yourself.
 Comparing SDSM and FDSM
 -------------------------
 
-- **SDSM** is faster (analytical) and works well for large networks. It fits
-  the bipartite configuration model (BiCM), in which node degrees hold in
-  expectation rather than exactly. It then evaluates each co-occurrence count
-  with the exact Poisson-binomial distribution. ``pvalue_method="rna"``
-  uses the refined normal approximation (RNA) instead, as R ``backbone``
-  does; it matches R's p-values, but its far upper tail is too small for
-  pairs with a small expected co-occurrence, so on sparse data noise pairs
-  can pass even a corrected test. The default ``"auto"`` falls back to the
-  RNA, with a warning, only for pairs whose exact tail would be too costly.
+- **SDSM** needs no simulation, so it is fast and works well for large networks. It fits
+  the bipartite configuration model (BiCM), in which the degrees hold on average rather than exactly, and then
+  computes the exact probability of each number of shared artifacts.
 
-- **FDSM** keeps the degrees exactly instead of on average. It samples a
-  curveball Markov chain that starts from the observed matrix (tuned with
-  ``burn_in`` and ``thin``), which takes more computation. P-values are ``(count + 1) / (trials + 1)``, so they are never
-  exactly 0. Increase ``trials`` for more precise p-values (see *Monte Carlo
-  resolution* below).
+  ``pvalue_method="rna"`` uses an approximation instead (the refined normal approximation, RNA), as R ``backbone``
+  does. It matches R's p-values, but it is too small far out in the tail for pairs that should share very little, so on
+  sparse data noise pairs can pass even a corrected test. The default ``"auto"`` uses it, with a warning, only for
+  pairs whose exact probability would take too long.
+
+- **FDSM** keeps the degrees exactly. It takes more time, because it has to draw networks: it starts from the
+  data and swaps edges again and again (a *curveball* Markov chain, tuned with ``burn_in`` and ``thin``). P-values are
+  ``(count + 1) / (trials + 1)``, so they are never exactly 0. Increase ``trials`` for more precise p-values (see
+  *Monte Carlo resolution* below).
 
 On the women, SDSM keeps no pair at 0.05 and FDSM keeps five, as shown above. The five have
 SDSM p-values from 0.09 to 0.19. Degrees that hold only on average leave more to chance, so
@@ -194,22 +201,23 @@ on a network this small SDSM is the more cautious of the two.
 Monte Carlo resolution
 ----------------------
 
-No FDSM p-value can be below the **floor** ``1 / (trials + 1)``
-(``2 / (trials + 1)`` with ``signed=True``). :func:`~nx_backbone.fdsm`
-stores the floor and the number of trials on the graph, and gives each pair
-its Monte Carlo standard error and a 95% upper confidence bound on the exact
-p-value::
+If you draw 1,000 random networks and none of them reaches the observed value, you know that the p-value is small, but not
+how small. No FDSM p-value can be below the **floor** ``1 / (trials + 1)`` (``2 / (trials + 1)`` with ``signed=True``).
+:func:`~nx_backbone.fdsm` stores the floor and the number of trials on the graph. It also gives each pair its Monte Carlo
+standard error and a 95% upper confidence bound on the exact p-value::
 
     H = nb.fdsm(B, agent_nodes=women_nodes, trials=1000, seed=42)
     print(H.graph["fdsm_trials"], H.graph["fdsm_pvalue_floor"])
     u, v, d = min(H.edges(data=True), key=lambda e: e[2]["fdsm_pvalue"])
     print(d["fdsm_pvalue"], d["fdsm_pvalue_se"], d["fdsm_pvalue_upper"])
 
-The floor matters once you correct for the ``m`` agent pairs tested.
-Bonferroni and Holm multiply the smallest p-value by ``m``, so with fewer than
-about ``m / alpha`` trials no pair can pass, whatever the data.
-Benjamini-Yekutieli needs about ``(ln m + 0.58) / alpha`` trials, and BH only
-``1 / alpha``, but then the pairs tied at the floor pass or fail together.
+The floor matters once you correct for multiple tests. The 18 women form 153 pairs. Bonferroni multiplies each p-value by 153, so the
+smallest possible one, 1/1,001, becomes 0.15, and no pair can pass at 0.05, whatever the data. In general, with ``m`` pairs:
+
+- Bonferroni and Holm need about ``m / alpha`` trials before any pair can pass.
+- Benjamini-Yekutieli needs about ``(ln m + 0.58) / alpha`` trials.
+- Benjamini-Hochberg needs only ``1 / alpha``, but then the pairs at the floor pass or fail together.
+
 :func:`~nx_backbone.backbone_from_projection`, :func:`~nx_backbone.backbone`
 and :func:`~nx_backbone.threshold_filter` emit a ``RuntimeWarning`` when the
 floor makes significance unreachable at your ``alpha`` and ``mtc``, and the
@@ -221,25 +229,21 @@ message gives the number of trials needed::
     # RuntimeWarning: fdsm: no pair can be significant, whatever the data: ...
     # Use at least trials=... for the floor to allow significance, ...
 
-That number only lets the floor drop below the threshold. To classify the
-pairs near the corrected threshold ``p*`` (``alpha / m`` for Bonferroni)
-within about 10%, use about ``100 / p*`` trials, and trust a pair whose
-``fdsm_pvalue_upper`` passes as well. When that is too many, refine the
-pairs at the floor (below), or use :func:`~nx_backbone.sdsm`, whose analytic
-p-values have no floor. The narrative tutorial
+That number only makes it possible for a pair to pass. To decide reliably about the pairs close to the corrected threshold ``p*``
+(``alpha / m`` for Bonferroni), use about ``100 / p*`` trials, which gives those p-values an error of about 10%, and trust a pair
+if its ``fdsm_pvalue_upper`` passes as well. When that is too many, refine the
+pairs at the floor (below), or use :func:`~nx_backbone.sdsm`, whose p-values have no floor. The narrative tutorial
 :doc:`/auto_examples/bipartite/plot_bipartite_projections` shows the floor
 on a planted-block matrix.
 
 Refining p-values below the floor
 ---------------------------------
 
-``refine="splitting"`` re-estimates the pairs whose Monte Carlo count is at
-most ``refine_max_count`` (default 2), which includes every pair at the
-floor, by adaptive multilevel splitting. It follows the curveball chain
-through rarer and rarer co-occurrence levels with ``refine_particles``
-particles (default 1,000), so it resolves p-values far below
-``1 / (trials + 1)`` at a cost that grows with ``log(1 / p)`` rather than
-``1 / p``::
+To measure a probability of one in a million by plain simulation, you would need many millions of networks. There is a shorter way.
+Go there in steps: find networks in which the pair shares one event more than usual, start from those to find some with two more, and
+so on, and multiply the probabilities of the steps. This is *adaptive multilevel splitting*, and ``refine="splitting"`` uses it to
+estimate again the pairs whose Monte Carlo count is at most ``refine_max_count`` (default 2), which includes every pair at the floor.
+It follows ``refine_particles`` networks at a time (default 1,000). The cost grows with ``log(1 / p)`` rather than ``1 / p``::
 
     H = nb.fdsm(B, agent_nodes=women_nodes, trials=1000, seed=42, refine="splitting")
     print(H.graph["fdsm_refine"], H.graph["fdsm_refined_pairs"])
@@ -264,21 +268,20 @@ its accuracy against exact p-values.
 Partition selection note
 ------------------------
 
-``nx.davis_southern_women_graph()`` includes a ``"bipartite"`` node attribute,
-which makes partition selection straightforward. In general, pass whichever
-partition you want to project as ``agent_nodes``; if you leave it out, it is
-taken from the ``"bipartite"`` attribute (value 0) or from a two-coloring of a
-connected graph.
+The functions have to know which nodes you want to link. ``nx.davis_southern_women_graph()`` marks the two kinds with the node
+attribute ``"bipartite"``, 0 for women and 1 for events. In general, pass the nodes that you want to link as
+``agent_nodes``. If you leave it out, it is taken from the ``"bipartite"`` attribute (value 0), or, in a connected graph without
+that attribute, from a two-coloring.
 
 Incidence matrices and large data
 ---------------------------------
 
-Every function in this tutorial also accepts an agents x artifacts incidence
-matrix in place of the graph, as R ``backbone`` does: a NumPy array, a SciPy
+Your data may come as a table, with one row per person and one column per event. You do not have to build a graph from it.
+Every function in this tutorial also accepts such an incidence matrix, as R ``backbone`` does: a NumPy array, a SciPy
 sparse array or matrix, or a pandas ``DataFrame`` (whose index and columns
 become the labels). Rows are the agents; name them with ``agent_labels`` (and
 the columns with ``artifact_labels``, which ``prohibited``/``required`` refer
-to). The results are identical to the graph path::
+to). The results are the same as with a graph::
 
     women = sorted(women_nodes, key=str)
     events = sorted(event_nodes, key=str)
@@ -287,14 +290,11 @@ to). The results are identical to the graph path::
         M, method="sdsm", alpha=0.05, agent_labels=women, artifact_labels=events
     )
 
-The incidence is kept as a sparse matrix, co-occurrences come from sparse
-products, and agent pairs are scored in blocks of rows, so no dense agents x
-agents matrix is built. ``backbone_from_projection`` only turns significant
-pairs into edges, which keeps memory bounded for tens of thousands of agents
-(with ``mtc`` it also keeps one float per pair for the correction). By
-contrast, :func:`~nx_backbone.sdsm` and :func:`~nx_backbone.fdsm`
-return *every* pair as an edge, which is only practical for a few thousand
-agents::
+This is also the way to handle large data. With 20,000 agents there are 200 million pairs, too many to store as edges.
+``backbone_from_projection`` works through the pairs in blocks and turns only the significant ones into edges, so the memory
+stays small for tens of thousands of agents (with ``mtc`` it also keeps one number per pair for the correction).
+:func:`~nx_backbone.sdsm` and :func:`~nx_backbone.fdsm` return *every* pair as an edge, which is only practical for a few
+thousand agents::
 
     import scipy.sparse as sp
 
@@ -320,9 +320,10 @@ significantly weak pairs:
 Edge constraints (SDSM-EC)
 --------------------------
 
+Some edges could never have occurred, and others had to. A woman who moved to the town in June could not go to an event in
+March, and the host of an event could not miss it. A null model that ignores this compares with networks that are impossible.
 The Stochastic Degree Sequence Model with Edge Constraints (Neal & Neal, 2024)
-lets you fix some cells of the null model: ``prohibited`` edges cannot occur
-(null probability 0) and ``required`` edges must occur (null probability 1).
+lets you fix such cells: ``prohibited`` edges get a probability of 0 and ``required`` edges one of 1.
 Pass them to ``sdsm`` as iterables of ``(agent, artifact)`` pairs::
 
     H = nb.sdsm(
@@ -391,8 +392,9 @@ Without a projection: keep both kinds of nodes
 Edges with weights
 ~~~~~~~~~~~~~~~~~~
 
-If the edges between the two kinds have weights, you can filter them directly. The result
-still has both kinds of nodes. Which articles does a Wikipedia editor work on most?
+A projection throws away one kind of node. If you need both, do not project. Take editors and the Wikipedia
+articles that they edit, where the weight counts the edits, and suppose you want to know which articles an editor works on most.
+Weighted edges like these can be filtered directly, and the result still has both kinds of nodes:
 
 ::
 
@@ -564,7 +566,9 @@ every node on both sides; it is not in this package.
 Edges without weights
 ~~~~~~~~~~~~~~~~~~~~~
 
-Without weights, ask about the nodes. :func:`~nx_backbone.transitivity_filter` (Ramirez et
+German is spoken in several countries, and these countries also share other languages. English is spoken in many more, which
+have little else in common. So German marks a group of countries, and English does not. You can see such a difference without
+any weights if you ask about the nodes instead of the edges. :func:`~nx_backbone.transitivity_filter` (Ramirez et
 al., 2026) tests the nodes of one kind: do the neighbors of a node have more in common than
 in random networks in which every node keeps its number of edges?
 
@@ -630,8 +634,8 @@ Edges inside a group
 ^^^^^^^^^^^^^^^^^^^^
 
 To choose edges, not nodes, ask how similar the nodes around an edge are. A woman and an
-event never share a neighbor, but a woman can be compared with the other guests of the event,
-and the event with the other events she went to. The mean of these similarities is the score
+event never share a neighbor, but a woman can be compared with the other guests of the event, by the events that
+they went to, and the event with the other events she went to, by their guests. The mean of these similarities is the score
 of the edge (Zhang et al., 2008). It is high inside a group and low between groups.
 :func:`~nx_backbone.jaccard_backbone` and the other scores that count shared neighbors
 compute it with ``sides=``::

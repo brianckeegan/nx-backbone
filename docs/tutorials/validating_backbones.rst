@@ -1,11 +1,11 @@
 Validating a Backbone
 =====================
 
-Before you use a backbone, check whether it is more than what chance gives in hundreds
-of tests, whether the null model fits, and whether another method would have kept the
+Any filter gives you a backbone, whether the network has one or not. Before you use yours, check three things: whether it
+is more than what chance gives in hundreds of tests, whether the null model fits, and whether another method would have kept the
 same edges. This tutorial takes the Les Misérables co-appearance network (77 characters,
 254 weighted edges) through these checks, and ends with the paragraph for your methods
-section.
+section. Two of the checks will turn out badly, which is common with real data, and the page says what to do then.
 
 .. seealso::
 
@@ -24,15 +24,17 @@ Every code block on this page is tested, so the printed output is what you will 
 1. Why per-edge tests need correcting
 -------------------------------------
 
-A statistical backbone runs one hypothesis test per edge. At
+Throw 254 dice with twenty sides each. About 13 of them will show a 1, and nobody would call those dice special. A statistical
+backbone is in the same position, because it runs one hypothesis test per edge. At
 :math:`\alpha = 0.05`, at least 5% of edges are expected to pass even if
 *no* edge is truly significant: here, :math:`0.05 \times 254 \approx 13` false
 positives or more. (The disparity filter takes the smaller of two p-values for each
-edge, so more than 5% pass.) A multiple-testing correction adjusts the
-p-values for the number of tests before they are compared with
-:math:`\alpha`. :func:`~nx_backbone.threshold_filter` applies one with
+edge, so more than 5% pass.)
+
+A multiple-testing correction makes each test stricter to make up for their number.
+:func:`~nx_backbone.threshold_filter` applies one with
 its ``mtc`` argument (the corrections of R's ``p.adjust``, see
-:func:`~nx_backbone.adjust_pvalues`):
+:func:`~nx_backbone.adjust_pvalues`). There are two kinds:
 
 - ``"bonferroni"`` and ``"holm"`` control the *family-wise error rate*, the
   chance of keeping even one false edge;
@@ -60,9 +62,11 @@ alone would produce, and no correction keeps any. The smallest p-values show why
 >>> [round(p, 3) for p in sorted(nb.adjust_pvalues(pvalues, "bh"))[:5]]
 [0.096, 0.096, 0.684, 0.717, 0.72]
 
-Even the smallest p-value does not survive 254 tests. On this small network, the
-disparity filter's null model leaves too little power for any edge to be significant, so
-the 9-edge backbone should not be reported as a set of significant edges.
+The smallest p-value is 0.0005, which sounds convincing. But among 254 tests you expect to see one that small about once in every
+eight networks (254 × 0.0005 = 0.12), or more often with two chances per edge. Even the smallest p-value does not survive 254
+tests. On this small network, the disparity filter's null model leaves too little power for any edge to be significant, so
+the 9-edge backbone should not be reported as a set of significant edges. You can still use it as a description, for example to
+draw the network.
 
 Correction matters less for a method with more power. The marginal
 likelihood filter tests each edge against both endpoints' strengths at
@@ -100,8 +104,9 @@ overall structure.
 2. Does the null model resemble the network?
 --------------------------------------------
 
-Every p-value compares an edge with a null model. To see how far that model is from Les
-Misérables, use :func:`~nx_backbone.check_null`, which draws networks from it and
+A p-value answers the question "how likely is this edge *if the null model is true*?". If the model is far from your network in ways that
+have nothing to do with single edges, many edges get small p-values for that reason alone. To see how far it is from Les
+Misérables, use :func:`~nx_backbone.check_null`. It draws networks from the null model and
 computes the same statistics on each:
 
 >>> check = nb.check_null(G, "marginal_likelihood_filter", seed=1)
@@ -164,8 +169,8 @@ characters have few and strong edges, not that these edges are special.
 3. Comparing methods
 --------------------
 
-Different methods answer different questions, so compare a few before
-settling on one. Build several backbones of the same graph:
+You had reasons to choose a method, but other people would have chosen another one. Compare a few before
+settling on one, to know which of your results depend on the choice. Build several backbones of the same graph:
 
 >>> la = nb.lans_filter(G)
 >>> backbones = {
@@ -312,9 +317,8 @@ same way.
 6. Reporting the backbone
 -------------------------
 
-A methods section should name the method and its null model, give
-:math:`\alpha` and the correction, say how much of the network was kept
-and cite the method and the software.
+Someone who reads your paper should be able to get the same backbone. For this, a methods section names the method and its null
+model, gives :math:`\alpha` and the correction, says how much of the network was kept, and cites the method and the software.
 :func:`~nx_backbone.describe_backbone` writes that paragraph from the
 arguments you passed to the filter (its version number comes from the
 installed package). This example describes the larger backbone of this page. For the one
