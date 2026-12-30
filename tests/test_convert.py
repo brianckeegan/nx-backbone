@@ -161,13 +161,22 @@ def test_to_graph_accepts_halves_that_differ_by_rounding():
             assert w == pytest.approx(C[u, v], rel=1e-5)
 
 
-@pytest.mark.parametrize("change", [1e-9, 0.1, np.inf, np.nan])
+@pytest.mark.parametrize("change", [1e-9, 0.1, np.inf])
 def test_to_graph_rejects_more_than_rounding(change):
     A = np.array([[0.0, 0.5, 0.2], [0.5, 0.0, 0.0], [0.2, 0.0, 0.0]])
     A[0, 1] += change
     for M in (A, sp.csr_array(A)):
         with pytest.raises(ValueError, match="not symmetric"):
             nb.to_graph(M)
+
+
+@pytest.mark.parametrize("directed", [False, True])
+def test_to_graph_refuses_nan(directed):
+    """It said "not symmetric" and advised to average, which leaves the NaN."""
+    A = np.array([[0.0, np.nan], [np.nan, 0.0]])
+    for M in (A, sp.csr_array(A)):
+        with pytest.raises(ValueError, match="NaN entries"):
+            nb.to_graph(M, directed=directed)
 
 
 def test_to_graph_drops_explicit_sparse_zeros():
