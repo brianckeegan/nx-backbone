@@ -413,3 +413,17 @@ def test_weights_help_only_if_they_show_the_groups():
             better[ratio, weight] = wins / (len(pair[True]) * len(pair[False]))
     assert better[3, "weight"] > better[3, None] + 0.03
     assert better[1, "weight"] < better[1, None] - 0.03
+
+
+def test_local_path_index_checks_its_input():
+    """A misspelled weight used to give the scores without weights."""
+    G = nx.karate_club_graph()
+    with pytest.raises(nx.NetworkXError, match="has no 'wieght' attribute"):
+        local_path_index(G, weight="wieght")
+    for bad, message in ((math.nan, "NaN"), (None, "non-numeric"), ("x", "non-num")):
+        G[0][1]["weight"] = bad
+        with pytest.raises(nx.NetworkXError, match=message):
+            local_path_index(G, weight="weight")
+    assert local_path_index(G)[0][1]["lp"] > 0  # the weights are not used
+    with pytest.raises(ValueError, match="epsilon"):
+        local_path_index(G, epsilon=math.nan)

@@ -1262,7 +1262,7 @@ def local_path_index(
         Input graph.  For directed graphs, :math:`(A^k)_{uv}` counts the
         directed walks of length *k* from *u* to *v*.
     epsilon : float, optional (default=0.01)
-        Weight for third-order paths.
+        Weight for third-order paths, a finite number.
     weight : string or None, optional (default=None)
         Edge attribute used as the entries of *A*.  ``None`` (the default)
         uses the unweighted 0/1 adjacency matrix, like the other proximity
@@ -1275,6 +1275,11 @@ def local_path_index(
 
     Raises
     ------
+    ValueError
+        If ``epsilon`` is not a finite number.
+    NetworkXError
+        If an edge has no *weight* attribute or a weight that is not a finite
+        number.
     NetworkXNotImplemented
         If *G* is a multigraph.
 
@@ -1301,6 +1306,10 @@ def local_path_index(
     """
     import numpy as np
 
+    if not math.isfinite(epsilon):
+        raise ValueError(f"epsilon must be a finite number, got {epsilon!r}")
+    if weight is not None:
+        _check_weights(G, weight, "local_path_index")
     H = G.copy()
     if not H.number_of_edges():
         return H
