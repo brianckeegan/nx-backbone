@@ -6,10 +6,15 @@ when SciPy could give something else, so that the caller can fall back to
 NetworkX.
 """
 
+from fractions import Fraction
+
+import networkx as nx
 import numpy as np
 from scipy.sparse import csc_array, csr_array
 from scipy.sparse.csgraph import dijkstra
 from scipy.sparse.linalg import spsolve_triangular
+
+from nx_backbone._weights import edge_length
 
 #: The most cells of a table that is in memory at once (2 MB, which fits the cache
 #: of most processors), if a row is shorter.
@@ -129,14 +134,62 @@ def path_dependencies(n, tails, heads, lengths, roots, rel_tol=0.0):
         yield np.asarray(block)[root], edge, paths[v] * y[w]
 
 
-def edge_betweenness(G, edges):
-    """``{(u, v): betweenness}`` of *edges*, added up over all ordered pairs.
+def exact_edge_betweenness(G, edges):
+    """:func:`edge_betweenness` for weights that raise :class:`NotComputable`.
 
-    An undirected edge gets the paths in both directions.
+    The algorithm of Brandes with integers, which Python adds without rounding.  A
+    length is a multiple of 1/10^25 of the shortest edge, so only the length of an
+    edge is rounded, and paths of equal length differ by at most one unit per edge.
+    A weight stands for the decimal number that Python prints: 0.1 is a tenth.
+    """
+    paths = nx.DiGraph() if G.is_directed() else nx.Graph()
+    paths.add_nodes_from(G)
+    values = {(u, v): Fraction(repr(float(w))) for u, v, w in edges}
+    unit = 10**25 * max(values.values())
+    paths.add_weighted_edges_from(
+        ((u, v, round(unit / w)) for (u, v), w in values.items()), weight="length"
+    )
+    links = paths.pred if G.is_directed() else paths.adj
+    total = {(u, v): 0.0 for u, v, _ in edges}
+    for root in paths:
+        dist = nx.single_source_dijkstra_path_length(paths, root, weight="length")
+        order = sorted(dist, key=dist.__getitem__)
+        before = {
+            v: [
+                p
+                for p, data in links[v].items()
+                if p in dist and abs(dist[p] + data["length"] - dist[v]) <= len(G)
+            ]
+            for v in order
+        }
+        count = {root: 1}
+        for v in order[1:]:
+            count[v] = sum(count[p] for p in before[v])
+        used = dict.fromkeys(order, 0.0)
+        for v in reversed(order[1:]):
+            for p in before[v]:
+                share = count[p] / count[v] * (1.0 + used[v])
+                used[p] += share
+                total[(p, v) if (p, v) in total else (v, p)] += share
+    return total
+
+
+def edge_betweenness(G, edges):
+    """``{(u, v): betweenness}``, added up over all ordered pairs.
+
+    *edges* lists ``(u, v, weight)``.  An undirected edge gets the paths in both
+    directions.  Paths of equal length can differ in the last digits, because their
+    lengths are rounded sums.  They tie if they differ by at most one part in
+    10^14; a larger tolerance would tie paths that differ by a very short edge.
     """
     edges = list(edges)
-    arrays = length_arrays(G, edges)
     total = np.zeros(len(edges))
-    for _, edge, share in path_dependencies(len(G), *arrays, range(len(G))):
-        total += np.bincount(edge % len(edges), share, len(edges))
+    try:
+        arrays = length_arrays(G, ((u, v, edge_length(w)) for u, v, w in edges))
+        for _, edge, share in path_dependencies(
+            len(G), *arrays, range(len(G)), rel_tol=1e-14
+        ):
+            total += np.bincount(edge % len(edges), share, len(edges))
+    except NotComputable:
+        return exact_edge_betweenness(G, edges)
     return {(u, v): x for (u, v, _), x in zip(edges, total.tolist(), strict=True)}

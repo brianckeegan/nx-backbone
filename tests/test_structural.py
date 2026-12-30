@@ -2143,15 +2143,14 @@ def _random_lengths(case, directed):
 
 @pytest.mark.parametrize("directed", [False, True])
 @pytest.mark.parametrize("case", _LENGTH_CASES)
-def test_edge_betweenness_matches_networkx(case, directed):
+def test_edge_betweenness_matches_networkx_with_exact_lengths(case, directed):
     for G in _random_lengths(case, directed):
         P = G.copy()
         for u, v, data in G.edges(data=True):
-            data["length"] = 1 / float(data["weight"])
-            if not math.isfinite(1 / float(data["weight"])):
-                P.remove_edge(u, v)
+            if math.isfinite(1 / float(data["weight"])):
+                P[u][v]["length"] = 1 / Fraction(repr(float(data["weight"])))
             else:
-                P[u][v]["length"] = data["length"]
+                P.remove_edge(u, v)
         for weight, paths, length in (("weight", P, "length"), (None, G, None)):
             H = edge_betweenness_filter(G, weight=weight)
             expected = nx.edge_betweenness_centrality(paths, weight=length)
@@ -2159,6 +2158,31 @@ def test_edge_betweenness_matches_networkx(case, directed):
                 other_way = 0 if directed else expected.get((v, u), 0)
                 known = expected.get((u, v), other_way)
                 assert score == pytest.approx(known, abs=1e-12)
+
+
+def test_edge_betweenness_ties_equal_paths_despite_rounding():
+    G = nx.karate_club_graph()
+    scores = nx.get_edge_attributes(edge_betweenness_filter(G), "edge_betweenness")
+    for *_, data in G.edges(data=True):
+        data["weight"] *= 3  # multiplies every length by the same number
+    H = edge_betweenness_filter(G)
+    assert nx.get_edge_attributes(H, "edge_betweenness") == pytest.approx(scores)
+
+
+def test_edge_betweenness_of_edges_too_short_for_double_precision():
+    # In double precision, 1 + 1e-17 is 1: both ends of the heavy edge seem equally
+    # far from node 2, and NetworkX then counts paths over it both ways.
+    G = nx.Graph()
+    G.add_weighted_edges_from([(0, 1, 1e17), (1, 2, 1.0), (0, 2, 1e-3)])
+    # 0.1 is a tenth, so the paths 3-4-5 and 3-6-5 are equally long.
+    G.add_weighted_edges_from([(3, 4, 0.1), (4, 5, 0.3), (3, 6, 0.15), (6, 5, 0.15)])
+    H = edge_betweenness_filter(G)
+
+    def ordered_pairs(*edges):
+        return [42 * H.edges[e]["edge_betweenness"] for e in edges]
+
+    assert ordered_pairs((0, 1), (1, 2), (0, 2)) == pytest.approx([4, 4, 0])
+    assert ordered_pairs((3, 4), (3, 6), (4, 5), (5, 6)) == pytest.approx([3, 3, 5, 5])
 
 
 @pytest.mark.parametrize("directed", [False, True])
@@ -2200,7 +2224,7 @@ def test_too_many_paths_are_left_to_networkx():
 def test_edge_betweenness_runs_on_a_backend_that_is_set_up(monkeypatch, request):
     if request.config.nx_test_backend:
         pytest.skip("runs under a test backend already")
-    G = nx.karate_club_graph()
+    G = nx.les_miserables_graph()  # has no ties that a backend's rounding breaks
     methods = (edge_betweenness_filter, h_backbone)
     default = [method(G) for method in methods]
     calls = []
@@ -2211,7 +2235,7 @@ def test_edge_betweenness_runs_on_a_backend_that_is_set_up(monkeypatch, request)
         return original(*args, **kwargs)
 
     monkeypatch.setattr(nx, "edge_betweenness_centrality", spy)
-    assert [len(method(G)) for method in methods] == [34, 34] and not calls
+    assert [len(method(G)) for method in methods] == [77, 77] and not calls
     # A list with an unknown name is refused, so replace how the list is read.
     config = SimpleNamespace(backend_priority=SimpleNamespace(algos=["gpu"]))
     monkeypatch.setattr(nx, "config", config)

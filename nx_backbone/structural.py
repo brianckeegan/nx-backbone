@@ -59,7 +59,6 @@ orthogonal_mst_backbone
 
 from __future__ import annotations
 
-import contextlib
 import heapq
 import itertools
 import math
@@ -704,27 +703,26 @@ def primary_linkage_analysis(G: nx.Graph, weight: str | None = "weight") -> nx.G
 # =====================================================================
 
 
-def _edge_betweenness(G, lengths):
+def _edge_betweenness(G, weights):
     """``{edge key: betweenness}`` over ordered pairs of nodes.
 
-    *lengths* lists ``(u, v, length)`` for the edges that a path may use.  A
-    NetworkX backend that the user has set up computes it, because it may be
-    faster, and NetworkX itself does if SciPy could differ.
+    *weights* lists ``(u, v, weight)`` for the edges that a path may use, which
+    have the length ``1 / weight``.  A NetworkX backend that the user has set up
+    computes it, because it may be faster.
     """
     from nx_backbone import _paths
 
-    lengths = [(u, v, length) for u, v, length in lengths if u != v]
-    same = len({length for *_, length in lengths}) < 2
+    weights = [(u, v, w) for u, v, w in weights if u != v]
+    same = len({w for *_, w in weights}) < 2
     if same:  # count steps, whose sums are exact
-        lengths = [(u, v, 1.0) for u, v, _ in lengths]
-    found = None
+        weights = [(u, v, 1.0) for u, v, _ in weights]
     if set(nx.config.backend_priority.algos) <= {"networkx"}:
-        with contextlib.suppress(_paths.NotComputable):
-            found = _paths.edge_betweenness(G, lengths)
-    if found is None:
+        found = _paths.edge_betweenness(G, weights)
+    else:
         paths = nx.DiGraph() if G.is_directed() else nx.Graph()
         paths.add_nodes_from(G)
-        paths.add_weighted_edges_from(lengths, weight="length")
+        for u, v, w in weights:
+            paths.add_edge(u, v, length=edge_length(w))
         found = nx.edge_betweenness_centrality(
             paths, weight=None if same else "length", normalized=False
         )
@@ -777,7 +775,13 @@ def edge_betweenness_filter(
 
     Notes
     -----
-    With ``weight=None``, shortest paths count hops.  Edges with
+    With ``weight=None``, shortest paths count hops.  Paths tie if their
+    lengths differ by at most one part in :math:`10^{14}`, which is what rounding
+    can add to a sum.  If the weights span so many orders of magnitude that a
+    short edge no longer changes the length of a path in double precision (about
+    16), the lengths are added as exact integers, which is much slower.  A
+    NetworkX backend, if you have set one up, computes the betweenness itself
+    and does neither.  Edges with
     non-positive weight are infinitely long, so no shortest path uses them:
     betweenness is computed without them, and they score 0.  The top
     ``ceil(s * m)`` edges are kept; ties in betweenness are broken by the
@@ -805,14 +809,14 @@ def edge_betweenness_filter(
         _check_weights(G, weight, "edge_betweenness_filter")
     scored = G.copy()
 
-    lengths = []
+    weights = []
     for u, v, data in G.edges(data=True):
         w = 1.0 if weight is None else float(data[weight])
         # Infinitely long edges must be left out rather than given distance
         # inf: Brandes' algorithm would count all paths of length inf as tied.
-        if w > 0 and math.isfinite(length := edge_length(w)):
-            lengths.append((u, v, length))
-    eb = _edge_betweenness(G, lengths)
+        if w > 0 and math.isfinite(edge_length(w)):
+            weights.append((u, v, w))
+    eb = _edge_betweenness(G, weights)
 
     n = len(G)
     for u, v, data in scored.edges(data=True):
