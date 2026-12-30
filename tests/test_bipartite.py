@@ -47,7 +47,7 @@ def _fdsm_samples(R, trials, rng):
 
 def _davis_matrix(B, women):
     """Dense ``(agents, artifacts, R, co-occurrence)`` of a bipartite graph."""
-    agents, artifacts, R = bp._incidence(B, women)
+    agents, artifacts, R, *_ = bp._incidence(B, women)
     R = R.toarray()
     observed = R @ R.T
     np.fill_diagonal(observed, 0)
@@ -2043,6 +2043,20 @@ def test_matrix_input_projections_and_bicm(
         P, agents, artifacts = nb.bicm(M, return_labels=True, **labels)
         np.testing.assert_array_equal(P, P0, err_msg=kind)
         assert (agents, artifacts) == (agents0, artifacts0), kind
+
+
+def test_results_keep_the_order_of_an_unlabeled_matrix():
+    """The rows came back as 0, 1, 10, 11, 2, ..., so arrays did not line up."""
+    M = np.random.default_rng(0).binomial(1, 0.4, (12, 15))
+    shared = M @ M.T
+    np.fill_diagonal(shared, 0)
+    assert np.array_equal(nx.to_numpy_array(nb.simple_projection(M)), shared)
+    for f in (nb.sdsm, nb.fixedrow, nb.fixedcol, nb.probs_projection, nb.backbone):
+        assert list(f(M)) == list(range(12)), f.__name__
+    # The rows of a table without names, but with names for the columns.
+    pd = pytest.importorskip("pandas")
+    T = pd.DataFrame(M, columns=[f"c{k}" for k in range(15)])
+    assert list(nb.transitivity_filter(T, trials=5, seed=1))[:12] == list(range(12))
 
 
 def test_bicm_keeps_the_order_of_an_unlabeled_matrix():

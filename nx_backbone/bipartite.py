@@ -236,6 +236,10 @@ class _Incidence(NamedTuple):
     agents: list
     artifacts: list
     R: object  # scipy.sparse.csr_array of int64 0/1 values, sorted indices
+    # The nodes in the order of the result: the rows and columns of a matrix without
+    # labels, otherwise the order of the lists above.
+    agent_order: list
+    artifact_order: list
 
 
 def _check_labels(labels, n, name):
@@ -289,11 +293,13 @@ def _incidence(B, agent_nodes=None, agent_labels=None, artifact_labels=None):
 
     Agents and artifacts are ordered by ``str`` of their label (as the
     graph path always has been), so a graph and the incidence matrix of the
-    same graph give bit-identical results.
+    same graph give bit-identical results.  Without labels, the nodes of a result
+    get the order of the rows of the matrix (``agent_order``).
     """
     import numpy as np
     import scipy.sparse as sp
 
+    plain_rows = plain_cols = False
     if isinstance(B, nx.Graph):
         if agent_labels is not None or artifact_labels is not None:
             raise ValueError(
@@ -332,6 +338,8 @@ def _incidence(B, agent_nodes=None, agent_labels=None, artifact_labels=None):
                 "an incidence matrix its rows are the agents. Use agent_labels "
                 "to name them."
             )
+        plain_rows = agent_labels is None and _is_unlabeled(B, "index")
+        plain_cols = artifact_labels is None and _is_unlabeled(B, "columns")
         # pandas DataFrame: use its index and columns as default labels.
         if hasattr(B, "index") and hasattr(B, "columns"):
             if agent_labels is None:
@@ -351,7 +359,9 @@ def _incidence(B, agent_nodes=None, agent_labels=None, artifact_labels=None):
         artifacts = [artifacts[i] for i in col_order]
     R.sum_duplicates()
     R.sort_indices()
-    return _Incidence(agents, artifacts, R)
+    agent_order = sorted(agents) if plain_rows else agents
+    artifact_order = sorted(artifacts) if plain_cols else artifacts
+    return _Incidence(agents, artifacts, R, agent_order, artifact_order)
 
 
 def _is_unlabeled(B, axis):
@@ -842,7 +852,7 @@ def _projection_graph(inc, method, weight="weight", directed=False):
     agents = inc.agents
     n = len(agents)
     G = nx.DiGraph() if directed else nx.Graph()
-    G.add_nodes_from(agents)
+    G.add_nodes_from(inc.agent_order)
     for start, stop in _row_blocks(n):
         W = weights.block(start, stop)
         keep = W > 0
@@ -1365,7 +1375,7 @@ def _score_pairs(
     agents = inc.agents
     n = len(agents)
     G = nx.Graph()
-    G.add_nodes_from(agents)
+    G.add_nodes_from(inc.agent_order)
     sides = 2 if signed else 1
     refined = getattr(tails, "refined", None)
     if mc_trials is not None:
@@ -3356,7 +3366,7 @@ def _sdsm_tails(
     import numpy as np
 
     _check_pvalue_method(pvalue_method)
-    agents, artifacts, R = inc
+    agents, artifacts, R = inc.agents, inc.artifacts, inc.R
     na, nf = R.shape
 
     constrained = required is not None or prohibited is not None
@@ -4314,8 +4324,8 @@ def _two_mode_graph(B, inc):
             "pass agent_labels and artifact_labels."
         )
     H = nx.Graph()
-    H.add_nodes_from(inc.agents, bipartite=0)
-    H.add_nodes_from(inc.artifacts, bipartite=1)
+    H.add_nodes_from(inc.agent_order, bipartite=0)
+    H.add_nodes_from(inc.artifact_order, bipartite=1)
     R = inc.R.tocoo()
     H.add_edges_from(
         (inc.agents[i], inc.artifacts[k])
