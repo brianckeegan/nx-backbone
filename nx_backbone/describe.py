@@ -878,6 +878,24 @@ REFERENCES = _refs(
         "Proceedings of the VLDB Endowment", "16", "4", "803--815",
         doi="10.14778/3574245.3574264",
     ),
+    Reference(
+        "white1983", "article", ("White, D. R.", "Reitz, K. P."), 1983,
+        "Graph and semigroup homomorphisms on networks of relations",
+        "Social Networks", "5", "2", "193--234",
+        doi="10.1016/0378-8733(83)90025-4",
+    ),
+    Reference(
+        "borgatti1993", "article", ("Borgatti, S. P.", "Everett, M. G."), 1993,
+        "Two algorithms for computing regular equivalence",
+        "Social Networks", "15", "4", "361--376",
+        doi="10.1016/0378-8733(93)90012-A",
+    ),
+    Reference(
+        "everett1994", "article", ("Everett, M. G.", "Borgatti, S. P."), 1994,
+        "Regular equivalence: General theory",
+        "The Journal of Mathematical Sociology", "19", "1", "29--52",
+        doi="10.1080/0022250X.1994.9990134",
+    ),
 )  # fmt: skip
 
 
@@ -1440,6 +1458,11 @@ METHODS = {
         "network; they were found by color refinement and a search for symmetries",
         ("everett1988", "berkholz2017", "darga2008", "mckay2014"), COARSENING,
     ),
+    "regular_equivalence": Method(
+        "merging regularly equivalent nodes",
+        "which have the same edges to the same classes of nodes, whatever their number",
+        ("white1983", "everett1994"), COARSENING,
+    ),
     "structural_equivalence": Method(
         "merging structurally equivalent nodes",
         "which have the same edges to the same other nodes",
@@ -1821,6 +1844,19 @@ def _entry_for(name, entry, params):
     """The registry entry, reworded for options that change the selection rule."""
     if name == "multiple_linkage_analysis" and params.get("method") == "lans":
         return METHODS["lans_filter"]
+    if name == "regular_equivalence" and params.get("n_groups") is not None:
+        shares = params.get("method") == "shares"
+        return replace(
+            entry,
+            label="merging nodes with similar roles",
+            summary="which approximates regular equivalence: the group whose nodes differ "
+            "most in the share of their weight that goes to another group was split at the "
+            "mean, until the number of groups was reached"
+            if shares
+            else "which approximates regular equivalence by average linkage of the "
+            "similarities from the REGE algorithm",
+            refs=("white1983", "kayali2022" if shares else "borgatti1993"),
+        )
     if name == "automorphic_equivalence" and params.get("n_groups") is not None:
         return replace(
             entry,
@@ -2093,6 +2129,8 @@ def _model_sentences(name, params, backbone, md):
                 f"were merged too, by {how} of the adjacency matrix "
                 f"({REFERENCES[key].cite()})."
             )
+    if name == "regular_equivalence":
+        params.pop("method", None)  # named in the summary if it was used
     if METHODS[name].kind == COARSENING and "within" in params:
         within = params.pop("within")
         if isinstance(within, str):

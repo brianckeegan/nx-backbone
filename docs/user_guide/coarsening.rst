@@ -198,6 +198,54 @@ officer (33) lead the two sides. They have 16 and 17 friends, but share only 4. 
   whom. Do not use it to predict single edges.
 - **The numbers count.** A manager with one worker and a manager with ten are not equivalent.
 
+The same role
+~~~~~~~~~~~~~
+
+If the number of neighbors should not matter, use :func:`~nx_backbone.regular_equivalence`. It puts all
+managers into one class, with one worker or ten, as long as their workers have the same role too. It
+needs directions. Here every edge goes from who gives an order to who gets it:
+
+.. code-block:: python
+
+    orders = nx.DiGraph(["AB", "AC", "AD", "BE", "BF", "CG", "DH", "DI"])
+    small = nb.coarsen_graph(orders, nb.regular_equivalence(orders, weight=None), weight=None)
+    print(*("".join(members) for _, members in small.nodes(data="members")))
+
+.. code-block:: none
+
+    A BCD EFGHI
+
+In a food web, similar roles are places in the food chain. This example asks for six roles among the
+living groups of Florida Bay:
+
+.. code-block:: python
+
+    bay = nb.load_dataset("florida_bay")
+    web = bay.subgraph([v for v, kind in bay.nodes(data="kind") if kind == "living"])
+    roles = nb.regular_equivalence(web, n_groups=6, weight=None)
+    small = nb.coarsen_graph(web, roles, weight=None)
+    for _, members in small.nodes(data="members"):
+        print(f"{len(members):3}  {', '.join(members[:3])}")
+
+.. code-block:: none
+
+     14  2um Spherical Phytoplankt, Synedococcus, Oscillatoria
+      1  Roots
+     19  Water Flagellates, Water Cilitaes, Acartia Tonsa
+     75  Sponges, Other Cnidaridae, Echinoderma
+     12  Sharks, Grouper, Mackerel
+      1  Green Turtle
+
+The first group has the plants, algae and bacteria, which eat none of the others. The group of 19 has
+most of the plankton, the group of 75 most consumers, and the group of 12 sharks, birds of prey and
+crocodiles, but also manatees.
+
+- **Undirected networks need a start.** Every node with an edge would be in one class, because each has
+  an edge to a node of that class. Pass an attribute as ``within=``, or use
+  :func:`~nx_backbone.automorphic_equivalence`.
+- **Check the fit with** ``"regular_blocks"`` **in** :func:`~nx_backbone.coarsening_quality`. It is 1 if
+  the groups follow the rule exactly.
+
 What got lost
 -------------
 
