@@ -19,6 +19,7 @@ networks, organized into the following submodules:
   checks of null models
 - **visualization**: Graph-comparison plotting helpers
 - **describe**: Methods-section text and citations for a backbone
+- **coarsening**: Smaller networks whose nodes are groups of nodes
 - **convert**: NumPy/SciPy adjacency matrices and pandas edge lists to graphs
 - **datasets**: Networks to try the methods on, with citations and licenses
 - **temporal**: Temporal networks as snapshots, events or spans, conversions
@@ -31,6 +32,7 @@ networks, organized into the following submodules:
 from typing import TYPE_CHECKING
 
 from nx_backbone.bipartite import *
+from nx_backbone.coarsening import *
 from nx_backbone.convert import *
 from nx_backbone.datasets import *
 from nx_backbone.describe import *
@@ -174,6 +176,9 @@ __all__ = [
     "sparsify",
     "lspar",
     "local_degree",
+    # Coarsening
+    "coarsen_graph",
+    "uncoarsen",
     # Filters
     "multigraph_to_weighted",
     "threshold_filter",

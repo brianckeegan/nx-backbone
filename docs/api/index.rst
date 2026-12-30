@@ -39,6 +39,8 @@ pages end with a gallery of what each method keeps.
      - Drawing a backbone over its graph
    * - :doc:`describe`
      - Methods-section text and citations for a backbone
+   * - :doc:`coarsening`
+     - Smaller networks whose nodes are groups of nodes
    * - :doc:`convert`
      - Graphs from matrices and data frames, and from correlation matrices
    * - :doc:`datasets`
@@ -62,6 +64,7 @@ pages end with a gallery of what each method keeps.
    measures
    visualization
    describe
+   coarsening
    convert
    datasets
    temporal

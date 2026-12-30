@@ -93,6 +93,10 @@ Unreleased
 
 **New**
 
+- :func:`~nx_backbone.coarsen_graph` makes a smaller network by merging groups of nodes: a node
+  attribute, communities, or any other grouping. The weight between two groups is the sum of the
+  weights between their nodes. :func:`~nx_backbone.uncoarsen` gives results for the groups back
+  to the original nodes (#462).
 - ``references.bib`` in the repository has every paper behind the package, checked against
   OpenAlex, Semantic Scholar and Crossref. It replaces the list in the README, which now says how
   to cite the package. :func:`~nx_backbone.describe_backbone` gives 22 more DOIs, and the year

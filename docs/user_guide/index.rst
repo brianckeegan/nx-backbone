@@ -23,6 +23,7 @@ cases and for looking things up.
 
 - :doc:`directed_graphs`: what the tests compare when edges have a direction.
 - :doc:`weight_transforms`: what units, shares and logarithms do to each method.
+- :doc:`coarsening`: merge groups of nodes instead of dropping edges.
 - :doc:`temporal`: snapshots, events and spans, and how to convert between them.
 
 **How the methods behave**
@@ -48,6 +49,7 @@ cases and for looking things up.
    evaluation
    directed_graphs
    weight_transforms
+   coarsening
    temporal
    network_benchmark
    network_breakup

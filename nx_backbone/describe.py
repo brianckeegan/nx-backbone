@@ -761,6 +761,19 @@ REFERENCES = _refs(
         "The Annals of Mathematical Statistics", "11", "2", "147--162",
         doi="10.1214/aoms/1177731909",
     ),
+    # --- coarsening ----------------------------------------------------------
+    Reference(
+        "loukas2019", "article", ("Loukas, A.",), 2019,
+        "Graph reduction with spectral and cut guarantees",
+        "Journal of Machine Learning Research", "20", "116", "1--42",
+        eprint="1808.10650",
+    ),
+    Reference(
+        "joly2025", "inproceedings", ("Joly, A.", "Keriven, N.", "Roumy, A."), 2025,
+        "Taxonomy of reduction matrices for graph coarsening",
+        "Advances in Neural Information Processing Systems", "38",
+        pages="106463--106488", doi="10.52202/085713-3211",
+    ),
 )  # fmt: skip
 
 
@@ -782,8 +795,9 @@ class Method:
         Keys into :data:`REFERENCES`.
     kind
         Input the method takes: ``"weighted"``, ``"unweighted"``,
-        ``"bipartite"`` (agent-pair projection), ``"hypergraph"`` or
-        ``"temporal"`` (snapshots, events or spans).
+        ``"bipartite"`` (agent-pair projection), ``"hypergraph"``,
+        ``"temporal"`` (snapshots, events or spans) or ``"coarsening"`` (merges
+        nodes; the label then follows "We coarsened the network by").
     test
         Whether the method yields p-values to compare with ``alpha``.
     builtin_mtc
@@ -806,6 +820,7 @@ class Method:
 
 W, U, B, H = "weighted", "unweighted", "bipartite", "hypergraph"
 TEMPORAL = "temporal"
+COARSENING = "coarsening"
 
 _SHARED = "scores each edge by the number of neighbors its endpoints share"
 
@@ -1281,6 +1296,13 @@ METHODS = {
         "highest-degree neighbors",
         ("lindner2015", "hamann2016"), U,
     ),
+    # --- coarsening ----------------------------------------------------------
+    "coarsen_graph": Method(
+        "merging given groups of nodes",
+        "so that the weight between two groups is the sum of the weights between "
+        "their nodes",
+        ("loukas2019", "joly2025"), COARSENING,
+    ),
     # --- temporal ------------------------------------------------------------
     "observation_fraction": Method(
         "the observation fraction",
@@ -1432,6 +1454,7 @@ EXCLUDED = {
     "intersection_graph": "a hypergraph representation, not a backbone",
     "s_components": "a hypergraph connectivity helper, not a backbone",
     "hypergraph_compression_ratio": "a measure of the MDL backbone",
+    "uncoarsen": "a step after coarsen_graph; describe 'coarsen_graph' instead",
     "HypergraphBackbone": "a result class",
     "HypergraphSparsifier": "a result class",
     "ValidatedHypergraph": "a result class",
@@ -1584,6 +1607,23 @@ def _graph_share(original, backbone, weight):
     return text + "."
 
 
+def _coarse_size(original, coarse):
+    """Nodes, edges and hidden weight of a coarse network."""
+    n, m = coarse.number_of_nodes(), coarse.number_of_edges()
+    if original is None:
+        return f"The coarse network has {n} nodes and {m} edge{'s' * (m != 1)}."
+    if not isinstance(original, nx.Graph):
+        raise TypeError("original must be a NetworkX graph for this method")
+    text = (
+        f"The coarse network has {n} nodes in place of {original.number_of_nodes()} "
+        f"and {m} edge{'s' * (m != 1)} in place of {original.number_of_edges()}"
+    )
+    inside = [d.get("n_members", 0) for _, d in coarse.nodes(data=True)]
+    if inside and all(inside):
+        text += f"; the largest group has {max(inside)} members"
+    return text + "."
+
+
 def _size_sentence(entry, original, backbone, weight):
     if backbone is None:
         return ""
@@ -1615,6 +1655,8 @@ def _size_sentence(entry, original, backbone, weight):
         # Report edges and nodes only: the scores, not the summed weights
         # over steps, define a temporal backbone.
         return _graph_share(original, backbone, None)
+    if entry.kind == COARSENING:
+        return _coarse_size(original, backbone)
     if entry.kind == B or original is None:
         n, m = backbone.number_of_nodes(), backbone.number_of_edges()
         what = "agents" if entry.kind == B else "nodes"
@@ -1861,6 +1903,12 @@ def _model_sentences(name, params, backbone, md):
             sentences.append(
                 "The network has two kinds of nodes, and the null model joined only "
                 "nodes of different kinds."
+            )
+    if name == "coarsen_graph" and "groups" in params:
+        groups = params.pop("groups")
+        if isinstance(groups, str):
+            sentences.append(
+                f"The groups were given by the node attribute {code(repr(groups))}."
             )
     if name == "hypergeometric_filter" and "groups" in params:
         groups = params.pop("groups")
@@ -2369,6 +2417,8 @@ def describe_backbone(
         verb = "We projected the bipartite network with"
     elif entry.kind == TEMPORAL:
         verb = "We scored the edges of the temporal network with"
+    elif entry.kind == COARSENING:
+        verb = "We coarsened the network by"
     else:
         verb = "We extracted the backbone with"
     sentences = [f"{verb} {entry.label}{cite}, {entry.summary}."]
@@ -2412,7 +2462,8 @@ def describe_backbone(
             size += _sign_sentence(backbone)
         sentences.append(size)
     sentences.append(
-        f"Backbones were computed with nx-backbone version {version} "
+        f"{'Calculations' if entry.kind == COARSENING else 'Backbones'} were "
+        f"{'done' if entry.kind == COARSENING else 'computed'} with nx-backbone version {version} "
         f"(Keegan, {CITATION_YEAR})."
     )
 

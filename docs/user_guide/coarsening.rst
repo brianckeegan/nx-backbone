@@ -1,0 +1,94 @@
+Merging Nodes into Groups
+=========================
+
+A backbone keeps the nodes and drops edges. If your question is about groups of nodes, such as
+departments, regions or communities, the opposite step fits better: merge every group into one node,
+and add up the weights between the groups. This is called *coarsening*, and the small network is a
+*coarse network*.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 26 37 37
+
+   * -
+     - Backbone
+     - Coarse network
+   * - Nodes
+     - The same nodes
+     - One node for each group
+   * - Edges
+     - Some of the edges, with their weights
+     - All weight between groups, added up
+   * - Good for
+     - Which connections stand out?
+     - How do groups relate to each other?
+
+Groups that you already have
+----------------------------
+
+:func:`~nx_backbone.coarsen_graph` takes the groups in any form: the name of a node attribute, a
+dictionary with the group of every node, or a list of communities. This example merges the
+communities of *Les Misérables*, each named after its member with the largest strength:
+
+.. code-block:: python
+
+    import networkx as nx
+    import nx_backbone as nb
+
+    G = nx.les_miserables_graph()
+    communities = nx.community.greedy_modularity_communities(G, weight="weight")
+    names = {
+        v: max(group, key=lambda u: G.degree(u, weight="weight"))
+        for group in communities
+        for v in group
+    }
+    H = nb.coarsen_graph(G, names)
+    for name, d in H.nodes(data=True):
+        print(f"{name:14}{d['n_members']:3} members, weight inside {d['internal_weight']}")
+
+.. code-block:: none
+
+    Myriel         10 members, weight inside 32
+    Valjean        33 members, weight inside 296
+    Fantine        11 members, weight inside 105
+    Judge           6 members, weight inside 28
+    Enjolras       17 members, weight inside 252
+
+.. code-block:: python
+
+    for u, v, w in sorted(H.edges(data="weight"), key=lambda e: -e[2])[:3]:
+        print(f"{u} - {v}: {w}")
+
+.. code-block:: none
+
+    Valjean - Enjolras: 56
+    Valjean - Fantine: 24
+    Valjean - Judge: 15
+
+Of the total weight of 820, 713 lies inside the five communities. The coarse network keeps that
+weight on its nodes, so nothing is lost.
+
+Three things to remember when you read a coarse network:
+
+- **Large groups have more weight between them,** because they have more pairs of nodes. The edge
+  attribute ``"density"`` is the share of possible pairs that have an edge, which you can compare
+  between groups of different sizes.
+- **Edges inside a group disappear from view.** Check ``"internal_weight"`` and
+  ``"internal_density"`` before you treat a group as one unit.
+- **The result can only be as good as the groups.** A coarse network of poorly chosen groups looks
+  just as tidy as one of good groups.
+
+Back to the original nodes
+--------------------------
+
+If you calculate something on the coarse network, :func:`~nx_backbone.uncoarsen` gives every original
+node the value of its group:
+
+.. code-block:: python
+
+    sizes = nb.uncoarsen(H, "n_members")
+    print(sizes["Gavroche"])
+
+.. code-block:: none
+
+    17
