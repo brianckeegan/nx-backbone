@@ -29,6 +29,21 @@ of networks and statistics.
 [Choosing a method](https://www.brianckeegan.com/nx-backbone/user_guide/choosing_method.html) ·
 [Gallery](https://www.brianckeegan.com/nx-backbone/tutorials/graph_gallery.html)
 
+## From your data to a backbone
+
+Start at the top left. The first chart ends at a method, and the second leads from its scores
+to a report.
+
+<a href="https://www.brianckeegan.com/nx-backbone/user_guide/workflow.html">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/flow-dark.svg">
+    <img alt="Two flow charts. The first asks what is in your data, what the backbone should show, and whether the weights count independent events, and names a method for each answer. The second asks what the method added, how much is left, whether certain edges must be in it, and whether you can rely on it." src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/flow-light.svg" width="100%">
+  </picture>
+</a>
+
+In the documentation, [every box is a link, and there is a text version](https://www.brianckeegan.com/nx-backbone/user_guide/workflow.html).
+Networks with two kinds of nodes have [a chart of their own](https://www.brianckeegan.com/nx-backbone/user_guide/choosing_method.html#choosing-two-mode).
+
 ## Installation
 
 From PyPI:

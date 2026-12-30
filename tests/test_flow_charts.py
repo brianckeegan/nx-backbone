@@ -119,3 +119,26 @@ def test_downloads_have_a_sentence_instead_of_the_chart():
     text = "# Look\n# ----\n#\n# .. flow-stage:: Look\n#\n# Text.\n\n.. flow-chart:: check\n"
     expected = "# Look\n# ----\n#\n# Text.\n\n(The flow chart is on the web page.)\n"
     assert hidden_code.replace_charts(text) == expected
+    for names in ("two-mode", "choose check"):
+        assert hidden_code.replace_charts(text.replace("check", names)) == expected
+
+
+def test_the_entry_pages_show_the_charts():
+    for page in ("quickstart.rst", "user_guide/workflow.rst"):
+        text = (DOCS / page).read_text(encoding="utf-8")
+        assert "\n.. flow-chart:: choose check\n" in text.split("::\n\n    import")[0]
+
+
+def test_the_readme_has_the_current_charts():
+    root = DOCS.parent
+    if not (root / "README.md").exists():
+        pytest.skip("README not available")
+    text = (root / "README.md").read_text(encoding="utf-8")
+    style = _load("_style", DOCS / "_figures" / "style.py")
+    script = _load("_readme_figures", root / "scripts" / "make_readme_figures.py")
+    for mode, chart in script.flow_charts(style, flow).items():
+        name = f"docs/_static/readme/flow-{mode}.svg"
+        assert text.index(name) < text.index("## Installation")
+        # If this fails, run scripts/make_readme_figures.py.
+        assert (root / name).read_text(encoding="utf-8") == chart
+        assert not ET.fromstring(chart).findall(".//{http://www.w3.org/2000/svg}a")

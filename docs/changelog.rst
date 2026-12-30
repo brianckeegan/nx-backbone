@@ -201,6 +201,8 @@ Unreleased
 - New tutorial, :doc:`auto_examples/start_here/plot_backbone_lifecycle`: flow charts from
   data to a report, whose boxes link to the functions, and one network that follows them
   (#346).
+- The README, the :doc:`quickstart` and :doc:`user_guide/workflow` start with the flow charts,
+  from your data to a method and from its scores to a report.
 - Corrections of wrong links, numbers and names, and new text on directed networks for
   :func:`~nx_backbone.adamic_adar_index` and :func:`~nx_backbone.resource_allocation_index`,
   and on time zones and durations in :doc:`user_guide/temporal` (#426). The pages of

@@ -45,7 +45,7 @@ _HIDDEN = re.compile(
     re.MULTILINE | re.DOTALL,
 )
 
-_CHART = re.compile(r"^((?:# )?)\.\. flow-chart:: \w+$", re.MULTILINE)
+_CHART = re.compile(r"^((?:# )?)\.\. flow-chart:: [\w -]+$", re.MULTILINE)
 _STAGE = re.compile(r"^(?:# )?\.\. flow-stage:: \w+\n(?:#?\n)?", re.MULTILINE)
 
 

@@ -6,6 +6,17 @@ Draw the characters of *Les Misérables* and join everyone who appears together,
 that matter for your question. This page extracts one in a few lines and shows what the
 result does and does not tell you.
 
+From your data to a backbone
+----------------------------
+
+Start at the top of the first chart, which leads from your data to a method. The second
+leads from the scores of that method to a report. Every method and function in them is a link.
+
+.. flow-chart:: choose check
+
+The example below has edges with weights, and asks which are heavier than chance. If you are
+not sure that the weights count independent events, question 3 leads to the disparity filter.
+
 Your first backbone
 -------------------
 
