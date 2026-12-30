@@ -1582,6 +1582,14 @@ class TestDisparityConcentration:
         assert gaps[0] > gaps[1] > gaps[2]
         assert gaps[2] < 1e-3
 
+    @pytest.mark.parametrize("block", [1, 7, 60])
+    def test_polya_filter_sums_the_exact_tail_in_blocks(self, block, monkeypatch):
+        G = _center_star([40, 1, 23, 40, 7])
+        want = nx.get_edge_attributes(nb.polya_filter(G, a=2), "polya_pvalue")
+        monkeypatch.setattr("nx_backbone.statistical._POLYA_BLOCK", block)
+        got = nx.get_edge_attributes(nb.polya_filter(G, a=2), "polya_pvalue")
+        assert got == want  # not only close: the terms are added in the same order
+
 
 # ---------------------------------------------------------------------------
 # Count unit of the count-based nulls: unit=
