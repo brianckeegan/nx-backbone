@@ -71,6 +71,10 @@ Added
 - :func:`~nx_backbone.kron_reduction` keeps the nodes that you choose and removes the rest. The
   paths through removed nodes become edges, so that the effective resistance between the chosen
   nodes stays the same (#465).
+- :func:`~nx_backbone.regular_equivalence` finds nodes with the same role: edges to the same kinds
+  of nodes, whatever their number. It suits directed networks. With ``n_groups=``, it puts nodes
+  with similar roles together by the REGE algorithm, or by a faster rule for large networks
+  (#473).
 - :func:`~nx_backbone.automorphic_equivalence` finds nodes with the same position in the pattern of
   a network, such as managers with equally many workers. It checks every class, and warns if it
   cannot finish. With ``n_groups=``, it puts nodes with similar positions together by

@@ -9,6 +9,8 @@ coarse network is then a network of positions, called a *block model*.
 :func:`~nx_backbone.structural_equivalence` puts nodes together if they have the same edges to
 the *same* nodes: two workers of one manager.  :func:`~nx_backbone.automorphic_equivalence`
 asks for the same place in the pattern: two managers who have as many workers each.
+:func:`~nx_backbone.regular_equivalence` asks for the same role: two managers, whatever the number
+of their workers.
 """
 
 from __future__ import annotations
@@ -27,7 +29,11 @@ if TYPE_CHECKING:
     from nx_backbone._typing import Seed
     from nx_backbone.coarsening import Groups
 
-__all__ = ["automorphic_equivalence", "structural_equivalence"]
+__all__ = [
+    "automorphic_equivalence",
+    "regular_equivalence",
+    "structural_equivalence",
+]
 
 _COMPLEXITY = {
     "automorphic_equivalence": {
@@ -37,6 +43,15 @@ _COMPLEXITY = {
             "For r rounds of color refinement and small symmetries; other networks need a "
             "search, which stops after a limit. With n_groups = k: O((n + m) k + n k^2) time "
             "and O(n k) space."
+        ),
+    },
+    "regular_equivalence": {
+        "time": "O(r m log m)",
+        "space": "O(n + m)",
+        "notes": (
+            "For r rounds. With n_groups = k: O(n m) time without weights, O(m^2) with "
+            "weights, and O(n^2) space; method='shares' takes O((n + m) k + n k^2) time and "
+            "O(n k) space."
         ),
     },
     "structural_equivalence": {
@@ -148,6 +163,28 @@ def _sum_by_source(values, source, n):
         first = np.flatnonzero(np.r_[True, source[1:] != source[:-1]])
         total[source[first]] = np.add.reduceat(values, first)
     return total
+
+
+def _linkage_groups(D, k, start):
+    """*k* groups by average linkage of the distances *D*, which never mix *start*."""
+    import numpy as np
+    from scipy import sparse
+    from scipy.cluster.hierarchy import linkage
+    from scipy.sparse.csgraph import connected_components
+    from scipy.spatial.distance import squareform
+
+    n = len(D)
+    # Rounding must not separate equal nodes.
+    D[D <= 1e-7 * max(D.max(), 1)] = 0
+    D[start[:, None] != start] = 4 * D.max() + 1
+    np.fill_diagonal(D, 0)
+    tree = linkage(squareform(D, checks=False), "average")
+    # The first n - k steps leave k groups, also if some distances are equal.  Step i makes
+    # the cluster n + i.
+    step = np.arange(n - k)
+    rows, cols = np.r_[step, step] + n, tree[step, :2].T.ravel().astype(np.int64)
+    joined = sparse.coo_array((np.ones(len(rows)), (rows, cols)), shape=(2 * n, 2 * n))
+    return connected_components(joined, directed=False)[1][:n]
 
 
 def _in_order(labels):
@@ -327,10 +364,6 @@ def _k_means(rows, k, rng):
 def _cluster_pairs(A, k, start, directed, method):
     """Average linkage of the distances or correlations between all rows."""
     import numpy as np
-    from scipy import sparse
-    from scipy.cluster.hierarchy import linkage
-    from scipy.sparse.csgraph import connected_components
-    from scipy.spatial.distance import squareform
 
     n = A.shape[0]
     A = A.toarray()
@@ -350,17 +383,7 @@ def _cluster_pairs(A, k, start, directed, method):
         r = np.divide(covers, scale, out=np.zeros((n, n)), where=scale > 0)
         r[np.ix_(varies == 0, varies == 0)] = 1
         D = np.maximum(1 - r, 0)
-    # Rounding must not separate equal rows.
-    D[D <= 1e-7 * max(D.max(), 1)] = 0
-    D[start[:, None] != start] = 4 * D.max() + 1
-    np.fill_diagonal(D, 0)
-    tree = linkage(squareform(D, checks=False), "average")
-    # The first n - k steps leave k groups, also if some distances are equal.  Step i makes
-    # the cluster n + i.
-    step = np.arange(n - k)
-    rows, cols = np.r_[step, step] + n, tree[step, :2].T.ravel().astype(np.int64)
-    joined = sparse.coo_array((np.ones(len(rows)), (rows, cols)), shape=(2 * n, 2 * n))
-    return connected_components(joined, directed=False)[1][:n]
+    return _linkage_groups(D, k, start)
 
 
 @not_implemented_for("multigraph")
@@ -868,16 +891,19 @@ def _exact_automorphic(start, color, source, target, out, back):
     return kept[first[of]], doubt
 
 
-def _quasi_stable(A, start, color, k, directed):
-    """Split the groups *start* until there are *k*, or until they are stable (Rothko)."""
+def _quasi_stable(sides, start, color, k):
+    """Split the groups *start* until there are *k*, or until they are stable (Rothko).
+
+    Nodes with the same *color* stay together.  Each matrix in *sides* has the weights from
+    the nodes of every color to all nodes.
+    """
     import numpy as np
 
-    # Nodes with the same color have the same sums, up to rounding.  One of each is enough.
     _, first, of, size = np.unique(
         color, return_index=True, return_inverse=True, return_counts=True
     )
     of, group = of.ravel(), start[first]
-    count, sides = int(group.max()) + 1, [A, A.T.tocsr()] if directed else [A]
+    count = int(group.max()) + 1
     smallest = 1e-9 * max(float(abs(side).sum(axis=1).max()) for side in sides)
     # into[c, s, j]: the weight from a node of color c to group j; spread[i, s, j]: the
     # largest minus the smallest one in group i.
@@ -887,7 +913,7 @@ def _quasi_stable(A, start, color, k, directed):
     def measure(changed):
         for j in changed:
             for s, side in enumerate(sides):
-                into[:, s, j] = (side @ (group[of] == j).astype(float))[first]
+                into[:, s, j] = side @ (group[of] == j).astype(float)
         high = np.full((count, len(sides), len(changed)), -np.inf)
         low = -high
         np.maximum.at(high, group, into[:, :, changed])
@@ -964,6 +990,7 @@ def automorphic_equivalence(
     See Also
     --------
     structural_equivalence : Nodes with the same edges to the same nodes.
+    regular_equivalence : Nodes with the same role, whatever the number of neighbors.
     coarsen_graph : Merge every class into one node.
     networkx.algorithms.isomorphism.GraphMatcher : Find the rearrangements themselves.
 
@@ -1001,7 +1028,8 @@ def automorphic_equivalence(
     classes for 500 nodes without weights, and 497 with weights.  Merged classes do not keep
     *who* is connected with whom, so ``"r_squared"`` in
     :func:`~nx_backbone.coarsening_quality` can be low.  A manager with one worker and a
-    manager with ten are not equivalent, because the numbers count.
+    manager with ten are not equivalent, because the numbers count; see
+    :func:`~nx_backbone.regular_equivalence`.
 
     Exact classes take 0.2 seconds or less for the example networks, with up to 7,017 nodes,
     and 4 seconds for a random network with 100,000 nodes and a million edges.  Ten groups of
@@ -1065,7 +1093,10 @@ def automorphic_equivalence(
             G, weight=weight, dtype=np.dtype(float), format="csr"
         )
         A.setdiag(0)
-        label = _quasi_stable(A, start, color, int(n_groups), G.is_directed())
+        # Nodes of one color have the same sums, so one node of each is enough.
+        first = np.unique(color, return_index=True)[1]
+        sides = [A[first], A.T.tocsr()[first]] if G.is_directed() else [A[first]]
+        label = _quasi_stable(sides, start, color, int(n_groups))
     else:
         label, doubt = _exact_automorphic(start, color, source, target, out, back)
         if n_groups is not None and n_groups < len(np.unique(label)):
@@ -1078,6 +1109,343 @@ def automorphic_equivalence(
                 UserWarning,
                 stacklevel=_external_stacklevel(),
             )
+    return dict(zip(G, _in_order(label).tolist(), strict=True))
+
+
+# ---------------------------------------------------------------------------
+# Regular equivalence
+# ---------------------------------------------------------------------------
+
+
+def _exact_regular(start, source, target, code):
+    """Split classes until equal nodes have edges to the same classes."""
+    import numpy as np
+
+    n = len(start)
+    if not n:
+        return start
+    kinds = int(code.max(initial=0)) + 1
+    rng = np.random.default_rng(4)
+    while True:
+        value = rng.integers(2**64, size=n, dtype=np.uint64)
+        kind = rng.integers(2**64, size=kinds, dtype=np.uint64)
+        label = np.unique(start, return_inverse=True)[1].ravel()
+        count = 0
+        while label.max() + 1 > count:
+            count = int(label.max()) + 1
+            # Every pair of a node and a (class, kind of edge) once, whatever the number.
+            wide = count * kinds
+            pair = np.unique(source * wide + label[target] * kinds + code)
+            who, what = pair // wide, pair % wide
+            seen = _mix(value[what // kinds] + kind[what % kinds])
+            total = _sum_by_source(seen, who, n)
+            order = np.lexsort((total, label))
+            old, sums = label[order], total[order]
+            step = (old[1:] != old[:-1]) | (sums[1:] != sums[:-1])
+            before, label = label, np.empty(n, dtype=np.int64)
+            label[order] = np.r_[0, np.cumsum(step)]
+        # As for structural equivalence: check every class against its first node.
+        _, first, label = np.unique(before, return_index=True, return_inverse=True)
+        label = label.ravel()
+        rep = first[label]
+        number = np.bincount(who, minlength=n)
+        wanted = rep[who] * wide + what
+        at = np.minimum(np.searchsorted(pair, wanted), len(pair) - 1)
+        if (number == number[rep]).all() and (pair[at] == wanted).all():
+            return label
+
+
+def _max_by_group(values, group, n):
+    """The largest value of every group of columns; *group* is in order, and gaps give -1."""
+    import numpy as np
+
+    result = np.full((len(values), n), -1.0)
+    if len(group):
+        first = np.flatnonzero(np.r_[True, group[1:] != group[:-1]])
+        result[:, group[first]] = np.maximum.reduceat(values, first, axis=1)
+    return result
+
+
+def _best_partners(M, source, target, out, back, few):
+    """The best partner of every neighbor *k* of a node among the neighbors of every node *j*.
+
+    Yields blocks ``(owner, best, union)``.  Their rows are the neighbors *k*, once for every
+    kind of edge, and *owner* says which nodes have such an edge.  *best* is the similarity
+    of *k* and its partner in *j*'s neighborhood, times the weight that both edges share.
+    *union* has the larger of the two weights.
+    """
+    import numpy as np
+    from scipy import sparse
+
+    def owners(column, width):
+        ones = np.ones(len(source))
+        return sparse.csc_array((ones, (source, column)), shape=(n, width))
+
+    n, wide = len(M), max(1, 4_000_000 // (len(source) + len(M)))
+    if few is not None:
+        # Few different weights: the partner only depends on *k* and the kind of edge.
+        kinds, kind = few
+        part = [(source[kind == t], target[kind == t]) for t in range(len(kinds))]
+        owner = owners(kind * n + target, len(kinds) * n)
+        for i in range(0, n, wide):
+            nodes = np.arange(i, min(i + wide, n))
+            nearest = [_max_by_group(M[nodes][:, v], u, n) for u, v in part]
+            for t, (a, b) in enumerate(kinds.tolist()):
+                best, union = np.full((len(nodes), n), -1.0), np.zeros((len(nodes), n))
+                for near, (c, d) in zip(nearest, kinds.tolist(), strict=True):
+                    value = np.where(near < 0, -1, near * (min(a, c) + min(b, d)))
+                    size = max(a, c) + max(b, d)
+                    same = np.abs(value - best) <= 1e-12
+                    np.minimum(union, size, out=union, where=same)
+                    np.copyto(union, size, where=value > best + 1e-12)
+                    np.maximum(best, value, out=best)
+                yield owner[:, t * n + nodes], np.maximum(best, 0), union
+        return
+    look, column = np.unique(np.c_[target, out, back], axis=0, return_inverse=True)
+    owner = owners(column.ravel(), len(look))
+    first = np.flatnonzero(np.r_[True, source[1:] != source[:-1]])
+    length = np.diff(np.r_[first, len(source)])
+    for i in range(0, len(look), wide):
+        nodes = look[i : i + wide, 0].astype(np.int64)
+        a, b = look[i : i + wide, 1, None], look[i : i + wide, 2, None]
+        value = (np.minimum(a, out) + np.minimum(b, back)) * M[nodes][:, target]
+        best = np.maximum.reduceat(value, first, axis=1)
+        size = np.maximum(a, out) + np.maximum(b, back)
+        size[value < np.repeat(best, length, axis=1) - 1e-12] = np.inf
+        full, union = np.zeros((len(nodes), n)), np.zeros((len(nodes), n))
+        full[:, source[first]] = best
+        union[:, source[first]] = np.minimum.reduceat(size, first, axis=1)
+        yield owner[:, i : i + wide], full, union
+
+
+def _rege(start, source, target, out, back, rounds=3):
+    """REGE: how well the neighbors of two nodes can be matched, for all pairs of nodes.
+
+    *out* and *back* are the weights of the edges in both directions.
+    """
+    import numpy as np
+
+    n = len(start)
+    alike = start[:, None] == start
+    alone = np.ones(n, dtype=bool)
+    alone[source] = False
+    kinds, kind = np.unique(np.c_[out, back], axis=0, return_inverse=True)
+    few = (kinds, kind.ravel()) if len(kinds) <= 8 else None
+    M = alike.astype(float)
+    for _ in range(rounds):
+        total, most = np.zeros((n, n)), np.zeros((n, n))
+        blocks = _best_partners(M, source, target, out, back, few)
+        for owner, best, union in blocks:
+            total += owner @ best
+            most += owner @ union
+        total, most = total + total.T, most + most.T
+        M = np.divide(total, most, out=np.zeros((n, n)), where=most > 0)
+        M[np.ix_(alone, alone)] = 1
+        M[~alike] = 0
+        np.fill_diagonal(M, 1)
+    return M
+
+
+@not_implemented_for("multigraph")
+def regular_equivalence(
+    G: nx.Graph,
+    n_groups: int | None = None,
+    weight: str | None = "weight",
+    method: str = "rege",
+    within: Groups | None = None,
+) -> dict[Hashable, int]:
+    """Find nodes with the same role: edges to the same kinds of nodes, however many.
+
+    Two nodes are regularly equivalent if each has the same edges to the same *classes* of
+    nodes [1]_ [2]_.  A manager with one worker and a manager with ten are equivalent, if their
+    workers are.  With *n_groups*, nodes with *similar* roles are put together too, until that
+    many groups are left.  Made for directed networks, such as orders, trade or food webs.
+
+    Parameters
+    ----------
+    G : graph
+        A NetworkX graph.  An undirected one needs *within* or edges with different weights;
+        see *Notes*.
+    n_groups : int, optional
+        Number of groups.  ``None`` gives the exact classes, as many as there are.  If there
+        are no more than *n_groups* exact classes, you get the exact ones.
+    weight : string or None, optional (default="weight")
+        Edge attribute key used as the weight.  The exact classes treat every weight as a kind
+        of edge of its own, as for "friend" and "kin".  ``None`` compares only which edges
+        there are.
+    method : {"rege", "shares"}, optional (default="rege")
+        How similar roles are found.  Only used with *n_groups*, and not for negative weights.
+
+        - ``"rege"``: average linkage of the similarities from REGE [1]_ [3]_, after three
+          rounds.
+        - ``"shares"``: split the nodes step by step by the share of their weight that goes to
+          each group.  Much faster, for networks with more than a few thousand nodes.
+    within : string, mapping or iterable of collections, optional
+        Groups to start from, in any form that :func:`~nx_backbone.coarsen_graph` takes.  The
+        result never mixes them.
+
+    Returns
+    -------
+    classes : dict
+        The number of the class of every node.  Classes are numbered 0, 1, ... in the order of
+        their first nodes in *G*.
+
+    Raises
+    ------
+    NetworkXError
+        If an edge has no *weight* attribute, or one that is not a finite number, or a negative
+        one with *n_groups*, or if a node lacks the attribute *within*.
+    ValueError
+        If *G* is undirected and has one kind of edges, and *within* is not given.  Also if
+        *n_groups* is below 1 or below the number of groups in *within*, or if *method* is
+        unknown.
+
+    See Also
+    --------
+    automorphic_equivalence : The numbers of neighbors count too.  Works for undirected graphs.
+    structural_equivalence : Nodes with the same edges to the same nodes.
+    coarsening_quality : ``"regular_blocks"`` measures how well the groups follow the rule.
+    coarsen_graph : Merge every class into one node.
+
+    Notes
+    -----
+    **Undirected networks.**  The function looks for the fewest classes that follow the rule.
+    In an undirected network, a single class of all nodes with an edge does: each has an edge to
+    a node of this class.  That says nothing, so the function asks for *within*, such as an
+    attribute that marks some of the nodes.  Or use
+    :func:`~nx_backbone.automorphic_equivalence`.  In a directed network, nodes that only send
+    or only receive edges give a start.  If there are none, you can also get a single class.
+
+    **Exact classes** start with one class and split it until all nodes of a class have edges to
+    the same classes, like CATREGE in the textbook of Hanneman and Riddle [2]_.  The
+    random numbers that speed this up are checked at the end, so the result is exact and the
+    same every time.  An edge in both directions counts as a kind of its own.  Therefore the
+    classes can be smaller than those of a definition that looks at each direction alone.  They
+    follow that definition as well.  Everett and Borgatti [4]_ give the theory; Paige and
+    Tarjan [5]_ have a faster way to split, which this function does not use.
+
+    **REGE** starts with a similarity of 1 for all pairs.  In every round, it finds for each
+    neighbor of one node the best match among the neighbors of the other: the same weights in
+    both directions, and a high similarity from the round before.  The new similarity is the
+    matched weight as a share of the largest that is possible.  Different programs differ in
+    details [6]_; this one matches both directions of an edge together.
+
+    ``method="shares"`` is an adaptation made for this package, not a published method.  It is
+    the *quasi-stable coloring* of :func:`~nx_backbone.automorphic_equivalence` [7]_ for shares
+    of the weight in place of sums, because roles do not depend on numbers.  Scholkemper and
+    Schaub [8]_ approximate roles in which the numbers count.
+
+    **How well it works.**  In simulated organizations with six heads, 18 managers and 60
+    workers, both methods found the three ranks without an error.  With 10% random edges, the
+    agreement with the ranks (normalized mutual information) fell to 0.73 for ``"rege"`` and
+    0.66 for ``"shares"``.  A single extra edge can give a node another role.
+
+    **When not to use it.**  Most real networks have few nodes with exactly the same role:
+    ``c_elegans`` has 426 classes for 446 nodes.  Groups with a similar role can have few edges
+    to the same nodes, so ``"r_squared"`` in :func:`~nx_backbone.coarsening_quality` is often
+    low.
+
+    Exact classes take 7 seconds for a random network with 100,000 nodes and a million edges.
+    REGE takes 0.2 seconds for ``c_elegans`` without weights and 3 seconds with them, because
+    it then has to compare all pairs of edges.  A network with 4,000 nodes and 20,000 edges takes
+    40 seconds without weights, and 0.1 seconds with ``method="shares"``.
+
+    Self-loops are ignored, and all nodes without edges form one class.
+
+    References
+    ----------
+    .. [1] White, D. R., & Reitz, K. P. (1983). Graph and semigroup homomorphisms on networks
+       of relations. *Social Networks*, 5(2), 193-234.
+       https://doi.org/10.1016/0378-8733(83)90025-4
+    .. [2] Hanneman, R. A., & Riddle, M. (2005). *Introduction to social network methods*.
+       University of California, Riverside. https://faculty.ucr.edu/~hanneman/nettext/
+    .. [3] Borgatti, S. P., & Everett, M. G. (1993). Two algorithms for computing regular
+       equivalence. *Social Networks*, 15(4), 361-376.
+       https://doi.org/10.1016/0378-8733(93)90012-A
+    .. [4] Everett, M. G., & Borgatti, S. P. (1994). Regular equivalence: General theory. *The
+       Journal of Mathematical Sociology*, 19(1), 29-52.
+       https://doi.org/10.1080/0022250X.1994.9990134
+    .. [5] Paige, R., & Tarjan, R. E. (1987). Three partition refinement algorithms. *SIAM
+       Journal on Computing*, 16(6), 973-989. https://doi.org/10.1137/0216062
+    .. [6] Žiberna, A. (2008). Direct and indirect approaches to blockmodeling of valued
+       networks in terms of regular equivalence. *The Journal of Mathematical Sociology*,
+       32(1), 57-84. https://doi.org/10.1080/00222500701790207
+    .. [7] Kayali, M., & Suciu, D. (2022). Quasi-stable coloring for graph compression:
+       Approximating max-flow, linear programs, and centrality. *Proceedings of the VLDB
+       Endowment*, 16(4), 803-815. https://doi.org/10.14778/3574245.3574264
+    .. [8] Scholkemper, M., & Schaub, M. T. (2023). An optimization-based approach to node role
+       discovery in networks: Approximating equitable partitions. *Advances in Neural
+       Information Processing Systems*, 36, 71358-71374. https://doi.org/10.52202/075280-3125
+
+    Examples
+    --------
+    The example of chapter 15 in Hanneman and Riddle's textbook [2]_, in which an owner (A)
+    gives orders to three managers (B, C and D), and they to their workers.  All managers have
+    the same role, although C has one worker and the others have two:
+
+    >>> import networkx as nx
+    >>> import nx_backbone as nb
+    >>> G = nx.DiGraph(["AB", "AC", "AD", "BE", "BF", "CG", "DH", "DI"])
+    >>> H = nb.coarsen_graph(G, nb.regular_equivalence(G, weight=None), weight=None)
+    >>> list(H.nodes(data="members"))
+    [(0, ['A']), (1, ['B', 'C', 'D']), (2, ['E', 'F', 'G', 'H', 'I'])]
+    >>> list(H.edges)
+    [(0, 1), (1, 2)]
+
+    Without directions, start from what you know, here who is a manager.  The owner is then
+    like a worker, who also has edges to managers only:
+
+    >>> managers = {v: v in "BCD" for v in G}
+    >>> classes = nb.regular_equivalence(G.to_undirected(), weight=None, within=managers)
+    >>> classes["A"] == classes["E"]
+    True
+    """
+    import numpy as np
+    from scipy import sparse
+
+    from nx_backbone.structural import _check_weights
+
+    if method not in ("rege", "shares"):
+        raise ValueError(f"method must be 'rege' or 'shares', got {method!r}")
+    start = _start_classes(G, within)
+    _check_n_groups(n_groups, start)
+    source, target, out, back = _neighbors(G, weight, "regular_equivalence")
+    code = _pair_codes(out, back)
+    if not G.is_directed() and within is None and len(code) and not code.any():
+        raise ValueError(
+            "In an undirected graph with one kind of edges, all nodes that have an edge are "
+            "regularly equivalent. Pass groups to start from as within=, such as a node "
+            "attribute, or use automorphic_equivalence, which counts the neighbors."
+        )
+    label = _exact_regular(start, source, target, code)
+    n_classes = int(label.max(initial=-1)) + 1
+    if n_groups is not None and n_groups < n_classes:
+        if weight is not None:
+            _check_weights(G, weight, "regular_equivalence", sign="nonnegative")
+        n, n_groups = len(G), int(n_groups)
+        A = nx.to_scipy_sparse_array(
+            G, weight=weight, dtype=np.dtype(float), format="csr"
+        )
+        A.setdiag(0)
+        if method == "rege":
+            a, b = A[source, target], A[target, source]
+            used = a + b > 0
+            M = _rege(start, source[used], target[used], a[used], b[used])
+            D = 1 - M
+            D[label[:, None] == label] = 0
+            label = _linkage_groups(D, n_groups, start)
+        else:
+            # The mean share of each class: exactly equivalent nodes stay together.
+            member = sparse.csr_array((np.ones(n), (label, np.arange(n))))
+            sides = []
+            for side in [A, A.T.tocsr()] if G.is_directed() else [A]:
+                strength = side.sum(axis=1)
+                share = np.divide(1, strength, out=np.zeros(n), where=strength > 0)
+                scale = sparse.diags_array(1 / np.bincount(label))
+                sides.append(
+                    (scale @ member @ sparse.diags_array(share) @ side).tocsr()
+                )
+            label = _quasi_stable(sides, start, label, n_groups)
     return dict(zip(G, _in_order(label).tolist(), strict=True))
 
 

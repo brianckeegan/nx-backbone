@@ -78,6 +78,7 @@ def test_references_exist_and_are_used():
     used |= {"riondato2017", "breiger1975", "burt1976"}
     used |= {"holtgrewe2010", "ron2011"}  # matching_coarsening, with other scores
     used |= {"kayali2022"}  # automorphic_equivalence, only with n_groups=
+    used |= {"borgatti1993"}  # regular_equivalence, only with n_groups=
     for entry in METHODS.values():  # cited only when tested with null=
         used |= {k for _, keys in entry.nulls.values() for k in keys}
     assert used <= set(REFERENCES)
