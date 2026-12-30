@@ -912,3 +912,12 @@ def test_warns_if_times_as_text_have_another_order(times, warns):
         with warnings.catch_warnings():
             warnings.simplefilter("error")
             nb.snapshots_from_events(M)
+
+
+def test_open_spans_cannot_be_binned():
+    M = nx.MultiGraph()
+    M.add_edge(0, 1, start=0, end=math.inf)
+    M.add_edge(0, 2, start=0, end=2)
+    assert len(nb.snapshots_from_spans(M)) == 2
+    with pytest.raises(ValueError, match="starts or ends at infinity"):
+        nb.snapshots_from_spans(M, freq=1)
