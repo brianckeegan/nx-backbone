@@ -203,3 +203,22 @@ def test_dataframe_labels():
     assert nx.utils.graphs_equal(G, expected) and G.number_of_edges() == 45
     with pytest.raises(ValueError, match="same labels"):
         nb.correlation_filter(C.reset_index(drop=True), 200)
+
+
+def test_warns_if_the_removed_mode_is_a_group():
+    # #441: the stronger of two groups is the largest mode, without opposite signs.
+    C = np.full((6, 6), 0.01)
+    C[:3, :3], C[3:, 3:] = 0.8, 0.6
+    np.fill_diagonal(C, 1)
+    with pytest.warns(UserWarning, match="rests on about 51% of the 6 variables"):
+        H = nb.correlation_filter(C, n_observations=200)
+    assert abs(H[0][1]["weight"]) < 0.01
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        H = nb.correlation_filter(C, n_observations=200, remove_global_mode=False)
+        assert H[0][1]["weight"] > 0.5
+        # A common factor that the variables follow to different degrees is global.
+        load = np.linspace(0.3, 0.9, 10)
+        C = np.outer(load, load)
+        np.fill_diagonal(C, 1)
+        nb.correlation_filter(C, n_observations=400)
