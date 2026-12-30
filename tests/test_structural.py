@@ -1297,6 +1297,14 @@ def test_extreme_weights_give_the_same_scores(factor):
 
 
 class TestOrthogonalMST:
+    def test_weights_too_far_apart_for_one_unit(self):
+        # 1e-30 is 0 in units of 1e300, and the length 1 / 0 raised an error.
+        G = nx.Graph()
+        G.add_weighted_edges_from([(0, 1, 1e300), (0, 2, 1.0), (1, 2, 1e-30)])
+        H = nb.orthogonal_mst_backbone(G)
+        kept = {e for e in G.edges if H.edges[e]["omst_keep"]}
+        assert kept == {(0, 1), (0, 2)}
+
     @staticmethod
     def _brute_force(G):
         """Every tree, and the cost efficiency of every union, with NetworkX."""

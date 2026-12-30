@@ -78,7 +78,12 @@ from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._params import check_solver
 from nx_backbone._typing import not_implemented_for, py_random_state
-from nx_backbone._weights import edge_length, python_weights
+from nx_backbone._weights import (
+    check_finite,
+    edge_length,
+    python_weights,
+    weight_range,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Hashable
@@ -3119,6 +3124,8 @@ def hodge_decomposition(
     _check_weights(G, weight, "hodge_decomposition", sign="nonnegative")
     H = G.copy()
     potential, flows, shares = _hodge_parts(G, weight, flow)
+    check_finite(potential.values(), "hodge_decomposition", weight)
+    check_finite((x for f in flows.values() for x in f), "hodge_decomposition", weight)
     for node, data in H.nodes(data=True):
         data["hodge_potential"] = potential.get(node, 0.0)
     for name, value in shares.items():
@@ -3808,13 +3815,15 @@ def modularity_backbone(
         )
         G = D
     if G.size(weight=weight) > 0:
-        communities = nx.community.louvain_communities(
-            G,
-            weight=weight,
-            seed=seed,  # type: ignore[arg-type]
-        )
-        score = _modularity_vitality if first is None else _two_mode_vitality
-        vitality = score(G, communities, weight)
+        with weight_range("modularity_backbone", weight):
+            communities = nx.community.louvain_communities(
+                G,
+                weight=weight,
+                seed=seed,  # type: ignore[arg-type]
+            )
+            score = _modularity_vitality if first is None else _two_mode_vitality
+            vitality = score(G, communities, weight)
+        check_finite(vitality.values(), "modularity_backbone", weight)
     else:
         vitality = dict.fromkeys(G, 0.0)
 
@@ -4412,7 +4421,8 @@ def _inverse_distance_sum(edges, index):
 
     rows = [index[u] for u, _, _ in edges]
     cols = [index[v] for _, v, _ in edges]
-    lengths = np.array([edge_length(w) for *_, w in edges])
+    # A weight can be 0 here, if it is over 1e308 times smaller than the largest one.
+    lengths = np.array([edge_length(w) if w else np.inf for *_, w in edges])
     n = len(index)
     dist = dijkstra(csr_array((lengths, (rows, cols)), shape=(n, n)), directed=False)
     np.fill_diagonal(dist, np.inf)

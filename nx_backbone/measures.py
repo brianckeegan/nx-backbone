@@ -1160,6 +1160,11 @@ def bootstrap_support(
     edges = list(G.edges(data=True))
     order = sorted(range(len(edges)), key=lambda i: _str_tie_key(G, *edges[i][:2]))
     mean = np.array([_as_count(edges[i][2][weight], unit) for i in order], dtype=float)
+    if mean.max() > 9.2e18:  # the limit of numpy.random.Generator.poisson
+        raise ValueError(
+            f"{caller}: counts above 9.2e18 cannot be redrawn, and the largest weight "
+            f"is {mean.max():.3g} units. Pass a larger unit=."
+        )
     rng = as_generator(seed)
     n_kept = dict.fromkeys((_edge_key(G, u, v) for u, v, _ in edges), 0)
     counts = [0] * len(edges)

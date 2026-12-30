@@ -9,6 +9,8 @@ neither.
 
 from __future__ import annotations
 
+import math
+from contextlib import contextmanager
 from decimal import Decimal
 
 import networkx as nx
@@ -22,6 +24,32 @@ class NonNumericWeightError(nx.NetworkXError, TypeError):
     Also a ``TypeError``, which is what the statistical methods and
     ``glab_filter`` raised up to version 0.4.
     """
+
+
+def _range_error(func_name, weight):
+    return nx.NetworkXError(
+        f"{func_name}: the {weight!r} values are too large, too small or too far "
+        "apart to calculate with. Divide them by a common value, or remove the edges "
+        "with negligible weights."
+    )
+
+
+@contextmanager
+def weight_range(func_name, weight):
+    """Say which weights are the problem if a calculation leaves the range of doubles.
+
+    That range ends at about 1e308, and products of weights leave it much earlier.
+    """
+    try:
+        yield
+    except (OverflowError, ZeroDivisionError) as err:
+        raise _range_error(func_name, weight) from err
+
+
+def check_finite(values, func_name, weight):
+    """Raise the error of :func:`weight_range` if one of the *values* is not finite."""
+    if not all(map(math.isfinite, values)):
+        raise _range_error(func_name, weight)
 
 
 def python_number(w):

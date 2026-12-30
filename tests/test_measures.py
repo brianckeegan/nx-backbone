@@ -628,6 +628,13 @@ def test_bootstrap_support_goes_to_0_or_1_with_large_counts():
         }
 
 
+def test_bootstrap_support_names_the_unit_for_huge_counts():
+    G = nx.Graph([("a", "b", {"weight": 1e30}), ("b", "c", {"weight": 1e29})])
+    with pytest.raises(ValueError, match="larger unit="):
+        nb.bootstrap_support(G, "disparity", seed=1)
+    nb.bootstrap_support(G, "disparity", unit=1e28, n_resamples=5, seed=1)
+
+
 def test_bootstrap_support_order_seed_and_direction(les_miserables_weighted):
     G = les_miserables_weighted
     R = nx.Graph()

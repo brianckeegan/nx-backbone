@@ -54,7 +54,13 @@ from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._params import check_alpha, check_solver
 from nx_backbone._typing import not_implemented_for
-from nx_backbone._weights import NonNumericWeightError, python_number, strengths
+from nx_backbone._weights import (
+    NonNumericWeightError,
+    check_finite,
+    python_number,
+    strengths,
+    weight_range,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Hashable
@@ -1136,11 +1142,13 @@ def noise_corrected_filter(
             total += w
     if first is not None:  # no unit edge joins two nodes of the same kind
         total /= 2.0
+    check_finite([total], "noise_corrected_filter", weight)
 
     betainc = _betainc_function() if pvalue_method == "binomial" else None
 
     def tails(n_ij, n_i, n_j):
-        score, sdev = _nc_score_sdev(n_ij, n_i, n_j, total)
+        with weight_range("noise_corrected_filter", weight):
+            score, sdev = _nc_score_sdev(n_ij, n_i, n_j, total)
         extra = {"nc_score": score, "nc_sdev": sdev}
         if betainc is not None:
             # Exact tails of the null B(n.., n_i. n_.j / n..^2) (see Notes).
@@ -2899,6 +2907,8 @@ def _ecm_multipliers(G, weight, unit, max_iter, tol, nonconvergence, first=None)
         k_out = k_in = k_out + k_in
         s_out = s_in = s_out + s_in
 
+    total = float(s_out.sum())
+    check_finite([total * total], "ecm_filter", weight)  # the fit multiplies strengths
     a_out, b_out, a_in, b_in, act_out, act_in, never, worst, stalled, err = _fit_ecm(
         k_out, s_out, k_in, s_in, directed, max_iter, tol, links
     )
@@ -4238,7 +4248,8 @@ def multiple_linkage_analysis(
             (python_number(d[weight]) for v, d in neighbors[node].items() if v != node),
             reverse=True,
         )
-        k = _dominance_rank(weights, deviation, others)
+        with weight_range("multiple_linkage_analysis", weight):
+            k = _dominance_rank(weights, deviation, others)
         H.nodes[node]["mla_rank"] = k
         cutoff[node] = weights[k - 1] if k else math.inf
 
