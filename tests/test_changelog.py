@@ -33,6 +33,10 @@ def test_versions_go_from_new_to_old_with_a_date():
 
 def test_changes_are_sorted_into_the_standard_types():
     text = CHANGELOG.read_text(encoding="utf-8").split("\nUnreleased\n---", 1)[1]
-    for version in re.split(r"^\S.*\n-{5,}$", text, flags=re.M):
-        types = re.findall(r"^(\S.*)\n~{3,}$", version, flags=re.M)
-        assert types and types == [t for t in TYPES if t in types]
+    unreleased, *versions = [
+        re.findall(r"^(\S.*)\n~{3,}$", version, flags=re.M)
+        for version in re.split(r"^\S.*\n-{5,}$", text, flags=re.M)
+    ]
+    assert all(versions)  # only *Unreleased* can be empty, after a release
+    for types in [unreleased, *versions]:
+        assert types == [t for t in TYPES if t in types]

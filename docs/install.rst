@@ -20,7 +20,7 @@ You should see a number like this one:
 
 .. code-block:: none
 
-    1.0.0
+    1.1.0
 
 Some functions need another library. The name in square brackets, called an *extra*, installs
 it too. For the plotting functions, that is Matplotlib::
@@ -56,9 +56,9 @@ in a release yet and may still change (:ref:`compatibility`)::
 
 To get the same code every time, for a paper or a shared project, name a
 release by its tag, or install that version from PyPI with
-``"nx-backbone==1.0.0"``::
+``"nx-backbone==1.1.0"``::
 
-    pip install "nx-backbone @ git+https://github.com/brianckeegan/nx-backbone.git@v1.0.0"
+    pip install "nx-backbone @ git+https://github.com/brianckeegan/nx-backbone.git@v1.1.0"
 
 To change the code, install an editable copy with the test dependencies::
 
