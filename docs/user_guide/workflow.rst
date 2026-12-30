@@ -35,22 +35,22 @@ The kind of score that a method adds decides the second step.
    :widths: 36, 28, 36
 
    :func:`~nx_backbone.disparity_filter`, "``disparity_pvalue``", 
-   :func:`~nx_backbone.polya_filter`, "``polya_pvalue``", 
+   :func:`~nx_backbone.polya_filter`, "``polya_pvalue``", "graph attribute ``polya_a``, the value of *a* used"
    :func:`~nx_backbone.lans_filter`, "``lans_pvalue``", 
    :func:`~nx_backbone.marginal_likelihood_filter`, "``ml_pvalue``", 
    :func:`~nx_backbone.noise_corrected_filter`, "``nc_pvalue``", "``nc_score``, the lift, in (-1, 1), and its standard deviation ``nc_sdev``"
    :func:`~nx_backbone.hypergeometric_filter`, "``hypergeometric_pvalue``", 
-   :func:`~nx_backbone.covariate_filter`, "``covariate_pvalue``", "``covariate_expected``, the weight that the null expects"
+   :func:`~nx_backbone.covariate_filter`, "``covariate_pvalue``", "``covariate_expected``, the weight that the null expects; graph attributes ``covariate_coefficients`` and ``covariate_dispersion``"
    :func:`~nx_backbone.ecm_filter`, "``ecm_pvalue``", 
    :func:`~nx_backbone.gloss_filter`, "``gloss_pvalue``", 
    :func:`~nx_backbone.direction_filter`, "``direction_pvalue``", "``direction_expected``"
    :func:`~nx_backbone.glab_filter`, "``glab_pvalue``", 
    :func:`~nx_backbone.sdsm`, "``sdsm_pvalue``", 
-   :func:`~nx_backbone.fdsm`, "``fdsm_pvalue``", 
+   :func:`~nx_backbone.fdsm`, "``fdsm_pvalue``", "``fdsm_pvalue_se`` and ``fdsm_pvalue_upper``, the standard error of the p-value and an upper limit; graph attributes ``fdsm_trials`` and ``fdsm_pvalue_floor``, the smallest possible p-value"
    :func:`~nx_backbone.fixedfill`, "``fixedfill_pvalue``", 
    :func:`~nx_backbone.fixedrow`, "``fixedrow_pvalue``", 
    :func:`~nx_backbone.fixedcol`, "``fixedcol_pvalue``", 
-   :func:`~nx_backbone.transitivity_filter`, "``transitivity_pvalue``", "the same on the tested nodes, and their ``bipartite_clustering``, or ``triadic_closure`` with ``statistic=""closure""``"
+   :func:`~nx_backbone.transitivity_filter`, "``transitivity_pvalue``", "the same on the tested nodes, and their ``bipartite_clustering``, or ``triadic_closure`` with ``statistic=""closure""``; graph attribute ``transitivity_pvalue_floor``, the smallest possible p-value"
 
 .. csv-table:: Flags: keep the edges that have one, ``boolean_filter(H, name)``
    :header: Method, Attribute, It also adds
@@ -63,11 +63,11 @@ The kind of score that a method adds decides the second step.
    :func:`~nx_backbone.local_scaling_backbone`, "``local_scale_keep``", "``local_scale``: the flag means a score of at least 1"
    :func:`~nx_backbone.doubly_stochastic_filter`, "``ds_keep``", "``ds_weight``, the normalized weight"
    :func:`~nx_backbone.multiple_linkage_analysis`, "``mla_keep``", "node attribute ``mla_rank``, the number of dominant edges"
-   :func:`~nx_backbone.mdl_backbone`, "``mdl_keep``", "graph attribute ``mdl_compression_ratio``"
+   :func:`~nx_backbone.mdl_backbone`, "``mdl_keep``", "graph attributes ``mdl_compression_ratio`` and ``mdl_description_length``, in bits"
    :func:`~nx_backbone.node_degree_filter`, "``node_degree_keep``", "the same flag on nodes"
    :func:`~nx_backbone.s_core_backbone`, "``s_core_keep``, if ``s=`` is given", "``s_core`` on nodes and edges, the threshold at which each drops out"
    :func:`~nx_backbone.modularity_backbone`, "``modularity_keep``", "node attribute ``vitality``"
-   :func:`~nx_backbone.h_backbone`, "``h_backbone_keep``", 
+   :func:`~nx_backbone.h_backbone`, "``h_backbone_keep``", "``h_bridge``, the edge betweenness divided by the number of nodes"
    :func:`~nx_backbone.metric_backbone`, "``metric_keep``", 
    :func:`~nx_backbone.ultrametric_backbone`, "``ultrametric_keep``", 
    :func:`~nx_backbone.spanner_backbone`, "``spanner_keep``", 
@@ -79,7 +79,7 @@ The kind of score that a method adds decides the second step.
    :func:`~nx_backbone.adaptive_flow_backbone`, "``adaptive_flow_keep``", "``flow_conductivity``, higher if the edge carries more flow"
    :func:`~nx_backbone.effective_resistance_sparsifier`, "``resistance_keep``", "``resistance_weight``, the **new weight to use from here on**; ``effective_resistance``, ``resistance_leverage``"
    :func:`~nx_backbone.edge_collapse_backbone`, "``edge_collapse_keep``", "``edge_collapse_weight`` with ``persistent=True``: the largest weight threshold at which the edge is needed"
-   :func:`~nx_backbone.hodge_decomposition`, "``hodge_keep``", "``hodge_share`` of the chosen part; the flows ``hodge_flow``, ``hodge_gradient``, ``hodge_curl``, ``hodge_harmonic``; node attribute ``hodge_potential``, the position in the hierarchy"
+   :func:`~nx_backbone.hodge_decomposition`, "``hodge_keep``", "``hodge_share`` of the chosen part; the flows ``hodge_flow``, ``hodge_gradient``, ``hodge_curl``, ``hodge_harmonic``; node attribute ``hodge_potential``, the position in the hierarchy; graph attributes ``hodge_gradient_share``, ``hodge_curl_share`` and ``hodge_harmonic_share``"
    :func:`~nx_backbone.lspar`, "``sparsify_keep``", "``sparsify_score``, lower if more important; the same for :func:`~nx_backbone.local_degree` and :func:`~nx_backbone.sparsify`"
 
 .. csv-table:: Scores: keep the high ones, ``threshold_filter(H, name, cutoff, mode="above")`` or ``fraction_filter(H, name, 0.2, ascending=False)``
@@ -101,7 +101,7 @@ The kind of score that a method adds decides the second step.
    :func:`~nx_backbone.preferential_attachment_score`, "``pa``", "high for edges between hubs, not for embedded ones"
    :func:`~nx_backbone.ricci_curvature_backbone`, "``ricci_curvature``", "in [-2, 1], negative on bridges"
    :func:`~nx_backbone.link_reliability`, "``link_reliability``", "a probability; read it as a ranking"
-   :func:`~nx_backbone.hierarchical_backbone`, "``hierarchy``", "on new, directed edges; in (0, 1)"
+   :func:`~nx_backbone.hierarchical_backbone`, "``hierarchy``", "on new, directed edges; in (0, 1). It also adds ``fixedrow_pvalue``"
 
 Hypergraph methods return an object with the kept groups instead of a graph; see
 :doc:`../tutorials/hypergraph_backbone`.

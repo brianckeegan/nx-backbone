@@ -21,7 +21,7 @@ Backbone 3.0 adds four options that apply to several models:
 | Option | What it does | In `nx-backbone` |
 |---------|-----------|--------|
 | `mtc` | Adjusts edge p-values for many tests (Bonferroni, Holm, Hochberg, BH, BY) | `adjust_pvalues`, `threshold_filter(mtc=...)` |
-| `signed` | Tests both tails: keeps significantly strong (+) and significantly weak (−) edges, with a `sign` attribute | `signed=` on the disparity, MLF and LANS filters and on `sdsm`, `fdsm` and `fixed*` |
+| `signed` | Tests both tails: keeps significantly strong (+) and significantly weak (−) edges, with a `sign` attribute | `signed=` on the filters that test edge weights, such as disparity, MLF and LANS, and on `sdsm`, `fdsm` and `fixed*` |
 | SDSM-EC | `sdsm` with prohibited or required edges (Neal & Neal 2024) | `sdsm(prohibited=, required=)` |
 | `narrative` | Writes a methods text with citations | `describe_backbone` |
 

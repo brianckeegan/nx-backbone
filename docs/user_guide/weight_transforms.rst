@@ -251,8 +251,8 @@ instead of 126 edges for MLF at ``alpha = 0.05``, 89 instead of 72 for the ECM,
 and 215 instead of 126 for the noise-corrected filter.
 
 These scorers warn when ``weight / unit`` is not an integer count.  MLF,
-the hypergeometric filter and the direction filter round a count below 0.5 to 0 (the edge then gets an
-upper-tail p-value of 1; with ``signed=True`` it is tested as a weight of
+the hypergeometric filter, the covariate filter and the direction filter round a count
+below 0.5 to 0 (the edge then gets an upper-tail p-value of 1; with ``signed=True`` it is tested as a weight of
 0), and the ECM raises a count below 1.5 to 1.
 :func:`~nx_backbone.mdl_backbone` takes the same ``unit=`` and rounds as the
 ECM does, with the same warning.
@@ -384,7 +384,3 @@ Not offered
 - **Arbitrary share distributions in the disparity filter**, such as a
   Beta(:math:`c`, :math:`d`) with :math:`d \neq (k-1)c`: shares of
   exchangeable edges must have mean :math:`1/k`.
-
-Still open (issue `#55 <https://github.com/brianckeegan/nx-backbone/issues/55>`_):
-a continuous-weight ECM, an overdispersed (beta-binomial) marginal likelihood
-filter, and user-supplied weight distributions for GloSS.
