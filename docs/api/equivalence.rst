@@ -12,4 +12,6 @@ return the class of every node. :func:`~nx_backbone.coarsen_graph` merges the cl
 
 .. autofunction:: automorphic_equivalence
 
+.. autofunction:: regular_equivalence
+
 .. autofunction:: structural_equivalence

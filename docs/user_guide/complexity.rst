@@ -664,6 +664,10 @@ Equivalence
      - ``O((n + m) r)``
      - ``O(n + m)``
      - For r rounds of color refinement and small symmetries; other networks need a search, which stops after a limit. With n_groups = k: O((n + m) k + n k^2) time and O(n k) space.
+   * - ``regular_equivalence``
+     - ``O(r m log m)``
+     - ``O(n + m)``
+     - For r rounds. With n_groups = k: O(n m) time without weights, O(m^2) with weights, and O(n^2) space; method='shares' takes O((n + m) k + n k^2) time and O(n k) space.
    * - ``structural_equivalence``
      - ``O(n + m log m)``
      - ``O(n + m)``
