@@ -1,27 +1,38 @@
 Your Data
 =========
 
-Most methods take a NetworkX graph whose edges have a positive ``"weight"``. This page
-makes one from a table, a matrix, repeated events, correlations, or several networks of
-the same nodes. For two kinds of nodes, see :doc:`../tutorials/bipartite_backbone`; for
-networks over time, :doc:`temporal`.
+Before you can extract a backbone, your data have to become a network. Most methods in this
+package take a NetworkX graph in which every edge has a positive number called ``"weight"``.
+This page shows how to get there from the forms that data usually come in: a table, a matrix,
+a log of events, correlations, or several networks of the same nodes.
+
+Two kinds of data have pages of their own. If you have two kinds of nodes, such as people and
+the events they went to, see :doc:`../tutorials/bipartite_backbone`. If you know when each
+edge was seen, see :doc:`temporal`.
 
 What a weight must be
 ---------------------
 
-- **Higher means stronger.** Turn a distance or a cost into a strength first, for
-  example with :func:`~nx_backbone.transform_weights`.
-- **Positive.** Leave out pairs that never met instead of giving them a weight of 0.
-  Most methods refuse negative weights.
-- **A count of events, for some tests.** Trips, messages and shared papers are counts.
-  :doc:`choosing_method` says which tests are made for counts only, and
-  :doc:`weight_transforms` what the unit does.
+A weight says how strong an edge is. The methods rely on three things, and a mistake in any
+of them gives you a backbone that looks fine and is wrong.
+
+- **Higher means stronger.** Trips, calls and hours together work as they are. Distances and
+  costs do not, because there a *low* number means a close pair. Turn them into strengths
+  first, for example with :func:`~nx_backbone.transform_weights`.
+- **Weights are positive.** If two people never met, leave their edge out. An edge with a
+  weight of 0 is still an edge, so the two would count as neighbors. Most methods also refuse
+  negative weights.
+- **Some tests need counts.** The number of trips, messages or shared papers is a count: you
+  could list the events one by one. A price or a similarity is not. :doc:`choosing_method` says
+  which tests are made for counts only, and :doc:`weight_transforms` explains why it matters
+  whether you count minutes or hours.
 
 A table of edges
 ----------------
 
-:func:`~nx_backbone.to_graph` reads a pandas ``DataFrame`` with a row for each pair of
-nodes. Name the columns::
+This is the most common case: a file with a row for each pair of nodes and a column for the
+weight. :func:`~nx_backbone.to_graph` reads it from a pandas ``DataFrame``. Tell it which
+columns hold what::
 
     import networkx as nx
     import nx_backbone as nb
@@ -33,18 +44,21 @@ nodes. Name the columns::
     )                                    # or pd.read_csv("trips.csv")
     G = nb.to_graph(edges, source="from", target="to", weight="trips")
 
-The edges keep the name of the column, so tell each method which attribute to read::
+The edges keep the name of your column, here ``"trips"``, so tell each method to read that one::
 
     scored = nb.disparity_filter(G, weight="trips")
     backbone = nb.threshold_filter(scored, "disparity_pvalue", 0.3)
     nx.to_pandas_edgelist(backbone, source="from", target="to")
 
-:func:`~networkx.convert_matrix.to_pandas_edgelist` returns a table again, with a column
-for the weight and one for each score. For a directed graph, pass ``directed=True``.
+The last line turns the backbone into a table again, with a column for the weight and one for
+each score, which you can save as a file. (The cutoff of 0.3 is only there because this example
+has four edges. With real data, start at 0.05.) If the order matters, as in flights *from* one
+city *to* another, pass ``directed=True`` to :func:`~nx_backbone.to_graph`.
 
-**Each pair may appear only once.** If your table has a row per event, add the rows
-first. In an undirected graph, a–b and b–a are the same pair, so put the two names in
-order before that::
+**Each pair may appear only once.** Raw data often have a row per event instead: one row for
+each trip. Then you have to count the rows of each pair first. In an undirected network there
+is a trap here, because "a to b" and "b to a" are the same pair but look like two. Put the two
+names of each row in alphabetical order before you count::
 
     log = pd.DataFrame({"from": ["a", "b", "a"], "to": ["b", "a", "c"]})
     log["trips"] = 1
@@ -53,44 +67,61 @@ order before that::
 
 .. page-figure:: your_data/log-to-graph
 
-Edges in a Python list work without pandas, as tuples of the two ends and the weight::
+If you do not use pandas, a Python list works too. Write each edge as a tuple of its two ends
+and the weight::
 
     G = nb.to_graph([("a", "b", 2), ("a", "c", 1)])
 
 An adjacency matrix
 -------------------
 
-:func:`~nx_backbone.to_graph` also reads a NumPy array or a SciPy sparse matrix. Name
-the rows and columns with ``nodelist``. A matrix as plain Python data is a list of lists,
-not of tuples. An undirected graph needs a symmetric matrix.
+In an adjacency matrix, the number in row *i* and column *j* is the weight of the edge between
+nodes *i* and *j*. :func:`~nx_backbone.to_graph` reads one from a NumPy array or a SciPy sparse
+matrix. A matrix has no names in it, so pass them as ``nodelist``, in the order of the rows::
+
+    import numpy as np
+
+    matrix = np.array([[0, 2, 1],
+                       [2, 0, 0],
+                       [1, 0, 0]])
+    A = nb.to_graph(matrix, nodelist=["a", "b", "c"])  # a-b: 2, a-c: 1
+
+An undirected graph needs a symmetric matrix, as here: the weight from a to b is also the
+weight from b to a. You can also pass plain Python data, but then write the matrix as a list of
+lists. A list of tuples is read as a list of edges.
 
 In one call
 -----------
 
-:func:`~nx_backbone.backbone_from_weighted` and
-:func:`~nx_backbone.backbone_from_unweighted` take a table or a matrix, score it and
-filter it::
+Once you know which method and cutoff you want, you do not have to write out every step.
+:func:`~nx_backbone.backbone_from_weighted` takes the table or the matrix, scores the edges and
+filters them. :func:`~nx_backbone.backbone_from_unweighted` does the same for networks without
+weights::
 
     backbone = nb.backbone_from_weighted(
         edges, source="from", target="to", weight="trips", alpha=0.3
     )
 
-:func:`~nx_backbone.backbone` does the same for all kinds of data. When no ``method`` is
-given, it treats a ``DataFrame`` with the ``source`` and ``target`` columns, or a list of
-tuples, as a table of edges, and any other matrix as a bipartite incidence matrix, with agents as rows. Name a
-weighted or unweighted method to read a matrix as an adjacency matrix.
+:func:`~nx_backbone.backbone` goes one step further and accepts every kind of data. Without a
+``method``, it has to guess what you gave it. It reads a list of tuples, or a ``DataFrame`` with
+the ``source`` and ``target`` columns, as a table of edges. It reads any other matrix as a
+bipartite incidence matrix, in which the rows are people and the columns are events, for
+example. If yours is an adjacency matrix, name a weighted or unweighted method.
 
-Single methods such as :func:`~nx_backbone.disparity_filter` take graphs only, as
-NetworkX functions do: convert once, and use the graph with as many methods as you like.
-Bipartite functions are the exception (see :doc:`../api/bipartite`).
+Single methods such as :func:`~nx_backbone.disparity_filter` take graphs only, as the functions
+of NetworkX do. Convert your data once, and use the graph with as many methods as you like.
+Only the correlation filters below and the bipartite functions (:doc:`../api/bipartite`) take a
+matrix directly.
 
 Repeated edges in a multigraph
 ------------------------------
 
-A ``MultiGraph`` with parallel edges becomes a weighted graph with
-:func:`~nx_backbone.multigraph_to_weighted`, which counts the edges of each pair, adds
-their weights (``aggregate="sum"``), or counts distinct kinds of edges
-(``edge_type_attr=``). :func:`~nx_backbone.backbone_from_weighted` does this by itself::
+In a NetworkX ``MultiGraph``, two nodes can have several edges, for example one for each email
+between them. The methods need one edge with one weight.
+:func:`~nx_backbone.multigraph_to_weighted` combines them, and you choose how: it counts the
+edges of each pair, adds up their weights (``aggregate="sum"``), or counts how many different
+kinds of edges there are (``edge_type_attr=``), so that a pair who email, call and meet gets a
+weight of 3::
 
     weighted = nb.multigraph_to_weighted(MG, edge_type_attr="edge_type")
 
@@ -101,19 +132,23 @@ A correlation matrix
 
 .. seealso:: :ref:`tutorial-correlation-networks`, a narrative tutorial that tests each step on series with a known answer.
 
-A correlation matrix links every pair of variables, and entries measured from
-few observations are partly noise.
-:func:`~nx_backbone.correlation_filter` (MacMahon & Garlaschelli, 2015)
-removes the noise that random-matrix theory predicts for the number of
-observations, and by default the global mode that moves all variables together.
+If you compute the correlation between every two stocks, brain regions or survey questions, you
+get a network in which every pair is linked. Many of these correlations are small and come from
+noise: with few observations, two series that have nothing to do with each other still
+correlate a little.
+
+:func:`~nx_backbone.correlation_filter` (MacMahon & Garlaschelli, 2015) takes this noise out. It
+uses a result from random-matrix theory, which predicts how large the correlations of pure noise
+get for your number of observations. By default it also removes the *global mode*, the part of
+the movement that all variables share, such as the whole stock market going up on the same day.
 
 How the method decides, on a small example:
 
 .. method-steps:: correlations
 
-It returns a dense graph whose weights are the filtered correlations, positive
-or negative. They are not significance scores, so continue with a sparsifier
-rather than a p-value cut::
+The result still has an edge for almost every pair, with a weight that can be positive or
+negative. These weights are not p-values, so do not cut them at 0.05. Continue with a method that
+keeps the strongest edges::
 
     import numpy as np
 
@@ -129,56 +164,67 @@ rather than a p-value cut::
     H = nb.triangulated_maximally_filtered_graph(G)
     backbone = nb.boolean_filter(H, "tmfg_keep")
 
-The noise bound assumes independent observations and more observations than
-variables. Autocorrelated series produce spurious structure; the function's
-Notes measure how much. If you do not expect a factor common to all variables,
-pass ``remove_global_mode=False``; otherwise the largest group is removed in its
-place. Under a very strong global mode, weak groups can disappear, so compare
-with the same sparsifier on the raw matrix.
+Three things to know before you rely on it:
+
+- The prediction of the noise assumes that the observations are independent, and that you have
+  more observations than variables. In a time series, today's value often resembles
+  yesterday's. Such series look correlated when they are not, and the Notes of the function
+  measure how much.
+- Removing the global mode makes sense only if something moves all variables. If nothing does,
+  pass ``remove_global_mode=False``. Otherwise the function removes the largest group in its
+  place.
+- If the common movement is very strong, it can hide weak groups. Run the same steps on the raw
+  matrix as well and compare.
+
 
 .. _workflow-partial-correlations:
 
 Partial correlations
 --------------------
 
-Two variables can be correlated only because others link them. The edges
-around a strong edge in a correlation network are often of this kind.
-:func:`~nx_backbone.partial_correlation_filter` replaces each correlation by
-what is left of it with all other variables held fixed. It returns a dense
-graph whose weights are partial correlations, positive or negative. They are
-not significance scores, so continue with a sparsifier as above::
+Ice cream sales and swimming accidents are correlated because both go up on hot days, not
+because one leads to the other. In a correlation network, many edges are of this kind: A and C
+are linked only because each of them is linked to B.
+
+A partial correlation is what is left of a correlation when all other variables are held fixed.
+:func:`~nx_backbone.partial_correlation_filter` computes it for every pair. As above, the result
+is a dense graph with positive and negative weights that are not p-values, so continue by
+keeping the strongest edges::
 
     G = nb.partial_correlation_filter(C, n_observations=X.shape[1])
 
-The number of observations sets a ridge penalty, which keeps the result stable
-when observations are few; pass ``ridge=`` to choose it yourself. Pass the full
-matrix, not a graph or a thresholded matrix: a missing correlation is unknown,
-not zero. With fewer than about three observations per variable, expect little
-or no gain over the plain correlations, and compare the two.
+Pass the full matrix, not a graph or a matrix from which you already dropped small values. The
+method needs every correlation, and a missing one is unknown, not zero.
+
+Partial correlations need more data than plain ones. The method adds a penalty (a *ridge*
+penalty) that keeps the result stable when there are few observations, and sets its size from
+``n_observations``; pass ``ridge=`` to choose it yourself. With fewer than about three
+observations per variable, expect little or no gain, and compare with the plain correlations.
+
 
 .. _workflow-layers:
 
 Several networks of the same nodes
 ----------------------------------
 
-You may have one network per year, place or kind of tie, and want one backbone
-from all of them. **If the weights are in the same unit, add the networks and
-test once.** This finds more than testing each network and combining the
-p-values, because an edge that is slightly too heavy in every layer is clearly
-too heavy in the sum::
+You may have one network per year, per place, or per kind of relation, and want a single
+backbone from all of them. These networks are called *layers*.
+
+**If the weights are in the same unit, add the layers and test once.** Suppose two people talk
+slightly more than expected in each of four years. No single year is convincing, but the sum of
+all four can be. Adding the layers therefore finds more than testing each one::
 
     # layers: a dict of graphs, one per layer, for example {2023: G1, 2024: G2}
     total = nb.flatten_temporal(layers)      # adds the weights of each pair
     scored = nb.marginal_likelihood_filter(total)
 
-For the parallel edges of a multigraph, use
-``nb.multigraph_to_weighted(MG, aggregate="sum")``. Convert the weights to one
-unit first (hours and minutes, for example): in a raw sum, the layer with the
-largest numbers dominates.
+Convert the weights to one unit first. If one layer counts hours and another minutes, the
+minutes are sixty times as large and decide the sum. (For the parallel edges of a multigraph,
+use ``nb.multigraph_to_weighted(MG, aggregate="sum")``.)
 
-If there is no common unit (calls and euros), score each layer with the method
-and the ``unit=`` that suit it, and combine the p-values of each pair with
-SciPy's :func:`~scipy.stats.combine_pvalues`::
+**If there is no common unit, combine the p-values.** You cannot add calls and euros. Score each
+layer with the method and the ``unit=`` that suit it, which gives each pair one p-value per
+layer. SciPy's :func:`~scipy.stats.combine_pvalues` then turns them into one::
 
     from scipy.stats import combine_pvalues
 
@@ -197,12 +243,12 @@ SciPy's :func:`~scipy.stats.combine_pvalues`::
         combined, "combined_pvalue", 0.05, mtc="bh", n_tests=pairs
     )
 
-The table shows simulated networks of 100 nodes with four layers and 50 pairs
-that are five times as heavy as expected in every layer. The filter is
-:func:`~nx_backbone.marginal_likelihood_filter`, with the Benjamini-Hochberg
-correction over all pairs at 10%. Each cell gives the percentage of the planted
-pairs found, and in parentheses the percentage of the kept edges that are false
-(means of 20 simulations):
+How well does this work? The table comes from simulated networks, in which the right answer is
+known. Each has 100 nodes, four layers, and 50 pairs that were made five times as heavy as
+expected in every layer. The filter is :func:`~nx_backbone.marginal_likelihood_filter`, with the
+Benjamini-Hochberg correction over all pairs at 10%. In each cell, the first number is the
+percentage of the 50 pairs that were found. The number in parentheses is the percentage of the
+kept edges that are false. Both are means of 20 simulations:
 
 .. list-table::
    :header-rows: 1
@@ -239,19 +285,21 @@ pairs found, and in parentheses the percentage of the kept edges that are false
      - 3 (0)
      - 4 (4)
 
-- **Fisher's method** rewards evidence spread over layers. Use
-  ``method="tippett"``, which looks only at the smallest p-value, to find pairs
-  that stand out in a single layer. Heard and Rubin-Delanchy (`2018
-  <https://doi.org/10.1093/biomet/asx076>`__) show which method is best for
-  which kind of evidence.
-- **Do not use** ``method="stouffer"`` **when pairs are absent from some
-  layers**: one p-value of 1 makes the combined p-value 1, however strong the
-  other layers are.
-- **The layers must be independent observations.** If they record the same
-  events (a call log and the billing data made from it), neither adding nor
-  Fisher's method is valid, as the last row shows: use one of the layers.
-- P-values of counts are discrete, and combining them is stricter than the level
-  you choose. That is part of the reason why it finds less than adding does.
+Read the first row across: adding the layers finds 41% of the pairs, Fisher's method 29%, and a
+single layer 3%. The second and the last row show what goes wrong when the advice is ignored,
+because there most of the kept edges are false. Four conclusions:
+
+- **Fisher's method** suits evidence that is spread over the layers. If you look for pairs that
+  stand out in a single layer, use ``method="tippett"``, which looks only at the smallest
+  p-value. Heard and Rubin-Delanchy (`2018 <https://doi.org/10.1093/biomet/asx076>`__) show
+  which method is best for which kind of evidence.
+- **Do not use** ``method="stouffer"`` **when pairs are absent from some layers.** One p-value of
+  1 makes the combined p-value 1, however strong the other layers are.
+- **The layers must be independent observations.** A call log and the bill made from it record
+  the same calls. Counting them twice makes the evidence look twice as strong, so neither
+  adding nor Fisher's method is valid. Use one of the layers.
+- P-values of counts can take only certain values, and combining them is stricter than the
+  level you choose. That is part of the reason why it finds less than adding does.
 
 To ask instead which edges are in the backbone of *every* layer, use
 :func:`~nx_backbone.consensus_backbone`; for layers in time order, see

@@ -1,24 +1,28 @@
 Choosing a Method
 =================
 
-This page leads to one method to try first. If you have a network with positive weights,
-start with the first table, which goes by what you want from the backbone. Correlations,
-two kinds of nodes, edges without weights and other data are in the second. The sections
-after that give the reasons, and say when to use something else.
+With several dozen methods to choose from, it is hard to know where to begin. This page leads you
+to one method to try first. You need to know two things: what kind of data you have, and what
+the backbone is for.
+
+If you have a network with positive weights, use the first table below, which goes by your goal.
+If you have something else, such as correlations, two kinds of nodes, or edges without weights,
+use the second. The later sections give the reasons and say when another method is better. If
+words such as *null model* are new to you, read :doc:`../concepts` first.
 
 Decision guide
 --------------
 
-The chart is a starting point, with one method for each case. The tables below have more,
-and say when to use them. It ends with a graph with scores;
-:doc:`/auto_examples/start_here/plot_backbone_lifecycle` shows how to go on.
+The chart gives one method for each case. The tables below have more, and say when to use them.
+The chart ends with a graph that has scores;
+:doc:`/auto_examples/start_here/plot_backbone_lifecycle` shows how to go on from there.
 
 .. flow-chart:: choose
 
 A weighted network: what do you want?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-One kind of node, and edges with a positive weight. If you have no goal in mind yet,
+You have one kind of node, and edges with a positive weight. If you have no particular goal yet,
 take the first row.
 
 .. list-table::
@@ -58,7 +62,7 @@ take the first row.
 Other data
 ~~~~~~~~~~
 
-These need a step or a method of their own first.
+These kinds of data need one more step first, or a method made for them.
 
 .. list-table::
    :header-rows: 1
@@ -104,7 +108,8 @@ These need a step or a method of their own first.
 Five methods on one network
 ---------------------------
 
-Each method answers a different question, so each keeps different edges of the same network:
+Each method answers a different question, so each keeps different edges of the same network. In
+these drawings, look for an edge that one method keeps and another drops, and work out why:
 
 .. method-steps:: compare
 
@@ -116,7 +121,10 @@ drawings, or says it in short.
 Two kinds of nodes
 ------------------
 
-Decide first whether the backbone should have one kind of node or both.
+Your network links two kinds of nodes, such as students and courses. Decide first what the
+backbone should show. Should it link students to each other, because they take the same
+courses? Then it has one kind of node. Or should it still show who takes what, only with
+fewer edges or nodes? Then it has both.
 
 .. flow-chart:: two-mode
 
@@ -145,9 +153,10 @@ Decide first whether the backbone should have one kind of node or both.
      - :func:`~nx_backbone.disparity_filter`, or a structural method such as
        :func:`~nx_backbone.maximum_spanning_tree_backbone`.
 
-Scores that count shared neighbors, such as :func:`~nx_backbone.jaccard_backbone`, need
-``sides=`` here, because a person and an event never share a neighbor. They then find the
-edges inside groups (:ref:`two-mode-neighbor-scores`). The tutorial
+Scores that count shared neighbors, such as :func:`~nx_backbone.jaccard_backbone`, need one more
+argument here. A student's neighbors are courses and a course's neighbors are students, so the
+two never share one. With ``sides=``, the scores compare in a way that works for two kinds of
+nodes, and then find the edges inside groups (:ref:`two-mode-neighbor-scores`). The tutorial
 :doc:`../tutorials/bipartite_backbone` has an example of each row, and
 :ref:`a list of the methods that work <two-mode-which-methods>`.
 
@@ -156,9 +165,10 @@ edges inside groups (:ref:`two-mode-neighbor-scores`). The tutorial
 Choosing a statistical method
 -----------------------------
 
-A significance test compares each weight with a :term:`null model`, a random version of
-the network, so what its :term:`p-value` means depends on that model. Choose the question
-first:
+A significance test asks whether a weight could have come about by chance. "By chance" can mean
+many things, and each test makes it precise with its own :term:`null model`, a random version of
+the network. A small :term:`p-value` therefore means something different in each test. Choose the
+question first, and the test follows from it:
 
 .. list-table::
    :header-rows: 1
@@ -192,38 +202,47 @@ first:
 Is the network sparse?
 ~~~~~~~~~~~~~~~~~~~~~~
 
-In most networks, most pairs of nodes have no edge at all (they are
-:term:`sparse <sparse network>`), and this decides which p-values you can use as they are.
+In a school with 1,000 students, each student may talk to 20 others. That leaves 979 with whom
+they have no edge. Most real networks are like this: they are :term:`sparse <sparse network>`.
+It decides which p-values you can use as they are.
 
-The disparity filter looks only at the edges that exist. The marginal likelihood,
-noise-corrected, hypergeometric, covariate and ECM filters give the probability of
-a weight over **all pairs of nodes**. In a sparse network an edge is
-rare in itself, so nearly every edge gets a small p-value, whatever its weight. In
-simulated networks of 150 nodes with nothing to find, ``ecm_pvalue < 0.05`` kept
-76% of the edges at a mean degree of 3, and still 19% at a mean degree of 30; the
-disparity filter kept 5%.
+The disparity filter looks only at the edges that exist, so nothing changes for it. The marginal
+likelihood, noise-corrected, hypergeometric, covariate and ECM filters work differently. Their null
+models spread the weight over **all pairs of nodes**, those with an edge and those without. In a
+sparse network there are so many pairs that each expects a weight close to 0. Then almost
+any edge is a surprise, and gets a small p-value for no other reason than that it exists.
 
-With these methods, count every pair as a test::
+You can see the size of the problem in simulated networks with nothing to find. In networks of
+150 nodes, ``ecm_pvalue < 0.05`` should keep about 5% of the edges. It kept 76% at a mean degree of
+3, and still 19% at a mean degree of 30. The disparity filter kept 5%.
+
+The remedy is to correct for the number of tests, and to count every pair as a test, not only the
+pairs with an edge::
 
     n = G.number_of_nodes()
     pairs = n * (n - 1) // 2                  # n * (n - 1) if directed
     H = nb.marginal_likelihood_filter(G)
     backbone = nb.threshold_filter(H, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs)
 
-In a dense network this makes little difference. In a sparse one it costs
-:term:`power` and can leave nothing; then use the disparity filter instead. The
-correction does not repair a null model that does not fit. The tutorial's
-section on :ref:`sparse-networks` shows both sides in figures.
+In a dense network this makes little difference. In a sparse one it has a price: the test loses
+:term:`power`, and may find nothing at all. In that case use the disparity filter. The
+correction also cannot repair a null model that does not fit, which is the topic of the next
+section. The tutorial's section on :ref:`sparse-networks` shows both sides in figures.
 
 .. _choosing-null-fits:
 
 Does the null model fit?
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
-The marginal likelihood filter assumes that weights count independent events. Few
-real counts do: messages come in threads, and people repeat their trips. The table shows
-what happens then, for simulated networks of 150 nodes in which 25 edges were made
-six times as heavy, with the correction above at 10% (12 networks per number):
+The marginal likelihood filter assumes that weights count independent events, like the rolls of
+a die. Few real counts are like that. One message leads to a reply, and a person who takes the bus
+on Monday takes it again on Tuesday. Events then come in bursts, and large weights are more common
+than the null model expects.
+
+The table shows what this does. The networks are simulated, with 150 nodes, and 25 of their edges
+were made six times as heavy, so those are the ones to find. The correction is the one above, at
+10%, so at most about 10% of the kept edges should be false. There are 12 networks behind
+each number:
 
 .. list-table::
    :header-rows: 1
@@ -242,13 +261,18 @@ six times as heavy, with the correction above at 10% (12 networks per number):
      - 85% / 94%
      - 39% / 22%
 
-The disparity filter, corrected over the edges at the same 10%, kept 0% to 9%
-false edges in all six settings, but found only 1% to 26% of the heavy ones. Check
-the null with :func:`~nx_backbone.check_null` (:ref:`check-null`), and use the test with
-more power only if the null fits.
-:ref:`cv-null` works through an example where it does not, and shows that
-``covariate_filter(G, {})``, which estimates how much the events come in bursts, then
-keeps almost nothing: neither the noise nor the planted edges.
+In the first row, the null fits, and the test keeps its promise. In the second, at a mean degree of
+25, two thirds of the edges it keeps are false. In the third it is almost all of them, and it
+keeps many edges even when there is nothing to find.
+
+The disparity filter, corrected over the edges at the same 10%, is safer but finds less. It kept 0%
+to 9% false edges in all six settings, but found only 1% to 26% of the heavy ones. So check the
+null model with :func:`~nx_backbone.check_null` (:ref:`check-null`), and use the test with more
+power only if the null fits.
+
+:ref:`cv-null` works through an example where it does not. There, ``covariate_filter(G, {})``
+estimates how much the events come in bursts and allows for it. It then keeps almost nothing:
+neither the noise nor the planted edges.
 
 When another test is better
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -270,21 +294,23 @@ When another test is better
   :func:`~nx_backbone.glab_filter` tests each edge's share of its nodes' shortest
   paths.
 
-The tutorial :ref:`tutorial-statistical-nulls` runs several of them on one network
-and shows what each choice does. If you already know why some edges are heavy, such as
-groups or distance, :ref:`tutorial-adapting-nulls` shows how to build that into the null
-model.
+The tutorial :ref:`tutorial-statistical-nulls` runs several of these tests on one network and shows
+what each choice does. You may already know why some edges are heavy, for example because two
+people are in the same group or live close to each other. :ref:`tutorial-adapting-nulls` shows how
+to build that into the null model.
 
 .. _choosing-survive:
 
 What must survive?
 ------------------
 
-Every sparser network keeps some properties and loses others. Each of these methods is
-made to keep a certain property. None of them tests significance or separates signal
-from noise. :doc:`/auto_examples/what_survives/plot_what_survives` measures how well they
-do it, compared with keeping the heaviest edges. If particular edges must stay, no method
-does that for you: :ref:`workflow-required-edges` shows how to check and add them.
+Take edges away from a network, and something about it changes. You can choose what does not. Each
+of these methods is made to preserve one property, and lets others go. None of them tests
+significance, so none can tell you which edges are noise.
+
+:doc:`/auto_examples/what_survives/plot_what_survives` measures how well they do it, compared with
+simply keeping the heaviest edges. If particular edges must stay, no method does that for you:
+:ref:`workflow-required-edges` shows how to check and add them.
 
 .. list-table::
    :header-rows: 1
@@ -333,9 +359,10 @@ does that for you: :ref:`workflow-required-edges` shows how to check and add the
 How many edges to keep
 ----------------------
 
-The table lists what can set the size of a backbone. Say which one you used.
-:doc:`/auto_examples/backbone_size/plot_backbone_size` tries them all on one
-network, and on networks with nothing to find.
+Should a backbone have 50 edges or 500? There is no true size, but there are reasons for one. The
+table lists four, and what each allows you to say about the result. Name yours in your report.
+:doc:`/auto_examples/backbone_size/plot_backbone_size` tries them all on one network, and on
+networks with nothing to find.
 
 .. list-table::
    :header-rows: 1
@@ -368,9 +395,9 @@ To see which kept edges hang on a few events, use
 My backbone is empty, or keeps almost everything
 ------------------------------------------------
 
-First print ``backbone.number_of_edges()``. Nodes without edges stay in the graph, so a
-backbone can have many nodes and still be empty. The numbers below are for
-*Les Misérables* (77 nodes, 254 edges).
+Both are common, and usually have one of a few causes. First print
+``backbone.number_of_edges()``. Nodes without edges stay in the graph, so a backbone can have many
+nodes and still be empty. The numbers below are for *Les Misérables* (77 nodes, 254 edges).
 
 It is empty, or almost
 ~~~~~~~~~~~~~~~~~~~~~~
@@ -380,9 +407,10 @@ It is empty, or almost
   enough to be called significant. You can report the backbone without a correction as a
   description, or use a method that makes no claim about significance, such as
   :func:`~nx_backbone.fraction_filter`.
-- **The nodes have few edges.** For the disparity filter, an edge must carry 95% of the
+- **The nodes have few edges.** Someone with two friends has to split their time between two
+  people, and even a split of 80 to 20 is no surprise. For the disparity filter, an edge must carry 95% of the
   weight of a node with two edges to pass at 0.05, 78% with three edges, and 53% with
-  five. A node with one edge says nothing. If most nodes have only a few edges, choose a
+  five. A node with one edge says nothing at all. If most nodes have only a few edges, choose a
   method from `What must survive?`_ instead.
 - **The weights are shares or have a large unit.** Tests for counts read a weight of 0.2
   as a fifth of an event, so nothing can stand out. Give them the counts, or use the
@@ -412,9 +440,10 @@ It keeps almost everything
 It falls into pieces
 ~~~~~~~~~~~~~~~~~~~~
 
-Significance tests do not promise a connected backbone. If you need one, add the edges
-of a maximum spanning tree. They are there for the connection, not because they are
-significant, so say so when you report the backbone::
+A significance test looks at one edge at a time and does not know whether the network stays
+connected. If you need a connected backbone, for example to compute distances, add the edges of a
+maximum spanning tree. They are there for the connection, not because they are significant, so
+say so in your report::
 
     tree = nb.boolean_filter(nb.maximum_spanning_tree_backbone(G), "mst_keep")
     connected = nx.compose(tree, backbone)
@@ -424,12 +453,17 @@ The 24 edges of the marginal likelihood filter then become 81.
 Method comparison table
 -----------------------
 
-The tables list all methods by what they keep. **Weights** says what a method
-reads from them: *any* positive weights, where a change of unit leaves the order
-of the edges as it is; *counts* of events, where it does not (see ``unit=`` in
-:doc:`weight_transforms`); only their *order*; or *none*. **Connected** says whether nodes that are connected
-in the network always stay connected. :doc:`workflow` names the attribute that
-each method adds.
+Use these tables to look up a method, not to choose one. They list all methods by what they keep.
+The other columns:
+
+- **Weights** says what a method reads from them. *Any*: all positive weights work, and a change
+  of unit does not change the order of the edges. *Counts*: the weights must count events, and
+  the unit matters (see ``unit=`` in :doc:`weight_transforms`). *Order*: only which weight is
+  larger. *None*: weights are ignored.
+- **Directed** says whether it takes a directed graph.
+- **Connected** says whether nodes that are connected in the network always stay connected.
+
+:doc:`workflow` names the attribute that each method adds.
 
 Most of these methods also work in a network with two kinds of nodes, such as people and
 events, without a projection. Tests for counts and scores that count shared neighbors need
