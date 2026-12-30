@@ -1,8 +1,9 @@
 How Long It Takes
 =================
 
-Most methods finish in seconds on networks of thousands of nodes. The first
-table lists the slow ones.
+Most methods finish in seconds on networks with thousands of nodes, so you can usually ignore this
+page. Read it if your network is large, or if a call does not come back. The first table lists the slow
+methods and what makes them slow. The long tables after it are for reference.
 
 Which methods are slow
 ----------------------
@@ -42,17 +43,25 @@ Which methods are slow
      - They repeat a random step many times. Fewer repetitions are faster and less
        precise. Link reliability took 100 seconds for 2,000 nodes.
 
-The times are single measurements quoted in the functions' documentation. For
-measured times on growing networks, and what to do when one is too slow, see
-:doc:`/auto_examples/r_and_scale/plot_scaling_up`; for running some methods in
-parallel, see :doc:`backends`.
+The times are single measurements from the functions' documentation, and yours will differ. For
+measured times on growing networks, and what to do when a method is too slow, see
+:doc:`/auto_examples/r_and_scale/plot_scaling_up`. For running some methods in parallel, see
+:doc:`backends`.
 
 .. page-figure:: complexity/growth
 
-The tables below give the class of every function, as its documentation does.
-Notation: n = number of nodes, m = number of edges, n_a = agents, n_f = artifacts,
+How to read the tables below
+----------------------------
+
+The tables say how the time and the memory of every function grow with the size of the network, in *big
+O* notation. ``O(n + m)`` means that the time grows in proportion to the number of nodes and edges:
+twice the network, twice the time. ``O(n^2)`` means that twice the nodes take four times as long, and
+``O(n^3)`` eight times. The notation leaves out constant factors, so it tells you how one method
+grows, not which of two methods is faster on your network.
+
+The letters mean: n = number of nodes, m = number of edges, n_a = agents, n_f = artifacts,
 e_b = bipartite edges, I = iterations, T = trials; for temporal networks,
-S = snapshots, B = bins. Elsewhere, the notes of a row say what its other letters mean.
+S = snapshots, B = bins. Where a row uses other letters, its notes explain them.
 
 Statistical
 -----------

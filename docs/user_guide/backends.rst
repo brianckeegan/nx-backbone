@@ -1,18 +1,21 @@
 Backends
 ========
 
-NetworkX can hand an algorithm to a *backend*, a separately installed package
-such as `nx-parallel <https://github.com/networkx/nx-parallel>`_ (multicore
-CPU) or `nx-cugraph <https://github.com/rapidsai/nx-cugraph>`_ (NVIDIA GPU),
-through its dispatch mechanism (``nx._dispatchable``). See NetworkX's
-`backends guide <https://networkx.org/documentation/stable/reference/backends.html>`_
-for how backends are installed and configured.
+This page is for people who already use a NetworkX backend, or who have a machine with many
+processors. For everyone else, the package works without any of it.
+
+A *backend* is a separate package that runs NetworkX algorithms in a faster way: `nx-parallel
+<https://github.com/networkx/nx-parallel>`_ on several processor cores at once, or `nx-cugraph
+<https://github.com/rapidsai/nx-cugraph>`_ on an NVIDIA graphics card. You keep calling the same
+functions, and NetworkX hands the work to the backend. This is called *dispatching*. NetworkX's
+`backends guide <https://networkx.org/documentation/stable/reference/backends.html>`_ explains how to
+install and configure them.
 
 What is dispatchable
 --------------------
 
-Every function that takes a graph and returns a scored copy of it is
-dispatchable, as NetworkX's own algorithms are:
+A function that NetworkX can hand over is called dispatchable. Here these are all functions that take
+a graph and return a scored copy of it:
 
 - statistical scorers (``disparity_filter``, ``noise_corrected_filter``,
   ``marginal_likelihood_filter``, ``hypergeometric_filter``,
@@ -33,14 +36,15 @@ because NetworkX keeps one registry of names for all packages:
 ``adamic_adar_index`` and ``resource_allocation_index`` are already NetworkX
 link-prediction functions, which nx-parallel implements.
 
-The other functions are not dispatchable. The bipartite functions accept
-incidence matrices as well as graphs, ``to_graph``, ``correlation_filter`` and
-``partial_correlation_filter`` take matrices, the hypergraph functions take
-lists of hyperedges, the evaluation measures and ``select_threshold`` return
-numbers,
-``bootstrap_support`` takes another method as an argument (backends can still run
-that method), ``consensus_backbone`` takes any number of graphs, and the temporal functions
-take snapshots (several graphs) or a multigraph of events or spans.
+The other functions are not dispatchable, because dispatching needs a graph as the input:
+
+- the bipartite functions also accept incidence matrices, and ``to_graph``, ``correlation_filter``
+  and ``partial_correlation_filter`` take matrices;
+- the hypergraph functions take lists of hyperedges;
+- the evaluation measures and ``select_threshold`` return numbers;
+- ``bootstrap_support`` takes another method as an argument (backends can still run that method);
+- ``consensus_backbone`` takes any number of graphs;
+- the temporal functions take several graphs, or a multigraph of events or spans.
 
 Using a backend
 ---------------
@@ -87,13 +91,13 @@ if the graph has not been modified in place since; see
 Measured timings
 ----------------
 
-Since version 0.6.0, the methods that search shortest paths from every node do it with
-SciPy, on one CPU. ``scripts/benchmark_backends.py`` times three of them on a
-Barabási-Albert graph with 1,000 nodes and 2,991 integer-weighted edges (the
-seeded graph in ``benchmarks/benchmarks/_data.py``), with and without
-nx-parallel 0.4 in ``backend_priority``. Measured on 2026-12-28, in seconds: best of 3
-runs, Python 3.13, NetworkX 3.7, 4 CPUs, nx-parallel's default ``n_jobs=-1``. The first
-column is the code of version 0.5.0, which searched with NetworkX:
+On an ordinary computer, a backend is usually not worth the trouble. Since version 0.6.0, the methods that search
+shortest paths from every node do it with SciPy on one processor, and this was as fast as
+nx-parallel with four, or faster.
+
+The table shows three methods on a random network with 1,000 nodes and 2,991 edges, in seconds. The
+first column is the code of version 0.5.0, which searched with NetworkX. "Now" is the current code, and
+the last column is the same with nx-parallel in ``backend_priority``:
 
 ===========================  =====  =====  ===========
 Method                       0.5.0  Now    nx-parallel
@@ -105,10 +109,14 @@ Method                       0.5.0  Now    nx-parallel
 
 .. page-figure:: backends/timings
 
+``scripts/benchmark_backends.py`` measured this on 2026-12-28: best of 3 runs, Python 3.13, NetworkX
+3.7, 4 CPUs, nx-parallel 0.4 with its default ``n_jobs=-1``, on a Barabási-Albert graph with integer
+weights (the seeded graph in ``benchmarks/benchmarks/_data.py``).
+
 ``glab_filter``, ``metric_backbone`` and ``high_salience_skeleton`` always use SciPy, so a
-backend does not change them. The other two use a backend if you list one: with 3,000
+backend does not change them. The other two use a backend if you list one. With 3,000
 nodes, nx-parallel took 15 instead of 4.4 seconds for ``edge_betweenness_filter`` and 7.3
-instead of 4.4 for ``h_backbone``. A machine with many more CPUs, or a GPU, may still
+instead of 4.4 for ``h_backbone``. A machine with many more processors, or a graphics card, may still
 be faster with a backend. That has not been measured, so try both.
 
 The scores of a backend can differ in the last bits, because it adds them up in a
@@ -117,10 +125,10 @@ different order.
 Testing with a backend
 ----------------------
 
-The test suite can run under NetworkX's dispatch test harness, as NetworkX's
-own tests do. With ``nx_loopback``, the test backend that ships with
-NetworkX, every dispatchable call converts its input graphs, runs, and
-checks that the result equals the plain NetworkX result::
+This section is for people who develop a backend or this package. The test suite can run through
+NetworkX's dispatching, as NetworkX's own tests do. ``nx_loopback`` is a backend for tests that ships
+with NetworkX. With it, every call converts its input graphs, runs, and checks that the result equals
+the plain NetworkX result::
 
     NETWORKX_TEST_BACKEND=nx_loopback pytest --doctest-modules nx_backbone tests
 
