@@ -1247,12 +1247,20 @@ class TestAgentInference:
 
     def test_inference_connected_graph(self, bipartite_graph):
         # Without the attribute, the agents are the side that the first node is not on.
+        # That is a guess, so there is a warning.
+        kw = {"method": "fixedrow", "alpha": 1.0}
         assert next(iter(bipartite_graph)) == 1
-        H = nb.backbone_from_projection(bipartite_graph, method="fixedrow", alpha=1.0)
+        with pytest.warns(UserWarning, match="guessed: 3 .*'a'") as record:
+            H = nb.backbone_from_projection(bipartite_graph, **kw)
+        assert record[0].filename == __file__
         assert set(H) == {"a", "b", "c"}
         swapped = nx.Graph([(v, u) for u, v in bipartite_graph.edges()])
-        H = nb.backbone_from_projection(swapped, method="fixedrow", alpha=1.0)
+        with pytest.warns(UserWarning, match="guessed: 3 .*example 1,"):
+            H = nb.backbone_from_projection(swapped, **kw)
         assert set(H) == {1, 2, 3}
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            nb.backbone_from_projection(bipartite_graph, [1, 2, 3], **kw)
 
 
 # ---------------------------------------------------------------------------
