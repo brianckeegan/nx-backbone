@@ -102,7 +102,8 @@ These kinds of data need one more step first, or a method made for them.
        :doc:`../tutorials/unweighted_sparsification`.
    * - A network over time, or several networks of the same nodes
      - If the weights have the same unit, add the networks and go on as below
-       (:ref:`workflow-layers`). For questions about time itself, see
+       (:ref:`workflow-layers`). To find the edges that became stronger than in the steps
+       before, use :func:`~nx_backbone.increase_filter`. For other questions about time, see
        :doc:`temporal`.
 
 Five methods on one network

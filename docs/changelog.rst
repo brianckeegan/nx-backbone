@@ -17,14 +17,23 @@ What is likely to come next. The `open issues
 <https://github.com/brianckeegan/nx-backbone/issues>`_ are the complete list, and
 contributions are welcome. Please comment on an issue before you start one of the larger items.
 
+For version 1.2:
+
+- **Edges that became stronger** (`#490 <https://github.com/brianckeegan/nx-backbone/issues/490>`_):
+  :func:`~nx_backbone.increase_filter` compares every edge with its own past. It is done, see
+  *Unreleased* below.
+
+Without a version yet:
+
 - **A faster exact test** (`#448 <https://github.com/brianckeegan/nx-backbone/issues/448>`_), for
   :func:`~nx_backbone.statistically_validated_hypergraph` on large data.
 - **Extreme settings** (`#449 <https://github.com/brianckeegan/nx-backbone/issues/449>`_): :func:`~nx_backbone.mdl_hypergraph_backbone` with
   weights at ``gamma=1`` and at very small ``gamma``.
 
 One idea waits for a solution: ``poisson_lift_filter`` (`#75 <https://github.com/brianckeegan/nx-backbone/issues/75>`_), a filter for counts
-over time. It ranks bursts better than any function in the package, but its p-values fail when
-a node's heavy edge stops, or when counts vary more than a Poisson distribution allows.
+over time that come in bursts, such as messages. It ranks bursts better than the methods it was compared
+with, but its p-values fail when a node's heavy edge stops, or when counts vary more than a Poisson
+distribution allows. ``increase_filter`` solves the first problem, not the second.
 
 Tried and dropped
 ~~~~~~~~~~~~~~~~~
@@ -52,6 +61,14 @@ Unreleased
 ----------
 
 `Every commit since 1.1.0 <https://github.com/brianckeegan/nx-backbone/compare/v1.1.0...main>`__
+
+Added
+~~~~~
+
+- :func:`~nx_backbone.increase_filter` tests which edges became stronger than in the steps before. If a
+  node becomes more popular, all its edges grow, so the test allows every node its own growth and
+  finds the edges that grew more. It needs counts of independent things, such as shared members,
+  and warns if the counts come in bursts (#490).
 
 .. _version-1-1-0-2026-12-30:
 

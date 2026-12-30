@@ -38,10 +38,14 @@ rather than one graph.
 .. rubric:: Model-based temporal scores and tests
 
 These fit a model to every edge's series of observations.
+:func:`~nx_backbone.increase_filter` tests which edges became stronger than the growth of their
+nodes explains, and returns p-values.
 :func:`~nx_backbone.edge_persistence_hmm` gives posterior activity
 probabilities, which are smoothed membership scores, not p-values.
 :func:`~nx_backbone.kalman_backbone` tests
 every edge in every step and returns p-values.
+
+.. autofunction:: increase_filter
 
 .. autofunction:: edge_persistence_hmm
 

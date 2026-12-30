@@ -780,6 +780,10 @@ Temporal
      - ``O(n + m)``
      - ``O(n + m)``
      - m contacts; O(n^2 T) for a network stored as an array.
+   * - ``increase_filter``
+     - ``O(n_S + m_S + R I C (n + m))``
+     - ``O(n b + m b)``
+     - b = baseline + 1 steps with m distinct edges; R <= 12 fits of I Newton steps, each with C conjugate gradient steps; plus binning for events and spans.
    * - ``kalman_backbone``
      - ``O(n_S + m_S + I m T + P n_sim T) plus T runs of the method``
      - ``O(n T + m T + n_sim T)``

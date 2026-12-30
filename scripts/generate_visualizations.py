@@ -471,6 +471,19 @@ def method_specs():
         _temporal("backbone_stability", "stability", 0.3, method=nb.disparity_filter),
         _temporal("weight_trend", "weight_mean", 3),
         MethodSpec(
+            "increase_filter",
+            "temporal",
+            "temporal",
+            "increase_pvalue < 0.05 (step 4 against steps 2 and 3, mtc='bh')",
+            lambda c: nb.threshold_filter(
+                nb.increase_filter(c["snapshots"], at=4),
+                "increase_pvalue",
+                0.05,
+                mtc="bh",
+                include_all_nodes=False,
+            ),
+        ),
+        MethodSpec(
             "edge_persistence_hmm",
             "temporal",
             "temporal",

@@ -13,6 +13,7 @@ more careful:
 - :func:`~nx_backbone.backbone_stability` asks how often a backbone keeps the edge,
 - :func:`~nx_backbone.edge_persistence_hmm` allows for occurrences that were missed or recorded by mistake,
 - :func:`~nx_backbone.weight_trend` describes how the weight changes,
+- :func:`~nx_backbone.increase_filter` finds edges that suddenly became stronger,
 - :func:`~nx_backbone.kalman_backbone` adds up weak evidence from neighboring steps.
 
 Each returns one static graph with all edges that ever occurred and their scores, so the usual filters such
@@ -372,6 +373,52 @@ but both have the same mean and spread:
 ``weight_slope``, the least-squares slope against the step number, tells an
 edge that fades out from one that builds up; ``weight_cv`` is the coefficient
 of variation.
+
+Edges that became stronger
+--------------------------
+
+Eight clubs share members with each other. This month, club A is twice as popular as before, so it shares more members
+with every other club. Clubs C and D also share more members, although neither of them grew otherwise. Only the second change says
+something about two clubs:
+
+>>> months = [nx.Graph(), nx.Graph(), nx.Graph()]
+>>> for u, v in combinations("ABCDEFGH", 2):
+...     months[0].add_edge(u, v, weight=10)
+...     months[1].add_edge(u, v, weight=10)
+...     months[2].add_edge(u, v, weight=20 if u == "A" else 10)
+>>> months[2].edges["C", "D"]["weight"] = 35
+
+If you only look for edges that are heavier than before, you find both changes. Eight edges are at least twice as heavy as in
+the first month:
+
+>>> sum(d["weight"] >= 2 * months[0].edges[u, v]["weight"]
+...     for u, v, d in months[2].edges(data=True))
+8
+
+:func:`~nx_backbone.increase_filter` compares the last step with the two before it (``baseline=2``). It first estimates how much
+every node grew, and then tests which edges grew more than that:
+
+>>> I = nb.increase_filter(months)
+>>> for u, v in [("A", "B"), ("C", "D")]:
+...     d = I.edges[u, v]
+...     print(u, v, round(d["increase_expected"]), d["increase_weight"])
+A B 20 20.0
+C D 18 35.0
+>>> list(nb.threshold_filter(I, "increase_pvalue", 0.05, mtc="bh").edges)
+[('C', 'D')]
+
+The growth of A explains why its edges doubled, so they are not in the result. For C and D, the test expects 18 shared
+members, and there are 35.
+
+Two things to know before you use it:
+
+- The weights must count independent things, such as people. Messages come in bursts, so even without any change, some months have
+  many more than others. The p-values are then too small, and the function warns.
+- It compares one step with a few steps before. To test another step than the last, pass its time as ``at=``. For edges that
+  are strong for a longer time, use :func:`~nx_backbone.kalman_backbone`.
+
+If you start with people and the clubs they belong to, project every month first, for example with
+:func:`~nx_backbone.simple_projection`.
 
 Smoothing significance over time: Kalman backbone
 -------------------------------------------------

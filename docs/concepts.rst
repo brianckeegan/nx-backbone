@@ -364,7 +364,8 @@ The steps in which both nodes are present are the **eligible steps** of the edge
 scores use only eligible steps: :func:`~nx_backbone.observation_fraction`,
 :func:`~nx_backbone.persistence`, :func:`~nx_backbone.backbone_stability`,
 :func:`~nx_backbone.weight_trend`, :func:`~nx_backbone.edge_persistence_hmm` and
-:func:`~nx_backbone.kalman_backbone`.
+:func:`~nx_backbone.kalman_backbone`. The exception is :func:`~nx_backbone.increase_filter`, which
+counts 0 in every step without the edge.
 
 In this example, ``"c"`` joins at step 2 (steps count from 0):
 
