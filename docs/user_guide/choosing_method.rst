@@ -101,8 +101,6 @@ These need a step or a method of their own first.
        (:ref:`workflow-layers`). For questions about time itself, see
        :doc:`temporal`.
 
-.. _choosing-two-mode:
-
 Five methods on one network
 ---------------------------
 
@@ -112,6 +110,8 @@ Each method answers a different question, so each keeps different edges of the s
 
 The page of each function in the :doc:`API reference <../api/index>` shows its rule in three
 drawings, or says it in short.
+
+.. _choosing-two-mode:
 
 Two kinds of nodes
 ------------------

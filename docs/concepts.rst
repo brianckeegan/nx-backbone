@@ -152,7 +152,7 @@ of the network, whatever the noise in it:
 Does the network around an edge support it?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.proximity` methods look at edges, not weights. Most, such as
+The :mod:`~nx_backbone.proximity` methods look at edges and, by default, not at weights. Most, such as
 :func:`~nx_backbone.jaccard_backbone` and :func:`~nx_backbone.adamic_adar_index`, count
 the neighbors that two linked nodes share: many inside a group, few on a :term:`bridge`.
 :func:`~nx_backbone.ricci_curvature_backbone` also uses neighbors that are linked to

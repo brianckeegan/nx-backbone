@@ -75,7 +75,7 @@ were implemented are in Section 5.
 | Implementation | not named | `netbone` 0.2.3, Python 3.10 |
 
 Both papers cite the Yassin et al. (2023) `netbone` paper ([S] ref 31,
-[T] ref 98). The README and the concepts page already cite it.
+[T] ref 98). The README cites it.
 
 ## 3. Coverage table
 
@@ -84,7 +84,7 @@ paper gives no DOI, none is added here.
 
 | Abbr. | Method | Paper | Citation as given in the paper | `nx-backbone` | Status |
 |---|---|---|---|---|---|
-| DF | Disparity filter | [S] ref 12 | Serrano MA, Boguna M, Vespignani A. Extracting the multiscale backbone of complex weighted networks. *PNAS*. 2009;106:6483–6488. doi:10.1073/pnas.0808904106 | `disparity_filter` (`disparity_pvalue`); also `disparity` / `backbone_from_weighted(model="disparity")` | Covered |
+| DF | Disparity filter | [S] ref 12 | Serrano MA, Boguna M, Vespignani A. Extracting the multiscale backbone of complex weighted networks. *PNAS*. 2009;106:6483–6488. doi:10.1073/pnas.0808904106 | `disparity_filter` (`disparity_pvalue`); also `disparity` / `backbone_from_weighted(method="disparity")` | Covered |
 | PF | Pólya urn filter | [S] ref 13 | Marcaccioli R, Livan G. A Pólya urn approach to information filtering in complex networks. *Nature Communications*. 2019;10:745. doi:10.1038/s41467-019-08667-3 | `polya_filter` (`polya_pvalue`) | Covered (#42) |
 | MLF | Marginal likelihood filter | [S] ref 15 | Dianati N. Unwinding the hairball graph: Pruning algorithms for weighted complex networks. *Physical Review E*. 2016;93. doi:10.1103/PhysRevE.93.012304 | `marginal_likelihood_filter` (`ml_pvalue`); also `mlf` | Covered |
 | NC | Noise-corrected filter | [S] ref 14 | Coscia M, Neffke FMH. Network Backboning with Noisy Data. IEEE; 2017. p. 425–436. *(no DOI given)* | `noise_corrected_filter` (`nc_pvalue`, `nc_score`) | Covered; uses a different p-value by default (§4) |
@@ -143,8 +143,8 @@ implementation. Undirected graphs are assumed throughout, as in both papers.
   Misérables, netbone's p-value keeps 124 edges at 0.05 and ours 126, with
   24 and 26 edges kept by only one of the two.
 - **ECM**: Same model (Gemmetto et al. 2017). `netbone` fits it with SciPy
-  optimizers using derivatives computed by JAX. This package uses L-BFGS-B
-  with an analytic gradient. P-values therefore agree only up to solver
+  optimizers using derivatives computed by JAX. This package uses a damped
+  Newton method. P-values therefore agree only up to solver
   tolerance. Above about 2,000 nodes see #21.
 - **LANS**: [S] describes the p-value as the chance of drawing an edge with
   weight *equal to or greater than* the observed one. Read literally, the
@@ -328,8 +328,9 @@ benchmarking them. They are listed here for completeness.
 | Fixed fill/row/column, FDSM, SDSM (Neal et al. comparison) | [S] refs 24–27 | see [S] | `fixedfill`, `fixedrow`, `fixedcol`, `fdsm`, `sdsm` |
 | GLANB | [T] ref 63 | Zhang X, Zhang Z, Zhao H, Wang Q, Zhu J. Extracting the globally and locally adaptive backbone of complex networks. *PLOS ONE*. 2014;9(6):e100428. doi:10.1371/journal.pone.0100428 | `glab_filter` |
 
-RECAST and tripartite extraction need temporal or tripartite data that this
-package does not model, so no follow-up is proposed for them.
+RECAST and tripartite extraction need temporal or tripartite data, which this
+package did not model at the time, so no follow-up is proposed for them. (Temporal
+networks came with version 0.3.0.)
 
 ## 7. Evaluation measures
 

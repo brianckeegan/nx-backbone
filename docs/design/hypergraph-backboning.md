@@ -115,8 +115,8 @@ B1 and B2 return a sub-hypergraph, which the filters for graphs cannot represent
   `maximum_spanning_tree_backbone` → `boolean_filter` on `mst_keep`). The MDL
   method is a global optimizer, so it maps onto the **boolean-flag idiom** (annotate
   each hyperedge with an `mdl_keep` role), not onto per-edge p-value thresholding.
-- **Dependency policy:** core `networkx`-only; `numpy`/`scipy` are the optional
-  `[full]` extra, imported lazily. The MDL method fits this exactly.
+- **Dependency policy:** at the time of this note, `numpy` and `scipy` were the optional
+  `[full]` extra. They are required since 0.5.0.
 - **The `bipartite` module is already an incidence engine** (`_bipartite_projection_matrix`,
   `sdsm`/`fdsm`/`fixed*`, `fastball`, `bicm`), so Family A is essentially built.
 
@@ -223,7 +223,9 @@ dependency is added.
 
 ### 9.3 Phase 1: the MDL hypergraph backbone (implemented)
 
-A `hypergraph` module implementing Kirkley+ 2026:
+A `hypergraph` module implementing Kirkley+ 2026. This is the original sketch. The final
+function has no `sample_pairs`, and returns an object with the backbone, so
+`hyperedge_filter` was not needed; see its page in the API reference.
 
 ```python
 # nx_backbone/hypergraph.py
@@ -334,7 +336,7 @@ FDR). P-values verified exactly against `scipy.stats.binom`.
   arXiv:2103.16484. https://www.nature.com/articles/s42005-021-00710-4
 - Backbone 3.0: An R package for extracting network backbones. *PLOS One* (2026).
   https://journals.plos.org/plosone/article?id=10.1371%2Fjournal.pone.0349258
-- Coscia & Neffke. Network backboning with noisy data. arXiv:1906.09081.
+- Coscia & Neffke. Network backboning with noisy data. arXiv:1701.07336.
 - HIF: The hypergraph interchange format. arXiv:2507.11520;
   standard: https://github.com/HIF-org/HIF-standard
 - Hypergraphx (HGX). arXiv:2303.15356. https://github.com/HGX-Team/hypergraphx

@@ -2313,7 +2313,10 @@ def observation_fraction(
         Edge attributes holding a span's start and end.
     aggregate : {"sum", "count", "max", "min", "mean"}, optional (default="sum")
         How the weights of a node pair's events or spans in one bin combine
-        (see :func:`~nx_backbone.multigraph_to_weighted`).
+        (see :func:`~nx_backbone.multigraph_to_weighted`).  It has no effect on
+        events from :func:`events_from_snapshots` or spans from
+        :func:`spans_from_snapshots` without *freq* and *origin*: they turn
+        back into the original snapshots.
 
     Returns
     -------
@@ -2581,7 +2584,10 @@ def persistence(
         Edge attributes holding a span's start and end.
     aggregate : {"sum", "count", "max", "min", "mean"}, optional (default="sum")
         How the weights of a node pair's events or spans in one bin combine
-        (see :func:`~nx_backbone.multigraph_to_weighted`).
+        (see :func:`~nx_backbone.multigraph_to_weighted`).  It has no effect on
+        events from :func:`events_from_snapshots` or spans from
+        :func:`spans_from_snapshots` without *freq* and *origin*: they turn
+        back into the original snapshots.
 
     Returns
     -------
@@ -2985,7 +2991,10 @@ def backbone_stability(
         Edge attributes holding a span's start and end.
     aggregate : {"sum", "count", "max", "min", "mean"}, optional (default="sum")
         How the weights of a node pair's events or spans in one bin combine
-        (see :func:`~nx_backbone.multigraph_to_weighted`).
+        (see :func:`~nx_backbone.multigraph_to_weighted`).  It has no effect on
+        events from :func:`events_from_snapshots` or spans from
+        :func:`spans_from_snapshots` without *freq* and *origin*: they turn
+        back into the original snapshots.
     **method_kwargs
         Passed to *method* in every step.  A ``weight`` entry also names the
         attribute that binning combines.
@@ -3155,7 +3164,10 @@ def weight_trend(
         Edge attributes holding a span's start and end.
     aggregate : {"sum", "count", "max", "min", "mean"}, optional (default="sum")
         How the weights of a node pair's events or spans in one bin combine
-        (see :func:`~nx_backbone.multigraph_to_weighted`).
+        (see :func:`~nx_backbone.multigraph_to_weighted`).  It has no effect on
+        events from :func:`events_from_snapshots` or spans from
+        :func:`spans_from_snapshots` without *freq* and *origin*: they turn
+        back into the original snapshots.
 
     Returns
     -------
@@ -3405,7 +3417,10 @@ def edge_persistence_hmm(
         Edge attributes holding a span's start and end.
     aggregate : {"sum", "count", "max", "min", "mean"}, optional (default="sum")
         How the weights of a node pair's events or spans in one bin combine
-        (see :func:`~nx_backbone.multigraph_to_weighted`).
+        (see :func:`~nx_backbone.multigraph_to_weighted`).  It has no effect on
+        events from :func:`events_from_snapshots` or spans from
+        :func:`spans_from_snapshots` without *freq* and *origin*: they turn
+        back into the original snapshots.
     **method_kwargs
         Passed to *method* in every step.
 
@@ -4091,7 +4106,10 @@ def kalman_backbone(
         Edge attributes holding a span's start and end.
     aggregate : {"sum", "count", "max", "min", "mean"}, optional (default="sum")
         How the weights of a node pair's events or spans in one bin combine
-        (see :func:`~nx_backbone.multigraph_to_weighted`).
+        (see :func:`~nx_backbone.multigraph_to_weighted`).  It has no effect on
+        events from :func:`events_from_snapshots` or spans from
+        :func:`spans_from_snapshots` without *freq* and *origin*: they turn
+        back into the original snapshots.
     **method_kwargs
         Passed to *method* in every step.  A ``weight`` entry also names the
         attribute that binning combines.  ``missing_as_zero`` defaults to

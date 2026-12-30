@@ -73,9 +73,9 @@ Benchmarks
 
 ``benchmarks/`` holds an `airspeed velocity (asv)
 <https://asv.readthedocs.io/>`_ suite, as NumPy, SciPy and NetworkX use. It
-times the statistical scorers on Les Misérables and on a 2000-node synthetic
+times the scorers on Les Misérables and the statistical ones on a 2000-node synthetic
 weighted graph, ``sdsm``/``fdsm``/``fixedfill``/``fixedrow``/``fixedcol`` on a
-400 x 300 bipartite graph, common scorers on the :doc:`networks in the package
+400 x 300 bipartite graph, ``transitivity_filter``, ``hierarchical_backbone``, common scorers on the :doc:`networks in the package
 <user_guide/datasets>`, ``mdl_hypergraph_backbone`` (``edge``, ``node``,
 ``auto``) at m = 500 and 2000, the statistically validated hypergraph and cores,
 and the shortest-path methods (salience, metric backbone, GLAB).
@@ -432,7 +432,7 @@ stack:
 - Lint and format with `ruff <https://docs.astral.sh/ruff/>`_ (configured in
   ``pyproject.toml``)::
 
-      ruff check nx_backbone tests scripts docs/conf.py docs/_figures docs/_ext docs/examples
+      ruff check nx_backbone tests scripts benchmarks docs/conf.py docs/_figures docs/_ext docs/examples
       ruff format nx_backbone tests scripts docs/conf.py docs/_figures docs/_ext docs/examples
 
 - Take a graph ``G`` as the first argument, return a new graph, and never
