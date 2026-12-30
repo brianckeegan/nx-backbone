@@ -354,6 +354,25 @@ def test_hypergraphx_adapter_with_stub(monkeypatch):
         nb.to_hypergraphx([(1, "a")])
 
 
+@pytest.mark.parametrize(
+    ("convert", "name"),
+    [
+        (nb.from_xgi, "DiHypergraph"),
+        (nb.from_hypergraphx, "DirectedHypergraph"),
+        (nb.from_hypergraphx, "TemporalHypergraph"),
+        (nb.from_hypergraphx, "MultiplexHypergraph"),
+    ],
+)
+def test_hypergraphs_that_are_more_than_sets_are_refused(convert, name):
+    """Their edges hold a direction, a time or a layer, which became nodes."""
+    H = type(name, (), {"get_edges": lambda self: [(0, (1, 2))]})()
+    with pytest.raises(nx.NetworkXNotImplemented, match=name):
+        convert(H)
+    mine = type("Mine", (type(H),), {})()
+    with pytest.raises(nx.NetworkXNotImplemented, match="Mine"):
+        convert(mine)
+
+
 class _Frame:
     """Just enough of a pandas DataFrame for HAT's nodes/edges tables."""
 
