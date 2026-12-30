@@ -798,3 +798,12 @@ def test_user_guide_examples_run():
     )
     assert result.attempted > 0
     assert result.failed == 0
+
+
+def test_convert_temporal_follows_the_advice_for_an_unclear_form():
+    """Edges with a time, a start and an end can be events or spans."""
+    M = nx.MultiGraph([("a", "b", {"time": 0, "start": 1, "end": 3})])
+    with pytest.raises(nx.NetworkXError, match=r"time=None.*start=None"):
+        nb.convert_temporal(M, to="snapshots")
+    assert list(nb.convert_temporal(M, to="snapshots", time=None)) == [1]
+    assert list(nb.convert_temporal(M, to="snapshots", start=None)) == [0]

@@ -1431,6 +1431,8 @@ def convert_temporal(
             return T.copy()
         items, _ = _snapshots(T)
         return {t: G.copy() for t, G in items}
+    # ``time=None`` or ``start=None`` only says which form T has.
+    kwargs = {k: x for k, x in kwargs.items() if k not in names or x is not None}
     result: dict[Any, nx.Graph] | nx.MultiGraph = _CONVERTERS[form, to](T, **kwargs)
     return result
 
