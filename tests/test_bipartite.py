@@ -2153,6 +2153,21 @@ def test_missing_as_zero_signed_drops_non_cooccurring_pairs(
         assert d == every.edges[u, v]  # same p-values, signs and weights
 
 
+@pytest.mark.parametrize("signed", [False, True])
+def test_missing_as_zero_without_alpha(davis_southern_women_graph, signed):
+    """``alpha=None`` returned the 14 pairs of women who never met too."""
+    met = set(nb.simple_projection(davis_southern_women_graph).edges)
+    assert len(met) == 139
+    for method in ("sdsm", "fixedrow", "fixedcol"):
+        kw = {"method": method, "alpha": None, "signed": signed}
+        H = backbone_from_projection(davis_southern_women_graph, **kw)
+        assert H.number_of_edges() == 153
+        H = backbone_from_projection(
+            davis_southern_women_graph, missing_as_zero=False, **kw
+        )
+        assert set(H.edges) == met
+
+
 def test_missing_as_zero_counts_only_tested_pairs(
     davis_southern_women_graph, davis_women_nodes
 ):
