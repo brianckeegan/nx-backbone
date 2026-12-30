@@ -20,7 +20,9 @@ MORE = {"correlation_filter", "partial_correlation_filter"}  # these return no s
 def test_every_method_is_there_once():
     listed = [m for idea in ideas.IDEAS.values() for m in (idea.method, *idea.others)]
     assert len(listed) == len(set(listed))
-    assert set(listed) == set(describe.METHODS) | MORE
+    # The drawings show which edges a method keeps; a coarsening method merges nodes.
+    keep_edges = {k for k, m in describe.METHODS.items() if m.kind != "coarsening"}
+    assert set(listed) == keep_edges | MORE
 
 
 def test_sentences_name_real_arguments():

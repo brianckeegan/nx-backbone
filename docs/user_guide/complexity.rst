@@ -602,6 +602,26 @@ Visualization
      - ``O(n + m)``
      -
 
+Coarsening
+----------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 32 24 24 20
+
+   * - Function
+     - Time
+     - Space
+     - Notes
+   * - ``coarsen_graph``
+     - ``O(n + m)``
+     - ``O(n + m)``
+     -
+   * - ``uncoarsen``
+     - ``O(n)``
+     - ``O(n)``
+     -
+
 Convert
 -------
 

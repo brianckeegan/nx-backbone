@@ -82,10 +82,12 @@ projected = ("sdsm", "fdsm", "fixedfill", "fixedrow", "fixedcol")
 MODULES = {
     "statistical": (G,), "structural": (G,), "proximity": (G,), "hybrid": (G,),
     "unweighted": (G,), "bipartite": (B, range(4)), "hypergraph": (H,),
-    "measures": (G, kept), "temporal": (S,), "convert": (G,),
+    "measures": (G, kept), "temporal": (S,), "convert": (G,), "coarsening": (G,),
     "describe": ("disparity_filter",), "datasets": (),
 }
 CALLS = {
+    "coarsen_graph": lambda f: f(G, {v: v % 2 for v in G}),
+    "uncoarsen": lambda f: f(nb.coarsen_graph(G, {v: v % 2 for v in G}), "n_members"),
     "covariate_filter": lambda f: f(G, {"one": lambda u, v: abs(u - v)}),
     "direction_filter": lambda f: f(D),
     "hodge_decomposition": lambda f: f(D),
