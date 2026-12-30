@@ -150,7 +150,7 @@ def glab_filter(G: nx.Graph, weight: str | None = "weight", c: float = 0.5) -> n
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
-    if c < 0:
+    if not c >= 0:
         raise ValueError(f"c must be non-negative, got {c}")
 
     H = G.copy()
