@@ -88,6 +88,7 @@ MODULES = {
 CALLS = {
     "coarsen_graph": lambda f: f(G, {v: v % 2 for v in G}),
     "coarsening_quality": lambda f: f(G, nb.coarsen_graph(G, {v: v for v in G})),
+    "reconstruction_coarsening": lambda f: f(G, 3),
     "uncoarsen": lambda f: f(nb.coarsen_graph(G, {v: v % 2 for v in G}), "n_members"),
     "covariate_filter": lambda f: f(G, {"one": lambda u, v: abs(u - v)}),
     "direction_filter": lambda f: f(D),

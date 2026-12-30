@@ -179,6 +179,7 @@ __all__ = [
     # Coarsening
     "coarsen_graph",
     "coarsening_quality",
+    "reconstruction_coarsening",
     "uncoarsen",
     # Filters
     "multigraph_to_weighted",

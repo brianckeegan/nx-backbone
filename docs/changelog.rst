@@ -58,6 +58,9 @@ Unreleased
 Added
 ~~~~~
 
+- :func:`~nx_backbone.reconstruction_coarsening` merges nodes with similar edges until a given
+  number of nodes is left. It finds roles, such as suppliers and customers, whose nodes need no
+  edges to each other (#468).
 - :func:`~nx_backbone.coarsen_graph` makes a smaller network by merging groups of nodes: a node
   attribute, communities, or any other grouping. The weight between two groups is the sum of the
   weights between their nodes. :func:`~nx_backbone.uncoarsen` gives results for the groups back

@@ -119,6 +119,63 @@ Which measure to read depends on what your groups are:
 
 Always compare groupings with the same number of groups. More groups lose less, whatever they are.
 
+Nodes with similar edges
+------------------------
+
+Which species eat and are eaten by the same others? Which firms buy from the same suppliers? Nodes
+in such a role need no edges to each other, so methods for communities do not find them.
+:func:`~nx_backbone.reconstruction_coarsening` merges nodes with similar edges, step by step, until
+the number of nodes that you ask for is left. This example uses the 122 living groups of a food web,
+in which an edge leads from the food to its consumer. ``weight=None`` counts every edge as 1.
+With the weights, a few very heavy edges would decide which groups form:
+
+.. code-block:: python
+
+    F = nb.load_dataset("florida_bay")
+    living = F.subgraph([v for v, kind in F.nodes(data="kind") if kind == "living"])
+    roles = nb.reconstruction_coarsening(living, 4, weight=None)
+    for role, d in roles.nodes(data=True):
+        print(role, d["n_members"], ", ".join(d["members"][:4]))
+    for u, v, density in roles.edges(data="density"):
+        if density > 0.3:
+            print(f"{u} -> {v}: {density:.0%} of the possible edges")
+
+.. code-block:: none
+
+    0 47 2um Spherical Phytoplankt, Synedococcus, Oscillatoria, Small Diatoms (<20um)
+    1 22 Acartia Tonsa, Oithona nana, Paracalanus, Other Copepoda
+    2 31 Sharks, Rays, Tarpon, Bonefish
+    3 22 Sardines, Anchovy, Bay Anchovy, Other Killifish
+    1 -> 3: 68% of the possible edges
+    1 -> 2: 36% of the possible edges
+    3 -> 2: 54% of the possible edges
+
+Role 1 has invertebrates, role 3 small fish, and role 2 larger fish, birds and other predators. Edges
+inside a role are rare, 5% to 7% of the possible ones. Role 0 has the plants, but also all animals
+whose edges fit none of the other roles.
+
+The roles explain more of the edges than the same number of communities do:
+
+.. code-block:: python
+
+    found = nx.community.greedy_modularity_communities(living)
+    merged = nb.coarsen_graph(living, found, weight=None)
+    for label, coarse in {"roles": roles, "communities": merged}.items():
+        q = nb.coarsening_quality(living, coarse, weight=None)
+        print(f"{len(coarse)} {label}: R squared {q['r_squared']:.2f}")
+
+.. code-block:: none
+
+    4 roles: R squared 0.24
+    4 communities: R squared 0.04
+
+Two things to remember:
+
+- **Similar means edges to the same nodes.** The managers of two separate teams have the same
+  position, but not the same neighbors, so they do not count as similar.
+- **Try more than one size.** The function returns as many groups as you ask for, also if the network
+  has no roles. A low ``"r_squared"`` is the sign of that.
+
 Back to the original nodes
 --------------------------
 
