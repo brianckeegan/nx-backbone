@@ -189,7 +189,8 @@ def multigraph_to_weighted(
         How parallel edges are combined.  ``"count"`` sets the weight to the
         number of parallel edges (or of distinct edge types).  The other
         options combine the existing *weight* attribute of the parallel edges,
-        treating a missing weight as 1.
+        treating a missing weight as 1.  Numbers stored as text are read as
+        numbers.
 
     Returns
     -------
@@ -206,6 +207,8 @@ def multigraph_to_weighted(
     ------
     ValueError
         If *aggregate* is not recognized.
+    NetworkXError
+        If a weight to combine is not a number.
 
     See Also
     --------
@@ -258,13 +261,22 @@ def multigraph_to_weighted(
         key = (u, v)
         grouped.setdefault(key, []).append(data)
 
+    def number(u, v, w):
+        try:
+            return python_number(float(w) if isinstance(w, str | bytes) else w) + 0
+        except (TypeError, ValueError):
+            raise nx.NetworkXError(
+                f"multigraph_to_weighted: edge ({u!r}, {v!r}) has non-numeric "
+                f"weight {w!r}"
+            ) from None
+
     for (u, v), edge_datas in grouped.items():
         edge_count = len(edge_datas)
         out_data: dict[str, Any] = {"edge_count": edge_count}
 
         if aggregate != "count":
             out_data[weight] = combiners[aggregate](
-                [python_number(data.get(weight, 1)) for data in edge_datas]
+                [number(u, v, data.get(weight, 1)) for data in edge_datas]
             )
         elif edge_type_attr is None:
             out_data[weight] = edge_count
