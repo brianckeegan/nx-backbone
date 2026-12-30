@@ -628,6 +628,18 @@ Coarsening
      - ``O(n^3)``
      - ``O(n^2)``
      - For the eigenvalues of up to 1,000 nodes; larger networks use a sparse solver. Everything else takes O(n + m).
+   * - ``reconstruction_coarsening``
+     - ``O(n^3)``
+     - ``O(n^2)``
+     - Faster if groups have edges to few others.
+   * - ``kron_reduction``
+     - ``O(r^3 + r^2 k + r k^2)``
+     - ``O(r^2 + k^2)``
+     - For r connected removed nodes with k kept neighbors. A sparse factorization is much faster for sparse networks. k^2 is the size of a complete result.
+   * - ``matching_coarsening``
+     - ``O(L m log m)``
+     - ``O(n + m)``
+     - L is the number of passes, about log2(n / n_nodes), and more with large hubs.
    * - ``uncoarsen``
      - ``O(n)``
      - ``O(n)``

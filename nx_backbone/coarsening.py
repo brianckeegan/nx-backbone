@@ -10,6 +10,14 @@ departments work together, and is small enough to draw or to analyze with a slow
 communities from another function.  :func:`~nx_backbone.uncoarsen` goes back, and gives every
 original node the value that its group has in the small network.  :func:`~nx_backbone.coarsening_quality`
 measures what got lost.
+
+:func:`~nx_backbone.kron_reduction` makes a network smaller in another way.  It merges nothing:
+it keeps the nodes that you choose, and replaces the paths through all others with edges.
+
+:func:`~nx_backbone.reconstruction_coarsening` finds the groups itself: nodes with similar edges.
+
+:func:`~nx_backbone.matching_coarsening` finds the groups itself: it merges neighbors, pair by pair,
+until the network has the number of nodes that you ask for.
 """
 
 from __future__ import annotations
@@ -18,8 +26,9 @@ import math
 import warnings
 from collections import Counter
 from collections.abc import Hashable, Iterable, Mapping
-from numbers import Real
-from typing import TYPE_CHECKING, Any
+from itertools import pairwise
+from numbers import Integral, Real
+from typing import TYPE_CHECKING, Any, Literal
 
 import networkx as nx
 
@@ -30,9 +39,18 @@ from nx_backbone._weights import python_number
 if TYPE_CHECKING:
     from collections.abc import Collection
 
+    from nx_backbone._typing import Seed
+
     type Groups = str | Mapping[Hashable, Hashable] | Iterable[Collection[Hashable]]
 
-__all__ = ["coarsen_graph", "coarsening_quality", "uncoarsen"]
+__all__ = [
+    "coarsen_graph",
+    "coarsening_quality",
+    "kron_reduction",
+    "matching_coarsening",
+    "reconstruction_coarsening",
+    "uncoarsen",
+]
 
 #: Attributes that :func:`coarsen_graph` writes on the nodes of its result.
 _WRITTEN = ("members", "n_members", "internal_weight", "internal_density")
@@ -46,6 +64,24 @@ _COMPLEXITY = {
             "For the eigenvalues of up to 1,000 nodes; larger networks use a sparse solver. "
             "Everything else takes O(n + m)."
         ),
+    },
+    "kron_reduction": {
+        "time": "O(r^3 + r^2 k + r k^2)",
+        "space": "O(r^2 + k^2)",
+        "notes": (
+            "For r connected removed nodes with k kept neighbors. A sparse factorization is "
+            "much faster for sparse networks. k^2 is the size of a complete result."
+        ),
+    },
+    "reconstruction_coarsening": {
+        "time": "O(n^3)",
+        "space": "O(n^2)",
+        "notes": "Faster if groups have edges to few others.",
+    },
+    "matching_coarsening": {
+        "time": "O(L m log m)",
+        "space": "O(n + m)",
+        "notes": "L is the number of passes, about log2(n / n_nodes), and more with large hubs.",
     },
     "uncoarsen": {"time": "O(n)", "space": "O(n)"},
 }
@@ -553,6 +589,779 @@ def coarsening_quality(
         "eigenvalue_error": eigenvalue_error,
         "spectral_error": spectral_error,
     }
+
+
+def _path_weights(A, kept, removed):
+    """Weights that the paths through *removed* nodes add between the *kept* ones.
+
+    Returns ``(i, j, w)``, arrays with positions in *kept*.  Removed nodes that are connected
+    to each other are eliminated together, one such group after the other.  Every weight is
+    a sum of positive products, so none of them cancels to 0.
+    """
+    import numpy as np
+    from scipy import sparse
+    from scipy.sparse.csgraph import connected_components
+    from scipy.sparse.linalg import splu
+
+    _, label = connected_components(A[removed][:, removed], directed=False)
+    removed = removed[np.argsort(label, kind="stable")]
+    M = A[removed][:, np.r_[removed, kept]].tocsr()
+    starts = np.r_[0, np.cumsum(np.bincount(label))].tolist()
+    found = [(np.zeros(0, np.int64), np.zeros(0, np.int64), np.zeros(0))]
+    for a, b in pairwise(starts):
+        size, part = b - a, slice(M.indptr[a], M.indptr[b])
+        cols, w = M.indices[part], M.data[part]
+        rows = np.repeat(np.arange(size), np.diff(M.indptr[a : b + 1]))
+        out = cols >= len(removed)
+        ends, end = np.unique(cols[out] - len(removed), return_inverse=True)
+        if len(ends) < 2:  # no paths between two kept nodes
+            continue
+        strength = np.bincount(rows, weights=w, minlength=size)
+        L = sparse.csc_array(
+            (
+                np.r_[strength, -w[~out]],
+                (
+                    np.r_[np.arange(size), rows[~out]],
+                    np.r_[np.arange(size), cols[~out] - a],
+                ),
+            ),
+            shape=(size, size),
+        )
+        F = sparse.csr_array((w[out], (rows[out], end)), shape=(size, len(ends)))
+        leaving = F.sum(axis=1)
+        # With the Laplacian L of the group, the rows of inv(L) @ F add up to 1.  Dividing by
+        # what they add up to removes the largest error of a group with weak edges to the rest.
+        try:
+            if size <= 500 or L.nnz > 0.02 * size * size:
+                X = np.linalg.solve(L.toarray(), np.c_[F.toarray(), leaving])
+                total, X = X[:, -1], X[:, :-1]
+                C = F.T @ (X / total[:, None])
+            else:
+                factor = splu(
+                    L,
+                    permc_spec="MMD_AT_PLUS_A",
+                    diag_pivot_thresh=0.0,
+                    options={"SymmetricMode": True},
+                )
+                total = factor.solve(leaving)
+                C = np.empty((len(ends), len(ends)))
+                step = 1 + 2**24 // size  # columns at a time, at most 128 MB
+                for i in range(0, len(ends), step):
+                    X = factor.solve(F[:, i : i + step].toarray())
+                    C[:, i : i + step] = F.T @ (X / total[:, None])
+        except (np.linalg.LinAlgError, RuntimeError):  # exactly singular
+            total = np.zeros(1)
+        if not np.abs(total - 1).max() <= 1e-6:
+            raise nx.NetworkXError(
+                "kron_reduction: the weights span too many orders of magnitude for "
+                "double precision; raise the smallest or lower the largest weights"
+            )
+        i, j = np.triu_indices(len(ends), 1)
+        found.append((ends[i], ends[j], C[i, j]))
+    i, j, w = (np.concatenate(x) for x in zip(*found, strict=True))
+    return i, j, w
+
+
+@not_implemented_for("directed")
+@not_implemented_for("multigraph")
+def kron_reduction(
+    G: nx.Graph, nodes: Iterable[Hashable], weight: str | None = "weight"
+) -> nx.Graph:
+    """Keep the nodes you choose, and turn the paths through all others into edges.
+
+    Answers how the chosen nodes are connected, directly and through the rest of the network.
+    Kron reduction [1]_ reads the network as an electrical one, with the weights as
+    conductances, and removes the other nodes such that the effective resistance between the
+    chosen nodes stays exactly the same.
+
+    Parameters
+    ----------
+    G : graph
+        An undirected NetworkX graph.
+    nodes : collection of nodes
+        The nodes to keep.
+    weight : string or None, optional (default="weight")
+        Edge attribute key used as the weight: larger means closer.  Weights must not be
+        negative, and an edge of weight 0 counts as no edge.  ``None`` counts every edge as
+        1, and the result has its weights in ``"weight"``.
+
+    Returns
+    -------
+    H : graph
+        A new graph with the chosen nodes and their attributes, in the order of *G*.  Two nodes
+        have an edge if they have one in *G*, or if a path through removed nodes joins them.
+        Edges have two attributes, and those of *G* are left out:
+
+        - *weight*: the weight of the direct edge plus that of the paths through removed nodes;
+        - ``"direct_weight"``: the weight of the edge in *G*, 0 if there is none.
+
+    Raises
+    ------
+    ValueError
+        If *nodes* is empty or has a node that is not in *G*.
+    TypeError
+        If *nodes* is not a collection of nodes.
+    NetworkXError
+        If an edge has no *weight* attribute, or one that is negative or not a finite number,
+        or if the weights span too many orders of magnitude for double precision.
+    NetworkXNotImplemented
+        If *G* is directed or a multigraph.
+
+    See Also
+    --------
+    coarsen_graph : Merge groups of nodes, which keeps all weight.
+    disparity_filter : A backbone of the result, which often has an edge for every pair.
+    effective_resistance_sparsifier : Drop edges and keep the resistances approximately.
+
+    Notes
+    -----
+    **When not to use it.**  Nodes are removed, not merged, so *H* says nothing about groups,
+    and :func:`~nx_backbone.uncoarsen` and :func:`~nx_backbone.coarsening_quality` do not
+    apply.  The new weights are not counts, so tests for counts, such as
+    :func:`~nx_backbone.noise_corrected_filter`, do not fit them.
+
+    **The rule.**  With the Laplacian *L* of *G* split into kept nodes *a* and removed nodes
+    *b*, the Laplacian of *H* is the Schur complement
+    ``L[a, a] - L[a, b] @ inv(L[b, b]) @ L[b, a]``.  The same result comes from removing one
+    node after the other: every two neighbors *i* and *j* of the removed node *v* get
+    ``w[i, v] * w[v, j] / strength[v]`` added to the weight between them.  Two edges in a row
+    with weights 1 and 1 therefore become one edge with weight 1/2.
+
+    **The result is dense.**  Removed nodes that are connected to each other join all kept
+    nodes next to them, so in most networks nearly every pair gets an edge.  Many of these edges
+    are weak.  Use a backbone method afterwards, as in the second example.
+
+    A component of *G* without a chosen node vanishes, and two chosen nodes without a path
+    between them have no edge in *H*.  Self-loops are ignored, because they do not change the
+    resistance between two nodes.  In [1]_, they stand for connections to the ground.
+
+    **Precision.**  No cutoff decides which edges exist: all terms are positive, so an edge
+    has weight 0 only if there is no path.  Compared with exact fractions, on 40 random networks
+    with 14 nodes, the largest relative error of a weight was 4e-15 if the weights spanned 4
+    orders of magnitude, and 2e-12 if they spanned 8 to 12.
+
+    **Cost.**  Removed nodes are eliminated with a sparse factorization if there are many and
+    they have few edges, and with a dense one otherwise.  Keeping 1,000 of 10,000 nodes in a
+    network with 50,000 edges took 5 seconds and gave all 499,500 edges.  Keeping 701 of the
+    7,017 nodes of the ``power_grid`` dataset took 0.2 seconds and gave 8,549 edges.  The
+    result needs the most memory, about 0.5 GB for 1 million edges.
+
+    References
+    ----------
+    .. [1] Dörfler, F., & Bullo, F. (2013). Kron reduction of graphs with applications to
+       electrical networks. *IEEE Transactions on Circuits and Systems I: Regular Papers*,
+       60(1), 150-163. https://doi.org/10.1109/TCSI.2012.2215780
+
+    Examples
+    --------
+    The center of a star is removed.  Its three neighbors get edges, and the resistance between
+    two of them is 2, as before:
+
+    >>> import networkx as nx
+    >>> import nx_backbone as nb
+    >>> H = nb.kron_reduction(nx.star_graph(3), [1, 2, 3], weight=None)
+    >>> [(u, v, round(w, 3)) for u, v, w in H.edges(data="weight")]
+    [(1, 2, 0.333), (1, 3, 0.333), (2, 3, 0.333)]
+    >>> round(nx.resistance_distance(H, 1, 2, weight="weight", invert_weight=False), 3)
+    2.0
+
+    The 50 airports with the most edges, of 500.  All pairs get an edge, and the backbone keeps
+    those that stand out:
+
+    >>> G = nb.load_dataset("us_airports")
+    >>> hubs = sorted(G, key=G.degree, reverse=True)[:50]
+    >>> H = nb.kron_reduction(G, hubs)
+    >>> H.number_of_edges() == 50 * 49 / 2
+    True
+    >>> scored = nb.disparity_filter(H)
+    >>> nb.threshold_filter(scored, "disparity_pvalue", 0.05).number_of_edges()
+    134
+    """
+    import numpy as np
+    from scipy import sparse
+
+    from nx_backbone.structural import _check_weights, _exponent
+
+    if isinstance(nodes, str | bytes) or not isinstance(nodes, Iterable):
+        raise TypeError(f"nodes must be a collection of nodes, got {nodes!r}.")
+    keep = set(nodes)
+    for v in keep:
+        if v not in G:
+            raise ValueError(f"nodes has {v!r}, which is not a node of G.")
+    if not keep and len(G):
+        raise ValueError("nodes is empty; choose the nodes to keep.")
+    if weight is not None:
+        _check_weights(G, weight, "kron_reduction", sign="nonnegative")
+
+    index = {v: i for i, v in enumerate(G)}
+    edges = [
+        (index[u], index[v], 1.0 if weight is None else float(d[weight]))
+        for u, v, d in G.edges(data=True)
+        if u != v
+    ]
+    # A power of two as the unit, so that sums stay within the range of a float.
+    unit = _exponent([w for *_, w in edges])
+    i = np.fromiter((i for i, _, _ in edges), dtype=np.int64, count=len(edges))
+    j = np.fromiter((j for _, j, _ in edges), dtype=np.int64, count=len(edges))
+    w = np.ldexp(np.array([w for *_, w in edges], dtype=float), -unit)
+    A = sparse.csr_array((np.r_[w, w], (np.r_[i, j], np.r_[j, i])), shape=(len(G),) * 2)
+    A.eliminate_zeros()
+
+    kept = np.fromiter((i for v, i in index.items() if v in keep), dtype=np.int64)
+    removed = np.fromiter(
+        (i for v, i in index.items() if v not in keep), dtype=np.int64
+    )
+    direct = sparse.triu(A[kept][:, kept]).tocoo()
+    i, j, w = _path_weights(A, kept, removed)
+    k = len(kept)
+    pairs, pair = np.unique(
+        np.r_[direct.row.astype(np.int64) * k + direct.col, i * k + j],
+        return_inverse=True,
+    )
+    total = np.bincount(pair, np.r_[direct.data, w], len(pairs))
+    direct = np.bincount(pair, np.r_[direct.data, np.zeros(len(w))], len(pairs))
+
+    H = G.__class__()
+    H.graph.update(G.graph)
+    H.add_nodes_from((v, dict(d)) for v, d in G.nodes(data=True) if v in keep)
+    names, key = list(H), "weight" if weight is None else weight
+    for p, w_total, w_direct in zip(
+        pairs.tolist(),
+        np.ldexp(total, unit).tolist(),
+        np.ldexp(direct, unit).tolist(),
+        strict=True,
+    ):
+        if w_total > 0:
+            u, v = names[p // k], names[p % k]
+            H.add_edge(u, v, **{key: w_total, "direct_weight": w_direct})
+    return H
+
+
+def _reconstruction_groups(A, n_groups):
+    """Greedy groups for :func:`reconstruction_coarsening`.
+
+    *A* is a dense array of weights with a zero diagonal.  Returns the group of every node
+    and the squared error, added up over the mergers.
+
+    With ``M`` the weights between groups and ``s`` their sizes, merging *a* and *b* adds the
+    loss of explained variation, ``M[a, c]**2 / (s[a] * s[c])`` summed over all *c*.  Its only
+    part that depends on both groups is ``G[a, b]``, the sum of ``M[a, c] * M[b, c] / s[c]``.
+    *G* is updated after a merger, so that one pair takes constant time.
+
+    A merger of *a* and *b* can only lower the increase of a pair of other groups, because
+    fewer groups are left to differ on.  Pairs without edges to *a* or *b* do not change.  So
+    a stored best partner stays right unless it was *a* or *b*, or a group with an edge to
+    them has become better.
+    """
+    import numpy as np
+
+    # The second matrix has the edges in the other direction.  An undirected network
+    # needs one matrix, counted twice.
+    symmetric = np.array_equal(A, A.T)
+    M = [A] if symmetric else [A, A.T.copy()]
+    times = 2.0 if symmetric else 1.0
+    n = len(A)
+    s, group, gone = np.ones(n), np.arange(n), np.zeros(n, dtype=bool)
+    best, cost = np.zeros(n, dtype=np.int64), np.full(n, np.inf)
+    error = 0.0
+
+    def products():
+        G = times * ((M[0] / s) @ M[0].T)
+        if not symmetric:
+            G += (M[1] / s) @ M[1].T
+        return (G + G.T) / 2
+
+    def increases(rows):
+        """The increase of the error for merging each of *rows* with every group."""
+        inside = M[0].diagonal()
+        outside = G.diagonal() - 2 * inside**2 / s
+        explained = outside / s + inside**2 / np.maximum(s * (s - 1), 1)
+        between = times * M[0][rows] if symmetric else M[0][rows] + M[1][rows]
+        size = s[rows, None] + s
+        # Explained variation of the merged group: to the others, then inside.
+        after = 2 * G[rows]
+        after += outside[rows, None] + outside
+        after -= between * (2 * (inside[rows] / s[rows])[:, None] + 2 * inside / s)
+        after /= size
+        after += (inside[rows, None] + inside + between) ** 2 / (size * (size - 1))
+        before = explained[rows, None] + explained
+        # Rounding errors must not decide between equal increases.
+        unit = np.maximum(before, np.finfo(float).tiny) * 1e-10
+        out = np.rint((before - after) / unit) * unit
+        out[:, gone] = np.inf
+        out[np.arange(len(rows)), rows] = np.inf
+        return out
+
+    def update(rows):
+        for i in range(0, len(rows), 64):
+            r = rows[i : i + 64]
+            out = increases(r)
+            best[r] = out.argmin(axis=1)
+            cost[r] = out[np.arange(len(r)), best[r]]
+            better = np.flatnonzero(out.min(axis=0) < cost)
+            best[better] = r[out[:, better].argmin(axis=0)]
+            cost[better] = out[:, better].min(axis=0)
+
+    G = products()
+    if n > n_groups:
+        update(np.arange(n))
+    for left in range(n - 1, n_groups - 1, -1):
+        first = int(cost.argmin())
+        error += cost[first]
+        a, b = sorted((first, int(best[first])))
+        near = np.zeros(len(s), dtype=bool)
+        near[[a, b]] = True
+        for B in M:
+            near |= (B[a] != 0) | (B[b] != 0)
+        r = np.flatnonzero(near)
+        change = np.zeros((len(r), len(r)))
+        for B in M:
+            x, y = B[a, r], B[b, r]  # M[1] has the columns of M[0] as rows
+            change += np.outer(x + y, (x + y) * (times / (s[a] + s[b])))
+            change -= np.outer(x, x * (times / s[a])) + np.outer(y, y * (times / s[b]))
+        G[np.ix_(r, r)] += change
+        for B in (G, *M):
+            B[a] += B[b]
+            B[:, a] += B[:, b]
+            B[b] = B[:, b] = 0
+        s[a] += s[b]
+        gone[b] = True
+        group[group == b] = a
+        if left == n_groups:
+            break
+        stale = (near | (best == a) | (best == b)) & ~gone
+        cost[stale | gone] = np.inf
+        update(np.flatnonzero(stale))
+        if left < 0.75 * len(s):  # drop the rows of merged groups
+            keep, new = np.flatnonzero(~gone), np.cumsum(~gone) - 1
+            M = [B[np.ix_(keep, keep)] for B in M]
+            s, cost, best, group = s[keep], cost[keep], new[best[keep]], new[group]
+            gone = np.zeros(left, dtype=bool)
+            G = products()
+    return group, float(error)
+
+
+@not_implemented_for("multigraph")
+def reconstruction_coarsening(
+    G: nx.Graph, n_nodes: int, weight: str | None = "weight"
+) -> nx.Graph:
+    """Merge nodes with similar edges to the rest of the network.
+
+    Starts with every node as its own group.  Each step merges the two groups that raise the
+    reconstruction error the least [1]_, until *n_nodes* groups are left.  This error says how
+    well the weights of *G* can be rebuilt if the weight between two groups is spread evenly
+    over their pairs of nodes.  The two groups need not have an edge between them.
+
+    Use it to find *roles* that show in who is connected to whom, such as suppliers and their
+    customers, a core and its periphery, or species with the same prey.  It also finds
+    communities, if nodes in the same community have similar edges.
+
+    Parameters
+    ----------
+    G : graph
+        A NetworkX graph, directed or undirected.  In a directed graph, nodes are similar if
+        they have similar edges in both directions.
+    n_nodes : int
+        Number of nodes of the result, from 1 to the number of nodes of *G*.
+    weight : string or None, optional (default="weight")
+        Edge attribute key used as the weight.  ``None`` counts every edge as 1.
+
+    Returns
+    -------
+    H : graph
+        The coarse graph from :func:`~nx_backbone.coarsen_graph`, with the nodes 0, 1, ...
+        Its node attribute ``"members"`` has the nodes of each group.
+
+    Raises
+    ------
+    NetworkXError
+        If an edge has no *weight* attribute, or one that is not a finite number.
+    TypeError
+        If *n_nodes* is not a whole number.
+    ValueError
+        If *n_nodes* is below 1 or above the number of nodes.
+
+    See Also
+    --------
+    coarsen_graph : Merge groups that you already have.
+    coarsening_quality : Measure what got lost, including this error.
+
+    Notes
+    -----
+    The error is the sum of the squared differences over all pairs of different nodes.  Its
+    share of the sum of the squared weights is ``"reconstruction_error"`` in
+    :func:`~nx_backbone.coarsening_quality`, and ``"r_squared"`` is highest where it is
+    lowest.  Nodes with the same edges to all others merge first, because that adds no error.
+
+    **Differences from the paper.**  LeFevre and Terzi [1]_ treat undirected networks without
+    weights, and minimize the sum of the absolute differences.  For such networks, that sum is
+    exactly twice the squared error, so this function is their greedy algorithm, which looks
+    at all pairs.  With weights, the two errors differ, and the absolute error is not
+    available here.  The paper then speeds up the algorithm: in each step, it looks only at some
+    pairs drawn at random, or at the pairs of one random group.  This function still compares
+    all pairs.  It saves time by storing the best partner of every group, and by updating only
+    what a merger changed.  So it needs no seed, and runs do not differ.  The paper's
+    versions that choose the number of groups, or give each a minimum size, are not included.
+
+    **Limits.**
+
+    - Squares give large weights much influence.  If a few weights are far larger than the
+      others, their nodes stay alone and most other nodes end up in one group.  Then try
+      ``weight=None``, or logarithms with :func:`~nx_backbone.transform_weights`.
+    - Nodes count as similar only if they have edges to the *same* groups.  Two managers with
+      separate teams are not similar at first, and rarely end up together.
+    - A merger is never undone, so a grouping with a smaller error can exist.  If several
+      mergers are equally good, the order of the nodes decides.
+    - It needs tables of all pairs of nodes.  Random networks of 2,000 nodes took 7 seconds
+      with 10,000 edges, 16 seconds with 100,000 and 85 seconds with a million, on one core.
+      The ``power_grid`` network in this package (7,017 nodes, 9,011 edges) took 92 seconds
+      and 1.5 GB of memory.  The memory grows with the square of the number of nodes, and
+      directed graphs need about one and a half times as much.
+
+    A network with two kinds of nodes, such as people and events, can get groups that mix
+    both kinds.
+
+    References
+    ----------
+    .. [1] LeFevre, K., & Terzi, E. (2010). GraSS: Graph structure summarization.
+       *Proceedings of the 2010 SIAM International Conference on Data Mining (SDM)*, 454-465.
+       https://doi.org/10.1137/1.9781611972801.40
+
+    Examples
+    --------
+    Two farms sell to three mills, and the mills sell to four shops.  Two of these edges are
+    missing, and one farm sells to a shop directly.  No two farms, mills or shops trade with
+    each other, but their edges are similar:
+
+    >>> import networkx as nx
+    >>> import nx_backbone as nb
+    >>> G = nx.DiGraph()
+    >>> G.add_edges_from((f"farm{i}", f"mill{j}") for i in range(2) for j in range(3))
+    >>> G.add_edges_from((f"mill{i}", f"shop{j}") for i in range(3) for j in range(4))
+    >>> G.remove_edges_from([("farm0", "mill1"), ("mill2", "shop3")])
+    >>> G.add_edge("farm1", "shop0")
+    >>> H = nb.reconstruction_coarsening(G, 3, weight=None)
+    >>> for _, members in H.nodes(data="members"):
+    ...     print(members)
+    ['farm0', 'farm1']
+    ['mill0', 'mill1', 'mill2']
+    ['shop0', 'shop1', 'shop2', 'shop3']
+    >>> round(nb.coarsening_quality(G, H, weight=None)["r_squared"], 2)
+    0.8
+    """
+    import numpy as np
+
+    from nx_backbone.structural import _check_weights, _number
+
+    if isinstance(n_nodes, bool) or not isinstance(n_nodes, Integral):
+        raise TypeError(f"n_nodes must be a whole number, got {n_nodes!r}.")
+    if not 1 <= n_nodes <= len(G):
+        raise ValueError(
+            f"n_nodes must be between 1 and the number of nodes ({len(G)}), got {n_nodes}."
+        )
+    if weight is not None:
+        _check_weights(G, weight, "reconstruction_coarsening")
+    index = {v: i for i, v in enumerate(G)}
+    A = np.zeros((len(G), len(G)))
+    for u, v, d in G.edges(data=True):
+        if u != v:
+            w = 1.0 if weight is None else float(_number(d[weight]))
+            A[index[u], index[v]] = w
+            if not G.is_directed():
+                A[index[v], index[u]] = w
+    group, _ = _reconstruction_groups(A, int(n_nodes))
+    numbers: dict[int, int] = {}
+    return coarsen_graph(
+        G,
+        {v: numbers.setdefault(int(group[i]), len(numbers)) for v, i in index.items()},
+        weight=weight,
+    )
+
+
+def _merge_edges(i, j, w, n):
+    """Undirected edges ``(i, j, w)`` with ``i < j``: parallel ones added up, no self-loops."""
+    import numpy as np
+
+    keep = i != j
+    i, j, w = i[keep], j[keep], w[keep]
+    pairs, position = np.unique(
+        np.minimum(i, j) * n + np.maximum(i, j), return_inverse=True
+    )
+    return pairs // n, pairs % n, np.bincount(position, w, len(pairs))
+
+
+def _pair_scores(i, j, w, strength, score, rng):
+    """The base-2 logarithm of the score of every pair; larger is better."""
+    import numpy as np
+    from scipy import sparse
+
+    if score == "weight":
+        scores = np.log2(w)
+    elif score == "strength":
+        scores = np.log2(w) - np.log2(strength[i]) - np.log2(strength[j])
+    else:
+        n = len(strength)
+        A = sparse.csr_array((np.r_[w, w], (np.r_[i, j], np.r_[j, i])), shape=(n, n))
+        total = np.maximum(A.sum(axis=1), np.finfo(float).tiny)
+        x = rng.uniform(-0.5, 0.5, (n, 20))
+        for _ in range(10):
+            x = (x + (A @ x) / total[:, None]) / 2
+        distance = ((x[i] - x[j]) ** 2).sum(axis=1)
+        scores = -np.log2(np.maximum(distance, np.finfo(float).tiny))
+    # Without the last digits, equal scores stay equal however they were calculated.
+    return np.round(scores, 9)
+
+
+def _match(i, j, size, limit, target):
+    """One pass: ``(group of every node, number of groups)``.
+
+    The edges ``(i, j)`` come in order, the best first.  Each edge between two free nodes makes
+    them a pair.  If that leaves most nodes alone, they then join a neighboring pair.  No
+    group gets more than *limit* original nodes, and the pass ends at *target* groups.
+    """
+    import numpy as np
+
+    n = len(size)
+    group, free, left = list(range(n)), [True] * n, n
+    edges = list(zip(i.tolist(), j.tolist(), strict=True))
+    for u, v in edges:
+        if free[u] and free[v]:
+            group[v] = u
+            free[u] = free[v] = False
+            left -= 1
+            if left == target:
+                break
+    if left > max(target, 0.7 * n):
+        total = size.tolist()
+        for u, g in enumerate(group):
+            if g != u:
+                total[g] += total[u]
+        for u, v in edges:
+            if free[u] == free[v]:
+                continue
+            alone, g = (u, group[v]) if free[u] else (v, group[u])
+            if total[g] + total[alone] <= limit:
+                group[alone] = g
+                free[alone] = False
+                total[g] += total[alone]
+                left -= 1
+                if left == target:
+                    break
+    _, group = np.unique(group, return_inverse=True)
+    return group, left
+
+
+@not_implemented_for("multigraph")
+def matching_coarsening(
+    G: nx.Graph,
+    n_nodes: int,
+    weight: str | None = "weight",
+    score: Literal["weight", "strength", "algebraic_distance"] = "weight",
+    max_members: int | None = None,
+    seed: Seed = None,
+) -> nx.Graph:
+    """Merge neighbors, pair by pair, until *n_nodes* nodes are left.
+
+    Every pass sorts the edges by a score and joins the ends of each edge, the best first, if
+    neither has a partner yet.  The pairs become the nodes of a smaller network, and the next
+    pass starts from that [1]_ [2]_.
+
+    Parameters
+    ----------
+    G : graph
+        A NetworkX graph, directed or undirected.
+    n_nodes : int
+        The number of nodes of the result.
+    weight : string or None, optional (default="weight")
+        Edge attribute key used as the weight.  ``None`` counts every edge as 1.
+    score : {"weight", "strength", "algebraic_distance"}, optional (default="weight")
+        Which neighbors to merge first:
+
+        - ``"weight"``: the largest weight, known as *heavy edge matching* [1]_.
+        - ``"strength"``: the largest weight, divided by the strengths of both nodes [3]_.  The
+          strength of a group is the sum of the strengths of its members.
+        - ``"algebraic_distance"``: the nodes that get the most similar values if every node
+          starts with a random value, and then moves halfway to the weighted mean of its
+          neighbors, ten times [4]_.
+    max_members : int or None, optional (default=None)
+        The largest number of nodes of *G* in a group.  With ``None``, the limit is four times
+        the average that *n_nodes* implies, and rises only if no other merger is left.
+    seed : int, random.Random, numpy Generator or None, optional
+        Seed for ``score="algebraic_distance"``.  The other scores use no random numbers.
+
+    Returns
+    -------
+    H : graph
+        The coarse graph from :func:`~nx_backbone.coarsen_graph`, with its attributes.  The
+        nodes are numbered 0, 1, ... in the order of their first members in *G*.
+
+    Raises
+    ------
+    NetworkXError
+        If an edge has no *weight* attribute, or one that is negative or not a finite number.
+    ValueError
+        If *n_nodes* is below 1 or above the number of nodes, *max_members* is below 1, or
+        *score* is unknown.
+    TypeError
+        If *n_nodes* or *max_members* is not an integer.
+
+    Warns
+    -----
+    UserWarning
+        If the result has more than *n_nodes* nodes, because *G* has more components than that,
+        or because of *max_members*.  Mergers are never undone, so *max_members* should be
+        well above the average that *n_nodes* implies.
+
+    See Also
+    --------
+    coarsen_graph : Merge groups that you already have.
+    coarsening_quality : Measure what the coarse network has lost.
+
+    Notes
+    -----
+    Use this to make a network small enough to draw, or for a slow method, while neighbors stay
+    together.  It does not look for the best communities: groups have a limited size, and a pair
+    is never split again.  If the groups are your question, find communities first and pass
+    them to :func:`~nx_backbone.coarsen_graph`.  It also does not find roles, because nodes with
+    the same neighbors, but no edge between them, are no pair.  In a network with two kinds of
+    nodes, it merges nodes of different kinds.
+
+    Every group is connected.  In a directed graph, the weights of both directions are added up to
+    choose the groups; the result is directed.  Edges of weight 0 join no groups.
+
+    The scores lead to different groups.  Nine networks of the package, made undirected, were
+    reduced to 30% and to 10% of the nodes of their largest component, which gives 18 comparisons
+    by :func:`~nx_backbone.coarsening_quality`:
+
+    - The default had a lower ``"eigenvalue_error"`` than ``"strength"`` in 13, and so did
+      ``"algebraic_distance"``.  Slow processes, such as diffusion, change less if it is low.
+    - ``"strength"`` had a higher ``"r_squared"`` than the default in 14, so the groups say more about
+      single weights.  Its largest group was never larger, and in 11 cases smaller.
+
+    In random networks with planted communities, the default found these better than ``"strength"``
+    if all weights were equal, but not if weights were larger inside the communities, or if a
+    few nodes had most of the weight.  Try ``"strength"`` in such networks.  No score is best for
+    every network or measure, so compare them.
+
+    Equal scores are common in networks without weights.  Then the pair with fewer members comes
+    first, and after that the order of the nodes in *G* decides.
+
+    A hub can only merge with one of its neighbors in a pass.  Many neighbors of hubs then stay
+    alone, while the groups of the hubs grow with every pass.  So if the pairs of a pass
+    remove less than 30% of the nodes, nodes without a partner join the group of a neighbor
+    [2]_, again the best score first.
+
+    Reducing a network of 10,000 nodes and 50,000 edges to a tenth took 0.5 seconds, and one of
+    100,000 nodes and 500,000 edges 7 seconds; ``"algebraic_distance"`` took up to 1.7 times as
+    long.
+
+    References
+    ----------
+    .. [1] Karypis, G., & Kumar, V. (1998). A fast and high quality multilevel scheme for
+       partitioning irregular graphs. *SIAM Journal on Scientific Computing*, 20(1), 359-392.
+       https://doi.org/10.1137/S1064827595287997
+    .. [2] Chen, J., Saad, Y., & Zhang, Z. (2022). Graph coarsening: From scientific computing
+       to machine learning. *SeMA Journal*, 79(1), 187-223.
+       https://doi.org/10.1007/s40324-021-00282-x
+    .. [3] Holtgrewe, M., Sanders, P., & Schulz, C. (2010). Engineering a scalable high quality
+       graph partitioner. *2010 IEEE International Symposium on Parallel & Distributed
+       Processing (IPDPS)*, 1-12. https://doi.org/10.1109/IPDPS.2010.5470485
+    .. [4] Ron, D., Safro, I., & Brandt, A. (2011). Relaxation-based coarsening and multiscale
+       graph organization. *Multiscale Modeling & Simulation*, 9(1), 407-423.
+       https://doi.org/10.1137/100791142
+
+    Examples
+    --------
+    Reduce the 77 characters of *Les Misérables* to 20 groups.  One of them has the people of
+    a trial, who all have edges to each other:
+
+    >>> import networkx as nx
+    >>> import nx_backbone as nb
+    >>> G = nx.les_miserables_graph()
+    >>> H = nb.matching_coarsening(G, 20)
+    >>> H.number_of_nodes(), H.number_of_edges()
+    (20, 40)
+    >>> group = nb.uncoarsen(H, {g: g for g in H})
+    >>> H.nodes[group["Judge"]]["members"]
+    ['Bamatabois', 'Judge', 'Champmathieu', 'Brevet', 'Chenildieu', 'Cochepaille']
+    >>> H.nodes[group["Judge"]]["internal_density"]
+    1.0
+
+    Compare two scores by the share of the weight that is hidden inside groups:
+
+    >>> for score in ("weight", "strength"):
+    ...     H = nb.matching_coarsening(nx.karate_club_graph(), 10, score=score)
+    ...     quality = nb.coarsening_quality(nx.karate_club_graph(), H)
+    ...     print(score, round(quality["internal_weight"], 2))
+    weight 0.42
+    strength 0.36
+    """
+    import numpy as np
+
+    from nx_backbone._typing import as_generator
+    from nx_backbone.statistical import _external_stacklevel
+    from nx_backbone.structural import _check_weights, _number
+
+    n = len(G)
+    for name, value in {"n_nodes": n_nodes, "max_members": max_members}.items():
+        if value is None and name == "max_members":
+            continue
+        if not isinstance(value, Integral) or isinstance(value, bool):
+            raise TypeError(f"{name} must be an integer, got {value!r}.")
+        if value < 1:
+            raise ValueError(f"{name} must be at least 1, got {value!r}.")
+    if n_nodes > n:
+        raise ValueError(f"n_nodes is {n_nodes}, but G has only {n} nodes.")
+    if score not in ("weight", "strength", "algebraic_distance"):
+        raise ValueError(
+            "score must be 'weight', 'strength' or 'algebraic_distance', "
+            f"got {score!r}."
+        )
+    if weight is not None:
+        _check_weights(G, weight, "matching_coarsening", sign="nonnegative")
+
+    index = {v: k for k, v in enumerate(G)}
+    m = G.number_of_edges()
+    i = np.fromiter((index[u] for u, _ in G.edges()), dtype=np.int64, count=m)
+    j = np.fromiter((index[v] for _, v in G.edges()), dtype=np.int64, count=m)
+    if weight is None:
+        w = np.ones(m)
+    else:
+        w = np.array([float(_number(d[weight])) for *_, d in G.edges(data=True)])
+    positive = w > 0
+    i, j, w = _merge_edges(i[positive], j[positive], w[positive], n)
+    size = np.ones(n, dtype=np.int64)
+    strength = np.bincount(i, w, n) + np.bincount(j, w, n)
+    group = np.arange(n)
+    limit = max_members or max(2, math.ceil(4 * n / n_nodes))
+    rng = as_generator(seed) if score == "algebraic_distance" else None
+    while len(size) > n_nodes:
+        together = size[i] + size[j]
+        if len(together) and max_members is None and together.min() > limit:
+            limit = max(int(together.min()), math.ceil(1.25 * limit))
+        fits = np.flatnonzero(together <= limit)
+        if not len(fits):
+            reason = (
+                f"any two neighboring groups together exceed max_members={max_members}."
+                if len(together)
+                else "no edges are left between the groups, which are the components of G."
+            )
+            warnings.warn(
+                f"matching_coarsening stopped at {len(size)} instead of {n_nodes} nodes: "
+                + reason,
+                UserWarning,
+                stacklevel=_external_stacklevel(),
+            )
+            break
+        scores = _pair_scores(i, j, w, strength, score, rng)[fits]
+        a, b = i[fits], j[fits]
+        order = np.lexsort((b, a, together[fits], -scores))
+        merged, count = _match(a[order], b[order], size, limit, n_nodes)
+        group = merged[group]
+        size = np.bincount(group, minlength=count)
+        strength = np.bincount(merged, strength, count)
+        i, j, w = _merge_edges(merged[i], merged[j], w, count)
+    return coarsen_graph(G, dict(zip(G, group.tolist(), strict=True)), weight=weight)
 
 
 append_complexity_docstrings(globals(), _COMPLEXITY)

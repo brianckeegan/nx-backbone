@@ -80,6 +80,42 @@ Three things to remember when you read a coarse network:
 - **The result can only be as good as the groups.** A coarse network of poorly chosen groups looks
   just as tidy as one of good groups.
 
+A network of a given size
+-------------------------
+
+If you have no groups, but need a smaller network, to draw it or for a slow method,
+:func:`~nx_backbone.matching_coarsening` merges neighbors, pair by pair, until the number of nodes
+that you ask for is left:
+
+.. code-block:: python
+
+    small = nb.matching_coarsening(G, 20)
+    print(small)
+    for _, d in sorted(small.nodes(data=True), key=lambda x: -x[1]["n_members"])[:3]:
+        print(", ".join(d["members"]))
+
+.. code-block:: none
+
+    Graph with 20 nodes and 40 edges
+    Napoleon, Myriel, MlleBaptistine, MmeMagloire, CountessDeLo, Geborand, Champtercier, Cravatte, Count, OldMan
+    Valjean, Labarre, MmeDeR, Cosette, Woman1, Woman2, Gillenormand, Marius, BaronessT, Toussaint
+    MmeBurgon, Jondrette, Gavroche, Feuilly, Bahorel, Joly, Child1, Child2
+
+The first group is Bishop Myriel with everyone who has an edge to him, except Valjean, the main
+character, who is in the second.
+
+Two things to remember:
+
+- **These groups are a means to a size, not a finding.** Their size is limited: a
+  group has at most four times the average number of members, unless the network leaves no other
+  choice. ``max_members`` sets another limit. To find communities, use a function made for
+  that, and merge them with :func:`~nx_backbone.coarsen_graph`.
+- **The score decides which neighbors merge first.** The default starts with the largest weights.
+  ``score="strength"`` divides each weight by the strengths of both nodes, so nodes with few edges
+  find a partner early. Try it if a few nodes have most of the weight.
+  ``score="algebraic_distance"`` looks at the wider neighborhood of both nodes, and draws random
+  numbers, so set ``seed=``. The measures in *What got lost* below help to compare them.
+
 Nodes in the same position
 --------------------------
 
@@ -162,6 +198,63 @@ Which measure to read depends on what your groups are:
 
 Always compare groupings with the same number of groups. More groups lose less, whatever they are.
 
+Nodes with similar edges
+------------------------
+
+Which species eat and are eaten by the same others? Which firms buy from the same suppliers? Nodes
+in such a role need no edges to each other, so methods for communities do not find them.
+:func:`~nx_backbone.reconstruction_coarsening` merges nodes with similar edges, step by step, until
+the number of nodes that you ask for is left. This example uses the 122 living groups of a food web,
+in which an edge leads from the food to its consumer. ``weight=None`` counts every edge as 1.
+With the weights, a few very heavy edges would decide which groups form:
+
+.. code-block:: python
+
+    F = nb.load_dataset("florida_bay")
+    living = F.subgraph([v for v, kind in F.nodes(data="kind") if kind == "living"])
+    roles = nb.reconstruction_coarsening(living, 4, weight=None)
+    for role, d in roles.nodes(data=True):
+        print(role, d["n_members"], ", ".join(d["members"][:4]))
+    for u, v, density in roles.edges(data="density"):
+        if density > 0.3:
+            print(f"{u} -> {v}: {density:.0%} of the possible edges")
+
+.. code-block:: none
+
+    0 47 2um Spherical Phytoplankt, Synedococcus, Oscillatoria, Small Diatoms (<20um)
+    1 22 Acartia Tonsa, Oithona nana, Paracalanus, Other Copepoda
+    2 31 Sharks, Rays, Tarpon, Bonefish
+    3 22 Sardines, Anchovy, Bay Anchovy, Other Killifish
+    1 -> 3: 68% of the possible edges
+    1 -> 2: 36% of the possible edges
+    3 -> 2: 54% of the possible edges
+
+Role 1 has invertebrates, role 3 small fish, and role 2 larger fish, birds and other predators. Edges
+inside a role are rare, 5% to 7% of the possible ones. Role 0 has the plants, but also all animals
+whose edges fit none of the other roles.
+
+The roles explain more of the edges than the same number of communities do:
+
+.. code-block:: python
+
+    found = nx.community.greedy_modularity_communities(living)
+    merged = nb.coarsen_graph(living, found, weight=None)
+    for label, coarse in {"roles": roles, "communities": merged}.items():
+        q = nb.coarsening_quality(living, coarse, weight=None)
+        print(f"{len(coarse)} {label}: R squared {q['r_squared']:.2f}")
+
+.. code-block:: none
+
+    4 roles: R squared 0.24
+    4 communities: R squared 0.04
+
+Two things to remember:
+
+- **Similar means edges to the same nodes.** The managers of two separate teams have the same
+  position, but not the same neighbors, so they do not count as similar.
+- **Try more than one size.** The function returns as many groups as you ask for, also if the network
+  has no roles. A low ``"r_squared"`` is the sign of that.
+
 Back to the original nodes
 --------------------------
 
@@ -176,3 +269,53 @@ node the value of its group:
 .. code-block:: none
 
     17
+
+Chosen nodes, without the others
+--------------------------------
+
+Sometimes only a few nodes matter, such as the main characters or the largest airports. If you drop
+all other nodes, you also lose the paths through them. :func:`~nx_backbone.kron_reduction` keeps the
+nodes that you choose and turns those paths into edges. It reads weights as conductances in an
+electrical network, and the resistance between the chosen nodes stays the same.
+
+This example keeps the eight characters with the largest strength:
+
+.. code-block:: python
+
+    strength = dict(G.degree(weight="weight"))
+    main = sorted(G, key=strength.get, reverse=True)[:8]
+    K = nb.kron_reduction(G, main)
+    print(G.subgraph(main).number_of_edges(), "edges between them,", K.number_of_edges(), "now")
+    for u, v in [("Valjean", "Thenardier"), ("Valjean", "Marius"), ("Thenardier", "Enjolras")]:
+        d = K.edges[u, v]
+        print(f"{u} - {v}: {d['direct_weight']:.0f} directly, {d['weight']:.1f} in total")
+
+.. code-block:: none
+
+    18 edges between them, 28 now
+    Valjean - Thenardier: 12 directly, 23.7 in total
+    Valjean - Marius: 19 directly, 23.0 in total
+    Thenardier - Enjolras: 0 directly, 2.6 in total
+
+Valjean and Thénardier have a lighter edge than Valjean and Marius, but a heavier one once the paths
+through minor characters count. Thénardier and Enjolras never appear together, and still get an
+edge.
+
+Two things to remember:
+
+- **Nearly every pair gets an edge,** and many of these edges are weak. Continue with a backbone
+  method. Here, the disparity filter keeps 6 of the 28 edges:
+
+  .. code-block:: python
+
+      scored = nb.disparity_filter(K)
+      backbone = nb.threshold_filter(scored, "disparity_pvalue", 0.1)
+      print(backbone.number_of_edges())
+
+  .. code-block:: none
+
+      6
+
+- **The new weights are not counts.** Use methods for any kind of weight, such as the disparity
+  filter, and not tests for counts. The measures of :func:`~nx_backbone.coarsening_quality` do not
+  apply either, because no nodes were merged.

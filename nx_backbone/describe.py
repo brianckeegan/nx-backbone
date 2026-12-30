@@ -781,6 +781,42 @@ REFERENCES = _refs(
         "Advances in Neural Information Processing Systems", "38",
         pages="106463--106488", doi="10.52202/085713-3211",
     ),
+    Reference(
+        "lefevre2010", "inproceedings", ("LeFevre, K.", "Terzi, E."), 2010,
+        "GraSS: Graph structure summarization",
+        "Proceedings of the 2010 SIAM International Conference on Data Mining (SDM)",
+        pages="454--465", doi="10.1137/1.9781611972801.40",
+    ),
+    Reference(
+        "dorfler2013", "article", ("Dörfler, F.", "Bullo, F."), 2013,
+        "Kron reduction of graphs with applications to electrical networks",
+        "IEEE Transactions on Circuits and Systems I: Regular Papers",
+        "60", "1", "150--163", doi="10.1109/TCSI.2012.2215780",
+    ),
+    Reference(
+        "karypis1998", "article", ("Karypis, G.", "Kumar, V."), 1998,
+        "A fast and high quality multilevel scheme for partitioning irregular graphs",
+        "SIAM Journal on Scientific Computing", "20", "1", "359--392",
+        doi="10.1137/S1064827595287997",
+    ),
+    Reference(
+        "chen2022", "article", ("Chen, J.", "Saad, Y.", "Zhang, Z."), 2022,
+        "Graph coarsening: From scientific computing to machine learning",
+        "SeMA Journal", "79", "1", "187--223", doi="10.1007/s40324-021-00282-x",
+    ),
+    Reference(
+        "holtgrewe2010", "inproceedings",
+        ("Holtgrewe, M.", "Sanders, P.", "Schulz, C."), 2010,
+        "Engineering a scalable high quality graph partitioner",
+        "2010 IEEE International Symposium on Parallel & Distributed Processing (IPDPS)",
+        pages="1--12", doi="10.1109/IPDPS.2010.5470485",
+    ),
+    Reference(
+        "ron2011", "article", ("Ron, D.", "Safro, I.", "Brandt, A."), 2011,
+        "Relaxation-based coarsening and multiscale graph organization",
+        "Multiscale Modeling & Simulation", "9", "1", "407--423",
+        doi="10.1137/100791142",
+    ),
     # --- equivalence ---------------------------------------------------------
     Reference(
         "lorrain1971", "article", ("Lorrain, F.", "White, H. C."), 1971,
@@ -1345,6 +1381,25 @@ METHODS = {
         "their nodes",
         ("loukas2019", "joly2025"), COARSENING,
     ),
+    "reconstruction_coarsening": Method(
+        "merging nodes with similar edges",
+        "which repeatedly merges the two groups that raise the squared error of the "
+        "weights rebuilt from the groups the least",
+        ("lefevre2010",), COARSENING,
+    ),
+    "kron_reduction": Method(
+        "Kron reduction",
+        "which keeps chosen nodes and replaces the paths through all other nodes "
+        "with weighted edges, so that the effective resistance between the kept "
+        "nodes does not change",
+        ("dorfler2013",), COARSENING,
+    ),
+    "matching_coarsening": Method(
+        "merging neighbors pair by pair",
+        "in repeated passes that started with the pairs of the largest weight (heavy "
+        "edge matching)",
+        ("karypis1998", "chen2022"), COARSENING,
+    ),
     # --- equivalence ---------------------------------------------------------
     "structural_equivalence": Method(
         "merging structurally equivalent nodes",
@@ -1765,6 +1820,21 @@ def _entry_for(name, entry, params):
         return replace(
             entry, summary=entry.summary + ", which was tested for no trend", test=True
         )
+    if name == "matching_coarsening" and params.get("score") == "strength":
+        return replace(
+            entry,
+            summary="in repeated passes that started with the pairs of the largest "
+            "weight divided by the strengths of both nodes",
+            refs=("karypis1998", "chen2022", "holtgrewe2010"),
+        )
+    if name == "matching_coarsening" and params.get("score") == "algebraic_distance":
+        return replace(
+            entry,
+            summary="in repeated passes that started with the pairs of the smallest "
+            "algebraic distance: nodes whose values are most similar after random "
+            "starting values were averaged over neighbors several times",
+            refs=("karypis1998", "chen2022", "ron2011"),
+        )
     if name == "lspar" and params.get("convention") == "r":
         return replace(
             entry,
@@ -1984,6 +2054,10 @@ def _model_sentences(name, params, backbone, md):
             )
         elif within is not None:
             sentences.append("Nodes from different given groups were never merged.")
+    if name == "matching_coarsening":
+        params.pop("score", None)  # in the summary
+        if (most := params.pop("max_members", None)) is not None:
+            sentences.append(f"A group could have at most {most} members.")
     if name == "hypergeometric_filter" and "groups" in params:
         groups = params.pop("groups")
         if groups is not None:
