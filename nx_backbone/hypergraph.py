@@ -412,6 +412,19 @@ class HypergraphSparsifier:
 # ---------------------------------------------------------------------------
 
 
+def _overlaps(edges):
+    """``{(i, j): size of the overlap}`` for the pairs ``i < j`` that share a node."""
+    incident: dict[Hashable, list[int]] = {}
+    for i, e in enumerate(edges):
+        for v in e:
+            incident.setdefault(v, []).append(i)
+    overlaps: dict[tuple[int, int], int] = {}
+    for ids in incident.values():
+        for pair in combinations(ids, 2):  # ids are ascending
+            overlaps[pair] = overlaps.get(pair, 0) + 1
+    return overlaps
+
+
 def intersection_graph(
     hyperedges: Hyperedges, s: int = 1, weight: str = "overlap"
 ) -> nx.Graph:
@@ -470,23 +483,7 @@ def intersection_graph(
     for i, e in enumerate(edges):
         graph.add_node(i, members=e)
 
-    node_to_edges: dict[Hashable, list[int]] = {}
-    for i, e in enumerate(edges):
-        for v in e:
-            node_to_edges.setdefault(v, []).append(i)
-
-    overlaps: dict[tuple[int, int], int] = {}
-    for incident in node_to_edges.values():
-        m = len(incident)
-        if m < 2:
-            continue
-        for a in range(m):
-            for b in range(a + 1, m):
-                i, j = incident[a], incident[b]
-                key = (i, j) if i < j else (j, i)
-                overlaps[key] = overlaps.get(key, 0) + 1
-
-    for (i, j), o in overlaps.items():
+    for (i, j), o in _overlaps(edges).items():
         if o >= s:
             graph.add_edge(i, j, **{weight: o})
     return graph
@@ -621,21 +618,7 @@ class _MDLFit:
         self.mean_weight = sum(weight_list) / n_edges
         self.weighted = weights_given and any(w != 1.0 for w in weight_list)
 
-        # Pairwise overlaps via node neighborhoods (Appendix D).
-        node_to_edges = {}
-        for i, e in enumerate(edges):
-            for v in e:
-                node_to_edges.setdefault(v, []).append(i)
-        overlaps = {}
-        for incident in node_to_edges.values():
-            m = len(incident)
-            if m < 2:
-                continue
-            for a in range(m):
-                for b in range(a + 1, m):
-                    i, j = incident[a], incident[b]
-                    key = (i, j) if i < j else (j, i)
-                    overlaps[key] = overlaps.get(key, 0) + 1
+        overlaps = _overlaps(edges)  # Appendix D
 
         # Per-edge weight terms (0 when unweighted).
         if self.weighted:
@@ -1644,16 +1627,11 @@ def _intersection_pvalues(observed, n_instances, degree_lists):
 _MAX_CELLS = 2_000_000
 
 
-def _svh_pvalue(observed, n_instances, degrees, binom):
-    """Upper-tail p-value P(X >= observed) with X ~ Binomial(N, prod d_i / N)."""
-    p = 1.0
-    for d in degrees:
-        p *= d / n_instances
-    return float(binom.sf(observed - 1, n_instances, p))
-
-
 def _svh_pvalues(observed, n_instances, degree_lists, binom):
-    """Vectorized :func:`_svh_pvalue` over parallel lists of counts / degrees."""
+    """Upper tails P(X >= observed) with X ~ Binomial(N, prod d_i / N).
+
+    One for each count in *observed* and list of degrees in *degree_lists*.
+    """
     import numpy as np
 
     probs = []

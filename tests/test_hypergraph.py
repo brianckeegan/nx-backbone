@@ -588,7 +588,10 @@ def test_svc_vectorized_pvalues_match_scalar():
         for v in e:
             degree[v] += w
     for g, p in result.pvalues.items():
-        assert p == hg._svh_pvalue(result.counts[g], n, [degree[v] for v in g], binom)
+        chance = 1.0
+        for v in g:
+            chance *= degree[v] / n
+        assert p == binom.sf(result.counts[g] - 1, n, chance)
 
 
 def test_svc_exact_pvalues():

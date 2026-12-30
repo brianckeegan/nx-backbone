@@ -1508,6 +1508,44 @@ def _score_pairs(
 # =====================================================================
 
 
+def _solve_bicm(r, c, total, tol, max_iter, *, rn=1, cn=1, free=1.0):
+    """Probabilities ``x_i y_k / (1 + x_i y_k)`` with row sums *r* and column sums *c*.
+
+    A row stands for *rn* equal rows and a column for *cn* equal columns, and
+    *total* is the sum over all of them.  *free* is 1 for the cells that the model
+    covers and 0 for the others.  Warns if *max_iter* rounds are not enough.
+    """
+    import numpy as np
+
+    rn, cn = np.broadcast_to(rn, r.shape), np.broadcast_to(cn, c.shape)
+    x = r / np.sqrt(total)
+    y = c / np.sqrt(total)
+    P, err = None, np.inf
+    for _ in range(max_iter):
+        xy = x[:, None] * y[None, :]
+        x = r / (free * (cn * y)[None, :] / (1.0 + xy)).sum(axis=1)
+        xy = x[:, None] * y[None, :]
+        y = c / (free * (rn * x)[:, None] / (1.0 + xy)).sum(axis=0)
+        xy = x[:, None] * y[None, :]
+        P = free * xy / (1.0 + xy)
+        err = max(
+            np.abs((P * cn).sum(axis=1) - r).max(),
+            np.abs((P * rn[:, None]).sum(axis=0) - c).max(),
+        )
+        if err < tol:
+            break
+    if not err < tol:
+        from nx_backbone.statistical import _external_stacklevel
+
+        warnings.warn(
+            f"BiCM fit did not converge in {max_iter} iterations "
+            f"(max margin error {err:.3g} > tol={tol:g}).",
+            RuntimeWarning,
+            stacklevel=_external_stacklevel(),
+        )
+    return P
+
+
 def _bicm_fit(R, required=None, prohibited=None, tol=1e-8, max_iter=10000):
     """Fit Bipartite Configuration Model probabilities to ``R``.
 
@@ -1576,57 +1614,15 @@ def _bicm_fit(R, required=None, prohibited=None, tol=1e-8, max_iter=10000):
     r = r_res[rows].astype(float)
     c = c_res[cols].astype(float)
     F = free[np.ix_(rows, cols)]
-    total = r.sum()
-
     if F.all():
         # No edge constraints: rows (columns) with equal degree share x (y),
         # so solve on the unique degrees weighted by multiplicity.
         ru, rinv, rn = np.unique(r, return_inverse=True, return_counts=True)
         cu, cinv, cn = np.unique(c, return_inverse=True, return_counts=True)
-        x = ru / np.sqrt(total)
-        y = cu / np.sqrt(total)
-        err = np.inf
-        for _ in range(max_iter):
-            xy = x[:, None] * y[None, :]
-            x = ru / ((cn * y)[None, :] / (1.0 + xy)).sum(axis=1)
-            xy = x[:, None] * y[None, :]
-            y = cu / ((rn * x)[:, None] / (1.0 + xy)).sum(axis=0)
-            xy = x[:, None] * y[None, :]
-            Pu = xy / (1.0 + xy)
-            err = max(
-                np.abs((Pu * cn).sum(axis=1) - ru).max(),
-                np.abs((Pu * rn[:, None]).sum(axis=0) - cu).max(),
-            )
-            if err < tol:
-                break
+        Pu = _solve_bicm(ru, cu, r.sum(), tol, max_iter, rn=rn, cn=cn)
         sub = Pu[np.ix_(rinv.ravel(), cinv.ravel())]
     else:
-        Ff = F.astype(float)
-        x = r / np.sqrt(total)
-        y = c / np.sqrt(total)
-        err = np.inf
-        for _ in range(max_iter):
-            xy = x[:, None] * y[None, :]
-            x = r / (Ff * y[None, :] / (1.0 + xy)).sum(axis=1)
-            xy = x[:, None] * y[None, :]
-            y = c / (Ff * x[:, None] / (1.0 + xy)).sum(axis=0)
-            xy = x[:, None] * y[None, :]
-            sub = Ff * xy / (1.0 + xy)
-            err = max(
-                np.abs(sub.sum(axis=1) - r).max(), np.abs(sub.sum(axis=0) - c).max()
-            )
-            if err < tol:
-                break
-
-    if not err < tol:
-        from nx_backbone.statistical import _external_stacklevel
-
-        warnings.warn(
-            f"BiCM fit did not converge in {max_iter} iterations "
-            f"(max margin error {err:.3g} > tol={tol:g}).",
-            RuntimeWarning,
-            stacklevel=_external_stacklevel(),
-        )
+        sub = _solve_bicm(r, c, r.sum(), tol, max_iter, free=F.astype(float))
 
     block = P[np.ix_(rows, cols)]
     block[F] = sub[F]
@@ -1698,34 +1694,9 @@ def _bicm_classes(row_deg, col_deg, tol=1e-8, max_iter=10000):
     if rows.size:
         r = (row_deg - ones_c)[rows].astype(float)
         c = (col_deg - ones_r)[cols].astype(float)
-        total = r.sum()
         ru, rinv, rn = np.unique(r, return_inverse=True, return_counts=True)
         cu, cinv, cn = np.unique(c, return_inverse=True, return_counts=True)
-        x = ru / np.sqrt(total)
-        y = cu / np.sqrt(total)
-        err = np.inf
-        for _ in range(max_iter):
-            xy = x[:, None] * y[None, :]
-            x = ru / ((cn * y)[None, :] / (1.0 + xy)).sum(axis=1)
-            xy = x[:, None] * y[None, :]
-            y = cu / ((rn * x)[:, None] / (1.0 + xy)).sum(axis=0)
-            xy = x[:, None] * y[None, :]
-            Pu = xy / (1.0 + xy)
-            err = max(
-                np.abs((Pu * cn).sum(axis=1) - ru).max(),
-                np.abs((Pu * rn[:, None]).sum(axis=0) - cu).max(),
-            )
-            if err < tol:
-                break
-        if not err < tol:
-            from nx_backbone.statistical import _external_stacklevel
-
-            warnings.warn(
-                f"BiCM fit did not converge in {max_iter} iterations "
-                f"(max margin error {err:.3g} > tol={tol:g}).",
-                RuntimeWarning,
-                stacklevel=_external_stacklevel(),
-            )
+        Pu = _solve_bicm(ru, cu, r.sum(), tol, max_iter, rn=rn, cn=cn)
         r_pos = np.zeros(n_rows, dtype=np.intp)
         c_pos = np.zeros(n_cols, dtype=np.intp)
         r_pos[rows] = rinv.ravel()

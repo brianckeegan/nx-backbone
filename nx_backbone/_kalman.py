@@ -65,7 +65,6 @@ __all__: list[str] = []
 _P_FLOOR = 1e-16
 
 _MODES = ("smoother", "filter")
-_PITS = ("mid", "random")
 
 
 # --------------------------------------------------------------------------
@@ -73,57 +72,7 @@ _PITS = ("mid", "random")
 # --------------------------------------------------------------------------
 
 
-def discrete_pit(p, p_strict, pit="mid", seed=None):
-    """Probability integral transform of discrete upper-tail p-values.
-
-    A discrete null makes ``p = P(X ≥ x)`` stochastically larger than uniform,
-    so its probit score is not N(0, 1).  With ``p_strict = P(X > x)`` (the
-    p-value of the next more extreme attainable outcome), the mid-p value is
-    ``(p + p_strict) / 2`` and the randomized value is
-    ``p_strict + U·(p − p_strict)`` with ``U ~ Uniform(0, 1)``.  The randomized
-    value is exactly uniform under the null; the mid-p value has mean 1/2 but a
-    smaller variance, so it is slightly conservative after smoothing.
-
-    Parameters
-    ----------
-    p : array_like
-        Upper-tail p-values ``P(X ≥ x)``; NaN marks an unknown step.
-    p_strict : array_like
-        ``P(X > x)``, the same shape as ``p``, with ``0 ≤ p_strict ≤ p``.
-    pit : {"mid", "random"}, optional (default="mid")
-        Which transform to apply.
-    seed : integer, random_state, or None (default)
-        Random seed for ``pit="random"``.
-
-    Returns
-    -------
-    numpy.ndarray
-        Continuous p-values, NaN where ``p`` is NaN.
-
-    Examples
-    --------
-    >>> from nx_backbone._kalman import discrete_pit
-    >>> discrete_pit([1.0, 0.5], [0.0, 0.25]).tolist()
-    [0.5, 0.375]
-    """
-    import numpy as np
-
-    if pit not in _PITS:
-        raise ValueError(f"pit must be one of {_PITS}, got {pit!r}")
-    p = np.asarray(p, dtype=float)
-    p_strict = np.asarray(p_strict, dtype=float)
-    if p.shape != p_strict.shape:
-        raise ValueError("p and p_strict must have the same shape")
-    known = ~np.isnan(p)
-    if np.any(known & ~((p_strict >= 0) & (p_strict <= p + 1e-12) & (p <= 1 + 1e-12))):
-        raise ValueError("need 0 <= p_strict <= p <= 1 for every known step")
-    if pit == "mid":
-        return np.where(known, 0.5 * (p + p_strict), np.nan)
-    u = as_generator(seed).random(p.shape)
-    return np.where(known, p_strict + u * (p - p_strict), np.nan)
-
-
-def probit_scores(p, *, sign=None, p_strict=None, pit="mid", seed=None):
+def probit_scores(p, *, sign=None):
     """Convert per-step p-values to probit scores ``y = Φ⁻¹(1 − p)``.
 
     Parameters
@@ -138,14 +87,6 @@ def probit_scores(p, *, sign=None, p_strict=None, pit="mid", seed=None):
         continuous null the upper tail is ``p/2`` (sign +1) or ``1 − p/2``
         (sign −1), so ``y = sign · Φ⁻¹(1 − p/2)``, computed without
         cancellation in either tail.
-    p_strict : array_like or None, optional (default=None)
-        For discrete one-sided p-values: ``P(X > x)``, the p-value of the next
-        more extreme outcome; see :func:`discrete_pit`.  Not supported together
-        with *sign*.
-    pit : {"mid", "random"}, optional (default="mid")
-        Transform used when *p_strict* is given.
-    seed : integer, random_state, or None (default)
-        Random seed for ``pit="random"``.
 
     Returns
     -------
@@ -168,10 +109,6 @@ def probit_scores(p, *, sign=None, p_strict=None, pit="mid", seed=None):
     known = ~np.isnan(p)
     if np.any(known & ((p < 0) | (p > 1))):
         raise ValueError("p-values must lie in [0, 1]")
-    if p_strict is not None:
-        if sign is not None:
-            raise ValueError("p_strict (discrete p-values) and sign cannot be combined")
-        p = discrete_pit(p, p_strict, pit=pit, seed=seed)
     y_max = norm.isf(_P_FLOOR)
     if sign is None:
         y = norm.isf(np.where(known, p, 0.5))

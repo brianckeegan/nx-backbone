@@ -206,29 +206,15 @@ def test_probit_signed_reconstruction():
     assert np.isnan(y[2])
 
 
-def test_pit_on_discrete_pvalues():
+def test_discrete_pvalues_are_conservative():
+    """The smoothing weights are nonnegative, so the tests stay valid."""
     rng = np.random.default_rng(11)
     null = stats.binom(6, 0.3)
-    x = null.rvs(20000, random_state=rng)
-    p, p_strict = null.sf(x - 1), null.sf(x)  # P(X >= x), P(X > x)
-    raw = kal.probit_scores(p)
-    assert stats.kstest(raw, "norm").pvalue < 1e-6  # not N(0, 1)
-    rand = kal.probit_scores(p, p_strict=p_strict, pit="random", seed=12)
-    assert stats.kstest(rand, "norm").pvalue > 1e-3
-    again = kal.probit_scores(p, p_strict=p_strict, pit="random", seed=12)
-    np.testing.assert_array_equal(rand, again)
-    mid = kal.probit_scores(p, p_strict=p_strict)  # pit="mid"
-    assert abs(mid.mean()) < 0.03 < abs(raw.mean())
-    assert mid.var() < 1  # conservative after smoothing
-    # Raw discrete p-values keep the smoothed tests valid but conservative:
-    # the smoothing weights are nonnegative.
     P = null.sf(null.rvs((4000, 20), random_state=rng) - 1)
     res = kal.kalman_scores(kal.probit_scores(P), 0.1)
     _, p_sum = kal.max_score_test(kal.probit_scores(P), 0.1, n_sim=999, seed=0)
     for pv in (res.pvalue[:, 10], p_sum):
         assert np.mean(pv < 0.05) < 0.04
-    out = kal.discrete_pit([np.nan, 0.4], [np.nan, 0.1], pit="random", seed=0)
-    assert np.isnan(out[0]) and 0.1 <= out[1] <= 0.4
 
 
 def test_unknown_steps_and_innovations():
@@ -262,10 +248,6 @@ def test_input_validation():
         lambda: kal.q_to_half_life(-1),
         lambda: kal.probit_scores([1.5]),
         lambda: kal.probit_scores([0.5], sign=[0]),
-        lambda: kal.probit_scores([0.5], sign=[1], p_strict=[0.2]),
-        lambda: kal.discrete_pit([0.5], [0.2], pit="upper"),
-        lambda: kal.discrete_pit([0.2], [0.5]),
-        lambda: kal.discrete_pit([0.2, 0.1], [0.1]),
     ]
     for call in bad:
         with pytest.raises(ValueError):
