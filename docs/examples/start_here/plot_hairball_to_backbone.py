@@ -2,9 +2,10 @@
 From a hairball to a backbone, end to end
 =========================================
 
-Draw a weighted network with a few hundred edges and you get a *hairball*: a
-tangle in which every node seems joined to every other and no structure stands
-out. A **backbone** is a subgraph that keeps the edges that carry the
+You collected data on who works with whom, and you draw the network. What you get is a
+*hairball*: a tangle in which every node seems joined to every other, and no structure
+stands out. The structure may be there all the same, buried under hundreds of weak and
+accidental edges. A **backbone** is a subgraph that keeps the edges that carry the
 network's structure and drops the rest, so that you can see the structure and
 analyze it.
 
@@ -20,7 +21,8 @@ the methods paragraph of a paper:
    <hb-validate>`;
 6. :ref:`how to report it <hb-report>`.
 
-It assumes you have read the :doc:`/quickstart`. The short how-to pages in
+It assumes that you have read the :doc:`/quickstart` and know what a p-value is. It is
+long, so take a break between the sections. The how-to pages in
 :doc:`/tutorials/index` cover each method in more detail, and this page links
 to them along the way. Every number and figure below is computed when the
 documentation is built.
@@ -93,14 +95,15 @@ figures = TutorialFigures("start_here")
 # when they appear in the same chapter, weighted by how often they do. It is
 # small, and every node has a name, so single edges are easy to interpret.
 #
-# **A simulated collaboration network** stands in for the larger networks of
-# real studies. Researchers belong to four departments and are more likely to
-# work with colleagues in their own department. Each researcher also has an
-# *activity level*, drawn from a heavy-tailed (lognormal) distribution, so a
-# few are prolific and most are not. An edge's weight, the number of joint
-# papers, grows with the activity of its two researchers, is larger within a
-# department, and is noisy. Because the network is simulated, the departments are
-# known, and they are the structure a good backbone should reveal.
+# **A simulated collaboration network** stands in for the larger networks of real
+# studies. Researchers belong to four departments and are more likely to work with
+# colleagues in their own department. Each researcher also has an *activity level*,
+# drawn from a heavy-tailed (lognormal) distribution, so a few are prolific and most
+# are not. An edge's weight, the number of joint papers, grows with the activity of
+# its two researchers, is larger within a department, and is noisy.
+#
+# A simulated network has one great advantage: you know the truth. The departments are
+# the structure that a good backbone should reveal, so you can check whether it does.
 
 
 def collaboration_network(
@@ -205,10 +208,15 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# The obvious fix is a **global weight cut**: keep the edges whose weight is
-# at least some threshold *t* and drop the rest. It fails because of how the
-# weights are spread over the nodes. Panel (b) below compares a node's **degree**,
-# its number of edges, with its **strength**, the sum of its edges' weights.
+# The obvious fix is a **global weight cut**: keep the edges whose weight is at least
+# some threshold *t* and drop the rest. To see why it fails, think of two researchers.
+# One has 200 joint papers with 50 people, the other has 6 with two. A cut at 5 papers
+# keeps many edges of the first and probably none of the second, although the second
+# has two close colleagues.
+#
+# Panel (b) below shows that the network is full of such differences. It compares a
+# node's **degree**, its number of edges, with its **strength**, the sum of its edges'
+# weights.
 
 
 def weights(G):
@@ -305,13 +313,12 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Panel (b) shows the problem. An edge of a given weight can be most of the
-# strength of a weak node and a negligible part of the strength of a strong
-# one, so no single threshold suits both. A cut strict enough to thin
-# out the busy nodes removes every edge of the quiet ones, and they vanish
-# from the backbone (panel c). Serrano, Boguñá and Vespignani (2009) call
-# networks like this *multiscale*: the important edges have different
-# scales in different parts of the network.
+# An edge of a given weight can be most of the strength of a weak node and a
+# negligible part of the strength of a strong one, so no single threshold suits both.
+# A cut strict enough to thin out the busy nodes removes every edge of the quiet ones,
+# and they vanish from the backbone (panel c). Serrano, Boguñá and Vespignani (2009)
+# call networks like this *multiscale*: the important edges have different scales in
+# different parts of the network.
 #
 # Here is the cut at the 90th percentile of the weights, scored with
 # :func:`~nx_backbone.global_threshold_filter` and filtered with
@@ -327,8 +334,8 @@ for name, G in NETWORKS.items():
     )
 
 # %%
-# The alternative is a rule that judges each edge against what is normal *for
-# its own endpoints*, which needs a model of what "normal" means.
+# The alternative is a rule that judges each edge by what is normal *for its own
+# endpoints*. For this you need a model of what "normal" means.
 #
 # .. _hb-scoring:
 #
@@ -346,24 +353,25 @@ for name, G in NETWORKS.items():
 # You score once and can then compare several rules without computing the scores
 # again.
 #
-# The first scorer here is the **disparity filter** (Serrano et al., 2009).
-# It tests, for each node, whether the node's weight is concentrated on some
-# of its edges more than chance would produce. The chance model, or **null
-# model**, says that a node of degree *k* and strength *s* splits its strength
-# over its *k* edges at random (formally, at *k* - 1 uniformly random cut
-# points). Under that null, the share :math:`x = w / s` that one edge gets is
-# at least :math:`x` with probability
+# The first scorer here is the **disparity filter** (Serrano et al., 2009). It starts
+# from a picture of a node without favorites. Such a node, with degree *k* and
+# strength *s*, splits its strength over its *k* edges at random, as if it broke a
+# stick at *k* - 1 random points. This is the chance model, or **null model**. Some
+# pieces of the stick will be longer than others even so. The probability that one
+# given piece is at least a share :math:`x = w / s` of the stick is
 #
 # .. math::
 #
 #    p = (1 - x)^{k - 1}.
 #
-# That probability is the edge's **p-value** from this endpoint: how
-# surprising its share would be if the node spread its strength at random. A
-# small p-value means the edge is unusually strong *for this node*, whatever
-# the node's own scale. Each edge is tested from both endpoints, and its
-# p-value is the smaller of the two, so an edge is kept when it is unusually
-# strong for either of the nodes it joins.
+# Try it with numbers. A node has 5 edges, and one of them has 60% of the strength.
+# Under the null model, this happens with probability :math:`0.4^4 = 0.026`. With only
+# 2 edges, a share of 60% is nothing special: the probability is :math:`0.4^1 = 0.4`.
+#
+# That probability is the edge's **p-value** from this endpoint. A small p-value means
+# that the edge is unusually strong *for this node*, whatever the node's own scale.
+# Each edge is tested from both endpoints, and its p-value is the smaller of the two,
+# so an edge is kept when it is unusually strong for either of the nodes it joins.
 
 scored_L = nb.disparity_filter(L)
 pvalues_L = {(u, v): p for u, v, p in scored_L.edges(data="disparity_pvalue")}
@@ -448,9 +456,9 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Most edges carry little evidence. Compare the test from two endpoints:
-# Valjean, the hero, who has the most edges in the network, and Fauchelevent,
-# who has only a few, with most of his weight on the edge to Valjean.
+# Most edges carry little evidence. To see why, compare two characters: Valjean, the
+# hero, who has the most edges in the network, and Fauchelevent, who has only a few,
+# with most of his weight on the edge to Valjean.
 
 
 def endpoint_tests(G, node):
@@ -576,12 +584,12 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# The disparity filter has a *local* null model: it judges each node on its own
-# scale. The quiet nodes that a global cut drops can therefore keep edges, but a
-# node with few edges offers little evidence either way, because with only a few
-# random cut points a lopsided split often happens by chance. As the
-# last line printed above shows, a typical Les Misérables character must
-# give a single edge a large part of their weight before it is significant.
+# The disparity filter has a *local* null model: it judges each node on its own scale.
+# The quiet nodes that a global cut drops can therefore keep edges. But a node with
+# few edges offers little evidence either way, because a stick that is broken at only
+# a few points often has one long piece. As the last line printed above shows, a
+# typical Les Misérables character must give a single edge a large part of their
+# weight before it is significant.
 #
 # The filtering step keeps the edges with :math:`p < 0.05`:
 
@@ -597,11 +605,12 @@ print(f"Kept {backbone_L.number_of_edges()} of {L.number_of_edges()} edges.")
 # 3. Choosing alpha and correcting for multiple tests
 # ---------------------------------------------------
 #
-# The threshold 0.05 is the **significance level**, :math:`\alpha`: the
-# probability of keeping an edge that is no stronger than the null model
-# predicts. That is a fair risk for a single test, but a backbone needs one
-# test *per edge*. With *m* edges, about :math:`\alpha m` of them pass by
-# chance even if none is truly strong.
+# The threshold 0.05 is the **significance level**, :math:`\alpha`: the probability of
+# keeping an edge that is no stronger than the null model predicts. For a single test
+# that is a fair risk. But a backbone needs one test *per edge*. If you buy one
+# lottery ticket you will probably lose, and if you buy a thousand you will probably
+# win something. In the same way, with *m* edges, about :math:`\alpha m` of them pass
+# by chance even if none is truly strong.
 #
 # A **multiple-testing correction** adjusts the p-values for the number of
 # tests before they are compared with :math:`\alpha`. The two common kinds are:
@@ -738,11 +747,10 @@ figures.show(
 # - **Collaborations.** With more edges per node, the tests have power, and
 #   the corrections trim the backbone but do not empty it.
 #
-# Because an edge's p-value is the smaller of its two endpoint tests, the
-# disparity filter passes somewhat more than a share :math:`\alpha` of edges
-# when the null model holds (see the Notes of
-# :func:`~nx_backbone.disparity_filter`). A correction does not remove this
-# excess.
+# A detail matters if you need exact error rates. An edge has two chances to pass, one
+# from each endpoint, so the disparity filter passes somewhat more than a share
+# :math:`\alpha` of edges when the null model holds (see the Notes of
+# :func:`~nx_backbone.disparity_filter`). A correction does not remove this excess.
 #
 # The rest of the page uses the collaboration network with **BH at**
 # :math:`\alpha = 0.05`: the backbone is meant to describe the network's
@@ -839,18 +847,20 @@ figures.show(
 # 4. Comparing methods
 # --------------------
 #
-# Other methods define an important edge differently, and a careful analysis
-# tries more than one. This section compares four families:
+# The disparity filter calls an edge important if it is a large share of someone's
+# strength. That is one definition, and there are others. A careful analysis tries
+# more than one. This section compares four families:
 #
 # - **Local null models** judge each edge against its endpoints separately:
 #   the disparity filter.
 # - **Global null models** judge each edge against a model of the whole
-#   network. The **marginal likelihood filter** (Dianati, 2016) treats a
-#   weight as a count of unit edges whose two endpoints are drawn in
-#   proportion to the nodes' strengths, and tests whether a pair co-occurs
-#   more often than that. Because it models the pair as a whole, a heavy
+#   network. The **marginal likelihood filter** (Dianati, 2016) asks how many
+#   papers two researchers would write together if partners were picked at
+#   random, busy researchers more often. Then it tests whether the
+#   pair has more than that. Because it looks at the pair as a whole, a heavy
 #   edge can be significant even when it is a small share of each
 #   endpoint's strength.
+#
 # - **Structural methods** keep edges for the role they play in the network
 #   rather than for a test. The **high-salience skeleton** (Grady, Thiemann &
 #   Brockmann, 2012) treats :math:`1/w` as a length, builds the tree of
@@ -990,8 +1000,9 @@ assert all(r["within_department"] > within_department(S, S) for r in _r.values()
 # 5. Validating
 # -------------
 #
-# Check two things about a backbone: whether it changes much when the analysis
-# choices change, and whether it keeps what your analysis needs.
+# You chose a level and a method, and someone else would have chosen others. So check
+# two things about a backbone: whether it changes much when these choices change, and
+# whether it keeps what your analysis needs.
 #
 # Robustness to alpha
 # ~~~~~~~~~~~~~~~~~~~
@@ -1139,12 +1150,13 @@ figures.show(
 # A signed backbone
 # ~~~~~~~~~~~~~~~~~
 #
-# The tests so far are *one-tailed*: they detect edges that are stronger
-# than the null model predicts. With ``signed=True``, a scorer runs a
-# *two-tailed* test, and an edge can also be significantly *weaker* than
-# predicted. Each edge then gets a ``sign`` attribute: +1 for stronger, -1
-# for weaker. A negative edge has a smaller weight than the null model expects,
-# for example the edge between two prolific researchers who rarely work together.
+# Two researchers who both write many papers, sit in the same building, and never
+# write one together: that is also a finding. The tests so far cannot see it, because
+# they are *one-tailed*: they only detect edges that are stronger than the null model
+# predicts. With ``signed=True``, a scorer runs a *two-tailed* test, and an edge can
+# also be significantly *weaker* than predicted. Each edge then gets a ``sign``
+# attribute: +1 for stronger, -1 for weaker. Only pairs with an edge are tested, so
+# the weaker ones are pairs who work together, but less than their activity suggests.
 
 signed = nb.marginal_likelihood_filter(S, signed=True)
 signed_bb = nb.threshold_filter(signed, "ml_pvalue", 0.05, mtc="bh")

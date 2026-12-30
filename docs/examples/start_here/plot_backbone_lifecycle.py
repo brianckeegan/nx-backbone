@@ -2,9 +2,13 @@
 The lifecycle of a backbone
 ===========================
 
-This page follows one network from the data to a report, in seven short steps. Flow
-charts show the way: the first leads from your data to a method, the last from scores to
-a report. Dashed boxes are steps back, and one of them is taken here on purpose.
+Extracting a backbone takes two lines of code. The work is in the decisions around them:
+what your data are, what you want to show, and whether you can trust the result. This page
+goes through all of them once, with one network, in seven short steps.
+
+Two flow charts show the way. The first leads from your data to a method, and the last from
+scores to a report. Dashed boxes are steps back. Going back is normal, and one of
+them is taken here on purpose.
 
 It takes about five minutes. The next tutorial, :ref:`from a hairball to a backbone
 <hb-problem>`, explains the reasons behind each step.
@@ -40,9 +44,10 @@ From scores to a report
 #
 # .. flow-stage:: Data
 #
-# **Question 1: what is in your data?** In *Les Misérables*, two characters have an edge if
-# they appear in the same chapter. The weight counts the chapters. These are edges with
-# weights, so go on to question 2. To make a graph from your own table, see
+# **Question 1: what is in your data?** In *Les Misérables*, two characters have an
+# edge if they appear in the same chapter. The weight counts the chapters, so a pair
+# that shares ten chapters has a weight of 10. These are edges with weights, so go on
+# to question 2. To make a graph from your own table, see
 # :doc:`/user_guide/your_data`.
 
 import networkx as nx
@@ -109,12 +114,13 @@ figures.show(
 #
 # .. flow-stage:: Question
 #
-# **Question 2: what should the backbone show?** Say it is the edges that are heavier than
-# chance.
+# **Question 2: what should the backbone show?** Many answers are possible, and each
+# leads to another method. Say you want the edges that are heavier than chance.
 #
-# **Question 3: do the weights count independent events?** Hardly. Characters who meet in
-# one chapter often meet in the next. The answer is *no, or not sure*, which leads to the
-# disparity filter.
+# **Question 3: do the weights count independent events?** Ten rolls of a die are
+# independent, because no roll knows about the others. Chapters are not. Characters
+# who meet in one chapter often meet in the next, because the scene goes on. The
+# answer is *no, or not sure*, which leads to the disparity filter.
 
 # %%
 # Score
@@ -136,8 +142,8 @@ print(H.edges["Valjean", "Cosette"])
 # .. flow-stage:: Filter
 #
 # **Question 4: what did the method add?** A p-value, so use
-# :func:`~nx_backbone.threshold_filter`. Each of the 254 edges is a test, and some pass by
-# chance. ``mtc="bh"`` corrects for that.
+# :func:`~nx_backbone.threshold_filter`. Each of the 254 edges is a test, and with so
+# many tests some pass by chance. ``mtc="bh"`` corrects for that.
 
 backbone = nb.threshold_filter(H, "disparity_pvalue", 0.05, mtc="bh")
 print(backbone.number_of_edges(), "edges")
@@ -149,9 +155,10 @@ print(backbone.number_of_edges(), "edges")
 # .. flow-stage:: Look
 #
 # **Question 5: how much is left?** Nothing. This is a result, not an error: after the
-# correction, no edge stands out enough to be called significant. Do not raise the level
-# until something passes. The dashed arrow leads **back to question 2**, to another goal:
-# a picture that people can read. It makes no claim about significance.
+# correction, no edge stands out enough to be called significant. It is tempting to
+# raise the level until something passes. Do not do this, because the level would then
+# no longer mean anything. Follow the dashed arrow **back to question 2** and choose
+# another goal: a picture that people can read. It makes no claim about significance.
 #
 # The chart now leads to :func:`~nx_backbone.spanner_backbone`, which adds a flag, and from
 # there to :func:`~nx_backbone.boolean_filter`:

@@ -2,14 +2,16 @@
 What should survive?
 ====================
 
-A backbone drops edges, and which method to use depends on what the backbone
-must still preserve without them. This page takes four properties
-(distances, diffusion, components and holes, and dense cores), pairs each with
-methods made for it, and measures all methods on all four.
+A subway map is wrong about almost everything. Distances, directions and the shape of the
+city are lost, but it keeps the order of the stops and the places to change trains, because
+that is what passengers need. A backbone is a simplification of the same kind. It
+drops edges, and with them some properties of the network. So decide first which property
+has to survive.
 
-Each method is compared with the simplest backbone, a weight cut that keeps the
-heaviest edges, at the same number of edges. A method is worth using only if it
-preserves its property better than that.
+This page takes four of them: distances, diffusion, components and holes, and dense cores.
+It pairs each with methods made for it, and measures all methods on all four. Each method is
+compared with the simplest backbone, a weight cut that keeps the heaviest edges, at the same
+number of edges. A method is worth using only if it preserves its property better than that.
 
 No method here is a statistical test. An edge that survives is useful for the
 property in question, but that does not make it significant.
@@ -87,11 +89,11 @@ for name, H in backbones.items():
     print(f"{name:<16}{H.number_of_edges():>4} of {G.number_of_edges()} edges")
 
 # %%
-# **The sparsifier changes the weights.** It draws edges at random and gives
-# each one drawn a new weight, so that the total is right on average. The new
-# weights are in ``"resistance_weight"``; ``"weight"`` still holds the old
-# ones, which no longer add up to the original total. Pass the new ones to
-# everything you compute on a sparsifier:
+# **The sparsifier changes the weights.** It draws edges at random. An edge that was
+# drawn has to stand for others that were not, so it gets a new and larger weight, and
+# the total is right on average. The new weights are in ``"resistance_weight"``;
+# ``"weight"`` still holds the old ones, which no longer add up to the original total.
+# Pass the new ones to everything you compute on a sparsifier:
 
 sparse = backbones["Sparsifier"]
 for name, H, weight in [
@@ -192,9 +194,10 @@ figures.show(
 #
 # Each measure compares a backbone with the full network.
 #
-# **Distances kept.** For every pair of characters, divide the smaller of the
-# two shortest-path lengths (before and after) by the larger, and average. It
-# is 1 if no distance changed. A pair that is no longer connected counts 0.
+# **Distances kept.** For every pair of characters, divide the smaller of the two
+# shortest-path lengths (before and after) by the larger, and average. If a path
+# becomes twice as long, the pair counts one half. The measure is 1 if no distance
+# changed. A pair that is no longer connected counts 0.
 
 
 def distances(H, weight="weight"):
@@ -213,14 +216,15 @@ def distances_kept(H, weight="weight"):
 
 
 # %%
-# **Diffusion error.** Put something on one node and let it spread along the
-# edges, faster along heavier ones, for a time *t*. The matrix
-# :math:`e^{-tL}`, with *L* the graph Laplacian, gives where it is then, for
-# every starting node. The error is the size of the difference between the two
-# matrices, relative to that of the full network: 0 is perfect. The weights of
-# each backbone are scaled up to the original total, since otherwise
-# everything would be slower. The unit of time is the inverse of the mean
-# strength, and the time here is three units, as in the docstring of
+# **Diffusion error.** Put a drop of ink on one node and let it spread along the
+# edges, faster along heavier ones, for a time *t*. The matrix :math:`e^{-tL}`, with
+# *L* the graph Laplacian, says where the ink is then, for every starting node. The
+# error is the size of the difference between the matrices of the backbone and of the
+# full network, relative to that of the full network: 0 is perfect.
+#
+# The weights of each backbone are scaled up to the original total, since otherwise
+# everything would be slower. The unit of time is the inverse of the mean strength,
+# and the time here is three units, as in the docstring of
 # :func:`~nx_backbone.adaptive_flow_backbone`.
 
 total = G.size(weight="weight")
@@ -242,10 +246,11 @@ def diffusion_error(H, weight="weight", time=3):
 
 
 # %%
-# **Components and holes changed.** A hole is a cycle that is not filled in by
-# triangles. The full network has one component and three holes. The measure
-# counts how many of either a backbone adds or loses. A character left without an
-# edge is a component of its own.
+# **Components and holes changed.** If A knows B, B knows C, C knows D and D knows A,
+# but nobody knows the person across, the four form a ring around a hole. A hole is a
+# cycle that is not filled in by triangles. The full network has one component and
+# three holes. The measure counts how many of either a backbone adds or loses. A
+# character left without an edge is a component of its own.
 
 
 def components_and_holes(H):
@@ -539,10 +544,10 @@ for _ in range(20):
 # How much the answer depends on time
 # -----------------------------------
 #
-# What a backbone must keep for diffusion depends on the time. After a short time
-# the spread depends only on the nearest, heavy edges, and after a long time on
-# whether the network is connected. Compare the adaptive flow with the weight cut
-# of its size:
+# A rumor that started an hour ago has reached close friends. After a month it has
+# reached everyone who can be reached. So what a backbone must keep for diffusion
+# depends on the time: at first only the nearest, heavy edges count, and later whether
+# the network is connected. Compare the adaptive flow with the weight cut of its size:
 
 flow = backbones["Adaptive flow"]
 cuts = [weight_cut(flow.number_of_edges(), rng) for _ in range(20)]

@@ -61,9 +61,9 @@ assert round(0.05 * G.number_of_edges()) == 13
 # sphinx_gallery_end_ignore
 
 # %%
-# The 9 edges are the backbone. The last count repeats the filter with
-# ``mtc="bh"``, the Benjamini-Hochberg correction for running many tests at once,
-# and keeps nothing (see `How to read this backbone`_).
+# The 9 edges are the backbone. The last count repeats the filter with ``mtc="bh"``,
+# the Benjamini-Hochberg correction for running many tests at once, and keeps nothing.
+# `How to read this backbone`_ explains what that means.
 #
 # Draw the backbone over the network
 # ----------------------------------

@@ -2,11 +2,11 @@
 How large should the backbone be?
 =================================
 
-A scoring method ranks the edges of a network. You still have to choose
-where to stop, and that choice can change the backbone as much as the choice
-of method. This page applies six rules to one network. They keep between 16 and
-175 of its 254 edges, and none of them is wrong: each rule has a different
-purpose.
+A method gives you a list of edges, from the most to the least important. It does not say
+where the list should end. You have to choose where to stop, and that choice can change the
+backbone as much as the choice of method. This page applies six rules to one network. They
+keep between 16 and 175 of its 254 edges, and none of them is wrong: each rule has a
+different purpose.
 
 1. :ref:`One ranking, three places to stop <bs-ranking>`: a significance
    level, a fixed share, and a cutoff chosen so that the network stays
@@ -17,7 +17,8 @@ purpose.
 4. :ref:`Which kept edges are close calls <bs-close>`.
 5. :ref:`Which rule to use, and what to call it <bs-choose>`.
 
-It assumes you know what a p-value and a correction for multiple tests are.
+It assumes that you know what a p-value and a correction for multiple tests are; if not, read
+sections 2 and 3 of :doc:`/auto_examples/start_here/plot_hairball_to_backbone` first.
 Every number below is computed when the page is built.
 
 .. admonition:: In short
@@ -73,11 +74,12 @@ print(f"{n_nodes} characters, {n_edges} edges among {n_pairs} possible pairs")
 # 1. One ranking, three places to stop
 # ------------------------------------
 #
-# This section uses a single score, so that only the stopping rule differs. The
-# :func:`~nx_backbone.marginal_likelihood_filter` gives each edge a p-value:
-# how surprising its weight would be if every co-appearance picked its two
-# characters at random, in proportion to how often each appears. Small
-# p-values come first in the ranking. The three rules stop at:
+# Three people rank the edges in the same way and stop at different places. To compare
+# only the stopping rules, this section uses a single score. The
+# :func:`~nx_backbone.marginal_likelihood_filter` gives each edge a p-value: how
+# surprising its weight would be if every co-appearance picked its two characters at
+# random, in proportion to how often each appears. Small p-values come first in the
+# ranking. The three rules stop at:
 #
 # - **a significance level**: p < 0.05 after the Benjamini-Hochberg
 #   correction. The method tests every *pair* of characters, and a pair that
@@ -240,8 +242,8 @@ assert H.number_of_edges() == n_edges
 # 2. Methods that choose their own size
 # -------------------------------------
 #
-# Other methods have no cutoff to set. Their size is not neutral either: it
-# follows from what each method optimizes.
+# Other methods have no cutoff to set, which sounds as if they were more objective.
+# But their size is not neutral either: it follows from what each method optimizes.
 #
 # - :func:`~nx_backbone.mdl_backbone` finds the **shortest description**
 #   of the weights. At each node it checks whether describing the heavy edges
@@ -358,11 +360,12 @@ figures.show(
 # 3. What each rule keeps when there is nothing to find
 # -----------------------------------------------------
 #
-# To learn what a rule's result means, apply it to a network without any
-# structure. The code below takes the same characters and deals out the same
-# number of co-appearances at random: each one picks a pair with a chance
-# proportional to the product of the two characters' totals. Popular characters
-# still meet often, and no pair is special.
+# A smoke detector that also rings when there is no smoke tells you little. You can
+# test a rule for the size of a backbone in the same way: apply it to a network
+# without any structure. The code below takes the same characters and deals out the
+# same number of co-appearances at random: each one picks a pair with a chance
+# proportional to the product of the two characters' totals. Popular characters still
+# meet often, and no pair is special.
 
 
 def shuffled_network(G, rng):
@@ -506,12 +509,13 @@ print(f"edges: {n_edges} real, {null_edges:.0f} on average when shuffled")
 # 4. Which kept edges are close calls
 # -----------------------------------
 #
-# Some edges lie close to the cutoff of a rule. If the weights are counts,
-# :func:`~nx_backbone.bootstrap_support` shows which. It redraws every count
-# from a Poisson distribution around the observed one, repeats the whole
-# recipe, and reports for each edge the share of redraws in which it was kept.
-# The recipe can be any function that flags edges, so the stopping rule is
-# repeated too:
+# If Hugo had written one more chapter, the weights would differ a little, and perhaps
+# the backbone too. Some edges lie so close to the cutoff of a rule that a difference
+# of one decides. If the weights are counts, :func:`~nx_backbone.bootstrap_support`
+# shows which. It draws every count again from a Poisson distribution around the
+# observed one, repeats the whole recipe, and reports for each edge the share of
+# redraws in which it was kept. The recipe can be any function that flags edges, so
+# the stopping rule is repeated too:
 
 
 def flagged(rule):
