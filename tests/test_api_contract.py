@@ -949,6 +949,9 @@ def test_misspelled_score_raises():
             assert len(keep(nx.Graph(), "pval", filter_on="nodes")) == 0
 
 
+# On these small graphs, two fits have no solution inside their range and say so.
+@pytest.mark.filterwarnings("ignore:doubly_stochastic_filter. Sinkhorn-Knopp")
+@pytest.mark.filterwarnings("ignore:disparity_filter. the maximum-likelihood a")
 def test_no_scorer_leaves_every_edge_unscored():
     """Also on graphs too small to test; the filters would refuse the result."""
     graphs = [nx.Graph([(0, 0)]), nx.path_graph(2), nx.star_graph(3)]
@@ -1139,6 +1142,8 @@ SELF_LOOPS_COUNT = {
 }
 
 
+# The example graph cannot be scaled to a doubly stochastic matrix.
+@pytest.mark.filterwarnings("ignore:doubly_stochastic_filter. Sinkhorn-Knopp")
 def test_self_loops_do_not_change_the_other_edges():
     failures = []
     for spec in REGISTRY:

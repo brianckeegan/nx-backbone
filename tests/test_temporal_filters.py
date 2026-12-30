@@ -284,6 +284,8 @@ def test_unused_text_weights_do_not_change_the_other_weights():
     assert S[0]["b"]["c"]["weight"] == "strong"  # the input stays as it is
 
 
+# by_degree cannot score absent edges, which kalman_backbone says.
+@pytest.mark.filterwarnings("ignore:kalman_backbone. by_degree cannot score")
 def test_a_score_without_weights_writes_no_attribute_named_none():
     def by_degree(G, weight=None):
         H = G.copy()
