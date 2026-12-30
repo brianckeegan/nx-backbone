@@ -4697,7 +4697,9 @@ def polya_filter(
         If ``False``, compute the exact p-values of Eq. (2), which needs
         integer weights.  If ``True``, use their limit for large strengths (see
         Notes), which needs ``a > 0``.  If ``None``, use the exact p-values when
-        every weight is an integer and the limit otherwise.
+        every weight is an integer and the limit otherwise.  The exact p-values
+        take time in proportion to the node strengths; use ``True`` when these
+        are many millions.
 
     Returns
     -------
@@ -4914,6 +4916,10 @@ def _polya_logpmf(x, k, s, a):
     return log_binom + betaln(alpha + x, beta + s - x) - betaln(alpha, beta)
 
 
+# Terms of the exact tail held in memory at once (8 MB per array).
+_POLYA_BLOCK = 1_000_000
+
+
 def _polya_exact_pvalues(tests, a):
     """Eq. (2) for every ``(w, k, s)`` test, one tail sum per distinct (k, s)."""
     import numpy as np
@@ -4923,12 +4929,21 @@ def _polya_exact_pvalues(tests, a):
         by_node.setdefault((k, s), []).append(w)
     pvalue = {}
     for (k, s), ws in by_node.items():
-        w_min = min(ws)
-        logpmf = _polya_logpmf(np.arange(w_min, s + 1, dtype=float), k, s, a)
-        # Upper tail P(X >= w) summed from the smallest terms up, in logs.
-        log_tail = np.logaddexp.accumulate(logpmf[::-1])[::-1]
-        for w in ws:
-            pvalue[(w, k, s)] = min(float(np.exp(log_tail[w - w_min])), 1.0)
+        todo = sorted(ws)
+        # Upper tail P(X >= w) summed from the smallest terms up, in logs, and in
+        # blocks, because s can be larger than an array that fits in memory.
+        total = np.empty(0)
+        high = int(s)
+        while todo:
+            low = max(int(todo[0]), high - _POLYA_BLOCK + 1)
+            logpmf = _polya_logpmf(np.arange(high, low - 1, -1, dtype=float), k, s, a)
+            tail = np.logaddexp.accumulate(np.concatenate([total, logpmf]))
+            tail = tail[len(total) :]
+            while todo and todo[-1] >= low:
+                w = todo.pop()
+                pvalue[(w, k, s)] = min(float(np.exp(tail[high - int(w)])), 1.0)
+            total = tail[-1:]
+            high = low - 1
     return pvalue
 
 
