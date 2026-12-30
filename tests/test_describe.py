@@ -1,6 +1,7 @@
 """Tests for describe_backbone and its method/citation registry."""
 
 import inspect
+import math
 import re
 import unicodedata
 from functools import partial
@@ -535,3 +536,48 @@ def test_a_partial_passes_on_an_option_called_method():
     assert nb.describe_backbone(plain) == nb.describe_backbone(nb.disparity_filter)
     with pytest.raises(TypeError, match="keyword arguments only"):
         nb.describe_backbone(partial(nb.disparity_filter, nx.Graph()))
+
+
+def test_sentences_are_true_for_the_options():
+    text = nb.describe_backbone("hyper_projection")
+    assert "each divided by its degree. " in text
+    assert "Newman, 2001a; Newman, 2001b" in text
+    assert "Newman, M. E. J. (2001b). Scientific" in text
+    text = nb.describe_backbone("hyper_projection", newman=True)
+    assert "each divided by its degree minus 1" in text
+    assert "Coscia" not in text
+
+    text = nb.describe_backbone("kalman_backbone", mode="filter")
+    assert "moother" not in text and "Rauch" not in text
+    assert "Rauch-Tung-Striebel smoother" in nb.describe_backbone("kalman_backbone")
+    S = [nx.les_miserables_graph()] * 3
+    H = nb.kalman_backbone(S, "disparity", half_life=2, mode="filter", n_sim=9, seed=1)
+    text = nb.describe_backbone("kalman_backbone", original=H, backbone=H)
+    assert "moothe" not in text
+    assert "Each step's filtered estimate used only past and current steps" in text
+
+    with pytest.raises(ValueError, match="pvalue=True"):
+        nb.describe_backbone("weight_trend", alpha=0.05)
+    text = nb.describe_backbone("weight_trend", alpha=0.05, pvalue=True)
+    assert "p-value was below alpha = 0.05" in text
+
+
+def test_a_method_without_a_null_model_is_not_given_one():
+    G = nb.transform_weights(nx.les_miserables_graph(), math.log1p)
+    for method, what in (
+        (nb.maximum_spanning_tree_backbone, "method"),
+        (nb.disparity_filter, "null model"),
+    ):
+        text = nb.describe_backbone(method, original=G, backbone=method(G))
+        assert f"so the {what} applies to the transformed weights" in text
+
+
+def test_shares_count_what_the_original_has():
+    text = nb.describe_backbone(
+        "maximal_hyperedges", original=[(1, 2), (), (1,)], backbone=[(1, 2)]
+    )
+    assert "retains 1 of 2 distinct hyperedges (50.0%)" in text
+    text = nb.describe_backbone(
+        "disparity_filter", original=nx.path_graph(3), backbone=nx.complete_graph(4)
+    )
+    assert "retains 2 of 2 edges (100.0%) and 3 of 3 non-isolated nodes" in text
