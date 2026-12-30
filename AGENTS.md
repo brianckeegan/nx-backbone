@@ -55,7 +55,7 @@ print(
 Set up with `pip install -e ".[dev,docs]"`. Run these before you push:
 
 ```sh
-ruff check nx_backbone tests scripts benchmarks docs/conf.py docs/_figures docs/_ext docs/examples
+ruff check nx_backbone tests scripts docs/conf.py docs/_figures docs/_ext docs/examples
 ruff format --check nx_backbone tests scripts docs/conf.py docs/_figures docs/_ext docs/examples
 mypy nx_backbone
 python -m numpydoc lint nx_backbone/*.py

@@ -432,7 +432,7 @@ stack:
 - Lint and format with `ruff <https://docs.astral.sh/ruff/>`_ (configured in
   ``pyproject.toml``)::
 
-      ruff check nx_backbone tests scripts benchmarks docs/conf.py docs/_figures docs/_ext docs/examples
+      ruff check nx_backbone tests scripts docs/conf.py docs/_figures docs/_ext docs/examples
       ruff format nx_backbone tests scripts docs/conf.py docs/_figures docs/_ext docs/examples
 
 - Take a graph ``G`` as the first argument, return a new graph, and never
