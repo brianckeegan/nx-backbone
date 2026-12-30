@@ -143,6 +143,26 @@ def _neighbor_weights(G, weight, each=False):
     return near
 
 
+# What the number of shared neighbors is divided by.  Every score below takes that
+# number (or a weighted sum) and the degrees of both nodes, as arrays.
+
+
+def _count(common, k_u, k_v):
+    return common
+
+
+def _per_union(common, k_u, k_v):
+    return common / (k_u + k_v - common)
+
+
+def _per_mean_degree(common, k_u, k_v):
+    return 2 * common / (k_u + k_v)
+
+
+def _per_geometric_mean_degree(common, k_u, k_v):
+    return common / (k_u * k_v) ** 0.5
+
+
 def _per_smaller_degree(common, k_u, k_v):
     import numpy as np
 
@@ -153,6 +173,40 @@ def _per_larger_degree(common, k_u, k_v):
     import numpy as np
 
     return common / np.maximum(k_u, k_v)
+
+
+def _per_degree_product(common, k_u, k_v):
+    return common / (k_u * k_v)
+
+
+def _score_shared_neighbors(G, sides, func_name, attribute, score, rare=None):
+    """Score every edge by the neighbors that its ends share.
+
+    ``score`` is one of the functions above.  With *rare*, a shared neighbor of
+    degree *k* counts ``rare(k)`` instead of 1.  With *sides*, the ends are
+    compared with the other neighbors of each other (see ``_score_two_kinds``).
+    """
+    import numpy as np
+
+    if sides is not None:
+        return _score_two_kinds(G, sides, func_name, attribute, score, rare)
+    _warn_no_shared_neighbors(G, func_name)
+    H = G.copy()
+    nbrs = _neighbor_sets(G)
+    shared = (_common(nbrs, u, v) for u, v in H.edges())
+    if rare is None:
+        common = np.array([len(nodes) for nodes in shared], dtype=int)
+    else:
+        value = {z: rare(k) if k else 0.0 for z, k in _degrees(nbrs).items()}
+        common = np.array([sum(value[z] for z in nodes) for nodes in shared], float)
+    k_u, k_v = (
+        np.array([len(nbrs[e[end]]) for e in H.edges()], dtype=int) for end in (0, 1)
+    )
+    with np.errstate(divide="ignore", invalid="ignore"):  # 0 shared of 0 neighbors
+        scores = np.where(common == 0, common, score(common, k_u, k_v))
+    for (*_, data), value in zip(H.edges(data=True), scores.tolist(), strict=True):
+        data[attribute] = value
+    return H
 
 
 def _similar_neighbors(R, score, rare):
@@ -296,16 +350,7 @@ def neighborhood_overlap(
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
-    if sides is not None:
-        return _score_two_kinds(
-            G, sides, "neighborhood_overlap", "overlap", lambda common, k_u, k_v: common
-        )
-    _warn_no_shared_neighbors(G, "neighborhood_overlap")
-    H = G.copy()
-    nbrs = _neighbor_sets(G)
-    for u, v in H.edges():
-        H[u][v]["overlap"] = len(_common(nbrs, u, v))
-    return H
+    return _score_shared_neighbors(G, sides, "neighborhood_overlap", "overlap", _count)
 
 
 @not_implemented_for("multigraph")
@@ -419,22 +464,7 @@ def jaccard_backbone(
     >>> min(H.edges(data="jaccard"), key=lambda edge: edge[2])
     ('Cem', '4', 0.1866666666667)
     """
-    if sides is not None:
-        return _score_two_kinds(
-            G,
-            sides,
-            "jaccard_backbone",
-            "jaccard",
-            lambda common, k_u, k_v: common / (k_u + k_v - common),
-        )
-    _warn_no_shared_neighbors(G, "jaccard_backbone")
-    H = G.copy()
-    nbrs = _neighbor_sets(G)
-    for u, v in H.edges():
-        intersection = len(_common(nbrs, u, v))
-        union = len(nbrs[u] | nbrs[v])
-        H[u][v]["jaccard"] = intersection / union if union > 0 else 0.0
-    return H
+    return _score_shared_neighbors(G, sides, "jaccard_backbone", "jaccard", _per_union)
 
 
 @not_implemented_for("multigraph")
@@ -536,35 +566,22 @@ def dice_backbone(
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
-    if weight is not None:
-        if sides is not None:
-            raise ValueError("dice_backbone: sides= and weight= do not work together")
-        _check_weights(G, weight, "dice_backbone", sign="nonnegative")
-    if sides is not None:
-        return _score_two_kinds(
-            G,
-            sides,
-            "dice_backbone",
-            "dice",
-            lambda common, k_u, k_v: 2 * common / (k_u + k_v),
+    if weight is None:
+        return _score_shared_neighbors(
+            G, sides, "dice_backbone", "dice", _per_mean_degree
         )
+    if sides is not None:
+        raise ValueError("dice_backbone: sides= and weight= do not work together")
+    _check_weights(G, weight, "dice_backbone", sign="nonnegative")
     _warn_no_shared_neighbors(G, "dice_backbone")
     H = G.copy()
-    if weight is not None:
-        near = _neighbor_weights(G, weight)
-        strength = {v: math.fsum(ws.values()) for v, ws in near.items()}
-        for u, v, data in H.edges(data=True):
-            common = near[u].keys() & near[v].keys() if u != v else ()
-            both = math.fsum(w for z in common for w in (near[u][z], near[v][z]))
-            total = strength[u] + strength[v]
-            data["dice"] = min(both / total, 1.0) if total > 0 else 0.0
-        return H
-    nbrs = _neighbor_sets(G)
-    deg = _degrees(nbrs)
-    for u, v in H.edges():
-        intersection = len(_common(nbrs, u, v))
-        denom = deg[u] + deg[v]
-        H[u][v]["dice"] = (2.0 * intersection) / denom if denom > 0 else 0.0
+    near = _neighbor_weights(G, weight)
+    strength = {v: math.fsum(ws.values()) for v, ws in near.items()}
+    for u, v, data in H.edges(data=True):
+        common = near[u].keys() & near[v].keys() if u != v else ()
+        both = math.fsum(w for z in common for w in (near[u][z], near[v][z]))
+        total = strength[u] + strength[v]
+        data["dice"] = min(both / total, 1.0) if total > 0 else 0.0
     return H
 
 
@@ -668,38 +685,24 @@ def cosine_backbone(
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
-    if weight is not None:
-        if sides is not None:
-            raise ValueError("cosine_backbone: sides= and weight= do not work together")
-        _check_weights(G, weight, "cosine_backbone", sign="nonnegative")
-    if sides is not None:
-        return _score_two_kinds(
-            G,
-            sides,
-            "cosine_backbone",
-            "cosine",
-            lambda common, k_u, k_v: common / (k_u * k_v) ** 0.5,
+    if weight is None:
+        return _score_shared_neighbors(
+            G, sides, "cosine_backbone", "cosine", _per_geometric_mean_degree
         )
+    if sides is not None:
+        raise ValueError("cosine_backbone: sides= and weight= do not work together")
+    _check_weights(G, weight, "cosine_backbone", sign="nonnegative")
     _warn_no_shared_neighbors(G, "cosine_backbone")
     H = G.copy()
-    if weight is not None:
-        near = _neighbor_weights(G, weight, each=True)
-        length = {
-            v: math.sqrt(math.fsum(w * w for w in ws.values()))
-            for v, ws in near.items()
-        }
-        for u, v, data in H.edges(data=True):
-            common = near[u].keys() & near[v].keys() if u != v else ()
-            product = math.fsum(near[u][z] * near[v][z] for z in common)
-            both = length[u] * length[v]
-            data["cosine"] = min(product / both, 1.0) if both > 0 else 0.0
-        return H
-    nbrs = _neighbor_sets(G)
-    deg = _degrees(nbrs)
-    for u, v in H.edges():
-        intersection = len(_common(nbrs, u, v))
-        denom = math.sqrt(deg[u] * deg[v])
-        H[u][v]["cosine"] = intersection / denom if denom > 0 else 0.0
+    near = _neighbor_weights(G, weight, each=True)
+    length = {
+        v: math.sqrt(math.fsum(w * w for w in ws.values())) for v, ws in near.items()
+    }
+    for u, v, data in H.edges(data=True):
+        common = near[u].keys() & near[v].keys() if u != v else ()
+        product = math.fsum(near[u][z] * near[v][z] for z in common)
+        both = length[u] * length[v]
+        data["cosine"] = min(product / both, 1.0) if both > 0 else 0.0
     return H
 
 
@@ -773,19 +776,9 @@ def hub_promoted_index(
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
-    if sides is not None:
-        return _score_two_kinds(
-            G, sides, "hub_promoted_index", "hpi", _per_smaller_degree
-        )
-    _warn_no_shared_neighbors(G, "hub_promoted_index")
-    H = G.copy()
-    nbrs = _neighbor_sets(G)
-    deg = _degrees(nbrs)
-    for u, v in H.edges():
-        intersection = len(_common(nbrs, u, v))
-        denom = min(deg[u], deg[v])
-        H[u][v]["hpi"] = intersection / denom if denom > 0 else 0.0
-    return H
+    return _score_shared_neighbors(
+        G, sides, "hub_promoted_index", "hpi", _per_smaller_degree
+    )
 
 
 @not_implemented_for("multigraph")
@@ -858,19 +851,9 @@ def hub_depressed_index(
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
-    if sides is not None:
-        return _score_two_kinds(
-            G, sides, "hub_depressed_index", "hdi", _per_larger_degree
-        )
-    _warn_no_shared_neighbors(G, "hub_depressed_index")
-    H = G.copy()
-    nbrs = _neighbor_sets(G)
-    deg = _degrees(nbrs)
-    for u, v in H.edges():
-        intersection = len(_common(nbrs, u, v))
-        denom = max(deg[u], deg[v])
-        H[u][v]["hdi"] = intersection / denom if denom > 0 else 0.0
-    return H
+    return _score_shared_neighbors(
+        G, sides, "hub_depressed_index", "hdi", _per_larger_degree
+    )
 
 
 @not_implemented_for("multigraph")
@@ -941,23 +924,9 @@ def lhn_local_index(
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
-    if sides is not None:
-        return _score_two_kinds(
-            G,
-            sides,
-            "lhn_local_index",
-            "lhn_local",
-            lambda common, k_u, k_v: common / (k_u * k_v),
-        )
-    _warn_no_shared_neighbors(G, "lhn_local_index")
-    H = G.copy()
-    nbrs = _neighbor_sets(G)
-    deg = _degrees(nbrs)
-    for u, v in H.edges():
-        intersection = len(_common(nbrs, u, v))
-        denom = deg[u] * deg[v]
-        H[u][v]["lhn_local"] = intersection / denom if denom > 0 else 0.0
-    return H
+    return _score_shared_neighbors(
+        G, sides, "lhn_local_index", "lhn_local", _per_degree_product
+    )
 
 
 @not_implemented_for("multigraph")
@@ -1084,24 +1053,14 @@ def adamic_adar_index(
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
-    if sides is not None:
-        return _score_two_kinds(
-            G,
-            sides,
-            "adamic_adar_index",
-            "adamic_adar",
-            lambda common, k_u, k_v: common,
-            rare=lambda k: 1 / math.log(k),
-        )
-    _warn_no_shared_neighbors(G, "adamic_adar_index")
-    H = G.copy()
-    nbrs = _neighbor_sets(G)
-    deg = _degrees(nbrs)
-    for u, v in H.edges():
-        common = _common(nbrs, u, v)
-        score = sum(1.0 / math.log(deg[z]) for z in common if deg[z] > 1)
-        H[u][v]["adamic_adar"] = score
-    return H
+    return _score_shared_neighbors(
+        G,
+        sides,
+        "adamic_adar_index",
+        "adamic_adar",
+        _count,
+        rare=lambda k: 1 / math.log(k) if k > 1 else 0.0,
+    )
 
 
 @not_implemented_for("multigraph")
@@ -1176,24 +1135,14 @@ def resource_allocation_index(
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
-    if sides is not None:
-        return _score_two_kinds(
-            G,
-            sides,
-            "resource_allocation_index",
-            "resource_allocation",
-            lambda common, k_u, k_v: common,
-            rare=lambda k: 1 / k,
-        )
-    _warn_no_shared_neighbors(G, "resource_allocation_index")
-    H = G.copy()
-    nbrs = _neighbor_sets(G)
-    deg = _degrees(nbrs)
-    for u, v in H.edges():
-        common = _common(nbrs, u, v)
-        score = sum(1.0 / deg[z] for z in common if deg[z] > 0)
-        H[u][v]["resource_allocation"] = score
-    return H
+    return _score_shared_neighbors(
+        G,
+        sides,
+        "resource_allocation_index",
+        "resource_allocation",
+        _count,
+        rare=lambda k: 1 / k,
+    )
 
 
 # =====================================================================
