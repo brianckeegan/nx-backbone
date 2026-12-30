@@ -36,6 +36,7 @@ gloss_filter
 from __future__ import annotations
 
 import math
+import sys
 import warnings
 from bisect import bisect_left, bisect_right
 from collections.abc import Collection, Mapping
@@ -53,7 +54,13 @@ from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._params import check_alpha, check_solver
 from nx_backbone._typing import not_implemented_for
-from nx_backbone._weights import NonNumericWeightError, python_number, strengths
+from nx_backbone._weights import (
+    NonNumericWeightError,
+    check_finite,
+    python_number,
+    strengths,
+    weight_range,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Hashable
@@ -118,11 +125,15 @@ def _as_count(w, unit):
 
 
 def _warn_non_integer_counts(G, weight, unit, func_name, consequence):
-    """Warn once if some ``weight / unit`` is not an integer (to within 1e-9)."""
+    """Warn once if some ``weight / unit`` is not an integer.
+
+    The quotient of two decimal numbers is rounded: 1234567.89 / 0.01 is off by
+    1.5e-8.  So the tolerance is 1e-9, or a few roundings of a larger count.
+    """
     bad = [
         n
         for n in (_as_count(d[weight], unit) for _, _, d in G.edges(data=True))
-        if abs(n - round(n)) > 1e-9
+        if abs(n - round(n)) > max(1e-9, 4 * sys.float_info.epsilon * abs(n))
     ]
     if bad:
         warnings.warn(
@@ -1131,11 +1142,13 @@ def noise_corrected_filter(
             total += w
     if first is not None:  # no unit edge joins two nodes of the same kind
         total /= 2.0
+    check_finite([total], "noise_corrected_filter", weight)
 
     betainc = _betainc_function() if pvalue_method == "binomial" else None
 
     def tails(n_ij, n_i, n_j):
-        score, sdev = _nc_score_sdev(n_ij, n_i, n_j, total)
+        with weight_range("noise_corrected_filter", weight):
+            score, sdev = _nc_score_sdev(n_ij, n_i, n_j, total)
         extra = {"nc_score": score, "nc_sdev": sdev}
         if betainc is not None:
             # Exact tails of the null B(n.., n_i. n_.j / n..^2) (see Notes).
@@ -2894,6 +2907,8 @@ def _ecm_multipliers(G, weight, unit, max_iter, tol, nonconvergence, first=None)
         k_out = k_in = k_out + k_in
         s_out = s_in = s_out + s_in
 
+    total = float(s_out.sum())
+    check_finite([total * total], "ecm_filter", weight)  # the fit multiplies strengths
     a_out, b_out, a_in, b_in, act_out, act_in, never, worst, stalled, err = _fit_ecm(
         k_out, s_out, k_in, s_in, directed, max_iter, tol, links
     )
@@ -4233,7 +4248,8 @@ def multiple_linkage_analysis(
             (python_number(d[weight]) for v, d in neighbors[node].items() if v != node),
             reverse=True,
         )
-        k = _dominance_rank(weights, deviation, others)
+        with weight_range("multiple_linkage_analysis", weight):
+            k = _dominance_rank(weights, deviation, others)
         H.nodes[node]["mla_rank"] = k
         cutoff[node] = weights[k - 1] if k else math.inf
 
@@ -4697,7 +4713,9 @@ def polya_filter(
         If ``False``, compute the exact p-values of Eq. (2), which needs
         integer weights.  If ``True``, use their limit for large strengths (see
         Notes), which needs ``a > 0``.  If ``None``, use the exact p-values when
-        every weight is an integer and the limit otherwise.
+        every weight is an integer and the limit otherwise.  The exact p-values
+        take time in proportion to the node strengths; use ``True`` when these
+        are many millions.
 
     Returns
     -------
@@ -4914,6 +4932,10 @@ def _polya_logpmf(x, k, s, a):
     return log_binom + betaln(alpha + x, beta + s - x) - betaln(alpha, beta)
 
 
+# Terms of the exact tail held in memory at once (8 MB per array).
+_POLYA_BLOCK = 1_000_000
+
+
 def _polya_exact_pvalues(tests, a):
     """Eq. (2) for every ``(w, k, s)`` test, one tail sum per distinct (k, s)."""
     import numpy as np
@@ -4923,12 +4945,21 @@ def _polya_exact_pvalues(tests, a):
         by_node.setdefault((k, s), []).append(w)
     pvalue = {}
     for (k, s), ws in by_node.items():
-        w_min = min(ws)
-        logpmf = _polya_logpmf(np.arange(w_min, s + 1, dtype=float), k, s, a)
-        # Upper tail P(X >= w) summed from the smallest terms up, in logs.
-        log_tail = np.logaddexp.accumulate(logpmf[::-1])[::-1]
-        for w in ws:
-            pvalue[(w, k, s)] = min(float(np.exp(log_tail[w - w_min])), 1.0)
+        todo = sorted(ws)
+        # Upper tail P(X >= w) summed from the smallest terms up, in logs, and in
+        # blocks, because s can be larger than an array that fits in memory.
+        total = np.empty(0)
+        high = int(s)
+        while todo:
+            low = max(int(todo[0]), high - _POLYA_BLOCK + 1)
+            logpmf = _polya_logpmf(np.arange(high, low - 1, -1, dtype=float), k, s, a)
+            tail = np.logaddexp.accumulate(np.concatenate([total, logpmf]))
+            tail = tail[len(total) :]
+            while todo and todo[-1] >= low:
+                w = todo.pop()
+                pvalue[(w, k, s)] = min(float(np.exp(tail[high - int(w)])), 1.0)
+            total = tail[-1:]
+            high = low - 1
     return pvalue
 
 

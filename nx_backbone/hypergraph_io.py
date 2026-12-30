@@ -233,7 +233,8 @@ def write_hif(
     ------
     ValueError
         If *weights* does not match *hyperedges* in length or has a value that
-        is not finite, or *network_type* is not a valid HIF network type.
+        is not finite, *network_type* is not a valid HIF network type, or a
+        node label is NaN or infinite, which JSON cannot hold.
     networkx.NetworkXNotImplemented
         If *network_type* is ``"directed"`` (hyperedges here are undirected).
 
@@ -293,11 +294,16 @@ def write_hif(
 
     if target is None:
         return hif
+    # Before the file is opened, so that an error does not leave a broken file.
+    try:
+        text = json.dumps(hif, allow_nan=False)
+    except ValueError as err:
+        raise ValueError("node labels must be finite numbers; got NaN or inf") from err
     if hasattr(target, "write"):
-        json.dump(hif, target)  # type: ignore[arg-type]
+        target.write(text)
         return target
     with open(target, "w", encoding="utf-8") as handle:
-        json.dump(hif, handle)
+        handle.write(text)
     return target
 
 
@@ -422,6 +428,19 @@ def _result(edges, weights, return_weights):
     return edges
 
 
+def _check_undirected(H):
+    """Refuse the hypergraph classes of xgi and HypergraphX that hold more than sets.
+
+    They have the same methods, so a time or a head would be read as a node.
+    """
+    for cls in type(H).__mro__:
+        if cls.__name__.startswith(("Di", "Temporal", "Multiplex")):
+            raise nx.NetworkXNotImplemented(
+                f"{type(H).__name__} objects are not supported; nx_backbone "
+                "hypergraphs are undirected, with no time and no layers"
+            )
+
+
 # ---------------------------------------------------------------------------
 # xgi
 # ---------------------------------------------------------------------------
@@ -460,6 +479,11 @@ def from_xgi(
     weights : list of numbers
         Returned only when *return_weights* is ``True``.
 
+    Raises
+    ------
+    networkx.NetworkXNotImplemented
+        If *H* is an ``xgi.DiHypergraph``.
+
     See Also
     --------
     to_xgi : The inverse conversion.
@@ -472,6 +496,7 @@ def from_xgi(
     >>> nb.from_xgi(xgi.Hypergraph([[1, 2, 3], [3, 4]]))  # doctest: +SKIP
     [frozenset({1, 2, 3}), frozenset({3, 4})]
     """
+    _check_undirected(H)
     members = H.edges.members(dtype=dict)
     edges = [frozenset(m) for m in members.values()]
     if not return_weights:
@@ -665,6 +690,11 @@ def from_hypergraphx(
     weights : list of numbers
         Returned only when *return_weights* is ``True``.
 
+    Raises
+    ------
+    networkx.NetworkXNotImplemented
+        If *H* is a directed, temporal or multiplex hypergraph.
+
     See Also
     --------
     to_hypergraphx : The inverse conversion.
@@ -677,6 +707,7 @@ def from_hypergraphx(
     >>> nb.from_hypergraphx(hgx.Hypergraph(edge_list=[(1, 2), (2, 3, 4)]))  # doctest: +SKIP
     [frozenset({1, 2}), frozenset({2, 3, 4})]
     """
+    _check_undirected(H)
     raw = list(H.get_edges())
     edges = [frozenset(e) for e in raw]
     if not return_weights:

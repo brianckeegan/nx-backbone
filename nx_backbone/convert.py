@@ -132,6 +132,12 @@ def _from_adjacency(data, nodelist, directed, weight):
     n = A.shape[0]
     if nodelist is not None:
         nodelist = _check_nodelist(nodelist, n)
+    if A.dtype.kind == "f" and np.isnan(A.data if sparse else A).any():
+        # NaN is not equal to itself, so the matrix would seem to be asymmetric.
+        raise ValueError(
+            "The adjacency matrix has NaN entries. Use 0 where there is no edge, "
+            "for example with numpy.nan_to_num(A)."
+        )
     if not directed:
         asymmetric = (A != A.T).nnz if sparse else not np.array_equal(A, A.T)
         if asymmetric:
@@ -281,8 +287,8 @@ def to_graph(
         If *data* is not a graph, an array, a sparse array, a ``DataFrame``
         or a list.
     ValueError
-        If an adjacency matrix is not square, not real-valued, or (with
-        ``directed=False``) not symmetric; if *nodelist* does not match it;
+        If an adjacency matrix is not square, not real-valued, has NaN entries,
+        or (with ``directed=False``) is not symmetric; if *nodelist* does not match it;
         or if an edge list lacks the *source* / *target* columns or has
         duplicate node pairs.
 

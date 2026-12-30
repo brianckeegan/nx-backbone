@@ -1131,7 +1131,7 @@ def _random_bipartite(n_agents, n_artifacts, density, seed):
     agents = [f"a{i}" for i in range(n_agents)]
     artifacts = [f"f{k}" for k in range(n_artifacts)]
     B.add_nodes_from(agents)
-    B.add_nodes_from(artifacts)
+    B.add_nodes_from(artifacts, bipartite=1)
     B.add_edges_from((agents[i], artifacts[k]) for i, k in zip(*np.nonzero(R)))
     return B, agents, artifacts, R
 
@@ -2475,3 +2475,31 @@ def test_unknown_options_name_the_public_function(method):
     message = rf"backbone_from_projection\(\) with method='{method}' got .*'foo'"
     with pytest.raises(TypeError, match=message):
         nb.backbone_from_projection(B, method=method, foo=1)
+
+
+class TestNodesWithoutEdges:
+    """Women who attended nothing are agents, and must not count as events."""
+
+    def _graph(self, attribute):
+        B = nx.davis_southern_women_graph()
+        women = [v for v, side in B.nodes(data="bipartite") if side == 0]
+        for name in ("Ada", "Bea", "Cleo"):
+            B.add_node(name, **attribute)
+        return B, women
+
+    @pytest.mark.parametrize("attribute", [{}, {"bipartite": 0}])
+    def test_warns_if_they_are_not_among_the_agents(self, attribute):
+        B, women = self._graph(attribute)
+        with pytest.warns(UserWarning, match="3 node.*'Ada'") as record:
+            H = nb.fixedrow(B, women)
+        assert record[0].filename == __file__
+        assert "Ada" not in H
+
+    @pytest.mark.filterwarnings("error")
+    def test_no_warning_if_the_side_is_known(self):
+        B, women = self._graph({"bipartite": 0})
+        assert "Ada" in nb.fixedrow(B, [*women, "Ada", "Bea", "Cleo"])
+        assert "Ada" in nb.fixedrow(B)
+        B, women = self._graph({"bipartite": 1})  # events that nobody attended
+        assert "Ada" not in nb.fixedrow(B, women)
+        assert "Ada" not in nb.fixedrow(B)
