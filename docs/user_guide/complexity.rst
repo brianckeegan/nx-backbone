@@ -226,9 +226,9 @@ Structural
      - ``O(n^2)``
      - Plus an exact search for the first four nodes, O(m^2 + mn log n) at worst.
    * - ``ultrametric_backbone``
-     - ``O(mn + m log n)``
+     - ``O(m log m)``
      - ``O(n + m)``
-     - MST plus per-edge minimax path checks.
+     - One pass over the edges, sorted by length (Kruskal).
 
 Proximity
 ---------

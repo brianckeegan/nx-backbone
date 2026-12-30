@@ -1440,8 +1440,7 @@ def ultrametric_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
 
     Notes
     -----
-    Minimax distances are read off a minimum spanning forest of the
-    distance graph and compared with a relative tolerance of ``1e-9``.
+    Distances are compared with a relative tolerance of ``1e-9``.
     Self-loops are never kept.
 
     References
@@ -1495,32 +1494,41 @@ def _shortest_edges(G, weight):
     return keep
 
 
+def _umst_edges(G, length, rel_tol=0.0):
+    """The edges that are in some minimum spanning forest of *G*.
+
+    ``length`` maps every edge ``frozenset((u, v))`` to its length, without
+    self-loops.  An edge is in some minimum spanning forest if and only if shorter
+    edges do not connect its ends.  With *rel_tol*, an edge counts as shorter only if
+    the difference is larger than that share.  The result does not depend on the
+    order of the nodes and edges.
+    """
+    ordered = sorted(length.items(), key=operator.itemgetter(1))
+    joined = UnionFind(G)
+    kept, i = set(), 0
+    for e, x in ordered:
+        while ordered[i][1] < x and not math.isclose(ordered[i][1], x, rel_tol=rel_tol):
+            joined.union(*ordered[i][0])
+            i += 1
+        u, v = e
+        if joined[u] != joined[v]:
+            kept.add(e)
+    return kept
+
+
 def _distance_backbone(G, weight="weight", ultrametric=False):
     """Shared helper for metric and ultrametric backbones."""
     func_name = "ultrametric_backbone" if ultrametric else "metric_backbone"
     _check_weights(G, weight, func_name, sign="positive")
     H = G.copy()
 
-    keep_edges = set()
     if ultrametric:
-        dist_G = nx.Graph()
-        dist_G.add_nodes_from(G)
-        for u, v, data in G.edges(data=True):
-            if u != v:
-                dist_G.add_edge(u, v, dist=edge_length(data[weight]))
-        mst = nx.minimum_spanning_tree(dist_G, weight="dist")
-        for u, v, data in G.edges(data=True):
-            if u == v:
-                continue
-            direct_dist = edge_length(data[weight])
-            path = nx.shortest_path(mst, u, v, weight=None)
-            max_edge = max(
-                dist_G[path[i]][path[i + 1]]["dist"] for i in range(len(path) - 1)
-            )
-            if direct_dist <= max_edge or math.isclose(
-                direct_dist, max_edge, rel_tol=1e-9
-            ):
-                keep_edges.add(_edge_key(G, u, v))
+        lengths = {
+            frozenset((u, v)): edge_length(w)
+            for u, v, w in G.edges(data=weight)
+            if u != v
+        }
+        keep_edges = _umst_edges(G, lengths, rel_tol=1e-9)
     else:
         keep_edges = _shortest_edges(G, weight)
 
@@ -4637,9 +4645,9 @@ _COMPLEXITY = {
         "notes": "Shortest paths from every node, in blocks.",
     },
     "ultrametric_backbone": {
-        "time": "O(mn + m log n)",
+        "time": "O(m log m)",
         "space": "O(n + m)",
-        "notes": "MST plus per-edge minimax path checks.",
+        "notes": "One pass over the edges, sorted by length (Kruskal).",
     },
     "spanner_backbone": {
         "time": "O(m^2 + mn log n)",

@@ -685,13 +685,8 @@ def _disparity_node_tails(w, s, k):
     """Upper- and lower-tail disparity p-values from one node's perspective."""
     if k <= 1:
         return 1.0, 1.0
-    p = min(w / s, 1.0)
-    try:
-        p_hi = (1.0 - p) ** (k - 1)
-    except (OverflowError, ValueError):
-        p_hi = 0.0
-    p_hi = max(p_hi, 0.0)
-    return p_hi, max(1.0 - p_hi, 0.0)
+    p_hi = (1.0 - min(w / s, 1.0)) ** (k - 1)
+    return p_hi, 1.0 - p_hi
 
 
 def _disparity_beta_tails(tests, c):
