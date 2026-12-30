@@ -617,6 +617,10 @@ Coarsening
      - ``O(n + m)``
      - ``O(n + m)``
      -
+   * - ``coarsening_quality``
+     - ``O(n^3)``
+     - ``O(n^2)``
+     - For the eigenvalues of up to 1,000 nodes; larger networks use a sparse solver. Everything else takes O(n + m).
    * - ``uncoarsen``
      - ``O(n)``
      - ``O(n)``
