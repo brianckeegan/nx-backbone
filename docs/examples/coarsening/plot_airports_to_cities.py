@@ -260,6 +260,9 @@ figures.show(
 # edge has to be heavier to stand out. Neither backbone is wrong. Decide first whether your question is
 # about airports or cities, and merge *before* the backbone. If you merge a backbone instead, the edges
 # that it dropped are missing in the sums.
+# :doc:`/auto_examples/coarsening/plot_merge_and_backbone` compares both orders. It also shows when
+# the disparity filter is the wrong test for merged nodes: if the groups differ much more in size than here,
+# where no city has more than five airports.
 #
 # Does the distance matter?
 # -------------------------
@@ -351,4 +354,6 @@ for v in ("EWR", "LGA", "JFK", "HPN"):
 #
 # - :doc:`/user_guide/coarsening` has the other functions: a given number of nodes, networks with two kinds
 #   of nodes, roles in directed networks, and communities from other packages.
+# - :doc:`/auto_examples/coarsening/plot_merge_and_backbone` continues with drawings and the order
+#   of the two steps.
 # - :ref:`choosing-merge` has a flow chart that leads to one of them.

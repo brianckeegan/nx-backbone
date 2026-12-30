@@ -104,6 +104,9 @@ Added
   recipes for communities from NetworkX, igraph, Infomap and graph-tool. The tutorial merges the
   airports of each city and finds connections that a backbone of the airports misses. Drawings show
   the rules, and a comparison on seven networks shows which method keeps what (#470).
+- A tutorial on merging nodes *and* taking a backbone,
+  :doc:`auto_examples/coarsening/plot_merge_and_backbone`: which step comes first, when a
+  p-value is wrong after merging, and how to draw the result (#489).
 - :func:`~nx_backbone.spectral_sparsifier` chooses a few edges and gives them new weights, so that
   every cut stays within a known factor. It needs far fewer edges than the random draws of
   :func:`~nx_backbone.effective_resistance_sparsifier`, but is slow: 42 seconds for 500 nodes
