@@ -801,6 +801,15 @@ def test_user_guide_examples_run():
     assert result.failed == 0
 
 
+def test_convert_temporal_follows_the_advice_for_an_unclear_form():
+    """Edges with a time, a start and an end can be events or spans."""
+    M = nx.MultiGraph([("a", "b", {"time": 0, "start": 1, "end": 3})])
+    with pytest.raises(nx.NetworkXError, match=r"time=None.*start=None"):
+        nb.convert_temporal(M, to="snapshots")
+    assert list(nb.convert_temporal(M, to="snapshots", time=None)) == [1]
+    assert list(nb.convert_temporal(M, to="snapshots", start=None)) == [0]
+
+
 # New York sets the clock back from 02:00 to 01:00 on November 3, 2024, and forward
 # from 02:00 to 03:00 on March 10.
 _NEW_YORK = ZoneInfo("America/New_York")
