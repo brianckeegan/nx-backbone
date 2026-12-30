@@ -159,6 +159,45 @@ characters. The largest group holds 46 characters with few edges.
 - **Tell the function about two kinds of nodes.** With ``within="bipartite"``, similar nodes of
   different kinds stay in different groups.
 
+The same position among other people
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Structural equivalence compares edges to the *same* nodes. The managers of two stores have different
+workers, so they are not equivalent. :func:`~nx_backbone.automorphic_equivalence` compares places in
+the pattern instead. Two nodes are in one class if you can rearrange all nodes so that one takes the
+place of the other and the network looks the same. An owner (A) has three managers (B, C and D), who
+have two, one and two workers:
+
+.. code-block:: python
+
+    stores = nx.Graph(["AB", "AC", "AD", "BE", "BF", "CG", "DH", "DI"])
+    for find in (nb.structural_equivalence, nb.automorphic_equivalence):
+        small = nb.coarsen_graph(stores, find(stores, weight=None), weight=None)
+        print(*("".join(members) for _, members in small.nodes(data="members")))
+
+.. code-block:: none
+
+    A B C D EF G HI
+    A BD C EFHI G
+
+With ``n_groups=``, you get nodes with *similar* places. In the karate club, the instructor (0) and the
+officer (33) lead the two sides. They have 16 and 17 friends, but share only 4. They are in one group:
+
+.. code-block:: python
+
+    club = nx.karate_club_graph()
+    positions = nb.automorphic_equivalence(club, n_groups=4, weight=None)
+    small = nb.coarsen_graph(club, positions, weight=None)
+    print([members for _, members in small.nodes(data="members")][:3])
+
+.. code-block:: none
+
+    [[0, 33], [1, 32], [2, 3, 8, 13, 23, 31]]
+
+- **Read the block model as a pattern.** It says how many edges a leader has to each group, not to
+  whom. Do not use it to predict single edges.
+- **The numbers count.** A manager with one worker and a manager with ten are not equivalent.
+
 What got lost
 -------------
 

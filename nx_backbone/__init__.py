@@ -187,6 +187,7 @@ __all__ = [
     "matching_coarsening",
     "uncoarsen",
     # Equivalence
+    "automorphic_equivalence",
     "structural_equivalence",
     # Filters
     "multigraph_to_weighted",

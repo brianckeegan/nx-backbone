@@ -656,6 +656,10 @@ Equivalence
      - Time
      - Space
      - Notes
+   * - ``automorphic_equivalence``
+     - ``O((n + m) r)``
+     - ``O(n + m)``
+     - For r rounds of color refinement and small symmetries; other networks need a search, which stops after a limit. With n_groups = k: O((n + m) k + n k^2) time and O(n k) space.
    * - ``structural_equivalence``
      - ``O(n + m log m)``
      - ``O(n + m)``
