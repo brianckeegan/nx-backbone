@@ -61,12 +61,14 @@ Short how-to pages for each kind of network:
 Fewer nodes instead of fewer edges
 ----------------------------------
 
-Merge airports into cities, and see which connections appear only then:
+Merge airports into cities, and see which connections appear only then. The second tutorial merges the
+left and right cells of a worm, and combines that with a backbone, for an analysis and for a drawing:
 
 .. toctree::
    :maxdepth: 1
 
    /auto_examples/coarsening/plot_airports_to_cities
+   /auto_examples/coarsening/plot_merge_and_backbone
 
 Going further
 -------------

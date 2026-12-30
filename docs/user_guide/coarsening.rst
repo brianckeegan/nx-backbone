@@ -25,7 +25,8 @@ is a *coarse network*.
 
 Fewer nodes hide more. The examples on this page keep at least half of the nodes, so that you can still
 recognize the network. :ref:`choosing-merge` has a flow chart that leads to a method, and the tutorial
-:doc:`/auto_examples/coarsening/plot_airports_to_cities` shows a whole analysis.
+:doc:`/auto_examples/coarsening/plot_airports_to_cities` shows a whole analysis, and
+:doc:`/auto_examples/coarsening/plot_merge_and_backbone` explains how to combine merging with a backbone.
 
 Groups that you already have
 ----------------------------
@@ -659,6 +660,25 @@ Two things to remember:
 - **The new weights are not counts.** Use methods for any kind of weight, such as the disparity
   filter, and not tests for counts. The measures of :func:`~nx_backbone.coarsening_quality` do not
   apply either, because no nodes were merged.
+
+Together with a backbone
+------------------------
+
+Merging nodes and dropping edges solve different problems, so you can use both. The order depends on your
+question:
+
+- **For the connections between groups, merge first.** The backbone then tests the sums.
+- **For a smaller drawing, take the backbone first.** Then merge the nodes that have the same neighbors in it,
+  with :func:`~nx_backbone.structural_equivalence` and ``weight=None``. The drawing loses nothing.
+
+If the groups differ much in size, do not use :func:`~nx_backbone.disparity_filter` after merging. A large
+group collects weight from many nodes, which looks like a strong connection. On a random network with one group
+of 95 cells, the filter kept 95% of the edges into that group.
+:func:`~nx_backbone.marginal_likelihood_filter` kept 4%, because it takes the total weight of both ends into
+account.
+
+:doc:`/auto_examples/coarsening/plot_merge_and_backbone` works through both orders, this check, and
+the drawings.
 
 Which method keeps what
 -----------------------

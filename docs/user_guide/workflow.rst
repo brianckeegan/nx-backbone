@@ -14,6 +14,7 @@ about the second.
 You need a graph with weights (see :doc:`your_data`) and a method
 (see :doc:`choosing_method`; if you have none yet, use the disparity filter as below). If you want to
 merge nodes, such as the departments of one company, do it before these steps, see :doc:`coarsening`.
+:doc:`/auto_examples/coarsening/plot_merge_and_backbone` explains the order.
 
 Score, then filter
 ------------------
