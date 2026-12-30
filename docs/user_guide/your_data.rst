@@ -8,7 +8,9 @@ a log of events, correlations, or several networks of the same nodes.
 
 Two kinds of data have pages of their own. If you have two kinds of nodes, such as people and
 the events they went to, see :doc:`../tutorials/bipartite_backbone`. If you know when each
-edge was seen, see :doc:`temporal`.
+edge was seen, see :doc:`temporal`. If several nodes stand for one thing, such as two spellings of a
+name or two airports of a city, merge them first with :func:`~nx_backbone.coarsen_graph`
+(:doc:`coarsening`).
 
 What a weight must be
 ---------------------

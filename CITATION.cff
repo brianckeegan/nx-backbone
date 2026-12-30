@@ -13,11 +13,12 @@ abstract: >-
   Backbone extraction algorithms for complex networks, built on NetworkX:
   statistical, structural, proximity, hybrid, bipartite-projection,
   unweighted, hypergraph and temporal backbones, with filters, multiple-testing
-  correction and evaluation measures.
+  correction and evaluation measures, and coarsening, which merges nodes instead.
 keywords:
   - network backbone
   - network science
   - NetworkX
   - graph sparsification
+  - graph coarsening
   - hypergraphs
   - temporal networks

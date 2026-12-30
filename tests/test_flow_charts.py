@@ -50,6 +50,17 @@ TWO_MODE_ROWS = {
     "marginal_likelihood_filter": "Both kinds, weights that count",
     "disparity_filter": "Both kinds, other weights",
 }
+MERGE_ROWS = {
+    "coarsen_graph": "Groups that you already have",
+    "bipartite_coarsening": "Two kinds of nodes, each",
+    "kron_reduction": "Nodes that you choose",
+    "matching_coarsening": "Neighbors, until",
+    "spectral_coarsening": "Neighbors, with",
+    "reconstruction_coarsening": "Nodes with similar edges",
+    "structural_equivalence": "Nodes with equal edges",
+    "automorphic_equivalence": "Nodes with the same position",
+    "regular_equivalence": "Nodes with the same role",
+}
 
 
 def test_every_method_is_the_first_one_of_its_row():
@@ -59,7 +70,8 @@ def test_every_method_is_the_first_one_of_its_row():
         name, _, answer = " ".join(row.split()).partition(" - ")
         methods = re.findall(r":func:`~nx_backbone\.(\w+)`", answer)
         first[name] = methods[0] if methods else None
-    for name, rows in (("choose", ROWS), ("two-mode", TWO_MODE_ROWS)):
+    charts = {"choose": ROWS, "two-mode": TWO_MODE_ROWS, "merge": MERGE_ROWS}
+    for name, rows in charts.items():
         answers = [a for q in flow.CHARTS[name].questions for a in q.answers]
         assert {a.function for a in answers if a.function} == set(rows)
         for function, words in rows.items():
@@ -76,9 +88,10 @@ def test_functions_and_labels_exist():
             assert callable(getattr(nb, answer.function))
         else:
             assert f".. _{answer.ref}:\n" in labels
-    assert callable(getattr(nb, flow.CHARTS["check"].end_function))
+    for name in ("check", "merge"):
+        assert callable(getattr(nb, flow.CHARTS[name].end_function))
     numbers = [q.number for q in QUESTIONS]
-    assert numbers == ["1", "2", "3", "1a", "1b", "4", "5", "6", "7"]
+    assert numbers == ["1", "2", "3", "4", "2a", "2b", "1a", "1b", *"5678"]
 
 
 @pytest.mark.parametrize("name", flow.CHARTS)

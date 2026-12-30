@@ -17,8 +17,6 @@ What is likely to come next. The `open issues
 <https://github.com/brianckeegan/nx-backbone/issues>`_ are the complete list, and
 contributions are welcome. Please comment on an issue before you start one of the larger items.
 
-- **Graph coarsening** (`#459 <https://github.com/brianckeegan/nx-backbone/issues/459>`_): make a network smaller by merging nodes instead
-  of dropping edges, with measures of what gets lost.
 - **A faster exact test** (`#448 <https://github.com/brianckeegan/nx-backbone/issues/448>`_), for
   :func:`~nx_backbone.statistically_validated_hypergraph` on large data.
 - **Extreme settings** (`#449 <https://github.com/brianckeegan/nx-backbone/issues/449>`_): :func:`~nx_backbone.mdl_hypergraph_backbone` with
@@ -58,6 +56,10 @@ Unreleased
 Added
 ~~~~~
 
+- A guide and a tutorial about merging nodes, and a flow chart that leads to a method. The guide has
+  recipes for communities from NetworkX, igraph, Infomap and graph-tool. The tutorial merges the
+  airports of each city and finds connections that a backbone of the airports misses. Drawings show
+  the rules, and a comparison on seven networks shows which method keeps what (#470).
 - :func:`~nx_backbone.bipartite_coarsening` makes a network with two kinds of nodes smaller, such
   as people and events. It merges nodes of the same kind with similar neighbors, and needs no
   projection (#466).

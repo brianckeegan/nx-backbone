@@ -12,7 +12,8 @@ The first chart leads to a method, and :doc:`choosing_method` gives the reasons.
 about the second.
 
 You need a graph with weights (see :doc:`your_data`) and a method
-(see :doc:`choosing_method`; if you have none yet, use the disparity filter as below).
+(see :doc:`choosing_method`; if you have none yet, use the disparity filter as below). If you want to
+merge nodes, such as the departments of one company, do it before these steps, see :doc:`coarsening`.
 
 Score, then filter
 ------------------

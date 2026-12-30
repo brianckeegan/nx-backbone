@@ -100,8 +100,15 @@ def printed(blocks):
     space = {}
     for block in reversed(run):
         out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            exec(block.code, space)
+        try:
+            with contextlib.redirect_stdout(out):
+                exec(block.code, space)
+        except ModuleNotFoundError as error:
+            if (error.name or "").split(".")[
+                0
+            ] != "matplotlib":  # optional, and absent in the conda build
+                raise
+            pytest.skip("the page draws a figure, which needs matplotlib")
         if "print(" in block.code:
             yield block, out.getvalue().rstrip("\n")
 

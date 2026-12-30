@@ -395,6 +395,19 @@ Each score returns a single graph with all the edges that were ever seen, so you
 before. ``H.graph["temporal"]`` records the steps and the settings. The tutorial
 :doc:`tutorials/temporal_backbones` works through each score.
 
+Fewer nodes instead of fewer edges
+----------------------------------
+
+A backbone keeps the nodes. The opposite way to make a network smaller is *coarsening*: merge nodes
+into groups, so that each group becomes one node, and add up the weights between them. Take the airports
+of the United States. In a backbone, all of them are still there, with fewer connections. In a coarse
+network, the four airports of New York can be one node with the seats of all four.
+
+Every coarse network needs a rule for what belongs together: something you know about the nodes, many
+edges between them, or a similar position in the network. As with backbones, each rule keeps something
+else, and :func:`~nx_backbone.coarsening_quality` measures what got lost. You can also combine the two.
+Merge first, then take a backbone of the result. :doc:`user_guide/coarsening` explains the rules.
+
 After the backbone
 ------------------
 
@@ -440,6 +453,14 @@ The words that this and the other pages use.
    bridge
       An edge between two groups that have few other edges between them.
 
+   coarse network
+   coarsening
+      A network whose nodes stand for groups of nodes of a larger network, and the step that makes it:
+      merging every group into one node and adding up the weights. See :doc:`user_guide/coarsening`.
+
+   community
+      A group of nodes with many or heavy edges between them, and few to others.
+
    component
       A set of nodes that can all reach each other along edges, and no others.
 
@@ -455,6 +476,11 @@ The words that this and the other pages use.
 
    degree
       The number of edges of a node.
+
+   equivalent nodes
+      Nodes with the same position in a network. *Structurally* equivalent nodes have edges to the same
+      nodes, *automorphically* equivalent ones have the same place in the pattern, and *regularly*
+      equivalent ones have edges to the same kinds of nodes.
 
    eligible step
       In a network over time, a step in which an edge could have been seen. See

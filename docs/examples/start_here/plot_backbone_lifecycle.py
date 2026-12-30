@@ -44,10 +44,14 @@ From scores to a report
 #
 # .. flow-stage:: Data
 #
-# **Question 1: what is in your data?** In *Les Misérables*, two characters have an
+# **Question 1: do you want fewer edges, or fewer nodes?** This page keeps the
+# characters and drops edges. To merge characters into groups instead, such as the
+# people around the bishop, see :doc:`/user_guide/coarsening`.
+#
+# **Question 2: what is in your data?** In *Les Misérables*, two characters have an
 # edge if they appear in the same chapter. The weight counts the chapters, so a pair
 # that shares ten chapters has a weight of 10. These are edges with weights, so go on
-# to question 2. To make a graph from your own table, see
+# to question 3. To make a graph from your own table, see
 # :doc:`/user_guide/your_data`.
 
 import networkx as nx
@@ -114,10 +118,10 @@ figures.show(
 #
 # .. flow-stage:: Question
 #
-# **Question 2: what should the backbone show?** Many answers are possible, and each
+# **Question 3: what should the backbone show?** Many answers are possible, and each
 # leads to another method. Say you want the edges that are heavier than chance.
 #
-# **Question 3: do the weights count independent events?** Ten rolls of a die are
+# **Question 4: do the weights count independent events?** Ten rolls of a die are
 # independent, because no roll knows about the others. Chapters are not. Characters
 # who meet in one chapter often meet in the next, because the scene goes on. The
 # answer is *no, or not sure*, which leads to the disparity filter.
@@ -141,7 +145,7 @@ print(H.edges["Valjean", "Cosette"])
 #
 # .. flow-stage:: Filter
 #
-# **Question 4: what did the method add?** A p-value, so use
+# **Question 5: what did the method add?** A p-value, so use
 # :func:`~nx_backbone.threshold_filter`. Each of the 254 edges is a test, and with so
 # many tests some pass by chance. ``mtc="bh"`` corrects for that.
 
@@ -154,10 +158,10 @@ print(backbone.number_of_edges(), "edges")
 #
 # .. flow-stage:: Look
 #
-# **Question 5: how much is left?** Nothing. This is a result, not an error: after the
+# **Question 6: how much is left?** Nothing. This is a result, not an error: after the
 # correction, no edge stands out enough to be called significant. It is tempting to
 # raise the level until something passes. Do not do this, because the level would then
-# no longer mean anything. Follow the dashed arrow **back to question 2** and choose
+# no longer mean anything. Follow the dashed arrow **back to question 3** and choose
 # another goal: a picture that people can read. It makes no claim about significance.
 #
 # The chart now leads to :func:`~nx_backbone.spanner_backbone`, which adds a flag, and from
@@ -168,14 +172,14 @@ print(backbone.number_of_edges(), "edges, connected:", nx.is_connected(backbone)
 
 # %%
 # A third of the edges is left, and no character is cut off. That is a useful part, so go on
-# to question 6.
+# to question 7.
 #
 # Check
 # -----
 #
 # .. flow-stage:: Check
 #
-# **Question 6: must certain edges be in it?** The story turns on Javert, who arrests
+# **Question 7: must certain edges be in it?** The story turns on Javert, who arrests
 # Fantine. If your text is about the two, look for their edge:
 
 required = [("Javert", "Fantine")]
@@ -208,7 +212,7 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# **Question 7: can you rely on it?** Compare the backbone with another one of the same
+# **Question 8: can you rely on it?** Compare the backbone with another one of the same
 # size, here the heaviest edges:
 
 heaviest = nb.fraction_filter(G, "weight", backbone.size() / G.size(), ascending=False)

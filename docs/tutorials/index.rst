@@ -58,6 +58,16 @@ Short how-to pages for each kind of network:
    unweighted_sparsification
    temporal_backbones
 
+Fewer nodes instead of fewer edges
+----------------------------------
+
+Merge airports into cities, and see which connections appear only then:
+
+.. toctree::
+   :maxdepth: 1
+
+   /auto_examples/coarsening/plot_airports_to_cities
+
 Going further
 -------------
 

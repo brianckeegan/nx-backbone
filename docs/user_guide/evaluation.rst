@@ -21,6 +21,9 @@ has a function for each of these questions:
    * - Is the backbone related to another network?
      - :func:`~nx_backbone.qap_test`
 
+For a network whose nodes you merged, :func:`~nx_backbone.coarsening_quality` has the measures, and
+:doc:`coarsening` explains them.
+
 These checks can show that something is wrong with a backbone. They cannot show that it is *right*.
 For that you would need a network whose true edges are known, as in the simulations of
 :doc:`/auto_examples/validation/plot_compare_validate_report`. The tutorial

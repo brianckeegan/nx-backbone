@@ -523,14 +523,14 @@ def structural_equivalence(
     >>> nb.coarsening_quality(G, H, weight=None)["r_squared"]
     1.0
 
-    Eight groups of similar members of the karate club explain more than half of the
+    Seventeen groups of similar members of the karate club, half of its size, explain most of the
     variation in who has an edge with whom:
 
     >>> G = nx.karate_club_graph()
-    >>> groups = nb.structural_equivalence(G, n_groups=8, weight=None, seed=1)
+    >>> groups = nb.structural_equivalence(G, n_groups=17, weight=None, seed=1)
     >>> H = nb.coarsen_graph(G, groups, weight=None)
     >>> round(nb.coarsening_quality(G, H, weight=None)["r_squared"], 1)
-    0.6
+    0.8
     """
     import numpy as np
 
@@ -1070,13 +1070,13 @@ def automorphic_equivalence(
     >>> list(H.nodes(data="members"))
     [(0, ['A']), (1, ['B', 'D']), (2, ['C']), (3, ['E', 'F', 'H', 'I']), (4, ['G'])]
 
-    Four positions in the karate club.  The first group has the leaders of the two sides, who
-    have 16 and 17 friends and share 4 of them:
+    Twenty positions for the 34 members of the karate club.  The largest has members with few
+    friends, on both sides of the club:
 
     >>> G = nx.karate_club_graph()
-    >>> groups = nb.automorphic_equivalence(G, n_groups=4, weight=None)
-    >>> [[v for v in G if groups[v] == g] for g in range(3)]
-    [[0, 33], [1, 32], [2, 3, 8, 13, 23, 31]]
+    >>> groups = nb.automorphic_equivalence(G, n_groups=20, weight=None)
+    >>> max(nb.coarsen_graph(G, groups).nodes(data="members"), key=lambda x: len(x[1]))[1]
+    [7, 14, 15, 17, 18, 19, 20, 21, 22, 30]
     """
     import warnings
 
@@ -1379,25 +1379,25 @@ def regular_equivalence(
 
     Examples
     --------
-    The example of chapter 15 in Hanneman and Riddle's textbook [2]_, in which an owner (A)
-    gives orders to three managers (B, C and D), and they to their workers.  All managers have
-    the same role, although C has one worker and the others have two:
+    As in chapter 15 of Hanneman and Riddle's textbook [2]_, an owner (A) gives orders to managers
+    (B and C), and they to their workers.  Both managers have the same role, although B has two
+    workers and C has one:
 
     >>> import networkx as nx
     >>> import nx_backbone as nb
-    >>> G = nx.DiGraph(["AB", "AC", "AD", "BE", "BF", "CG", "DH", "DI"])
+    >>> G = nx.DiGraph(["AB", "AC", "BD", "BE", "CF"])
     >>> H = nb.coarsen_graph(G, nb.regular_equivalence(G, weight=None), weight=None)
     >>> list(H.nodes(data="members"))
-    [(0, ['A']), (1, ['B', 'C', 'D']), (2, ['E', 'F', 'G', 'H', 'I'])]
+    [(0, ['A']), (1, ['B', 'C']), (2, ['D', 'E', 'F'])]
     >>> list(H.edges)
     [(0, 1), (1, 2)]
 
     Without directions, start from what you know, here who is a manager.  The owner is then
     like a worker, who also has edges to managers only:
 
-    >>> managers = {v: v in "BCD" for v in G}
+    >>> managers = {v: v in "BC" for v in G}
     >>> classes = nb.regular_equivalence(G.to_undirected(), weight=None, within=managers)
-    >>> classes["A"] == classes["E"]
+    >>> classes["A"] == classes["D"]
     True
     """
     import numpy as np

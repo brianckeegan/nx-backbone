@@ -53,6 +53,19 @@ CHARTS = {
         questions=(
             Question(
                 "1",
+                "Do you want fewer edges, or fewer nodes?",
+                (
+                    Answer(
+                        "Fewer nodes: merge\nthem into groups",
+                        text="The chart for\nmerging nodes",
+                        ref="choosing-merge",
+                        onward=False,
+                    ),
+                ),
+                otherwise="Fewer edges: a backbone",
+            ),
+            Question(
+                "2",
                 "What is in your data?",
                 (
                     Answer(
@@ -72,7 +85,7 @@ CHARTS = {
                 otherwise="Edges with weights",
             ),
             Question(
-                "2",
+                "3",
                 "What should the backbone show?",
                 (
                     Answer("The same distances", "metric_backbone"),
@@ -88,7 +101,7 @@ CHARTS = {
                 otherwise="Edges heavier than chance",
             ),
             Question(
-                "3",
+                "4",
                 "Do the weights count independent events?",
                 (
                     Answer("Yes, and check_null\nagrees", "marginal_likelihood_filter"),
@@ -96,14 +109,14 @@ CHARTS = {
                 ),
             ),
         ),
-        end="A graph with scores: go to question 4",
+        end="A graph with scores: go to question 5",
     ),
     "two-mode": Chart(
         title="From two kinds of nodes to a method",
         start="Two kinds of nodes",
         questions=(
             Question(
-                "1a",
+                "2a",
                 "What should the backbone have?",
                 (
                     Answer("One kind, and who\nshares much", "sdsm"),
@@ -114,7 +127,7 @@ CHARTS = {
                 otherwise="Both kinds",
             ),
             Question(
-                "1b",
+                "2b",
                 "Do the edges have weights?",
                 (
                     Answer("No", "transitivity_filter"),
@@ -126,14 +139,59 @@ CHARTS = {
                 ),
             ),
         ),
-        end="A graph with scores: go to question 4",
+        end="A graph with scores: go to question 5",
+    ),
+    "merge": Chart(
+        title="From a network to groups of nodes",
+        start="Nodes to merge",
+        questions=(
+            Question(
+                "1a",
+                "What do you have?",
+                (
+                    Answer("Groups of nodes", "coarsen_graph"),
+                    Answer("Two kinds of nodes", "bipartite_coarsening"),
+                    Answer(
+                        "Chosen nodes, and no\nuse for the others",
+                        "kron_reduction",
+                        onward=False,
+                    ),
+                ),
+                otherwise="Only the network",
+            ),
+            Question(
+                "1b",
+                "Which nodes belong together?",
+                (
+                    Answer(
+                        "Those in the same\ncommunity",
+                        text="Find communities,\nthen merge them",
+                        ref="coarsening-recipes",
+                    ),
+                    Answer(
+                        "Neighbors, until few\nnodes are left", "matching_coarsening"
+                    ),
+                    Answer(
+                        "Neighbors, with the\nsame diffusion", "spectral_coarsening"
+                    ),
+                    Answer(
+                        "Similar edges to the\nsame nodes", "reconstruction_coarsening"
+                    ),
+                    Answer("Equal edges to the\nsame nodes", "structural_equivalence"),
+                    Answer("The same place in\nthe pattern", "automorphic_equivalence"),
+                    Answer("Edges to the same\nkinds of nodes", "regular_equivalence"),
+                ),
+            ),
+        ),
+        end="Check it:",
+        end_function="coarsening_quality",
     ),
     "check": Chart(
         title="From scores to a report",
         start="A graph with scores",
         questions=(
             Question(
-                "4",
+                "5",
                 "What did the method add?",
                 (
                     Answer("A p-value", "threshold_filter"),
@@ -142,18 +200,18 @@ CHARTS = {
                 ),
             ),
             Question(
-                "5",
+                "6",
                 "How much is left?",
                 (
                     Answer(
                         "Nothing, or almost",
-                        text="Back to question 2:\nwhat must survive?",
+                        text="Back to question 3:\nwhat must survive?",
                         ref="empty-or-full",
                         back=True,
                     ),
                     Answer(
                         "Nearly everything",
-                        text="Back to question 3:\ncheck unit and tests",
+                        text="Back to question 4:\ncheck unit and tests",
                         ref="empty-or-full",
                         back=True,
                     ),
@@ -161,7 +219,7 @@ CHARTS = {
                 otherwise="A useful part",
             ),
             Question(
-                "6",
+                "7",
                 "Must certain edges be in it?",
                 (
                     Answer(
@@ -173,7 +231,7 @@ CHARTS = {
                 otherwise="No",
             ),
             Question(
-                "7",
+                "8",
                 "Can you rely on it?",
                 (
                     Answer("Compare it with\nanother method", "compare_backbones"),
@@ -298,7 +356,7 @@ def svg(name: str, link: Callable[[Answer | str], str]) -> str:
         boxes.append(_text(16, middle, [chart.end], "ask"))
         boxes.append(
             f'<a href="{escape(link(chart.end_function))}">'
-            f"{_text(92, middle, [chart.end_function], 'function')}</a>"
+            f"{_text(20 + 7.2 * len(chart.end), middle, [chart.end_function], 'function')}</a>"
         )
     else:
         boxes.append(_rect(0.75, y, RIGHT - 0.75, height, "end", height / 2))

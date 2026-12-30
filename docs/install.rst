@@ -92,6 +92,9 @@ Only plotting, data frames and the exchange with other libraries need more than
 the package brings. A function whose library is missing raises
 :class:`ImportError`.
 
+The recipes in :ref:`coarsening-recipes` use igraph, Infomap and graph-tool to find communities. No
+function of nx-backbone needs them, so there is no extra that installs them.
+
 The plotting helpers in :mod:`nx_backbone.visualization` need
 Matplotlib::
 

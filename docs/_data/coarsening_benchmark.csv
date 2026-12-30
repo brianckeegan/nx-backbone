@@ -1,0 +1,50 @@
+network,method,nodes,groups,largest,internal_weight,r_squared,eigenvalue_error
+c_elegans,communities,446,223,54,0.4959,0.1535,0.01968
+c_elegans,matching_coarsening,446,223,4,0.2287,0.4025,0.0169
+c_elegans,spectral_coarsening,446,223,14,0.103,0.5161,1.019e-05
+c_elegans,reconstruction_coarsening,446,223,90,0.03693,0.9253,20.21
+c_elegans,structural_equivalence,446,223,109,0.03004,0.8921,21.76
+c_elegans,automorphic_equivalence,446,223,58,0.01047,0.8483,16.36
+c_elegans,random pairs,446,223,2,0.002429,0.26,12.76
+cs_faculty_hiring,communities,623,312,164,0.5618,0.06488,0.1842
+cs_faculty_hiring,matching_coarsening,623,312,8,0.08274,0.1086,0.07751
+cs_faculty_hiring,spectral_coarsening,623,312,57,0.1024,0.1781,0.0006266
+cs_faculty_hiring,reconstruction_coarsening,623,312,83,0,0.9856,0.3905
+cs_faculty_hiring,structural_equivalence,623,312,128,0.0002717,0.9814,0.3347
+cs_faculty_hiring,automorphic_equivalence,623,312,92,0,0.9785,0.1526
+cs_faculty_hiring,random pairs,623,312,2,0.00163,0.263,0.1596
+florida_bay,communities,128,64,32,0.6208,0.02516,6.527e-05
+florida_bay,matching_coarsening,128,64,4,0.5037,0.3434,0.5763
+florida_bay,spectral_coarsening,128,64,36,0.9915,0.02935,3.875e-06
+florida_bay,reconstruction_coarsening,128,64,35,1.689e-05,1,297
+florida_bay,structural_equivalence,128,64,40,1.041e-05,1,294.7
+florida_bay,automorphic_equivalence,128,64,50,1.339e-05,1,238.6
+florida_bay,random pairs,128,64,2,8.187e-05,0.2482,40.58
+karate_club,communities,34,17,11,0.5974,0.4078,0.1193
+karate_club,matching_coarsening,34,17,4,0.355,0.4652,0.2162
+karate_club,spectral_coarsening,34,17,6,0.4372,0.4607,0.06455
+karate_club,reconstruction_coarsening,34,17,7,0.09091,0.866,1.467
+karate_club,structural_equivalence,34,17,8,0.02597,0.847,1.928
+karate_club,automorphic_equivalence,34,17,9,0.04329,0.7448,2.299
+karate_club,random pairs,34,17,2,0.01732,0.2559,1.707
+les_miserables,communities,77,39,12,0.7232,0.3542,0.01862
+les_miserables,matching_coarsening,77,39,4,0.4,0.6621,0.07637
+les_miserables,spectral_coarsening,77,39,12,0.4707,0.6971,0.0007208
+les_miserables,reconstruction_coarsening,77,39,12,0.1073,0.9912,1.474
+les_miserables,structural_equivalence,77,39,18,0.08902,0.9884,2.07
+les_miserables,automorphic_equivalence,77,39,10,0.1427,0.9878,1.223
+les_miserables,random pairs,77,39,2,0.02439,0.3154,1.898
+shakespeare_sonnets,communities,154,77,76,0.2469,0.4561,0.01762
+shakespeare_sonnets,matching_coarsening,154,77,2,0.007738,0.7414,0.0228
+shakespeare_sonnets,spectral_coarsening,154,77,9,0.02064,0.7758,5.579e-05
+shakespeare_sonnets,reconstruction_coarsening,154,77,5,0.01194,0.8568,0.007245
+shakespeare_sonnets,structural_equivalence,154,77,8,0.01367,0.8101,0.0142
+shakespeare_sonnets,automorphic_equivalence,154,77,6,0.01167,0.7786,0.004802
+shakespeare_sonnets,random pairs,154,77,2,0.006539,0.3296,0.04291
+us_airports,communities,492,246,100,0.6074,0.05286,0.006333
+us_airports,matching_coarsening,492,246,8,0.07152,0.1147,0.2932
+us_airports,spectral_coarsening,492,246,41,0.2945,0.1369,0.0004779
+us_airports,reconstruction_coarsening,492,246,113,0.0005122,0.9997,8.947
+us_airports,structural_equivalence,492,246,123,0.0004835,0.9997,9.207
+us_airports,automorphic_equivalence,492,246,117,0.0005181,0.9996,9.192
+us_airports,random pairs,492,246,2,0.001542,0.2889,2.492
