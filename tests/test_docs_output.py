@@ -104,9 +104,8 @@ def printed(blocks):
             with contextlib.redirect_stdout(out):
                 exec(block.code, space)
         except ModuleNotFoundError as error:
-            if (error.name or "").split(".")[
-                0
-            ] != "matplotlib":  # optional, and absent in the conda build
+            # Matplotlib is optional, and absent in the conda build.
+            if (error.name or "").partition(".")[0] != "matplotlib":
                 raise
             pytest.skip("the page draws a figure, which needs matplotlib")
         if "print(" in block.code:

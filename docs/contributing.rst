@@ -517,7 +517,8 @@ One-time setup:
 
 Between 1.0 and 2.0, no function or argument is removed or renamed, and a new argument
 comes last and has a default (:ref:`compatibility`). ``tests/test_compatibility.py`` checks
-this against ``tests/public_api_1.0.json``; do not edit that file to make the test pass.
+this against ``tests/public_api_1.0.json`` and the file of each later version; do not edit
+these files to make the test pass.
 To rename something, keep the old name with a ``DeprecationWarning``. Put any other change
 that existing code can notice under *Changes that can affect existing code* in the
 changelog, with what to do.
@@ -541,7 +542,10 @@ For each release:
    changelog: rename *Unreleased* to ``X.Y.Z - YYYY-MM-DD``, add a new *Unreleased* section
    above it, and update the two links to the commits.
    Then run *Publish to PyPI* by hand on ``main`` (Actions, *Run workflow*): it does the
-   full run of the tests and builds the package, but uploads nothing.
+   full run of the tests and builds the package, but uploads nothing. Do the same with *Publish to
+   Conda*, and leave the ``tag`` input empty. No other workflow runs the tests without Matplotlib.
+   If the version has new functions or arguments, store them first with
+   ``python tests/test_compatibility.py X.Y``. From then on, they stay until 2.0 too.
 2. Draft a GitHub Release whose tag is ``vX.Y.Z`` (the tag can be new; GitHub
    creates it on ``main`` when the release is published) and paste the
    release notes. Curated notes for each release live in

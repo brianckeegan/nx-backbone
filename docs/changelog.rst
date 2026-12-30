@@ -51,44 +51,23 @@ These ideas did not pass the tests. The issues have the measurements.
 Unreleased
 ----------
 
-`Every commit since 1.0.0 <https://github.com/brianckeegan/nx-backbone/compare/v1.0.0...main>`__
+`Every commit since 1.1.0 <https://github.com/brianckeegan/nx-backbone/compare/v1.1.0...main>`__
+
+.. _version-1-1-0-2026-12-30:
+
+1.1.0 - 2026-12-30
+------------------
+
+`Every commit since 1.0.0 <https://github.com/brianckeegan/nx-backbone/compare/v1.0.0...v1.1.0>`__
+
+This version adds *coarsening*, which makes a network smaller by merging nodes instead of
+dropping edges, and methods for networks with two kinds of nodes that need no projection. No
+function or argument was removed or renamed. Most results stay the same; the entries under
+*Changes that can affect existing code* say where they do not.
 
 Added
 ~~~~~
 
-- A guide and a tutorial about merging nodes, and a flow chart that leads to a method. The guide has
-  recipes for communities from NetworkX, igraph, Infomap and graph-tool. The tutorial merges the
-  airports of each city and finds connections that a backbone of the airports misses. Drawings show
-  the rules, and a comparison on seven networks shows which method keeps what (#470).
-- :func:`~nx_backbone.bipartite_coarsening` makes a network with two kinds of nodes smaller, such
-  as people and events. It merges nodes of the same kind with similar neighbors, and needs no
-  projection (#466).
-- :func:`~nx_backbone.spectral_sparsifier` chooses a few edges and gives them new weights, so that
-  every cut stays within a known factor. It needs far fewer edges than the random draws of
-  :func:`~nx_backbone.effective_resistance_sparsifier`, but is slow: 42 seconds for 500 nodes
-  (#469).
-- :func:`~nx_backbone.spectral_coarsening` merges neighbors so that the smallest eigenvalues of the
-  Laplacian, and with them slow processes such as diffusion, change least (#467).
-- :func:`~nx_backbone.matching_coarsening` makes a network smaller by merging neighbors, pair by
-  pair, until it has the number of nodes that you ask for. Three scores decide which neighbors
-  come first, and a limit on the size of groups keeps one of them from absorbing the rest (#463).
-- :func:`~nx_backbone.reconstruction_coarsening` merges nodes with similar edges until a given
-  number of nodes is left. It finds roles, such as suppliers and customers, whose nodes need no
-  edges to each other (#468).
-- :func:`~nx_backbone.kron_reduction` keeps the nodes that you choose and removes the rest. The
-  paths through removed nodes become edges, so that the effective resistance between the chosen
-  nodes stays the same (#465).
-- :func:`~nx_backbone.regular_equivalence` finds nodes with the same role: edges to the same kinds
-  of nodes, whatever their number. It suits directed networks. With ``n_groups=``, it puts nodes
-  with similar roles together by the REGE algorithm, or by a faster rule for large networks
-  (#473).
-- :func:`~nx_backbone.automorphic_equivalence` finds nodes with the same position in the pattern of
-  a network, such as managers with equally many workers. It checks every class, and warns if it
-  cannot finish. With ``n_groups=``, it puts nodes with similar positions together by
-  quasi-stable coloring (#472).
-- :func:`~nx_backbone.structural_equivalence` finds nodes with the same edges to the same other
-  nodes. Merging them loses nothing. With ``n_groups=``, it also puts nodes with similar edges
-  together, by k-means or by correlations or distances (#471).
 - :func:`~nx_backbone.coarsen_graph` makes a smaller network by merging groups of nodes: a node
   attribute, communities, or any other grouping. The weight between two groups is the sum of the
   weights between their nodes. :func:`~nx_backbone.uncoarsen` gives results for the groups back
@@ -96,12 +75,48 @@ Added
 - :func:`~nx_backbone.coarsening_quality` measures what a coarse network has lost: weight inside
   groups, how well the groups predict single weights, and the change of the smallest eigenvalues
   (#464).
-- ``references.bib`` in the repository has every paper behind the package, checked against
-  OpenAlex, Semantic Scholar and Crossref. It replaces the list in the README, which now says how
-  to cite the package. :func:`~nx_backbone.describe_backbone` gives 22 more DOIs, and the year
-  of Neal & Neal (2024) is corrected; it was 2023 (#370).
-- :func:`~nx_backbone.describe_backbone` cites the package with the year 2026, as the README
-  does, instead of "n.d."
+- :func:`~nx_backbone.matching_coarsening` makes a network smaller by merging neighbors, pair by
+  pair, until it has the number of nodes that you ask for. Three scores decide which neighbors
+  come first, and a limit on the size of groups keeps one of them from absorbing the rest (#463).
+- :func:`~nx_backbone.spectral_coarsening` merges neighbors so that the smallest eigenvalues of the
+  Laplacian, and with them slow processes such as diffusion, change least (#467).
+- :func:`~nx_backbone.reconstruction_coarsening` merges nodes with similar edges until a given
+  number of nodes is left. It finds roles, such as suppliers and customers, whose nodes need no
+  edges to each other (#468).
+- :func:`~nx_backbone.kron_reduction` keeps the nodes that you choose and removes the rest. The
+  paths through removed nodes become edges, so that the effective resistance between the chosen
+  nodes stays the same (#465).
+- :func:`~nx_backbone.bipartite_coarsening` makes a network with two kinds of nodes smaller, such
+  as people and events. It merges nodes of the same kind with similar neighbors, and needs no
+  projection (#466).
+- :func:`~nx_backbone.structural_equivalence` finds nodes with the same edges to the same other
+  nodes. Merging them loses nothing. With ``n_groups=``, it also puts nodes with similar edges
+  together, by k-means or by correlations or distances (#471).
+- :func:`~nx_backbone.automorphic_equivalence` finds nodes with the same position in the pattern of
+  a network, such as managers with equally many workers. It checks every class, and warns if it
+  cannot finish. With ``n_groups=``, it puts nodes with similar positions together by
+  quasi-stable coloring (#472).
+- :func:`~nx_backbone.regular_equivalence` finds nodes with the same role: edges to the same kinds
+  of nodes, whatever their number. It suits directed networks. With ``n_groups=``, it puts nodes
+  with similar roles together by the REGE algorithm, or by a faster rule for large networks
+  (#473).
+- A guide and a tutorial about merging nodes, and a flow chart that leads to a method. The guide has
+  recipes for communities from NetworkX, igraph, Infomap and graph-tool. The tutorial merges the
+  airports of each city and finds connections that a backbone of the airports misses. Drawings show
+  the rules, and a comparison on seven networks shows which method keeps what (#470).
+- :func:`~nx_backbone.spectral_sparsifier` chooses a few edges and gives them new weights, so that
+  every cut stays within a known factor. It needs far fewer edges than the random draws of
+  :func:`~nx_backbone.effective_resistance_sparsifier`, but is slow: 42 seconds for 500 nodes
+  (#469).
+- :func:`~nx_backbone.transitivity_filter` (Ramirez et al., 2026), a backbone of a two-mode
+  network that is not a projection. It keeps the nodes of one kind whose neighbors have more
+  in common than chance explains, together with their edges (#355).
+- ``statistic="closure"`` in :func:`~nx_backbone.transitivity_filter`: keep the nodes whose
+  partners also meet each other elsewhere (Opsahl, 2013), instead of those who meet the same
+  partners repeatedly (#355).
+- :func:`~nx_backbone.hierarchical_backbone` (Jo et al., 2020), which finds a hierarchy among
+  the nodes of one kind in a two-mode network: directed edges from general to specific nodes
+  (#355).
 - ``sides=`` in :func:`~nx_backbone.marginal_likelihood_filter`,
   :func:`~nx_backbone.noise_corrected_filter`, :func:`~nx_backbone.ecm_filter` and
   :func:`~nx_backbone.covariate_filter`, for undirected graphs with two kinds of
@@ -125,20 +140,17 @@ Added
 - ``weight_exponent=`` in :func:`~nx_backbone.s_core_backbone`: cores in which the number of edges
   counts as well as their weight (Opsahl et al., 2010), so that one very heavy edge does not
   make a core of its own (#371).
-- ``statistic="closure"`` in :func:`~nx_backbone.transitivity_filter`: keep the nodes whose
-  partners also meet each other elsewhere (Opsahl, 2013), instead of those who meet the same
-  partners repeatedly (#355).
-- :func:`~nx_backbone.transitivity_filter` (Ramirez et al., 2026), a backbone of a two-mode
-  network that is not a projection. It keeps the nodes of one kind whose neighbors have more
-  in common than chance explains, together with their edges (#355).
-- :func:`~nx_backbone.hierarchical_backbone` (Jo et al., 2020), which finds a hierarchy among
-  the nodes of one kind in a two-mode network: directed edges from general to specific nodes
-  (#355).
 - A fifteenth example network, ``karate_club``: the 34 members of Zachary's (1977) karate club,
   with the weights of NetworkX. It is small enough to compare methods with and without weights.
 - A fourteenth example network, ``southern_women``: the 18 women and 14 social events of Davis
   et al. (1941), as in NetworkX. The :doc:`benchmarks <user_guide/network_benchmark>` and
   :doc:`drawings <user_guide/network_drawings>` include it.
+- ``references.bib`` in the repository has every paper behind the package, checked against
+  OpenAlex, Semantic Scholar and Crossref. It replaces the list in the README, which now says how
+  to cite the package. :func:`~nx_backbone.describe_backbone` gives 22 more DOIs, and the year
+  of Neal & Neal (2024) is corrected; it was 2023 (#370).
+- :func:`~nx_backbone.describe_backbone` cites the package with the year 2026, as the README
+  does, instead of "n.d."
 
 Changed
 ~~~~~~~
@@ -164,7 +176,6 @@ Changed
   equally short paths, so whole numbers stored that way could get another salience than the
   same numbers as ``float``. *What to do:* nothing, unless you need the earlier scores of such
   weights; other weights give the same results as before.
-
 - :func:`~nx_backbone.polya_filter` gives other p-values for weights that are not whole
   numbers, and with ``approximate=True``, unless ``a=1`` (#398). For ``a`` below 1 it kept
   some of the lightest edges. On *Les Misérables* with ``a=0.34`` and ``approximate=True`` it
@@ -172,8 +183,8 @@ Changed
   25. *What to do:* run such an analysis again.
 - :func:`~nx_backbone.edge_betweenness_filter` treats paths as equally short if their lengths
   differ only by rounding, and is right for weights that are more than 16 orders of magnitude
-  apart (#392). *What to do:* expect small changes of the scores. Of the eight example
-  networks compared, only ``cs_faculty_hiring`` keeps other edges.
+  apart (#392). *What to do:* expect small changes of the scores. Of nine example
+  networks compared, ``cs_faculty_hiring`` and ``karate_club`` keep other edges, a few each.
 - Self-loops are left out of the calculation, and never kept, in ten more methods (#417):
   :func:`~nx_backbone.disparity_filter`, :func:`~nx_backbone.lans_filter`,
   :func:`~nx_backbone.polya_filter`, :func:`~nx_backbone.mdl_backbone`,

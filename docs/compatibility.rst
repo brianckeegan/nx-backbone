@@ -62,7 +62,7 @@ Keep one version for a project
 
 For a paper or a shared project, install one version by its number::
 
-    pip install "nx-backbone==1.0.0"
+    pip install "nx-backbone==1.1.0"
 
 ``nx_backbone.__version__`` shows which version is installed, and
 :func:`~nx_backbone.describe_backbone` adds it to the text for a methods section. To get

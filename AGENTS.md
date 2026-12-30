@@ -73,7 +73,7 @@ documentation and how to build it.
 
 - **Names are a promise until 2.0.** Do not rename or remove a function, an argument or an accepted
   value. A new argument goes last and has a default that keeps the results the same. Never edit
-  `tests/public_api_1.0.json` to make a test pass. See
+  the files `tests/public_api_1.*.json` to make a test pass. See
   [compatibility.rst](docs/compatibility.rst).
 - **Do not weaken a test** to make it pass, and do not skip it. Find the cause.
 - **A new method or option** needs a docstring with its source and an example, a test against the
