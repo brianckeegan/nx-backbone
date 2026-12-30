@@ -11,6 +11,7 @@ import random
 import networkx as nx
 import pytest
 
+import nx_backbone as nb
 from nx_backbone import (
     boolean_filter,
     jaccard_backbone,
@@ -429,3 +430,17 @@ def test_cutoff_when_power_is_an_integer():
             cutoff = sorted((score(u, v) for v in G[u]), reverse=True)[k - 1]
             expected |= {frozenset((u, v)) for v in G[u] if score(u, v) >= cutoff}
         assert _kept(func(G, s=num / den)) == expected, (func.__name__, num, den)
+
+
+def test_weighted_sparsify_from_a_matrix_or_an_edge_list():
+    G = nx.les_miserables_graph()
+    expected = set(
+        nb.backbone_from_unweighted(G, "sparsify", weight="weight", s=0.4).edges()
+    )
+    assert expected != set(nb.backbone_from_unweighted(G, "sparsify", s=0.4).edges())
+    A = nx.to_numpy_array(G)
+    edges = [(u, v, float(w)) for u, v, w in G.edges(data="weight")]
+    for data, options in ((A, {"nodelist": list(G)}), (edges, {})):
+        for wrapper in (nb.backbone_from_unweighted, nb.backbone):
+            H = wrapper(data, method="sparsify", weight="weight", s=0.4, **options)
+            assert {frozenset(e) for e in H.edges()} == {frozenset(e) for e in expected}

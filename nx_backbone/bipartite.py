@@ -2990,7 +2990,8 @@ def backbone_from_unweighted(
         An unweighted NetworkX graph, an adjacency matrix (NumPy array or
         SciPy sparse array or matrix; every nonzero entry is an edge), or a
         pandas edge-list ``DataFrame``; non-graph input is converted with
-        :func:`~nx_backbone.to_graph`, without edge weights.
+        :func:`~nx_backbone.to_graph`, with edge weights only if *weight* is
+        passed to ``"sparsify"``.
     method : {"sparsify", "lspar", "local_degree"}, optional
         Sparsification method (default ``"sparsify"``).
     nodelist : sequence or None, optional (default=None)
@@ -3001,7 +3002,8 @@ def backbone_from_unweighted(
     source, target : str, optional (default="source", "target")
         Columns of an edge-list *G* holding the endpoints of each edge.
     **kwargs
-        Passed to the selected method (e.g. ``s`` for ``"lspar"``).
+        Passed to the selected method (e.g. ``s`` for ``"lspar"``, or
+        ``weight="weight"`` for ``"sparsify"``).
 
     Returns
     -------
@@ -3049,7 +3051,7 @@ def backbone_from_unweighted(
         directed=directed,
         source=source,
         target=target,
-        weight=None,
+        weight=kwargs.get("weight"),
     )
     method_l = method.lower()
     if method_l == "sparsify":
