@@ -1074,7 +1074,8 @@ def local_mdl_hypergraph_backbone(
             prior,
         )
         result.weighted = result.weighted or fit.weighted
-        parents = {j for j in range(fit.n_edges) if j not in fit.optimize(method)}
+        children = fit.optimize(method)
+        parents = {j for j in range(fit.n_edges) if j not in children}
         for j in parents:
             votes[members[j]] += 1
         result.local_backbones[v] = [edges[members[j]] for j in sorted(parents)]
