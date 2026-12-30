@@ -179,6 +179,7 @@ __all__ = [
     "lspar",
     "local_degree",
     # Coarsening
+    "bipartite_coarsening",
     "coarsen_graph",
     "coarsening_quality",
     "reconstruction_coarsening",

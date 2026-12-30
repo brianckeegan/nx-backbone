@@ -58,6 +58,9 @@ Unreleased
 Added
 ~~~~~
 
+- :func:`~nx_backbone.bipartite_coarsening` makes a network with two kinds of nodes smaller, such
+  as people and events. It merges nodes of the same kind with similar neighbors, and needs no
+  projection (#466).
 - :func:`~nx_backbone.reconstruction_coarsening` merges nodes with similar edges until a given
   number of nodes is left. It finds roles, such as suppliers and customers, whose nodes need no
   edges to each other (#468).

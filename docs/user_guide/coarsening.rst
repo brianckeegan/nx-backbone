@@ -123,6 +123,56 @@ characters. The largest group holds 46 characters with few edges.
 - **Tell the function about two kinds of nodes.** With ``within="bipartite"``, similar nodes of
   different kinds stay in different groups.
 
+Networks with two kinds of nodes
+--------------------------------
+
+In a network of people and events, a group should have only people or only events.
+:func:`~nx_backbone.bipartite_coarsening` merges nodes of one kind that share neighbors, such as women
+who went to the same events. You say how many nodes to keep of each kind. A kind that you leave out
+stays as it is, here the 14 events:
+
+.. code-block:: python
+
+    women = nb.load_dataset("southern_women")
+    H2 = nb.bipartite_coarsening(women, {0: 3})
+    for group, d in H2.nodes(data=True):
+        if d["bipartite"] == 0:
+            events = {e: H2.edges[group, e]["weight"] for e in H2[group]}
+            print(d["n_members"], "women:", ", ".join(d["members"][:3]))
+            print("   ", events)
+
+.. code-block:: none
+
+    8 women: Evelyn Jefferson, Laura Mandeville, Theresa Anderson
+        {'E1': 3, 'E2': 3, 'E3': 6, 'E4': 4, 'E5': 8, 'E6': 6, 'E8': 7, 'E9': 3, 'E7': 6}
+    8 women: Pearl Oglethorpe, Verne Sanderson, Myra Liddel
+        {'E6': 2, 'E8': 7, 'E9': 7, 'E7': 4, 'E12': 6, 'E10': 5, 'E13': 3, 'E14': 3, 'E11': 2}
+    2 women: Olivia Carleton, Flora Price
+        {'E9': 2, 'E11': 2}
+
+The first group went to events 1 to 9, the second mostly to events 7 to 14, and event 8 brought both
+together. The result is still a network of two kinds of nodes, so the methods for such networks work
+on it. This one finds the events with the most visits from each group:
+
+.. code-block:: python
+
+    scored = nb.strongest_n_ties(H2, only=0)
+    print(sorted(nb.boolean_filter(scored, "strongest_n_ties_keep").edges()))
+
+.. code-block:: none
+
+    [(0, 'E5'), (1, 'E8'), (1, 'E9'), (2, 'E11'), (2, 'E9')]
+
+Three things to remember:
+
+- **Do not trust small p-values on the result.** The groups were chosen because their edges go to the
+  same nodes. A test on the same edges finds more than chance would explain, also in random networks.
+- **Try more than one number.** With two groups instead of three, the two large groups become one,
+  and the two women of the third stay apart, because they went to other events than most.
+- **Do you want to know how many groups there are?** ``method="label_propagation"`` finds the number
+  itself if you pass ``{0: None}``. This works only if the groups are clear. Here, with ``seed=1``,
+  all 18 women end up in one group.
+
 What got lost
 -------------
 

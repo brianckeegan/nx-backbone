@@ -70,6 +70,8 @@ G.add_weighted_edges_from(
 )
 D = G.to_directed()
 B = nx.Graph([(a, f"x{i}") for a in range(4) for i in (a, a + 1)])
+K = B.copy()
+nx.set_node_attributes(K, {v: int(isinstance(v, str)) for v in K}, "bipartite")
 C = [[1.0, 0.5, 0.1], [0.5, 1.0, 0.2], [0.1, 0.2, 1.0]]
 M = [[1, 0, 1], [0, 1, 1]]
 H = [(1, 2, 3), (1, 2), (2, 3, 4)]
@@ -87,6 +89,7 @@ MODULES = {
     "describe": ("disparity_filter",), "datasets": (),
 }
 CALLS = {
+    "bipartite_coarsening": lambda f: f(K, {0: 2}, weight=None),
     "coarsen_graph": lambda f: f(G, {v: v % 2 for v in G}),
     "coarsening_quality": lambda f: f(G, nb.coarsen_graph(G, {v: v for v in G})),
     "reconstruction_coarsening": lambda f: f(G, 3),
