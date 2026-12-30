@@ -3,6 +3,7 @@
 import inspect
 import re
 import unicodedata
+from functools import partial
 from pathlib import Path
 
 import networkx as nx
@@ -508,3 +509,29 @@ def test_weights_of_similarity_scores_are_reported(name):
     text = nb.describe_backbone(name, weight="value")
     assert "edge weights 'value'" in text and "Opsahl & Panzarasa, 2009" in text
     assert nb.describe_backbone(name, weight=None) == nb.describe_backbone(name)
+
+
+def test_a_partial_passes_on_an_option_called_method():
+    """``describe_backbone(f, method="lans")`` cannot say it: *method* is f."""
+    text = nb.describe_backbone(partial(nb.multiple_linkage_analysis, method="lans"))
+    assert "(LANS)" in text and "Foti et al., 2011" in text
+    assert "ideal distributions" not in text
+    assert "p-value was at most alpha = 0.05" in text  # its default
+    assert "method='lans'" in text
+    with pytest.raises(ValueError, match="does not produce p-values"):
+        nb.describe_backbone(nb.multiple_linkage_analysis, alpha=0.05)
+
+    text = nb.describe_backbone(
+        partial(nb.noise_corrected_filter, method="zscore", signed=True), alpha=0.01
+    )
+    assert "z-score form" in text and "exact binomial" not in text
+    assert "alpha = 0.01" in text and "two-tailed" in text
+    text = nb.describe_backbone(nb.noise_corrected_filter, pvalue_method="delta")
+    assert "exact binomial" not in text
+
+    text = nb.describe_backbone(partial(nb.kalman_backbone, method="disparity"))
+    assert "In every step the edges were scored with the disparity filter" in text
+    plain = partial(nb.disparity_filter)
+    assert nb.describe_backbone(plain) == nb.describe_backbone(nb.disparity_filter)
+    with pytest.raises(TypeError, match="keyword arguments only"):
+        nb.describe_backbone(partial(nb.disparity_filter, nx.Graph()))

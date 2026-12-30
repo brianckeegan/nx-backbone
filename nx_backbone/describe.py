@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import inspect
 from dataclasses import dataclass, field, replace
+from functools import partial
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
 from numbers import Real
@@ -1481,6 +1482,8 @@ if __doc__:  # docstrings are stripped under ``python -OO``
 
 def _resolve(method):
     """Return ``(name, Method)`` for a function or a (possibly aliased) name."""
+    if isinstance(method, partial):  # a scorer with its options, in a record
+        method = method.func
     name = getattr(method, "__name__", method)
     if not isinstance(name, str):
         raise TypeError(f"method must be a string or a function, got {method!r}")
@@ -1622,6 +1625,24 @@ def _num(x):
 
 def _entry_for(name, entry, params):
     """The registry entry, reworded for options that change the selection rule."""
+    if name == "multiple_linkage_analysis" and params.get("method") == "lans":
+        return METHODS["lans_filter"]
+    if name == "noise_corrected_filter":
+        if params.get("method") == "zscore":
+            return replace(
+                entry,
+                label="the noise-corrected filter in its z-score form",
+                summary="which standardizes the difference between each edge's "
+                "weight and the value expected from its endpoints' strengths, and "
+                "reads its p-value from the normal distribution",
+            )
+        if params.get("pvalue_method") == "delta":
+            return replace(
+                entry,
+                summary="which compares each edge's weight with the value expected "
+                "from its endpoints' strengths, and reads its p-value from the normal "
+                "distribution of the score divided by its standard deviation",
+            )
     if name == "lspar" and params.get("convention") == "r":
         return replace(
             entry,
@@ -2102,7 +2123,9 @@ def describe_backbone(
         alias such as ``"disparity"`` or ``"svh"``, a method name accepted
         by :func:`~nx_backbone.backbone` such as ``"global"``, or the
         function itself.  Every described method is listed in
-        ``nx_backbone.describe.METHODS``.
+        ``nx_backbone.describe.METHODS``.  A :func:`functools.partial` of the
+        function passes on its options, also an option that is itself called
+        ``method``: see the last example.
     alpha : float or None, optional (default=None)
         Significance level the p-values were compared with.  Only valid for
         methods that produce p-values.
@@ -2192,6 +2215,16 @@ def describe_backbone(
     National Academy of Sciences, 106(16), 6483-6488.
     https://doi.org/10.1073/pnas.0808904106
 
+    Multiple linkage analysis has an option called ``method``, which a
+    :func:`functools.partial` passes on:
+
+    >>> from functools import partial
+    >>> text = nb.describe_backbone(
+    ...     partial(nb.multiple_linkage_analysis, method="lans", alpha=0.05)
+    ... )
+    >>> print(text.split(",")[0])
+    We extracted the backbone with locally adaptive network sparsification (LANS) (Foti et al.
+
     The BibTeX entries for an L-Spar backbone:
 
     >>> print(nb.describe_backbone("lspar", s=0.5, style="bibtex"))  # doctest: +ELLIPSIS
@@ -2213,8 +2246,20 @@ def describe_backbone(
       note = {Python package}
     }
     """
+    if isinstance(method, partial):
+        if method.args:
+            raise TypeError(
+                "a functools.partial for method= can have keyword arguments only"
+            )
+        params = {**method.keywords, **params}
+        if alpha is None:
+            alpha = params.pop("alpha", None)
+        signed = params.pop("signed", False) or signed
+        mtc = params.pop("mtc", "none") if mtc in (None, "none") else mtc
     name, entry = _resolve(method)
     entry = _entry_for(name, entry, params)
+    if name == "multiple_linkage_analysis" and entry.test and alpha is None:
+        alpha = 0.05  # the default with which it chooses the edges
     if style not in _STYLES:
         raise ValueError(f"style must be one of {_STYLES}, got {style!r}")
 
@@ -2303,7 +2348,8 @@ def describe_backbone(
                 sentence += f" and adjusted with {mtc_phrase}{mtc_cite}"
         else:
             a = f"`alpha = {alpha:g}`" if md else f"alpha = {alpha:g}"
-            sentence = f"{unit} were kept if their p-value was below {a}"
+            rule = "at most" if name == "multiple_linkage_analysis" else "below"
+            sentence = f"{unit} were kept if their p-value was {rule} {a}"
             if mtc_phrase and entry.builtin_mtc:
                 sentence += f", with {mtc_phrase} applied within the method{mtc_cite}"
             elif mtc_phrase:
