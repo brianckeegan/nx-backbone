@@ -185,7 +185,8 @@ def _infer_agent_nodes(B):
 
     Nodes with ``bipartite == 0`` are agents when that node attribute is set.
     Otherwise a two-coloring is used, which is only unique for connected
-    graphs; disconnected graphs raise :exc:`networkx.AmbiguousSolution`.
+    graphs; disconnected graphs raise :exc:`networkx.AmbiguousSolution`.  Which
+    color is the agents' is then a guess, so it warns.
     """
     attr_agents = [n for n, d in B.nodes(data=True) if d.get("bipartite") == 0]
     if attr_agents:
@@ -201,8 +202,17 @@ def _infer_agent_nodes(B):
             "(0 for agents, 1 for artifacts)."
         )
     colors = nx.algorithms.bipartite.color(B)
-    color0 = [n for n, c in colors.items() if c == 0]
-    return sorted(color0, key=str)
+    color0 = sorted((n for n, c in colors.items() if c == 0), key=str)
+    from nx_backbone.statistical import _external_stacklevel
+
+    warnings.warn(
+        f"No node has the attribute bipartite=0, so the agents were guessed: "
+        f"{len(color0)} node(s), for example {color0[0]!r}, and not the "
+        f"{len(B) - len(color0)} on the other side. Pass agent_nodes to choose.",
+        UserWarning,
+        stacklevel=_external_stacklevel(),
+    )
+    return color0
 
 
 def _warn_unlinked(B, agent_set):
@@ -2634,8 +2644,10 @@ def backbone_from_projection(
     agent_nodes : iterable or None, optional (default=None)
         Nodes in the "agent" partition of a graph *B*.  If ``None`` they are
         taken from the ``bipartite`` node attribute (value 0) when present,
-        or from a two-coloring of a connected *B*.  Must be ``None`` for a
-        matrix *B*, whose rows are the agents.
+        or from a two-coloring of a connected *B*.  With the coloring, the
+        agents are the side that the first node of *B* is *not* on, and a
+        warning says so, because that is often the wrong side.  Must be ``None``
+        for a matrix *B*, whose rows are the agents.
     method : {"sdsm", "fdsm", "fixedfill", "fixedrow", "fixedcol"}, optional
         Null model (default ``"sdsm"``).
     alpha : float or None, optional (default=0.05)
