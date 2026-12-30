@@ -1582,6 +1582,14 @@ class TestDisparityConcentration:
         assert gaps[0] > gaps[1] > gaps[2]
         assert gaps[2] < 1e-3
 
+    @pytest.mark.parametrize("block", [1, 7, 60])
+    def test_polya_filter_sums_the_exact_tail_in_blocks(self, block, monkeypatch):
+        G = _center_star([40, 1, 23, 40, 7])
+        want = nx.get_edge_attributes(nb.polya_filter(G, a=2), "polya_pvalue")
+        monkeypatch.setattr("nx_backbone.statistical._POLYA_BLOCK", block)
+        got = nx.get_edge_attributes(nb.polya_filter(G, a=2), "polya_pvalue")
+        assert got == want  # not only close: the terms are added in the same order
+
 
 # ---------------------------------------------------------------------------
 # Count unit of the count-based nulls: unit=
@@ -1680,6 +1688,16 @@ class TestCountUnit:
                 warnings.simplefilter("error")
                 scorer(count_graph, unit=0.2)
 
+    @pytest.mark.filterwarnings("error")
+    def test_amounts_in_cents_are_integer_counts(self, count_graph):
+        for w, unit in ((1234567.89, 0.01), (9876543.21, 0.01)):
+            count_graph["a"]["c"]["weight"] = w
+            assert w / unit != round(w / unit)  # 123456788.99999999
+            nb.noise_corrected_filter(count_graph, unit=unit)
+        count_graph["a"]["c"]["weight"] = 1234567.891
+        with pytest.warns(UserWarning, match="not integer counts"):
+            nb.noise_corrected_filter(count_graph, unit=0.01)
+
     def test_invalid_unit(self, count_graph):
         for scorer, _, kw in _COUNT_SCORERS:
             for unit in (0, -1.0, math.nan, math.inf, True, "1"):
@@ -1750,3 +1768,23 @@ def test_small_numpy_weights_known_values(numpy_weights):
     nx.set_edge_attributes(G, numpy_weights.uint8(100), "weight")
     H = nb.disparity_filter(G)
     assert H[0][1]["disparity_pvalue"] == pytest.approx(0.75**3)
+
+
+@pytest.mark.filterwarnings("ignore:overflow:RuntimeWarning")
+@pytest.mark.parametrize("scale", [1e200, 1e307])
+@pytest.mark.parametrize(
+    "method",
+    [
+        nb.noise_corrected_filter,
+        nb.multiple_linkage_analysis,
+        nb.ecm_filter,
+        nb.modularity_backbone,
+    ],
+)
+def test_weights_beyond_the_range_of_doubles_get_a_clear_error(method, scale):
+    """They ended in an OverflowError, a LinAlgError or in NaN p-values."""
+    G = nx.karate_club_graph()
+    for *_, data in G.edges(data=True):
+        data["weight"] *= scale
+    with pytest.raises(nx.NetworkXError, match="'weight' values are too large"):
+        method(G)

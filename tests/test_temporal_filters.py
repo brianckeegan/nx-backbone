@@ -267,6 +267,36 @@ def test_unused_weights_may_be_text():
             method(text, weight="weight")
 
 
+@pytest.mark.filterwarnings("ignore:HMM identifiability")
+def test_unused_text_weights_do_not_change_the_other_weights():
+    """One text weight turned the summed weight of every edge into a count."""
+    S = [
+        nx.Graph([("a", "b", {"weight": 5}), ("b", "c", {"weight": x})])
+        for x in ("strong", None, 2, 3)
+    ]
+    events = nb.events_from_snapshots(S)
+    del events.graph["temporal"]  # so that they are binned again
+    for method in (nb.observation_fraction, nb.persistence, nb.edge_persistence_hmm):
+        for T in (S, dict(enumerate(S)), events):
+            H = method(T)
+            assert H["a"]["b"]["weight"] == 20, method.__name__
+            assert H["b"]["c"]["weight"] == 1 + 1 + 2 + 3
+    assert S[0]["b"]["c"]["weight"] == "strong"  # the input stays as it is
+
+
+def test_a_score_without_weights_writes_no_attribute_named_none():
+    def by_degree(G, weight=None):
+        H = G.copy()
+        nx.set_edge_attributes(H, 1 / len(G), "degree_pvalue")
+        return H
+
+    S = [nx.complete_graph(4)] * 3
+    for method in (nb.backbone_stability, nb.kalman_backbone):
+        H = method(S, by_degree, key="degree_pvalue", weight=None)
+        assert H.number_of_edges() == 6
+        assert all(None not in d for *_, d in H.edges(data=True)), method.__name__
+
+
 def _perturbed_les_mis():
     """Four perturbed Les Misérables snapshots; Marius and Gavroche join late."""
     G = nx.les_miserables_graph()
@@ -551,3 +581,24 @@ def test_concepts_examples_run():
         optionflags=doctest.ELLIPSIS | doctest.NORMALIZE_WHITESPACE,
     )
     assert result.attempted > 0 and result.failed == 0
+
+
+def test_edge_count_can_be_the_weight():
+    """``snapshots_from_events`` writes it, so it is a natural weight."""
+    events = nx.MultiGraph([("a", "b", {"time": t}) for t in (0.1, 0.5, 1.5)])
+    S = nb.snapshots_from_events(events, freq=1, origin=0)
+    H = nb.flatten_temporal(S, weight="edge_count")
+    assert H["a"]["b"]["n_obs"] == 2  # it was 3, the sum of the counts
+    assert H["a"]["b"]["edge_count"] == 3  # it was lost
+    H = nb.flatten_temporal(S, weight="edge_count", aggregate="mean")
+    assert (H["a"]["b"]["n_obs"], H["a"]["b"]["edge_count"]) == (2, 1.5)
+    named = {t: G.copy() for t, G in S.items()}
+    for G in named.values():
+        G["a"]["b"]["other"] = G["a"]["b"]["edge_count"]
+    for score in (nb.weight_trend, nb.observation_fraction):
+        got, want = (
+            score(steps, weight=name)["a"]["b"]
+            for steps, name in ((S, "edge_count"), (named, "other"))
+        )
+        assert got["n_obs"] == want["n_obs"]
+        assert got["edge_count"] == want["other"]

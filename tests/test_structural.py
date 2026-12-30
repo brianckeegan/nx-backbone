@@ -1297,6 +1297,14 @@ def test_extreme_weights_give_the_same_scores(factor):
 
 
 class TestOrthogonalMST:
+    def test_weights_too_far_apart_for_one_unit(self):
+        # 1e-30 is 0 in units of 1e300, and the length 1 / 0 raised an error.
+        G = nx.Graph()
+        G.add_weighted_edges_from([(0, 1, 1e300), (0, 2, 1.0), (1, 2, 1e-30)])
+        H = nb.orthogonal_mst_backbone(G)
+        kept = {e for e in G.edges if H.edges[e]["omst_keep"]}
+        assert kept == {(0, 1), (0, 2)}
+
     @staticmethod
     def _brute_force(G):
         """Every tree, and the cost efficiency of every union, with NetworkX."""
@@ -1507,7 +1515,13 @@ def test_ds_weight_equals_the_scaled_matrix(smoothing):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
             H = doubly_stochastic_filter(G, max_iter=7, smoothing=smoothing)
-        D = nx.to_numpy_array(G) + smoothing * (1 - np.eye(9))
+        assert H[0][0] == {
+            "weight": G[0][0]["weight"],
+            "ds_weight": 0,
+            "ds_keep": False,
+        }
+        D = nx.to_numpy_array(G) + smoothing  # without the self-loop
+        np.fill_diagonal(D, 0)
         for _ in range(7):
             for axis in (1, 0):
                 sums = D.sum(axis=axis, keepdims=True)

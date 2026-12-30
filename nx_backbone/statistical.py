@@ -36,6 +36,7 @@ gloss_filter
 from __future__ import annotations
 
 import math
+import sys
 import warnings
 from bisect import bisect_left, bisect_right
 from collections.abc import Collection, Mapping
@@ -52,8 +53,15 @@ from nx_backbone._covariate import (
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._params import check_alpha, check_solver
+from nx_backbone._self_loops import ignore_self_loops
 from nx_backbone._typing import not_implemented_for
-from nx_backbone._weights import NonNumericWeightError, python_number, strengths
+from nx_backbone._weights import (
+    NonNumericWeightError,
+    check_finite,
+    python_number,
+    strengths,
+    weight_range,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Hashable
@@ -118,11 +126,15 @@ def _as_count(w, unit):
 
 
 def _warn_non_integer_counts(G, weight, unit, func_name, consequence):
-    """Warn once if some ``weight / unit`` is not an integer (to within 1e-9)."""
+    """Warn once if some ``weight / unit`` is not an integer.
+
+    The quotient of two decimal numbers is rounded: 1234567.89 / 0.01 is off by
+    1.5e-8.  So the tolerance is 1e-9, or a few roundings of a larger count.
+    """
     bad = [
         n
         for n in (_as_count(d[weight], unit) for _, _, d in G.edges(data=True))
-        if abs(n - round(n)) > 1e-9
+        if abs(n - round(n)) > max(1e-9, 4 * sys.float_info.epsilon * abs(n))
     ]
     if bad:
         warnings.warn(
@@ -372,6 +384,7 @@ def _add_zero_edges(H, dyads, weight, tails, pvalue_attr, signed):
 
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(disparity_pvalue=1.0)
 def disparity_filter(
     G: nx.Graph,
     weight: str = "weight",
@@ -402,6 +415,9 @@ def disparity_filter(
     from the source's outgoing links (out-strength and out-degree of *u*) and
     from the target's incoming links (in-strength and in-degree of *v*), and
     the p-value is the minimum of the two, following [1]_.
+
+    Self-loops join no two nodes: they are left out of the calculation and
+    get a p-value of 1.
 
     Parameters
     ----------
@@ -508,10 +524,8 @@ def disparity_filter(
     :math:`1/a` and :math:`(k-1)/a`) converges to this Beta distribution
     when the strength *s* grows with the share *w/s* held fixed, so these
     p-values are the large-strength limit of ``polya_filter``'s exact
-    p-values with the same *a* (the tests check this numerically).  At
-    ``a=1`` they also equal the approximation ``polya_filter`` uses for
-    non-integer weights (its Eq. (6)); for other *a* that approximation
-    differs from the Beta tail unless :math:`wk/(sa)` is large.
+    p-values with the same *a* (the tests check this numerically).
+    ``polya_filter`` uses the same limit for non-integer weights.
 
     **Fitting a** (``a="ml"``).  The concentration *c* maximizes the
     composite log-likelihood of the symmetric Dirichlet over the share
@@ -671,13 +685,8 @@ def _disparity_node_tails(w, s, k):
     """Upper- and lower-tail disparity p-values from one node's perspective."""
     if k <= 1:
         return 1.0, 1.0
-    p = min(w / s, 1.0)
-    try:
-        p_hi = (1.0 - p) ** (k - 1)
-    except (OverflowError, ValueError):
-        p_hi = 0.0
-    p_hi = max(p_hi, 0.0)
-    return p_hi, max(1.0 - p_hi, 0.0)
+    p_hi = (1.0 - min(w / s, 1.0)) ** (k - 1)
+    return p_hi, 1.0 - p_hi
 
 
 def _disparity_beta_tails(tests, c):
@@ -707,9 +716,9 @@ def _disparity_profiles(G, weight, chosen=None):
 
     With *chosen*, only for these nodes.
 
-    An undirected node's profile holds the weights of its links (a self-loop
-    twice, as in ``G.degree``); a directed graph contributes the out-link
-    profile and the in-link profile of every node.
+    An undirected node's profile holds the weights of its links; a directed
+    graph contributes the out-link profile and the in-link profile of every
+    node.
     """
     profiles = {}
     for u, v, d in G.edges(data=True):
@@ -1004,7 +1013,8 @@ def noise_corrected_filter(
     expects: every edge is counted in both directions, so :math:`n_{i.}` is
     the strength of *i* and :math:`n_{..} = 2W` for total edge weight *W*
     (a self-loop is a single diagonal entry, counted once).  The score is
-    symmetric in *i* and *j*.
+    symmetric in *i* and *j*.  Self-loops count and are tested, because under
+    this null model a unit of weight can join a node to itself.
 
     **Count unit.**  The model counts unit interactions: :math:`n_{..}` is
     a number of binomial trials.  With ``unit=u`` every :math:`n_{ij}` is
@@ -1133,11 +1143,13 @@ def noise_corrected_filter(
             total += w
     if first is not None:  # no unit edge joins two nodes of the same kind
         total /= 2.0
+    check_finite([total], "noise_corrected_filter", weight)
 
     betainc = _betainc_function() if pvalue_method == "binomial" else None
 
     def tails(n_ij, n_i, n_j):
-        score, sdev = _nc_score_sdev(n_ij, n_i, n_j, total)
+        with weight_range("noise_corrected_filter", weight):
+            score, sdev = _nc_score_sdev(n_ij, n_i, n_j, total)
         extra = {"nc_score": score, "nc_sdev": sdev}
         if betainc is not None:
             # Exact tails of the null B(n.., n_i. n_.j / n..^2) (see Notes).
@@ -2896,6 +2908,8 @@ def _ecm_multipliers(G, weight, unit, max_iter, tol, nonconvergence, first=None)
         k_out = k_in = k_out + k_in
         s_out = s_in = s_out + s_in
 
+    total = float(s_out.sum())
+    check_finite([total * total], "ecm_filter", weight)  # the fit multiplies strengths
     a_out, b_out, a_in, b_in, act_out, act_in, never, worst, stalled, err = _fit_ecm(
         k_out, s_out, k_in, s_in, directed, max_iter, tol, links
     )
@@ -3849,6 +3863,7 @@ def _fit_bradley_terry(n, ends, split, max_iter=200, tol=1e-10):
 
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(lans_pvalue=1.0)
 def lans_filter(
     G: nx.Graph,
     weight: str = "weight",
@@ -3872,6 +3887,9 @@ def lans_filter(
     of 0, and so does the only link of a degree-1 node.  LANS always keeps
     these links; this is how the method guarantees that no node becomes
     isolated.
+
+    Self-loops join no two nodes: they are left out of the calculation and
+    get a p-value of 1.
 
     Parameters
     ----------
@@ -4235,7 +4253,8 @@ def multiple_linkage_analysis(
             (python_number(d[weight]) for v, d in neighbors[node].items() if v != node),
             reverse=True,
         )
-        k = _dominance_rank(weights, deviation, others)
+        with weight_range("multiple_linkage_analysis", weight):
+            k = _dominance_rank(weights, deviation, others)
         H.nodes[node]["mla_rank"] = k
         cutoff[node] = weights[k - 1] if k else math.inf
 
@@ -4326,6 +4345,7 @@ def _rank_tails(w, sorted_weights):
 
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(mdl_keep=False)
 def mdl_backbone(
     G: nx.Graph,
     weight: str = "weight",
@@ -4365,6 +4385,9 @@ def mdl_backbone(
     With ``scope="global"`` all edges are split at once.  With
     ``scope="local"`` the code is applied to the edges of each node
     separately, *E* and *W* becoming the node's degree and strength.
+
+    Self-loops join no two nodes: they are left out of the calculation and
+    are never kept.
 
     Parameters
     ----------
@@ -4474,7 +4497,7 @@ def mdl_backbone(
 
     **Undirected graphs.**  As in [1]_, an undirected edge enters the codes
     once from each endpoint, so with ``scope="global"`` *E* and *W* are twice
-    the number and the total weight of the edges.  A self-loop enters once.
+    the number and the total weight of the edges.
 
     **Comparing scopes.**  The description lengths of the two scopes of one
     model describe the same data, so the shorter one is the better model
@@ -4540,8 +4563,8 @@ def mdl_backbone(
         "they are rounded to the nearest integer, and a count below 1.5 becomes 1.",
     )
 
-    # Each node's counts: out-edges, or all edges with a self-loop once.  An
-    # undirected edge is in the lists of both endpoints.
+    # Each node's counts: out-edges, or all edges.  An undirected edge is in the
+    # lists of both endpoints.
     count = {
         u: {v: max(round(_as_count(d[weight], unit)), 1) for v, d in nbrs.items()}
         for u, nbrs in G.adj.items()
@@ -4641,6 +4664,7 @@ def _mdl_split(counts, canonical, at_most_half):
 
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(polya_pvalue=1.0)
 def polya_filter(
     G: nx.Graph,
     weight: str = "weight",
@@ -4683,6 +4707,9 @@ def polya_filter(
     use the out-degree and out-strength of *u* and the in-degree and
     in-strength of *v* (Supplementary Note 2 of [1]_).
 
+    Self-loops join no two nodes: they are left out of the calculation and
+    get a p-value of 1.
+
     Parameters
     ----------
     G : networkx.Graph or networkx.DiGraph
@@ -4697,10 +4724,11 @@ def polya_filter(
         (Supplementary Note 5 of [1]_), which needs integer weights.
     approximate : bool or None, optional (default=None)
         If ``False``, compute the exact p-values of Eq. (2), which needs
-        integer weights.  If ``True``, use the large-strength approximation
-        of Eq. (6) of [1]_, which needs ``a > 0``.  If ``None``, use the exact
-        p-values when every weight is an integer and Eq. (6) otherwise, as
-        [1]_ prescribes for non-integer weights.
+        integer weights.  If ``True``, use their limit for large strengths (see
+        Notes), which needs ``a > 0``.  If ``None``, use the exact p-values when
+        every weight is an integer and the limit otherwise.  The exact p-values
+        take time in proportion to the node strengths; use ``True`` when these
+        are many millions.
 
     Returns
     -------
@@ -4750,19 +4778,29 @@ def polya_filter(
     out-strengths; [1]_ does not spell out the directed likelihood.
 
     **Non-integer weights.**  Eq. (1) is defined for integer weights only.
-    For other weights [1]_ uses the approximation, valid for
-    :math:`s \gg k/a` and :math:`w \gg 1`,
+    For other weights, the p-value is its limit for a large strength
+    (:math:`s \gg k/a`), where the share *w/s* that the urn gives to one link
+    follows a beta distribution with parameters :math:`1/a` and
+    :math:`(k-1)/a`:
 
     .. math::
 
-        \pi_P(w \mid k, s, a) \approx \frac{1}{\Gamma(1/a)}
-        \left(1 - \frac{w}{s}\right)^{(k-1)/a}
-        \left(\frac{w k}{s a}\right)^{1/a - 1},
+        \pi_P(w \mid k, s, a) \approx
+        1 - I_{w/s}\left(\frac{1}{a}, \frac{k-1}{a}\right),
 
-    which tests the rate of interaction *w/s* rather than the weight itself.
-    At ``a=1`` it equals the disparity filter p-value
-    :math:`(1 - w/s)^{k-1}` (Eq. (8)).  The approximation can exceed 1 for
-    small *w*; such values are clipped to 1.
+    with *I* the regularized incomplete beta function.  This is the test of
+    :func:`disparity_filter` with the same *a*, and at ``a=1`` it is
+    :math:`(1 - w/s)^{k-1}`.  It tests the rate of interaction *w/s* and not the
+    weight itself, so the unit of the weights does not matter.  The exact test
+    also allows for the chance in a small number of interactions, so it keeps
+    fewer edges if the strengths are small.  With *a* fitted to Les Misérables,
+    the exact test keeps 12 edges at 0.05 and the limit 25; with all counts
+    multiplied by 100, both keep 25.
+
+    [1]_ simplifies the limit further, in Eq. (6), which also needs
+    :math:`w \gg 1` and a small share.  That formula is not used here, because
+    with :math:`a < 1` it goes to 0 for the *smallest* weights and would keep the
+    weakest edges.
 
     **Degree-1 endpoints.**  An endpoint of degree 1 holds all of its
     strength on the one link, so its p-value is 1 and the edge is tested
@@ -4828,7 +4866,7 @@ def polya_filter(
             "value for a and approximate=None or True."
         )
     if approximate and a == 0.0:
-        raise ValueError("approximate=True (Eq. (6)) needs a > 0.")
+        raise ValueError("approximate=True needs a > 0.")
 
     def num(w):
         return int(w) if integer else float(w)
@@ -4862,7 +4900,7 @@ def polya_filter(
         if approximate and a == 0.0:
             raise ValueError(
                 "The maximum-likelihood estimate of a is 0, where "
-                "approximate=True (Eq. (6)) is undefined; use approximate=False."
+                "approximate=True is undefined; use approximate=False."
             )
     H.graph["polya_a"] = a
 
@@ -4907,6 +4945,10 @@ def _polya_logpmf(x, k, s, a):
     return log_binom + betaln(alpha + x, beta + s - x) - betaln(alpha, beta)
 
 
+# Terms of the exact tail held in memory at once (8 MB per array).
+_POLYA_BLOCK = 1_000_000
+
+
 def _polya_exact_pvalues(tests, a):
     """Eq. (2) for every ``(w, k, s)`` test, one tail sum per distinct (k, s)."""
     import numpy as np
@@ -4916,29 +4958,30 @@ def _polya_exact_pvalues(tests, a):
         by_node.setdefault((k, s), []).append(w)
     pvalue = {}
     for (k, s), ws in by_node.items():
-        w_min = min(ws)
-        logpmf = _polya_logpmf(np.arange(w_min, s + 1, dtype=float), k, s, a)
-        # Upper tail P(X >= w) summed from the smallest terms up, in logs.
-        log_tail = np.logaddexp.accumulate(logpmf[::-1])[::-1]
-        for w in ws:
-            pvalue[(w, k, s)] = min(float(np.exp(log_tail[w - w_min])), 1.0)
+        todo = sorted(ws)
+        # Upper tail P(X >= w) summed from the smallest terms up, in logs, and in
+        # blocks, because s can be larger than an array that fits in memory.
+        total = np.empty(0)
+        high = int(s)
+        while todo:
+            low = max(int(todo[0]), high - _POLYA_BLOCK + 1)
+            logpmf = _polya_logpmf(np.arange(high, low - 1, -1, dtype=float), k, s, a)
+            tail = np.logaddexp.accumulate(np.concatenate([total, logpmf]))
+            tail = tail[len(total) :]
+            while todo and todo[-1] >= low:
+                w = todo.pop()
+                pvalue[(w, k, s)] = min(float(np.exp(tail[high - int(w)])), 1.0)
+            total = tail[-1:]
+            high = low - 1
     return pvalue
 
 
 def _polya_approx_pvalue(w, k, s, a):
-    """Eq. (6) of Marcaccioli & Livan (2019), clipped to [0, 1]."""
-    from scipy.special import gammaln
+    """Upper tail of the share *w/s*, which is Beta(1/a, (k-1)/a) for a large *s*."""
+    from scipy.special import betainc
 
-    if w >= s:
-        return 0.0
-    # The share of the other links.  1 - w / s can round to 0 when w is large.
-    log_rest = math.log((s - w) / s) if w > s / 2 else math.log1p(-w / s)
-    log_p = (
-        -gammaln(1.0 / a)
-        + (k - 1) / a * log_rest
-        + (1.0 / a - 1.0) * math.log(w * k / (s * a))
-    )
-    return math.exp(min(log_p, 0.0))
+    # From the share of the other links: 1 - w / s can round to 0 when w is large.
+    return float(betainc((k - 1) / a, 1.0 / a, max(s - w, 0.0) / s))
 
 
 def _polya_ml_estimate(rows):

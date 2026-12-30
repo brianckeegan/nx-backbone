@@ -149,19 +149,20 @@ def test_backbones_shrink_as_a_grows():
 
 
 # ---------------------------------------------------------------------------
-# Large-strength approximation, Eqs. (6) and (8)
+# The limit for large strengths
 # ---------------------------------------------------------------------------
 
 
-def test_approximation_at_a_one_is_disparity_filter():
-    """Eq. (8): Eq. (6) at a = 1 is the disparity filter p-value."""
+def test_approximation_is_the_disparity_filter():
+    """For a = 1, as in Eq. (8), and for every other a."""
     G = nx.les_miserables_graph()
-    H = nb.polya_filter(G, a=1, approximate=True)
-    D = nb.disparity_filter(G)
-    for u, v, d in H.edges(data=True):
-        assert d["polya_pvalue"] == pytest.approx(
-            D[u][v]["disparity_pvalue"], rel=1e-12, abs=1e-15
-        )
+    for a in (0.3, 1, 3):
+        H = nb.polya_filter(G, a=a, approximate=True)
+        D = nb.disparity_filter(G, a=a)
+        for u, v, d in H.edges(data=True):
+            assert d["polya_pvalue"] == pytest.approx(
+                D[u][v]["disparity_pvalue"], rel=1e-10, abs=1e-15
+            )
 
 
 def test_exact_pvalues_at_small_a():
@@ -177,23 +178,48 @@ def test_exact_pvalues_at_small_a():
 
 
 def test_approximation_known_value():
-    """Eq. (6) by hand for k = 3, s = 4, w = 2, a = 2."""
-    expected = (1 / math.gamma(0.5)) * (1 - 2 / 4) ** 1 * (2 * 3 / (4 * 2)) ** -0.5
+    """Beta(1/2, 1) has the distribution function sqrt(x): k = 3, s = 4, w = 2, a = 2."""
     H = nb.polya_filter(star([2, 1, 1]), a=2, approximate=True)
-    assert H["c"][0]["polya_pvalue"] == pytest.approx(expected, rel=1e-12)
+    assert H["c"][0]["polya_pvalue"] == pytest.approx(1 - math.sqrt(1 / 2), rel=1e-12)
 
 
-def test_approximation_is_clipped_to_one():
-    # (w k / (s a))**(1/a - 1) is large for small w when a > 1.
-    H = nb.polya_filter(star([1, 50, 50]), a=4, approximate=True)
-    assert H["c"][0]["polya_pvalue"] == 1.0
+@pytest.mark.parametrize("a", [0.34, 1.0, 3.0])
+def test_exact_pvalues_approach_the_approximation(a):
+    """Multiplying the counts leaves the shares, and the exact test follows them.
+
+    Eq. (6) of the paper failed this for a < 1: it gave the lightest edges the
+    smallest p-values.
+    """
+    weights = [1, 2, 3, 5, 9, 30]
+    limit = pvalues(nb.polya_filter(star(weights), a=a, approximate=True))
+    ordered = [limit[frozenset(("c", i))] for i in range(len(weights))]
+    assert ordered == sorted(ordered, reverse=True) and ordered[0] > 0.5
+    errors = []
+    for factor in (1, 100, 10_000):
+        exact = pvalues(nb.polya_filter(star([w * factor for w in weights]), a=a))
+        errors.append(max(abs(exact[e] - p) for e, p in limit.items()))
+    assert errors[0] > 3 * errors[1] > 9 * errors[2]
+    assert errors[2] < 0.01
+
+
+def test_non_integer_weights_keep_the_same_edges_in_every_unit():
+    G = nx.les_miserables_graph()
+    kept = set()
+    for unit in (1.5, 0.01, 7.3):
+        H = G.copy()
+        for *_, d in H.edges(data=True):
+            d["weight"] *= unit
+        H = nb.polya_filter(H, a=0.34, approximate=True)
+        kept.add(frozenset(nb.threshold_filter(H, "polya_pvalue", 0.05).edges()))
+    assert [len(edges) for edges in kept] == [25]
 
 
 def test_approximation_with_small_a_or_very_unequal_weights():
     star = nx.Graph()
     star.add_weighted_edges_from([(0, 1, 1.5), (0, 2, 1.0), (0, 3, 1.0)])
-    H = nb.polya_filter(star, a=1e-4)  # the approximation exceeds e^709
-    assert H[0][1]["polya_pvalue"] == 1.0
+    H = nb.polya_filter(star, a=1e-4)  # a share of 3/7, where 1/3 is expected
+    assert H[0][1]["polya_pvalue"] < 1e-9
+    assert H[0][2]["polya_pvalue"] == pytest.approx(1)
     star = nx.Graph()
     star.add_weighted_edges_from([(0, 1, 2**54), (0, 2, 1)])
     H = nb.polya_filter(star, a=1, approximate=True)  # (1 - w / s)^(k - 1)
@@ -281,7 +307,7 @@ def test_ml_estimate_at_binomial_boundary():
     assert H.graph["polya_a"] == 0.0
     expected = stats.binom.sf(2, 12, 1 / 4)
     assert all(p == pytest.approx(expected) for p in pvalues(H).values())
-    # Eq. (6) is undefined at a = 0.
+    # The limit is undefined at a = 0.
     with pytest.raises(ValueError, match="estimate of a is 0"):
         nb.polya_filter(G, approximate=True)
 

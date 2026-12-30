@@ -11,7 +11,7 @@ the positions and the largest network take a while:
   power grid is, in the order of the edges.
 
 Run it from the repository root, on a machine that does nothing else.  It takes
-about three minutes; with ``layouts`` it only computes the positions, in one::
+about four minutes; with ``layouts`` it only computes the positions, in one::
 
     PYTHONPATH=. python scripts/run_network_benchmark.py [layouts]
 """

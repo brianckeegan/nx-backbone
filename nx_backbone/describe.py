@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import inspect
 from dataclasses import dataclass, field, replace
+from functools import partial
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
 from numbers import Real
@@ -118,7 +119,12 @@ class Reference:
             who = f"{names[0]} & {names[1]}"
         else:
             who = f"{names[0]} et al."
-        return f"{who}, {self.year}"
+        return f"{who}, {self.year}{self.suffix}"
+
+    @property
+    def suffix(self):
+        """The letter that tells two works of one author and year apart."""
+        return self.key[-1] if self.key[-1].isalpha() else ""
 
     def text(self, markdown=False):
         """Full reference in APA-like style."""
@@ -127,7 +133,7 @@ class Reference:
             who = ", ".join(authors[:-1]) + ", & " + authors[-1]
         else:
             who = authors[0]
-        parts = [f"{who} ({self.year}). {self.title}."]
+        parts = [f"{who} ({self.year}{self.suffix}). {self.title}."]
         venue = f"*{self.venue}*" if markdown and self.venue else self.venue
         if self.kind == "misc" and self.eprint:
             parts.append(f"arXiv:{self.eprint}.")
@@ -1481,6 +1487,8 @@ if __doc__:  # docstrings are stripped under ``python -OO``
 
 def _resolve(method):
     """Return ``(name, Method)`` for a function or a (possibly aliased) name."""
+    if isinstance(method, partial):  # a scorer with its options, in a record
+        method = method.func
     name = getattr(method, "__name__", method)
     if not isinstance(name, str):
         raise TypeError(f"method must be a string or a function, got {method!r}")
@@ -1538,12 +1546,15 @@ def _fmt_param(name, value, markdown):
 
 
 def _hyperedges(obj):
-    """Distinct hyperedges of a hyperedge collection or a result object."""
+    """Distinct nonempty hyperedges of a collection or a result object.
+
+    The methods leave out empty hyperedges.
+    """
     for attr in ("backbone", "validated"):
         if hasattr(obj, attr) and not isinstance(obj, nx.Graph):
             obj = getattr(obj, attr)
             break
-    return {frozenset(e) for e in obj}
+    return {frozenset(e) for e in obj} - {frozenset()}
 
 
 def _graph_share(original, backbone, weight):
@@ -1554,13 +1565,13 @@ def _graph_share(original, backbone, weight):
         weight_fraction,
     )
 
-    m, m_bb = original.number_of_edges(), backbone.number_of_edges()
+    # The shares count what both graphs have, so the numbers must do so too.
+    m, edges = original.number_of_edges(), edge_fraction(original, backbone)
     n = sum(1 for v in original if original.degree(v) > 0)
-    n_bb = sum(1 for v in backbone if backbone.degree(v) > 0)
+    nodes = node_fraction(original, backbone)
     text = (
-        f"The backbone retains {m_bb} of {m} edges "
-        f"({_pct(edge_fraction(original, backbone))}) and {n_bb} of {n} "
-        f"non-isolated nodes ({_pct(node_fraction(original, backbone))})"
+        f"The backbone retains {round(edges * m)} of {m} edges ({_pct(edges)}) and "
+        f"{round(nodes * n)} of {n} non-isolated nodes ({_pct(nodes)})"
     )
     weights = [d.get(weight) for _, _, d in original.edges(data=True)]
     if (
@@ -1622,6 +1633,46 @@ def _num(x):
 
 def _entry_for(name, entry, params):
     """The registry entry, reworded for options that change the selection rule."""
+    if name == "multiple_linkage_analysis" and params.get("method") == "lans":
+        return METHODS["lans_filter"]
+    if name == "noise_corrected_filter":
+        if params.get("method") == "zscore":
+            return replace(
+                entry,
+                label="the noise-corrected filter in its z-score form",
+                summary="which standardizes the difference between each edge's "
+                "weight and the value expected from its endpoints' strengths, and "
+                "reads its p-value from the normal distribution",
+            )
+        if params.get("pvalue_method") == "delta":
+            return replace(
+                entry,
+                summary="which compares each edge's weight with the value expected "
+                "from its endpoints' strengths, and reads its p-value from the normal "
+                "distribution of the score divided by its standard deviation",
+            )
+    if name == "hyper_projection" and params.get("newman"):
+        return replace(
+            entry,
+            label="Newman's bipartite projection",
+            summary="which weights each pair of agents by their shared artifacts, "
+            "each divided by its degree minus 1",
+            refs=("newman2001a", "newman2001b"),
+        )
+    if name == "kalman_backbone" and params.get("mode") == "filter":
+        return replace(
+            entry,
+            label="Kalman filtering of per-step edge significance",
+            summary="which tests each edge in every step with a static backbone "
+            "method, filters the probit-transformed p-values of each edge over time "
+            "with a local-level Kalman filter, and tests the filtered series against "
+            "its null distribution",
+            refs=("kalman1960",),
+        )
+    if name == "weight_trend" and params.get("pvalue"):
+        return replace(
+            entry, summary=entry.summary + ", which was tested for no trend", test=True
+        )
     if name == "lspar" and params.get("convention") == "r":
         return replace(
             entry,
@@ -1956,6 +2007,16 @@ def _temporal_sentences(name, params, original, backbone, md):
     return sentences, keys, params
 
 
+def _kalman_mode(*graphs):
+    """The *mode* in the record of :func:`kalman_backbone`, or None."""
+    for graph in graphs:
+        if isinstance(graph, nx.Graph):
+            record = graph.graph.get("temporal")
+            if isinstance(record, dict) and record.get("method") == "kalman_backbone":
+                return record.get("kalman", {}).get("mode")
+    return None
+
+
 def _kalman_sentences(fit):
     """Sentences on the smoothing of :func:`kalman_backbone` from its record."""
     sentences = []
@@ -1976,9 +2037,10 @@ def _kalman_sentences(fit):
     mode = fit.get("mode")
     if mode in ("smoother", "filter"):
         used = "all steps" if mode == "smoother" else "only past and current steps"
+        what = "smoothed" if mode == "smoother" else "filtered"
         sentences.append(
-            f"Each step's smoothed estimate used {used}; an edge's p-value tests "
-            "the largest standardized smoothed score over its steps against "
+            f"Each step's {what} estimate used {used}; an edge's p-value tests "
+            f"the largest standardized {what} score over its steps against "
             "a simulated null distribution, with a Bonferroni bound over the "
             "steps for scores beyond every simulated one."
         )
@@ -2037,7 +2099,7 @@ def _hmm_class_sentences(model):
     ]
 
 
-def _transform_sentences(original, backbone, md):
+def _transform_sentences(original, backbone, md, test):
     """Sentences for weight transforms recorded by ``transform_weights``."""
     records = []
     for graph in (backbone, original):
@@ -2051,8 +2113,8 @@ def _transform_sentences(original, backbone, md):
         into = "" if src == dst else f" into the attribute {dst}"
         sentences.append(
             f"Before scoring, the edge weights ({src}) were transformed with "
-            f"{how}{into}, so the null model applies to the transformed "
-            "weights."
+            f"{how}{into}, so the {'null model' if test else 'method'} applies to "
+            "the transformed weights."
         )
     return sentences
 
@@ -2102,7 +2164,9 @@ def describe_backbone(
         alias such as ``"disparity"`` or ``"svh"``, a method name accepted
         by :func:`~nx_backbone.backbone` such as ``"global"``, or the
         function itself.  Every described method is listed in
-        ``nx_backbone.describe.METHODS``.
+        ``nx_backbone.describe.METHODS``.  A :func:`functools.partial` of the
+        function passes on its options, also an option that is itself called
+        ``method``: see the last example.
     alpha : float or None, optional (default=None)
         Significance level the p-values were compared with.  Only valid for
         methods that produce p-values.
@@ -2192,6 +2256,16 @@ def describe_backbone(
     National Academy of Sciences, 106(16), 6483-6488.
     https://doi.org/10.1073/pnas.0808904106
 
+    Multiple linkage analysis has an option called ``method``, which a
+    :func:`functools.partial` passes on:
+
+    >>> from functools import partial
+    >>> text = nb.describe_backbone(
+    ...     partial(nb.multiple_linkage_analysis, method="lans", alpha=0.05)
+    ... )
+    >>> print(text.split(",")[0])
+    We extracted the backbone with locally adaptive network sparsification (LANS) (Foti et al.
+
     The BibTeX entries for an L-Spar backbone:
 
     >>> print(nb.describe_backbone("lspar", s=0.5, style="bibtex"))  # doctest: +ELLIPSIS
@@ -2213,8 +2287,23 @@ def describe_backbone(
       note = {Python package}
     }
     """
+    if isinstance(method, partial):
+        if method.args:
+            raise TypeError(
+                "a functools.partial for method= can have keyword arguments only"
+            )
+        params = {**method.keywords, **params}
+        if alpha is None:
+            alpha = params.pop("alpha", None)
+        signed = params.pop("signed", False) or signed
+        mtc = params.pop("mtc", "none") if mtc in (None, "none") else mtc
     name, entry = _resolve(method)
-    entry = _entry_for(name, entry, params)
+    options = params
+    if name == "kalman_backbone":
+        options = {"mode": _kalman_mode(original, backbone), **params}
+    entry = _entry_for(name, entry, options)
+    if name == "multiple_linkage_analysis" and entry.test and alpha is None:
+        alpha = 0.05  # the default with which it chooses the edges
     if style not in _STYLES:
         raise ValueError(f"style must be one of {_STYLES}, got {style!r}")
 
@@ -2229,6 +2318,7 @@ def describe_backbone(
         check_alpha(alpha)
     if not entry.test and (alpha is not None or mtc_l != "none"):
         hint = " (it does with null=)" if entry.nulls else ""
+        hint = " (it does with pvalue=True)" if name == "weight_trend" else hint
         raise ValueError(
             f"{name} does not produce p-values{hint}, so alpha and mtc do not apply"
         )
@@ -2283,7 +2373,7 @@ def describe_backbone(
         verb = "We extracted the backbone with"
     sentences = [f"{verb} {entry.label}{cite}, {entry.summary}."]
     sentences += model_sentences
-    sentences += _transform_sentences(original, backbone, md)
+    sentences += _transform_sentences(original, backbone, md, entry.test)
 
     if signed:
         sentences.append(
@@ -2303,7 +2393,8 @@ def describe_backbone(
                 sentence += f" and adjusted with {mtc_phrase}{mtc_cite}"
         else:
             a = f"`alpha = {alpha:g}`" if md else f"alpha = {alpha:g}"
-            sentence = f"{unit} were kept if their p-value was below {a}"
+            rule = "at most" if name == "multiple_linkage_analysis" else "below"
+            sentence = f"{unit} were kept if their p-value was {rule} {a}"
             if mtc_phrase and entry.builtin_mtc:
                 sentence += f", with {mtc_phrase} applied within the method{mtc_cite}"
             elif mtc_phrase:

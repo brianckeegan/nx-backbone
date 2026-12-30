@@ -1,8 +1,10 @@
 """Tests for describe_backbone and its method/citation registry."""
 
 import inspect
+import math
 import re
 import unicodedata
+from functools import partial
 from pathlib import Path
 
 import networkx as nx
@@ -508,3 +510,74 @@ def test_weights_of_similarity_scores_are_reported(name):
     text = nb.describe_backbone(name, weight="value")
     assert "edge weights 'value'" in text and "Opsahl & Panzarasa, 2009" in text
     assert nb.describe_backbone(name, weight=None) == nb.describe_backbone(name)
+
+
+def test_a_partial_passes_on_an_option_called_method():
+    """``describe_backbone(f, method="lans")`` cannot say it: *method* is f."""
+    text = nb.describe_backbone(partial(nb.multiple_linkage_analysis, method="lans"))
+    assert "(LANS)" in text and "Foti et al., 2011" in text
+    assert "ideal distributions" not in text
+    assert "p-value was at most alpha = 0.05" in text  # its default
+    assert "method='lans'" in text
+    with pytest.raises(ValueError, match="does not produce p-values"):
+        nb.describe_backbone(nb.multiple_linkage_analysis, alpha=0.05)
+
+    text = nb.describe_backbone(
+        partial(nb.noise_corrected_filter, method="zscore", signed=True), alpha=0.01
+    )
+    assert "z-score form" in text and "exact binomial" not in text
+    assert "alpha = 0.01" in text and "two-tailed" in text
+    text = nb.describe_backbone(nb.noise_corrected_filter, pvalue_method="delta")
+    assert "exact binomial" not in text
+
+    text = nb.describe_backbone(partial(nb.kalman_backbone, method="disparity"))
+    assert "In every step the edges were scored with the disparity filter" in text
+    plain = partial(nb.disparity_filter)
+    assert nb.describe_backbone(plain) == nb.describe_backbone(nb.disparity_filter)
+    with pytest.raises(TypeError, match="keyword arguments only"):
+        nb.describe_backbone(partial(nb.disparity_filter, nx.Graph()))
+
+
+def test_sentences_are_true_for_the_options():
+    text = nb.describe_backbone("hyper_projection")
+    assert "each divided by its degree. " in text
+    assert "Newman, 2001a; Newman, 2001b" in text
+    assert "Newman, M. E. J. (2001b). Scientific" in text
+    text = nb.describe_backbone("hyper_projection", newman=True)
+    assert "each divided by its degree minus 1" in text
+    assert "Coscia" not in text
+
+    text = nb.describe_backbone("kalman_backbone", mode="filter")
+    assert "moother" not in text and "Rauch" not in text
+    assert "Rauch-Tung-Striebel smoother" in nb.describe_backbone("kalman_backbone")
+    S = [nx.les_miserables_graph()] * 3
+    H = nb.kalman_backbone(S, "disparity", half_life=2, mode="filter", n_sim=9, seed=1)
+    text = nb.describe_backbone("kalman_backbone", original=H, backbone=H)
+    assert "moothe" not in text
+    assert "Each step's filtered estimate used only past and current steps" in text
+
+    with pytest.raises(ValueError, match="pvalue=True"):
+        nb.describe_backbone("weight_trend", alpha=0.05)
+    text = nb.describe_backbone("weight_trend", alpha=0.05, pvalue=True)
+    assert "p-value was below alpha = 0.05" in text
+
+
+def test_a_method_without_a_null_model_is_not_given_one():
+    G = nb.transform_weights(nx.les_miserables_graph(), math.log1p)
+    for method, what in (
+        (nb.maximum_spanning_tree_backbone, "method"),
+        (nb.disparity_filter, "null model"),
+    ):
+        text = nb.describe_backbone(method, original=G, backbone=method(G))
+        assert f"so the {what} applies to the transformed weights" in text
+
+
+def test_shares_count_what_the_original_has():
+    text = nb.describe_backbone(
+        "maximal_hyperedges", original=[(1, 2), (), (1,)], backbone=[(1, 2)]
+    )
+    assert "retains 1 of 2 distinct hyperedges (50.0%)" in text
+    text = nb.describe_backbone(
+        "disparity_filter", original=nx.path_graph(3), backbone=nx.complete_graph(4)
+    )
+    assert "retains 2 of 2 edges (100.0%) and 3 of 3 non-isolated nodes" in text

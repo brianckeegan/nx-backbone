@@ -171,12 +171,9 @@ def test_findings_follow_from_the_results(page):
     nodes = _shares("disparity_filter", "usual", "nodes")
     assert f"kept {median(nodes.values()):.0%} of them in the median network" in text
     none = [network for network, share in nodes.items() if share == 0]
-    assert none == ["shakespeare_sonnets", "sp500_boards", "southern_women"]
-    assert (
-        "none in ``shakespeare_sonnets``, ``sp500_boards`` and ``southern_women``"
-        in text
-    )
-    assert sorted(nodes, key=nodes.get)[3] == "social_networks_journal"
+    *some, last = (f"``{network}``" for network in none)
+    assert f"and none in {', '.join(some)} and {last}." in text
+    assert sorted(nodes, key=nodes.get)[len(none)] == "social_networks_journal"
     assert (
         f"{nodes['social_networks_journal']:.0%} in ``social_networks_journal``" in text
     )

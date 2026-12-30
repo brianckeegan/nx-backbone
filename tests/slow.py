@@ -8,7 +8,7 @@ import pytest
 
 import nx_backbone as nb
 
-QUICK = ("florida_bay", "us_senators", "drug_classes", "southern_women")
+QUICK = ("florida_bay", "us_senators", "drug_classes", "southern_women", "karate_club")
 NETWORKS = [
     name if name in QUICK else pytest.param(name, marks=pytest.mark.slow)
     for name in nb.dataset_info()

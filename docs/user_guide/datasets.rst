@@ -1,7 +1,7 @@
 Networks to Practice On
 =======================
 
-Fourteen networks ship with the package, so that you can try a method, or compare several,
+Fifteen networks ship with the package, so that you can try a method, or compare several,
 on more than *Les Misérables*. :doc:`network_benchmark` runs 16 methods on all of them, and
 :doc:`network_drawings` shows what five methods keep. The networks load without an internet connection:
 
@@ -110,6 +110,11 @@ The networks
      - bipartite
      - 32
      - 89
+   * - ``karate_club``
+     - social
+     - undirected
+     - 34
+     - 78
 
 .. page-figure:: datasets/weights
 
@@ -246,6 +251,10 @@ one (Benjamini-Hochberg): they count the pairs on side 0 that it keeps.
    * - ``shakespeare_sonnets``
      - 0
      - 928
+     -
+   * - ``karate_club``
+     - 0
+     - 45
      -
    * - ``social_networks_journal``
      -
@@ -628,6 +637,36 @@ only on average.
 - Source:
   https://networkx.org/documentation/stable/reference/generated/networkx.generators.social.davis_southern_women_graph.html
 - Changes: The same nodes and edges as in networkx.davis_southern_women_graph.
+
+.. _dataset-karate_club:
+
+``karate_club``: Members of a university karate club, 1970-1972
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+34 members of a karate club, and who met whom outside the club. During the study the club
+split in two after a conflict between its instructor, "Mr. Hi", and its president. The node
+attribute ``"club"`` says which side each member joined, so you can check whether a backbone
+keeps the two groups apart: 11 of the 78 edges run between them.
+
+It is the network to use if you want to try the same data with and without weights. Many
+textbooks draw it without. The methods for networks without weights, such as
+:func:`~nx_backbone.sparsify`, ignore the weights.
+Some others do so with ``weight=None``, such as
+:func:`~nx_backbone.edge_betweenness_filter` and :func:`~nx_backbone.modularity_backbone`.
+
+Do not expect significant edges. Most members have few edges, so
+:func:`~nx_backbone.disparity_filter` at 0.05 keeps none.
+
+- Weight: number of settings, such as classes or a bar, in which the two members met outside
+  the club.
+- License: `BSD 3-Clause (NetworkX)
+  <https://github.com/networkx/networkx/blob/main/LICENSE.txt>`__
+- Citation: Zachary, W. W. (1977). An information flow model for conflict and fission in small
+  groups. Journal of Anthropological Research, 33(4), 452-473.
+  https://doi.org/10.1086/jar.33.4.3629752
+- Source:
+  https://networkx.org/documentation/stable/reference/generated/networkx.generators.social.karate_club_graph.html
+- Changes: The same nodes, edges and weights as in networkx.karate_club_graph.
 
 The files are plain CSV, in `nx_backbone/data
 <https://github.com/brianckeegan/nx-backbone/tree/main/nx_backbone/data>`_, and

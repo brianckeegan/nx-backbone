@@ -207,7 +207,8 @@ earlier rule: 113 edges; edges that differ: [28, 31, 25, 30, 22]
 current rule: 146 edges; edges that differ: [0, 0, 0, 0, 0]
 ```
 
-Test: `test_strongest_n_ties_order_invariant` in `tests/test_structural.py`.
+Test: `test_contract` in `tests/test_api_contract.py`, which compares every method on a copy of
+the network with another order of nodes and edges.
 
 ---
 

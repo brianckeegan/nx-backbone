@@ -244,6 +244,22 @@ True
 Bins start at ``origin``, here midnight; by default they would start at the
 earliest event, 9:00. Duplicate rows are kept as separate events.
 
+Three things to watch for with real times:
+
+- **Text.** Times read from a file may still be text, and ``"10"`` sorts before ``"9"``.
+  Convert them first, for example with ``pd.to_datetime``.
+- **Time zones.** With times that have a time zone, a step of whole days goes from
+  midnight to midnight, also when the clocks change. In autumn one hour occurs twice on
+  the clock. If two events cannot be told apart for that reason, there is an error. Convert
+  the times to UTC to avoid this.
+- **Durations.** For datetimes, ``aggregate="duration"`` gives each pair a ``timedelta`` as
+  its weight. The backbone methods need numbers, so convert it, for example to hours::
+
+      from datetime import timedelta
+
+      for u, v, d in H.edges(data=True):
+          d["weight"] = d["weight"] / timedelta(hours=1)
+
 .. _temporal-wikipedia:
 
 A real example: 25 years of Wikipedia

@@ -2,10 +2,13 @@
 
 import math
 import random
+from decimal import Decimal
 
 import networkx as nx
+import numpy as np
 import pytest
 
+import nx_backbone as nb
 from nx_backbone import (
     adjust_pvalues,
     boolean_filter,
@@ -541,6 +544,20 @@ class TestMultigraphToWeighted:
         assert got == {"sum": 600, "mean": 200, "max": 200, "min": 200}
 
 
+@pytest.mark.parametrize(
+    ("aggregate", "weight"), [("max", 10), ("min", 9), ("sum", 19), ("mean", 9.5)]
+)
+def test_multigraph_weights_stored_as_text(aggregate, weight):
+    M = nx.MultiGraph([(0, 1, {"weight": "9"}), (0, 1, {"weight": "10"})])
+    H = multigraph_to_weighted(M, aggregate=aggregate)
+    assert H[0][1]["weight"] == weight  # as text, "9" is larger than "10"
+    for bad in ("x", None):
+        M[0][1][0]["weight"] = bad
+        with pytest.raises(nx.NetworkXError, match="non-numeric"):
+            multigraph_to_weighted(M, aggregate=aggregate)
+    assert multigraph_to_weighted(M)[0][1]["weight"] == 2  # counts the edges
+
+
 class TestConsensusBackbone:
     def test_intersection_of_edges(self):
         G1 = nx.Graph([(0, 1), (1, 2)])
@@ -596,3 +613,33 @@ def test_threshold_n_tests(scored):
     nodes = {"filter_on": "nodes", "mtc": "bh"}
     assert list(threshold_filter(scored, "p", 0.05, **nodes)) == ["a"]
     assert not len(threshold_filter(scored, "p", 0.05, **nodes, n_tests=6))
+
+
+@pytest.mark.parametrize("convert", [str, np.uint8, np.int8, Decimal, float])
+def test_fraction_filter_orders_scores_of_every_type(convert):
+    """The largest scores used to be found by ``-1 * score``.
+
+    That is an empty text for a text, overflows for uint8, and -128 for the int8 -128.
+    """
+    G = nx.path_graph(5)
+    lowest = -128 if convert is np.int8 else 3
+    for (*_, data), x in zip(G.edges(data=True), (9, 100, lowest, 100), strict=True):
+        data["x"] = convert(x)
+    nx.set_node_attributes(
+        G, {v: convert(x) for v, x in enumerate((9, 10, 3, 2, 1))}, "x"
+    )
+
+    def edges(share, ascending):
+        return list(nb.fraction_filter(G, "x", share, ascending=ascending).edges())
+
+    assert edges(0.5, False) == [(1, 2), (3, 4)]
+    assert edges(0.25, False) == [(1, 2)]  # the first of two ties
+    assert edges(0.25, True) == [(2, 3)]
+    H = nb.fraction_filter(G, "x", 0.2, ascending=False, filter_on="nodes")
+    assert list(H) == [1]
+
+
+def test_fraction_filter_refuses_text_that_is_not_a_number():
+    G = nx.Graph([(0, 1, {"x": "high"}), (1, 2, {"x": "low"})])
+    with pytest.raises(nx.NetworkXError, match="'high' is not a number"):
+        nb.fraction_filter(G, "x", 0.5)

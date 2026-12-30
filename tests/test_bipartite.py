@@ -47,7 +47,7 @@ def _fdsm_samples(R, trials, rng):
 
 def _davis_matrix(B, women):
     """Dense ``(agents, artifacts, R, co-occurrence)`` of a bipartite graph."""
-    agents, artifacts, R = bp._incidence(B, women)
+    agents, artifacts, R, *_ = bp._incidence(B, women)
     R = R.toarray()
     observed = R @ R.T
     np.fill_diagonal(observed, 0)
@@ -1131,7 +1131,7 @@ def _random_bipartite(n_agents, n_artifacts, density, seed):
     agents = [f"a{i}" for i in range(n_agents)]
     artifacts = [f"f{k}" for k in range(n_artifacts)]
     B.add_nodes_from(agents)
-    B.add_nodes_from(artifacts)
+    B.add_nodes_from(artifacts, bipartite=1)
     B.add_edges_from((agents[i], artifacts[k]) for i, k in zip(*np.nonzero(R)))
     return B, agents, artifacts, R
 
@@ -1247,12 +1247,20 @@ class TestAgentInference:
 
     def test_inference_connected_graph(self, bipartite_graph):
         # Without the attribute, the agents are the side that the first node is not on.
+        # That is a guess, so there is a warning.
+        kw = {"method": "fixedrow", "alpha": 1.0}
         assert next(iter(bipartite_graph)) == 1
-        H = nb.backbone_from_projection(bipartite_graph, method="fixedrow", alpha=1.0)
+        with pytest.warns(UserWarning, match="guessed: 3 .*'a'") as record:
+            H = nb.backbone_from_projection(bipartite_graph, **kw)
+        assert record[0].filename == __file__
         assert set(H) == {"a", "b", "c"}
         swapped = nx.Graph([(v, u) for u, v in bipartite_graph.edges()])
-        H = nb.backbone_from_projection(swapped, method="fixedrow", alpha=1.0)
+        with pytest.warns(UserWarning, match="guessed: 3 .*example 1,"):
+            H = nb.backbone_from_projection(swapped, **kw)
         assert set(H) == {1, 2, 3}
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            nb.backbone_from_projection(bipartite_graph, [1, 2, 3], **kw)
 
 
 # ---------------------------------------------------------------------------
@@ -2045,6 +2053,20 @@ def test_matrix_input_projections_and_bicm(
         assert (agents, artifacts) == (agents0, artifacts0), kind
 
 
+def test_results_keep_the_order_of_an_unlabeled_matrix():
+    """The rows came back as 0, 1, 10, 11, 2, ..., so arrays did not line up."""
+    M = np.random.default_rng(0).binomial(1, 0.4, (12, 15))
+    shared = M @ M.T
+    np.fill_diagonal(shared, 0)
+    assert np.array_equal(nx.to_numpy_array(nb.simple_projection(M)), shared)
+    for f in (nb.sdsm, nb.fixedrow, nb.fixedcol, nb.probs_projection, nb.backbone):
+        assert list(f(M)) == list(range(12)), f.__name__
+    # The rows of a table without names, but with names for the columns.
+    pd = pytest.importorskip("pandas")
+    T = pd.DataFrame(M, columns=[f"c{k}" for k in range(15)])
+    assert list(nb.transitivity_filter(T, trials=5, seed=1))[:12] == list(range(12))
+
+
 def test_bicm_keeps_the_order_of_an_unlabeled_matrix():
     M = np.triu(np.ones((12, 13), dtype=int))
     M[2, :2] = 1
@@ -2151,6 +2173,21 @@ def test_missing_as_zero_signed_drops_non_cooccurring_pairs(
     assert kept == {frozenset(e) for e in every.edges} - never
     for u, v, d in tested.edges(data=True):
         assert d == every.edges[u, v]  # same p-values, signs and weights
+
+
+@pytest.mark.parametrize("signed", [False, True])
+def test_missing_as_zero_without_alpha(davis_southern_women_graph, signed):
+    """``alpha=None`` returned the 14 pairs of women who never met too."""
+    met = set(nb.simple_projection(davis_southern_women_graph).edges)
+    assert len(met) == 139
+    for method in ("sdsm", "fixedrow", "fixedcol"):
+        kw = {"method": method, "alpha": None, "signed": signed}
+        H = backbone_from_projection(davis_southern_women_graph, **kw)
+        assert H.number_of_edges() == 153
+        H = backbone_from_projection(
+            davis_southern_women_graph, missing_as_zero=False, **kw
+        )
+        assert set(H.edges) == met
 
 
 def test_missing_as_zero_counts_only_tested_pairs(
@@ -2377,6 +2414,20 @@ def test_transitivity_filter_takes_a_matrix(
         nb.transitivity_filter(M)
 
 
+def test_transitivity_filter_warns_if_the_trials_are_too_few():
+    """As fdsm does: here no p-value could pass a Bonferroni correction."""
+    B = nx.Graph((f"a{i}", f"f{k}") for i in range(30) for k in range(i + 2))
+    agents = [f"a{i}" for i in range(30)]
+    H = nb.transitivity_filter(B, agents, trials=100, seed=1)
+    assert H.graph["transitivity_pvalue_floor"] == 1 / 101  # all degrees differ
+    assert min(d["transitivity_pvalue"] for *_, d in H.edges(data=True)) >= 1 / 101
+    with pytest.warns(RuntimeWarning, match="no test can be .*more trials"):
+        nb.threshold_filter(H, "transitivity_pvalue", 0.05, mtc="bonferroni")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        nb.threshold_filter(H, "transitivity_pvalue", 0.05)
+
+
 def test_transitivity_filter_checks_its_input(bipartite_graph):
     for bad in ({"trials": 0}, {"burn_in": -1}, {"thin": -1}):
         with pytest.raises(ValueError, match="must be >="):
@@ -2452,3 +2503,54 @@ def test_hierarchical_backbone_takes_a_matrix():
     # P(all|half) = 1, P(half|all) = 1/2, one pair of the most, which is two.
     assert H["all"]["half"]["hierarchy"] == pytest.approx(0.25)
     assert H["all"]["half"]["weight"] == 4
+
+
+@pytest.mark.parametrize("method", [123, None, ["sdsm"], "nonsense"])
+def test_unknown_methods_are_named_as_such(method):
+    B = nx.davis_southern_women_graph()
+    for wrapper in (
+        nb.backbone_from_projection,
+        nb.bipartite_projection,
+        nb.backbone_from_weighted,
+        nb.backbone_from_unweighted,
+    ):
+        with pytest.raises(ValueError, match=r"Unknown .* method\. Choose one of"):
+            wrapper(B, method=method)
+
+
+@pytest.mark.parametrize(
+    "method", ["sdsm", "fdsm", "fixedfill", "fixedrow", "fixedcol"]
+)
+def test_unknown_options_name_the_public_function(method):
+    B = nx.davis_southern_women_graph()
+    message = rf"backbone_from_projection\(\) with method='{method}' got .*'foo'"
+    with pytest.raises(TypeError, match=message):
+        nb.backbone_from_projection(B, method=method, foo=1)
+
+
+class TestNodesWithoutEdges:
+    """Women who attended nothing are agents, and must not count as events."""
+
+    def _graph(self, attribute):
+        B = nx.davis_southern_women_graph()
+        women = [v for v, side in B.nodes(data="bipartite") if side == 0]
+        for name in ("Ada", "Bea", "Cleo"):
+            B.add_node(name, **attribute)
+        return B, women
+
+    @pytest.mark.parametrize("attribute", [{}, {"bipartite": 0}])
+    def test_warns_if_they_are_not_among_the_agents(self, attribute):
+        B, women = self._graph(attribute)
+        with pytest.warns(UserWarning, match="3 node.*'Ada'") as record:
+            H = nb.fixedrow(B, women)
+        assert record[0].filename == __file__
+        assert "Ada" not in H
+
+    @pytest.mark.filterwarnings("error")
+    def test_no_warning_if_the_side_is_known(self):
+        B, women = self._graph({"bipartite": 0})
+        assert "Ada" in nb.fixedrow(B, [*women, "Ada", "Bea", "Cleo"])
+        assert "Ada" in nb.fixedrow(B)
+        B, women = self._graph({"bipartite": 1})  # events that nobody attended
+        assert "Ada" not in nb.fixedrow(B, women)
+        assert "Ada" not in nb.fixedrow(B)

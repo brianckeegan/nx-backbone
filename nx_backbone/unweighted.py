@@ -19,16 +19,15 @@ from __future__ import annotations
 import math
 from bisect import bisect_right
 from collections.abc import Collection, Hashable
-from itertools import groupby
-from operator import itemgetter
 from typing import TYPE_CHECKING, Literal
 
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._params import check_exponent
 from nx_backbone._typing import not_implemented_for, py_random_state
+from nx_backbone.proximity import _per_union
 from nx_backbone.statistical import _warn_no_shared_neighbors
-from nx_backbone.structural import _check_weights, _number
+from nx_backbone.structural import _check_weights, _number, _umst_edges
 
 if TYPE_CHECKING:
     import networkx as nx
@@ -126,8 +125,8 @@ def sparsify(
     ------
     ValueError
         If *escore*, *normalize* or *filter* is not one of the documented
-        values, *s* is negative with ``filter="degree"``, or *weight* is used
-        together with an *escore*.
+        values, *s* is NaN or, with ``filter="degree"``, negative, or *weight*
+        is used together with an *escore* other than the default.
     NetworkXError
         If an edge has no *weight* attribute or one that is not a finite
         number.
@@ -484,6 +483,8 @@ def _sparsify(G, escore, normalize, filter, s, umst, seed, rounding, views=None)
         raise ValueError(f"Unknown filter: {filter!r}; expected one of {_FILTERS}")
     if filter == "degree":
         check_exponent(s)
+    elif s != s:  # NaN
+        raise ValueError("s must be a number, got nan")
 
     if views is None:
         nbrs = {u: set(G[u]) - {u} for u in G}
@@ -566,42 +567,6 @@ def _lspar_r(G, s):
     return H
 
 
-def _umst_edges(G, badness):
-    """Union of all minimum spanning forests of *G* weighted by ``badness``.
-
-    ``badness`` maps every non-loop edge ``frozenset((u, v))`` to its
-    weight.  An edge of weight *w* lies in some minimum spanning forest iff
-    its endpoints are not connected by edges of weight strictly less than
-    *w*.  Edges are processed in groups of equal weight (Kruskal by weight
-    class): every edge of a group whose endpoints are in different
-    union-find components is marked *before* the group is merged.  The
-    result is independent of node and edge order.
-    """
-    parent = {u: u for u in G}
-
-    def find(x):
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-
-    union = set()
-    ordered = sorted(badness.items(), key=itemgetter(1))
-    for _, group in groupby(ordered, key=itemgetter(1)):
-        crossing = []
-        for e, _ in group:
-            u, v = tuple(e)
-            ru, rv = find(u), find(v)
-            if ru != rv:
-                union.add(e)
-                crossing.append((ru, rv))
-        for ru, rv in crossing:
-            ru, rv = find(ru), find(rv)
-            if ru != rv:
-                parent[ru] = rv
-    return union
-
-
 def _score_views(G, nbrs, method, seed):
     """Return ``{u: {v: score of edge (u, v) as seen from u}}`` (no self-loops)."""
     views = {u: {} for u in G}
@@ -617,9 +582,10 @@ def _score_views(G, nbrs, method, seed):
             continue
         nu, nv = nbrs[u], nbrs[v]
         if method == "jaccard":
-            union = len(nu | nv)
-            sc = len(nu & nv) / union if union else 0.0
-            views[u][v] = views[v][u] = sc
+            shared = len(nu & nv)  # none if both nodes have only each other
+            views[u][v] = views[v][u] = (
+                _per_union(shared, len(nu), len(nv)) if shared else 0.0
+            )
         elif method == "degree":
             views[u][v] = len(nv)
             views[v][u] = len(nu)

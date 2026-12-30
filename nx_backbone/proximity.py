@@ -1038,6 +1038,13 @@ def adamic_adar_index(
     resource_allocation_index : Discount common hubs more strongly.
     neighborhood_overlap : Count every shared neighbor equally.
 
+    Notes
+    -----
+    In a directed graph the neighbors are the successors, and :math:`k_z` is the
+    number of successors of *z*.  A shared successor counts 0 if it has none, or
+    one, whose logarithm is 0.  So nodes that many others point to, but that point
+    to none, add nothing.
+
     References
     ----------
     .. [1] Adamic, L. A. & Adar, E. (2003). Friends and neighbors on the
@@ -1118,6 +1125,12 @@ def resource_allocation_index(
     --------
     adamic_adar_index : Discount common hubs less strongly.
     neighborhood_overlap : Count every shared neighbor equally.
+
+    Notes
+    -----
+    In a directed graph the neighbors are the successors, and :math:`k_z` is the
+    number of successors of *z*.  A shared successor counts 0 if it has none.
+    So nodes that many others point to, but that point to none, add nothing.
 
     References
     ----------

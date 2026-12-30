@@ -139,6 +139,17 @@ def test_write_hif_refuses_weights_that_json_cannot_hold():
             nb.write_hif([(1, 2), (2, 3)], weights=[1, bad])
 
 
+def test_write_hif_does_not_leave_a_broken_file(tmp_path):
+    path = tmp_path / "h.hif.json"
+    nb.write_hif([(1, 2)], path)
+    before = path.read_text(encoding="utf-8")
+    with pytest.raises(ValueError, match="node labels must be finite"):
+        nb.write_hif([(1, math.nan)], path)
+    with pytest.raises(TypeError, match="not JSON serializable"):
+        nb.write_hif([(1, 2j)], path)
+    assert path.read_text(encoding="utf-8") == before
+
+
 def test_read_hif_takes_any_mapping():
     hif = nb.write_hif([(1, 2), (2, 3)], weights=[1, 2])
     assert nb.read_hif(types.MappingProxyType(hif)) == nb.read_hif(hif)
@@ -352,6 +363,25 @@ def test_hypergraphx_adapter_with_stub(monkeypatch):
     )
     with pytest.raises(TypeError, match="mutually comparable"):
         nb.to_hypergraphx([(1, "a")])
+
+
+@pytest.mark.parametrize(
+    ("convert", "name"),
+    [
+        (nb.from_xgi, "DiHypergraph"),
+        (nb.from_hypergraphx, "DirectedHypergraph"),
+        (nb.from_hypergraphx, "TemporalHypergraph"),
+        (nb.from_hypergraphx, "MultiplexHypergraph"),
+    ],
+)
+def test_hypergraphs_that_are_more_than_sets_are_refused(convert, name):
+    """Their edges hold a direction, a time or a layer, which became nodes."""
+    H = type(name, (), {"get_edges": lambda self: [(0, (1, 2))]})()
+    with pytest.raises(nx.NetworkXNotImplemented, match=name):
+        convert(H)
+    mine = type("Mine", (type(H),), {})()
+    with pytest.raises(nx.NetworkXNotImplemented, match="Mine"):
+        convert(mine)
 
 
 class _Frame:

@@ -208,7 +208,7 @@ ECM filter
 
 The Enhanced Configuration Model (Gemmetto et al., 2017) keeps the degrees as well
 as the strengths, so it does not mistake few but heavy edges for an effect. It
-takes the longest to compute, and its p-values suffer most from sparsity::
+takes longer to compute than the filters without covariates, and its p-values suffer most from sparsity::
 
     H = nb.ecm_filter(G)
     backbone = nb.threshold_filter(H, "ecm_pvalue", 0.05, mtc="bh", n_tests=pairs)

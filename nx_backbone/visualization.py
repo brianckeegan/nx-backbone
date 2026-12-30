@@ -16,6 +16,7 @@ import networkx as nx
 
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._typing import as_random_state
+from nx_backbone.measures import _check_same_direction
 
 if TYPE_CHECKING:
     import os
@@ -78,6 +79,11 @@ def graph_difference(original: nx.Graph, backbone: nx.Graph) -> _Diff:
         Edges are tuples; for undirected graphs each edge appears once with
         its endpoints in a canonical order.
 
+    Raises
+    ------
+    networkx.NetworkXError
+        If one graph is directed and the other is not.
+
     See Also
     --------
     compare_graphs : Draw the difference.
@@ -96,6 +102,7 @@ def graph_difference(original: nx.Graph, backbone: nx.Graph) -> _Diff:
     >>> sorted(diff["removed_edges"])
     [(1, 2), (2, 3)]
     """
+    _check_same_direction(original, backbone)
     directed = original.is_directed()
 
     original_nodes = set(original.nodes())

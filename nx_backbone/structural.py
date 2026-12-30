@@ -77,8 +77,14 @@ from networkx.utils import UnionFind
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._params import check_solver
+from nx_backbone._self_loops import ignore_self_loops
 from nx_backbone._typing import not_implemented_for, py_random_state
-from nx_backbone._weights import edge_length, python_weights
+from nx_backbone._weights import (
+    check_finite,
+    edge_length,
+    python_weights,
+    weight_range,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Hashable
@@ -191,28 +197,6 @@ def _number(w):
     return float(w) if isinstance(w, str | bytes | Decimal) else w
 
 
-def _caller_stacklevel():
-    """``warnings.warn`` stacklevel pointing at the user's call site.
-
-    Skips the NetworkX decorator (argmap) and backend-dispatch frames that
-    wrap the public function; their number differs between the first and
-    later calls.
-    """
-    import sys
-
-    nx_files = {nx.utils.decorators.__file__, nx.utils.backends.__file__}
-    # Frame 0 is this helper and frame 1 the public function, which is
-    # stacklevel 1 for its ``warnings.warn`` call; frame 2 is stacklevel 2.
-    frame = sys._getframe(2)
-    level = 2
-    while frame is not None and (
-        frame.f_code.co_filename in nx_files or "argmap" in frame.f_code.co_filename
-    ):
-        frame = frame.f_back
-        level += 1
-    return level
-
-
 def _h_index(values):
     """Largest integer h such that at least h of *values* are >= h."""
     h = 0
@@ -254,6 +238,7 @@ def _mark_kept_edges(H, keep_edges, attr):
 
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(global_threshold_keep=False)
 def global_threshold_filter(
     G: nx.Graph, threshold: float, weight: str | None = "weight"
 ) -> nx.Graph:
@@ -261,6 +246,9 @@ def global_threshold_filter(
 
     For each edge, mark whether its *weight* attribute is greater than
     or equal to *threshold*.
+
+    Self-loops join no two nodes: they are left out of the calculation and
+    are never kept.
 
     Parameters
     ----------
@@ -283,6 +271,8 @@ def global_threshold_filter(
 
     Raises
     ------
+    ValueError
+        If *threshold* is NaN.
     NetworkXError
         If an edge has no *weight* attribute or a weight that is not a
         finite number.
@@ -313,6 +303,8 @@ def global_threshold_filter(
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
+    if threshold != threshold:  # NaN
+        raise ValueError("threshold must be a number, got nan")
     if weight is not None:
         _check_weights(G, weight, "global_threshold_filter")
     H = G.copy()
@@ -515,6 +507,7 @@ def strongest_n_ties(
 
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(global_sparsification_keep=False)
 def global_sparsification(
     G: nx.Graph, s: float = 0.5, weight: str | None = "weight"
 ) -> nx.Graph:
@@ -523,6 +516,9 @@ def global_sparsification(
     This method ranks all edges by *weight* and keeps the top ``s``
     fraction (``ceil(s * m)`` edges, at least one).  It is a global
     rank-based weight threshold.
+
+    Self-loops join no two nodes: they are left out of the calculation and
+    are never kept.
 
     Parameters
     ----------
@@ -733,10 +729,14 @@ def _edge_betweenness(G, weights):
 
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(edge_betweenness=0.0, edge_betweenness_keep=False)
 def edge_betweenness_filter(
     G: nx.Graph, s: float = 0.5, weight: str | None = "weight"
 ) -> nx.Graph:
     """Score edges by edge betweenness and top-fraction membership.
+
+    Self-loops join no two nodes: they are left out of the calculation and
+    are never kept.
 
     Parameters
     ----------
@@ -846,6 +846,7 @@ def edge_betweenness_filter(
 
 @not_implemented_for("multigraph")
 @_dispatchable
+@ignore_self_loops(node_degree_keep=False)
 def node_degree_filter(
     G: nx.Graph,
     min_degree: int = 1,
@@ -853,6 +854,9 @@ def node_degree_filter(
     only: Hashable | None = None,
 ) -> nx.Graph:
     """Score nodes and edges by a minimum node-degree criterion.
+
+    Self-loops join no two nodes: they are left out of the calculation and
+    are never kept.
 
     Parameters
     ----------
@@ -1436,8 +1440,7 @@ def ultrametric_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
 
     Notes
     -----
-    Minimax distances are read off a minimum spanning forest of the
-    distance graph and compared with a relative tolerance of ``1e-9``.
+    Distances are compared with a relative tolerance of ``1e-9``.
     Self-loops are never kept.
 
     References
@@ -1491,32 +1494,41 @@ def _shortest_edges(G, weight):
     return keep
 
 
+def _umst_edges(G, length, rel_tol=0.0):
+    """The edges that are in some minimum spanning forest of *G*.
+
+    ``length`` maps every edge ``frozenset((u, v))`` to its length, without
+    self-loops.  An edge is in some minimum spanning forest if and only if shorter
+    edges do not connect its ends.  With *rel_tol*, an edge counts as shorter only if
+    the difference is larger than that share.  The result does not depend on the
+    order of the nodes and edges.
+    """
+    ordered = sorted(length.items(), key=operator.itemgetter(1))
+    joined = UnionFind(G)
+    kept, i = set(), 0
+    for e, x in ordered:
+        while ordered[i][1] < x and not math.isclose(ordered[i][1], x, rel_tol=rel_tol):
+            joined.union(*ordered[i][0])
+            i += 1
+        u, v = e
+        if joined[u] != joined[v]:
+            kept.add(e)
+    return kept
+
+
 def _distance_backbone(G, weight="weight", ultrametric=False):
     """Shared helper for metric and ultrametric backbones."""
     func_name = "ultrametric_backbone" if ultrametric else "metric_backbone"
     _check_weights(G, weight, func_name, sign="positive")
     H = G.copy()
 
-    keep_edges = set()
     if ultrametric:
-        dist_G = nx.Graph()
-        dist_G.add_nodes_from(G)
-        for u, v, data in G.edges(data=True):
-            if u != v:
-                dist_G.add_edge(u, v, dist=edge_length(data[weight]))
-        mst = nx.minimum_spanning_tree(dist_G, weight="dist")
-        for u, v, data in G.edges(data=True):
-            if u == v:
-                continue
-            direct_dist = edge_length(data[weight])
-            path = nx.shortest_path(mst, u, v, weight=None)
-            max_edge = max(
-                dist_G[path[i]][path[i + 1]]["dist"] for i in range(len(path) - 1)
-            )
-            if direct_dist <= max_edge or math.isclose(
-                direct_dist, max_edge, rel_tol=1e-9
-            ):
-                keep_edges.add(_edge_key(G, u, v))
+        lengths = {
+            frozenset((u, v)): edge_length(w)
+            for u, v, w in G.edges(data=weight)
+            if u != v
+        }
+        keep_edges = _umst_edges(G, lengths, rel_tol=1e-9)
     else:
         keep_edges = _shortest_edges(G, weight)
 
@@ -1729,6 +1741,7 @@ def _path_within(succ, pred, source, target, limit):
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(ds_weight=0.0, ds_keep=False)
 def doubly_stochastic_filter(
     G: nx.Graph,
     weight: str = "weight",
@@ -1833,8 +1846,8 @@ def doubly_stochastic_filter(
     each node's row sums to one over all other nodes, not only its
     neighbors, so ``ds_weight`` summed over a node's edges is below one.
     Smoothing therefore trades exactness for convergence; keep
-    :math:`\epsilon` small compared with the weights.  Self-loop cells keep
-    their weight.
+    :math:`\epsilon` small compared with the weights.  Self-loops are left out
+    of the matrix: they get a ``ds_weight`` of 0 and are never kept.
 
     **Second stage.**  Slater [2]_ (Sec. III.B) thresholds the doubly
     stochastic matrix at progressively lower values; as the threshold falls,
@@ -1861,9 +1874,7 @@ def doubly_stochastic_filter(
       component separately: each gets its own threshold and its own
       spanning connection.  Edges with ``ds_weight`` exactly 0 are not
       links: they never get ``ds_keep=True`` and do not join components.
-      Isolated nodes and single-node components have no ``ds_keep`` edges
-      (a self-loop is kept only if its ``ds_weight`` reaches its
-      component's threshold).
+      Isolated nodes and single-node components have no ``ds_keep`` edges.
     * **Non-convergence.**  When the matrix cannot be scaled, unsupported
       entries of the last iterate shrink toward 0, possibly underflowing to
       exactly 0, which can split a component.  Joining a component then
@@ -2012,6 +2023,8 @@ def doubly_stochastic_filter(
             break
 
     if not converged:
+        from nx_backbone.statistical import _external_stacklevel
+
         warnings.warn(
             "doubly_stochastic_filter: Sinkhorn-Knopp normalization did not "
             f"converge within max_iter={max_iter} iterations; the weighted "
@@ -2020,7 +2033,7 @@ def doubly_stochastic_filter(
             "'ds_weight' holds the last, non-doubly-stochastic iterate, and "
             "'ds_keep' is computed from it.",
             RuntimeWarning,
-            stacklevel=_caller_stacklevel(),
+            stacklevel=_external_stacklevel(),
         )
 
     # Geometric mean of D and its transpose: the symmetric scaling
@@ -3115,6 +3128,8 @@ def hodge_decomposition(
     _check_weights(G, weight, "hodge_decomposition", sign="nonnegative")
     H = G.copy()
     potential, flows, shares = _hodge_parts(G, weight, flow)
+    check_finite(potential.values(), "hodge_decomposition", weight)
+    check_finite((x for f in flows.values() for x in f), "hodge_decomposition", weight)
     for node, data in H.nodes(data=True):
         data["hodge_potential"] = potential.get(node, 0.0)
     for name, value in shares.items():
@@ -3628,6 +3643,7 @@ def h_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
 @not_implemented_for("multigraph")
 @py_random_state("seed")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(modularity_keep=False)
 def modularity_backbone(
     G: nx.Graph,
     weight: str | None = "weight",
@@ -3650,6 +3666,9 @@ def modularity_backbone(
     negative.  Following Rajeh et al. [1]_, nodes are ranked by the absolute
     value :math:`|V_i|`, which gives both roles equal importance, and the
     backbone is the top *fraction* of the nodes with the edges among them.
+
+    Self-loops join no two nodes: they are left out of the calculation and
+    are never kept.
 
     Parameters
     ----------
@@ -3804,13 +3823,15 @@ def modularity_backbone(
         )
         G = D
     if G.size(weight=weight) > 0:
-        communities = nx.community.louvain_communities(
-            G,
-            weight=weight,
-            seed=seed,  # type: ignore[arg-type]
-        )
-        score = _modularity_vitality if first is None else _two_mode_vitality
-        vitality = score(G, communities, weight)
+        with weight_range("modularity_backbone", weight):
+            communities = nx.community.louvain_communities(
+                G,
+                weight=weight,
+                seed=seed,  # type: ignore[arg-type]
+            )
+            score = _modularity_vitality if first is None else _two_mode_vitality
+            vitality = score(G, communities, weight)
+        check_finite(vitality.values(), "modularity_backbone", weight)
     else:
         vitality = dict.fromkeys(G, 0.0)
 
@@ -4408,7 +4429,8 @@ def _inverse_distance_sum(edges, index):
 
     rows = [index[u] for u, _, _ in edges]
     cols = [index[v] for _, v, _ in edges]
-    lengths = np.array([edge_length(w) for *_, w in edges])
+    # A weight can be 0 here, if it is over 1e308 times smaller than the largest one.
+    lengths = np.array([edge_length(w) if w else np.inf for *_, w in edges])
     n = len(index)
     dist = dijkstra(csr_array((lengths, (rows, cols)), shape=(n, n)), directed=False)
     np.fill_diagonal(dist, np.inf)
@@ -4623,9 +4645,9 @@ _COMPLEXITY = {
         "notes": "Shortest paths from every node, in blocks.",
     },
     "ultrametric_backbone": {
-        "time": "O(mn + m log n)",
+        "time": "O(m log m)",
         "space": "O(n + m)",
-        "notes": "MST plus per-edge minimax path checks.",
+        "notes": "One pass over the edges, sorted by length (Kruskal).",
     },
     "spanner_backbone": {
         "time": "O(m^2 + mn log n)",

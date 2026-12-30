@@ -257,7 +257,11 @@ The filter makes one pass, so nodes that keep fewer edges afterward stay::
 
     scored = nb.node_degree_filter(G, min_degree=2)
     backbone = nb.boolean_filter(scored, "node_degree_keep")
-    print(f"Node degree (>=2): {backbone.number_of_nodes()} nodes")
+    kept = [v for v, keep in scored.nodes(data="node_degree_keep") if keep]
+    print(f"Node degree (>=2): {len(kept)} nodes, {backbone.number_of_edges()} edges")
+
+Here 60 of the 77 characters have at least two edges, and 237 of the 254 edges are among
+them. The other nodes stay in the backbone, but without edges.
 
 How the method decides, on a small example:
 

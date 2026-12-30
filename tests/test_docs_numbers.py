@@ -530,6 +530,15 @@ NUMBERS = [
         lambda: _ds_smoothing_numbers(),
     ),
     (
+        "tutorials/structural_methods",
+        "Here {} of the 77 characters have at least two edges, and {} of the 254 "
+        "edges are among them.",
+        lambda: (
+            sum(k > 1 for _, k in _lm().degree()),
+            _flagged("node_degree_filter", "node_degree_keep", min_degree=2),
+        ),
+    ),
+    (
         "tutorials/les_miserables_benchmark",
         "ORIGINAL_EDGES = G.number_of_edges() # {}",
         lambda: (_lm().size(),),
@@ -1110,6 +1119,7 @@ def test_workflow_lists_the_attribute_of_every_method():
     }
     also = {"transitivity_filter": {"statistic": "closure"}}  # other attributes
     listed, problems = {"sparsify", "local_degree"}, {}  # these two: row of lspar
+    unnamed = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.startswith("   :func:`~nx_backbone."):
             continue
@@ -1117,6 +1127,7 @@ def test_workflow_lists_the_attribute_of_every_method():
         name = re.search(r"~nx_backbone\.(\w+)", method)[1]
         listed.add(name)
         args = (B, women) if name in _methods("bipartite") else (K,)
+        given = {"weight", "bipartite", "name", "club", "top", "bottom"}
         try:
             H = getattr(nb, name)(*args, **options.get(name, {}))
         except nx.NetworkXNotImplemented:  # directed graphs only
@@ -1129,7 +1140,10 @@ def test_workflow_lists_the_attribute_of_every_method():
         named = set(re.findall(r"``([a-z][a-z_]*)``", attribute + more))
         if not named <= added:
             problems[name] = sorted(named - added)
+        if added - given - named:
+            unnamed[name] = sorted(added - given - named)
     assert not problems, f"attributes that the method does not add: {problems}"
+    assert not unnamed, f"attributes that the table does not name: {unnamed}"
     assert not {n for m in _SCORERS for n in _methods(m)} - listed
 
 

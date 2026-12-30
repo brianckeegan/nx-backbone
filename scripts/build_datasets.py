@@ -521,6 +521,13 @@ def southern_women(folder):
     return len(ids), write_edges("southern_women", weights)
 
 
+def karate_club(folder):
+    G = nx.karate_club_graph()
+    write("karate_club_nodes", ("id", "club"), G.nodes(data="club"))
+    weights = {(u, v): w for u, v, w in G.edges(data="weight")}
+    return len(G), write_edges("karate_club", weights)
+
+
 def write_groups(name, groups):
     """Count how often each group of two or more nodes occurs."""
     counts = Counter(tuple(sorted(g)) for g in groups if len(g) > 1)

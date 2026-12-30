@@ -185,7 +185,8 @@ def _infer_agent_nodes(B):
 
     Nodes with ``bipartite == 0`` are agents when that node attribute is set.
     Otherwise a two-coloring is used, which is only unique for connected
-    graphs; disconnected graphs raise :exc:`networkx.AmbiguousSolution`.
+    graphs; disconnected graphs raise :exc:`networkx.AmbiguousSolution`.  Which
+    color is the agents' is then a guess, so it warns.
     """
     attr_agents = [n for n, d in B.nodes(data=True) if d.get("bipartite") == 0]
     if attr_agents:
@@ -201,8 +202,42 @@ def _infer_agent_nodes(B):
             "(0 for agents, 1 for artifacts)."
         )
     colors = nx.algorithms.bipartite.color(B)
-    color0 = [n for n, c in colors.items() if c == 0]
-    return sorted(color0, key=str)
+    color0 = sorted((n for n, c in colors.items() if c == 0), key=str)
+    from nx_backbone.statistical import _external_stacklevel
+
+    warnings.warn(
+        f"No node has the attribute bipartite=0, so the agents were guessed: "
+        f"{len(color0)} node(s), for example {color0[0]!r}, and not the "
+        f"{len(B) - len(color0)} on the other side. Pass agent_nodes to choose.",
+        UserWarning,
+        stacklevel=_external_stacklevel(),
+    )
+    return color0
+
+
+def _warn_unlinked(B, agent_set):
+    """Warn about nodes that count as artifacts only because they have no edges.
+
+    An edge shows which side a node is on.  A node without edges that is not among
+    the agents is an artifact, which changes the null models if it is a person who
+    took part in nothing.
+    """
+    unlinked = [
+        v
+        for v, data in B.nodes(data=True)
+        if v not in agent_set and not B.degree(v) and data.get("bipartite", 0) == 0
+    ]
+    if unlinked:
+        from nx_backbone.statistical import _external_stacklevel
+
+        warnings.warn(
+            f"{len(unlinked)} node(s) without edges are not among the agents, so "
+            f"they count as artifacts (for example {unlinked[0]!r}). Add them to "
+            "agent_nodes if they are agents, or set their 'bipartite' attribute "
+            "to 1 if they are artifacts.",
+            UserWarning,
+            stacklevel=_external_stacklevel(),
+        )
 
 
 class _Incidence(NamedTuple):
@@ -211,6 +246,10 @@ class _Incidence(NamedTuple):
     agents: list
     artifacts: list
     R: object  # scipy.sparse.csr_array of int64 0/1 values, sorted indices
+    # The nodes in the order of the result: the rows and columns of a matrix without
+    # labels, otherwise the order of the lists above.
+    agent_order: list
+    artifact_order: list
 
 
 def _check_labels(labels, n, name):
@@ -264,11 +303,13 @@ def _incidence(B, agent_nodes=None, agent_labels=None, artifact_labels=None):
 
     Agents and artifacts are ordered by ``str`` of their label (as the
     graph path always has been), so a graph and the incidence matrix of the
-    same graph give bit-identical results.
+    same graph give bit-identical results.  Without labels, the nodes of a result
+    get the order of the rows of the matrix (``agent_order``).
     """
     import numpy as np
     import scipy.sparse as sp
 
+    plain_rows = plain_cols = False
     if isinstance(B, nx.Graph):
         if agent_labels is not None or artifact_labels is not None:
             raise ValueError(
@@ -278,6 +319,7 @@ def _incidence(B, agent_nodes=None, agent_labels=None, artifact_labels=None):
         if agent_nodes is None:
             agent_nodes = _infer_agent_nodes(B)
         agent_set = set(_validate_bipartite(B, agent_nodes))
+        _warn_unlinked(B, agent_set)
         # Sorting B's own node order, not a set, keeps labels with the same
         # ``str`` (4 and "4") in an order that does not depend on hashing.
         agents = sorted((v for v in B if v in agent_set), key=str)
@@ -306,6 +348,8 @@ def _incidence(B, agent_nodes=None, agent_labels=None, artifact_labels=None):
                 "an incidence matrix its rows are the agents. Use agent_labels "
                 "to name them."
             )
+        plain_rows = agent_labels is None and _is_unlabeled(B, "index")
+        plain_cols = artifact_labels is None and _is_unlabeled(B, "columns")
         # pandas DataFrame: use its index and columns as default labels.
         if hasattr(B, "index") and hasattr(B, "columns"):
             if agent_labels is None:
@@ -325,7 +369,9 @@ def _incidence(B, agent_nodes=None, agent_labels=None, artifact_labels=None):
         artifacts = [artifacts[i] for i in col_order]
     R.sum_duplicates()
     R.sort_indices()
-    return _Incidence(agents, artifacts, R)
+    agent_order = sorted(agents) if plain_rows else agents
+    artifact_order = sorted(artifacts) if plain_cols else artifacts
+    return _Incidence(agents, artifacts, R, agent_order, artifact_order)
 
 
 def _is_unlabeled(B, axis):
@@ -709,8 +755,13 @@ def _pairwise_pb_tails(P, k, method="auto", need_lower=False, pairs=None):
 # =====================================================================
 
 
+def _lower(method):
+    """*method* in lower case, or ``""``, which is unknown, if it is not text."""
+    return method.lower() if isinstance(method, str) else ""
+
+
 def _projection_name(method):
-    method_l = method.lower()
+    method_l = _lower(method)
     method_l = _PROJECTION_ALIASES.get(method_l, method_l)
     if method_l not in _PROJECTIONS:
         raise ValueError(_PROJECTION_ERROR)
@@ -811,7 +862,7 @@ def _projection_graph(inc, method, weight="weight", directed=False):
     agents = inc.agents
     n = len(agents)
     G = nx.DiGraph() if directed else nx.Graph()
-    G.add_nodes_from(agents)
+    G.add_nodes_from(inc.agent_order)
     for start, stop in _row_blocks(n):
         W = weights.block(start, stop)
         keep = W > 0
@@ -1334,7 +1385,7 @@ def _score_pairs(
     agents = inc.agents
     n = len(agents)
     G = nx.Graph()
-    G.add_nodes_from(agents)
+    G.add_nodes_from(inc.agent_order)
     sides = 2 if signed else 1
     refined = getattr(tails, "refined", None)
     if mc_trials is not None:
@@ -1409,8 +1460,10 @@ def _score_pairs(
             warn_floor(n * (n - 1) // 2)  # m does not matter without mtc
         for start, stop in _row_blocks(n):
             r, c, counts, pval, sign = score_block(start, stop)
-            if alpha is not None:
-                keep = pval < alpha
+            if alpha is not None or not missing_as_zero:
+                keep = np.ones(len(pval), dtype=bool)
+                if alpha is not None:
+                    keep &= pval < alpha
                 if not missing_as_zero:
                     keep &= counts[r, c] > 0
                 r, c, pval = r[keep], c[keep], pval[keep]
@@ -1453,6 +1506,44 @@ def _score_pairs(
 # =====================================================================
 # Bipartite Configuration Model
 # =====================================================================
+
+
+def _solve_bicm(r, c, total, tol, max_iter, *, rn=1, cn=1, free=1.0):
+    """Probabilities ``x_i y_k / (1 + x_i y_k)`` with row sums *r* and column sums *c*.
+
+    A row stands for *rn* equal rows and a column for *cn* equal columns, and
+    *total* is the sum over all of them.  *free* is 1 for the cells that the model
+    covers and 0 for the others.  Warns if *max_iter* rounds are not enough.
+    """
+    import numpy as np
+
+    rn, cn = np.broadcast_to(rn, r.shape), np.broadcast_to(cn, c.shape)
+    x = r / np.sqrt(total)
+    y = c / np.sqrt(total)
+    P, err = None, np.inf
+    for _ in range(max_iter):
+        xy = x[:, None] * y[None, :]
+        x = r / (free * (cn * y)[None, :] / (1.0 + xy)).sum(axis=1)
+        xy = x[:, None] * y[None, :]
+        y = c / (free * (rn * x)[:, None] / (1.0 + xy)).sum(axis=0)
+        xy = x[:, None] * y[None, :]
+        P = free * xy / (1.0 + xy)
+        err = max(
+            np.abs((P * cn).sum(axis=1) - r).max(),
+            np.abs((P * rn[:, None]).sum(axis=0) - c).max(),
+        )
+        if err < tol:
+            break
+    if not err < tol:
+        from nx_backbone.statistical import _external_stacklevel
+
+        warnings.warn(
+            f"BiCM fit did not converge in {max_iter} iterations "
+            f"(max margin error {err:.3g} > tol={tol:g}).",
+            RuntimeWarning,
+            stacklevel=_external_stacklevel(),
+        )
+    return P
 
 
 def _bicm_fit(R, required=None, prohibited=None, tol=1e-8, max_iter=10000):
@@ -1523,57 +1614,15 @@ def _bicm_fit(R, required=None, prohibited=None, tol=1e-8, max_iter=10000):
     r = r_res[rows].astype(float)
     c = c_res[cols].astype(float)
     F = free[np.ix_(rows, cols)]
-    total = r.sum()
-
     if F.all():
         # No edge constraints: rows (columns) with equal degree share x (y),
         # so solve on the unique degrees weighted by multiplicity.
         ru, rinv, rn = np.unique(r, return_inverse=True, return_counts=True)
         cu, cinv, cn = np.unique(c, return_inverse=True, return_counts=True)
-        x = ru / np.sqrt(total)
-        y = cu / np.sqrt(total)
-        err = np.inf
-        for _ in range(max_iter):
-            xy = x[:, None] * y[None, :]
-            x = ru / ((cn * y)[None, :] / (1.0 + xy)).sum(axis=1)
-            xy = x[:, None] * y[None, :]
-            y = cu / ((rn * x)[:, None] / (1.0 + xy)).sum(axis=0)
-            xy = x[:, None] * y[None, :]
-            Pu = xy / (1.0 + xy)
-            err = max(
-                np.abs((Pu * cn).sum(axis=1) - ru).max(),
-                np.abs((Pu * rn[:, None]).sum(axis=0) - cu).max(),
-            )
-            if err < tol:
-                break
+        Pu = _solve_bicm(ru, cu, r.sum(), tol, max_iter, rn=rn, cn=cn)
         sub = Pu[np.ix_(rinv.ravel(), cinv.ravel())]
     else:
-        Ff = F.astype(float)
-        x = r / np.sqrt(total)
-        y = c / np.sqrt(total)
-        err = np.inf
-        for _ in range(max_iter):
-            xy = x[:, None] * y[None, :]
-            x = r / (Ff * y[None, :] / (1.0 + xy)).sum(axis=1)
-            xy = x[:, None] * y[None, :]
-            y = c / (Ff * x[:, None] / (1.0 + xy)).sum(axis=0)
-            xy = x[:, None] * y[None, :]
-            sub = Ff * xy / (1.0 + xy)
-            err = max(
-                np.abs(sub.sum(axis=1) - r).max(), np.abs(sub.sum(axis=0) - c).max()
-            )
-            if err < tol:
-                break
-
-    if not err < tol:
-        from nx_backbone.statistical import _external_stacklevel
-
-        warnings.warn(
-            f"BiCM fit did not converge in {max_iter} iterations "
-            f"(max margin error {err:.3g} > tol={tol:g}).",
-            RuntimeWarning,
-            stacklevel=_external_stacklevel(),
-        )
+        sub = _solve_bicm(r, c, r.sum(), tol, max_iter, free=F.astype(float))
 
     block = P[np.ix_(rows, cols)]
     block[F] = sub[F]
@@ -1645,34 +1694,9 @@ def _bicm_classes(row_deg, col_deg, tol=1e-8, max_iter=10000):
     if rows.size:
         r = (row_deg - ones_c)[rows].astype(float)
         c = (col_deg - ones_r)[cols].astype(float)
-        total = r.sum()
         ru, rinv, rn = np.unique(r, return_inverse=True, return_counts=True)
         cu, cinv, cn = np.unique(c, return_inverse=True, return_counts=True)
-        x = ru / np.sqrt(total)
-        y = cu / np.sqrt(total)
-        err = np.inf
-        for _ in range(max_iter):
-            xy = x[:, None] * y[None, :]
-            x = ru / ((cn * y)[None, :] / (1.0 + xy)).sum(axis=1)
-            xy = x[:, None] * y[None, :]
-            y = cu / ((rn * x)[:, None] / (1.0 + xy)).sum(axis=0)
-            xy = x[:, None] * y[None, :]
-            Pu = xy / (1.0 + xy)
-            err = max(
-                np.abs((Pu * cn).sum(axis=1) - ru).max(),
-                np.abs((Pu * rn[:, None]).sum(axis=0) - cu).max(),
-            )
-            if err < tol:
-                break
-        if not err < tol:
-            from nx_backbone.statistical import _external_stacklevel
-
-            warnings.warn(
-                f"BiCM fit did not converge in {max_iter} iterations "
-                f"(max margin error {err:.3g} > tol={tol:g}).",
-                RuntimeWarning,
-                stacklevel=_external_stacklevel(),
-            )
+        Pu = _solve_bicm(ru, cu, r.sum(), tol, max_iter, rn=rn, cn=cn)
         r_pos = np.zeros(n_rows, dtype=np.intp)
         c_pos = np.zeros(n_cols, dtype=np.intp)
         r_pos[rows] = rinv.ravel()
@@ -2591,8 +2615,10 @@ def backbone_from_projection(
     agent_nodes : iterable or None, optional (default=None)
         Nodes in the "agent" partition of a graph *B*.  If ``None`` they are
         taken from the ``bipartite`` node attribute (value 0) when present,
-        or from a two-coloring of a connected *B*.  Must be ``None`` for a
-        matrix *B*, whose rows are the agents.
+        or from a two-coloring of a connected *B*.  With the coloring, the
+        agents are the side that the first node of *B* is *not* on, and a
+        warning says so, because that is often the wrong side.  Must be ``None``
+        for a matrix *B*, whose rows are the agents.
     method : {"sdsm", "fdsm", "fixedfill", "fixedrow", "fixedcol"}, optional
         Null model (default ``"sdsm"``).
     alpha : float or None, optional (default=0.05)
@@ -2650,6 +2676,8 @@ def backbone_from_projection(
     ValueError
         If *method* is unknown, *alpha* is outside [0, 1], or a matrix *B* is
         invalid.
+    TypeError
+        If the method does not have one of the *kwargs*.
     NetworkXError
         If *B* is not bipartite or *agent_nodes* is not one side of it, or
         an SDSM-EC constraint names nodes that are not an ``(agent,
@@ -2662,6 +2690,11 @@ def backbone_from_projection(
 
     Warns
     -----
+    UserWarning
+        If a node without edges counts as an artifact only because it is not in
+        *agent_nodes*: such a node changes the null models if it is an agent.
+        Every function that reads a two-mode graph gives this warning.  A node
+        whose ``bipartite`` attribute is 1 is an artifact without a warning.
     RuntimeWarning
         With ``method="fdsm"``, if no pair can be significant whatever the
         data: the Monte Carlo floor ``1 / (trials + 1)`` (``2 / (trials +
@@ -2726,11 +2759,19 @@ def backbone_from_projection(
         "fixedrow": _fixedrow_tails,
         "fixedcol": _fixedcol_tails,
     }
-    method_l = method.lower()
+    method_l = _lower(method)
     if method_l not in builders:
         raise ValueError(
             "Unknown projection method. Choose one of: "
             "'sdsm', 'fdsm', 'fixedfill', 'fixedrow', 'fixedcol'."
+        )
+    options = [
+        k for k in inspect.signature(builders[method_l]).parameters if k != "inc"
+    ]
+    if unknown := [k for k in kwargs if k not in options]:
+        raise TypeError(
+            f"backbone_from_projection() with method={method!r} got unexpected "
+            f"keyword argument(s) {', '.join(map(repr, unknown))}"
         )
     check_alpha(alpha, optional=True)
     if method_l == "sdsm" and "weight" in kwargs:
@@ -2936,7 +2977,7 @@ def backbone_from_weighted(
     if collapse_multiedges and G.is_multigraph():
         G = nb.multigraph_to_weighted(G, weight=weight, edge_type_attr=edge_type_attr)
 
-    name = _WEIGHTED_METHODS.get(method.lower())
+    name = _WEIGHTED_METHODS.get(_lower(method))
     if name is None:
         raise ValueError(
             "Unknown weighted method. Choose one of: 'disparity', 'mlf', 'lans', "
@@ -3053,7 +3094,7 @@ def backbone_from_unweighted(
         target=target,
         weight=kwargs.get("weight"),
     )
-    method_l = method.lower()
+    method_l = _lower(method)
     if method_l == "sparsify":
         scored = sparsify(G, **kwargs)
         return boolean_filter(scored, "sparsify_keep")
@@ -3308,7 +3349,7 @@ def _sdsm_tails(
     import numpy as np
 
     _check_pvalue_method(pvalue_method)
-    agents, artifacts, R = inc
+    agents, artifacts, R = inc.agents, inc.artifacts, inc.R
     na, nf = R.shape
 
     constrained = required is not None or prohibited is not None
@@ -4266,8 +4307,8 @@ def _two_mode_graph(B, inc):
             "pass agent_labels and artifact_labels."
         )
     H = nx.Graph()
-    H.add_nodes_from(inc.agents, bipartite=0)
-    H.add_nodes_from(inc.artifacts, bipartite=1)
+    H.add_nodes_from(inc.agent_order, bipartite=0)
+    H.add_nodes_from(inc.artifact_order, bipartite=1)
     R = inc.R.tocoo()
     H.add_edges_from(
         (inc.agents[i], inc.artifacts[k])
@@ -4387,7 +4428,11 @@ def transitivity_filter(
     from all trials are pooled, as in [1]_.  With :math:`m` agents of degree
     :math:`k_i` the p-value is :math:`(1 + x) / (1 + m \cdot trials)`, where
     :math:`x` counts the random values that are at least :math:`C_i`.  Agents
-    with one artifact always score 0, and their p-value is 1.
+    with one artifact always score 0, and their p-value is 1.  So no p-value is
+    below :math:`1 / (1 + m \cdot trials)`, for the largest :math:`m`.  This number
+    is in ``H.graph["transitivity_pvalue_floor"]``, and
+    :func:`~nx_backbone.threshold_filter` warns if nothing can pass a correction
+    for multiple tests because of it.
 
     **Differences from the paper.**  [1]_ keeps an agent if :math:`C_i`
     exceeds a percentile of the random values, such as the 95th.  That is a
@@ -4504,6 +4549,8 @@ def transitivity_filter(
         H.nodes[agent]["transitivity_pvalue"] = p_of[agent]
     for u, v, data in H.edges(data=True):
         data["transitivity_pvalue"] = p_of[u if u in p_of else v]
+    # So that threshold_filter can warn if no p-value passes a correction.
+    H.graph["transitivity_pvalue_floor"] = 1 / (1 + trials * int(size.max(initial=1)))
     return H
 
 
