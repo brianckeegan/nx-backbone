@@ -176,3 +176,53 @@ node the value of its group:
 .. code-block:: none
 
     17
+
+Chosen nodes, without the others
+--------------------------------
+
+Sometimes only a few nodes matter, such as the main characters or the largest airports. If you drop
+all other nodes, you also lose the paths through them. :func:`~nx_backbone.kron_reduction` keeps the
+nodes that you choose and turns those paths into edges. It reads weights as conductances in an
+electrical network, and the resistance between the chosen nodes stays the same.
+
+This example keeps the eight characters with the largest strength:
+
+.. code-block:: python
+
+    strength = dict(G.degree(weight="weight"))
+    main = sorted(G, key=strength.get, reverse=True)[:8]
+    K = nb.kron_reduction(G, main)
+    print(G.subgraph(main).number_of_edges(), "edges between them,", K.number_of_edges(), "now")
+    for u, v in [("Valjean", "Thenardier"), ("Valjean", "Marius"), ("Thenardier", "Enjolras")]:
+        d = K.edges[u, v]
+        print(f"{u} - {v}: {d['direct_weight']:.0f} directly, {d['weight']:.1f} in total")
+
+.. code-block:: none
+
+    18 edges between them, 28 now
+    Valjean - Thenardier: 12 directly, 23.7 in total
+    Valjean - Marius: 19 directly, 23.0 in total
+    Thenardier - Enjolras: 0 directly, 2.6 in total
+
+Valjean and Thénardier have a lighter edge than Valjean and Marius, but a heavier one once the paths
+through minor characters count. Thénardier and Enjolras never appear together, and still get an
+edge.
+
+Two things to remember:
+
+- **Nearly every pair gets an edge,** and many of these edges are weak. Continue with a backbone
+  method. Here, the disparity filter keeps 6 of the 28 edges:
+
+  .. code-block:: python
+
+      scored = nb.disparity_filter(K)
+      backbone = nb.threshold_filter(scored, "disparity_pvalue", 0.1)
+      print(backbone.number_of_edges())
+
+  .. code-block:: none
+
+      6
+
+- **The new weights are not counts.** Use methods for any kind of weight, such as the disparity
+  filter, and not tests for counts. The measures of :func:`~nx_backbone.coarsening_quality` do not
+  apply either, because no nodes were merged.

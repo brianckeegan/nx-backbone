@@ -621,6 +621,10 @@ Coarsening
      - ``O(n^3)``
      - ``O(n^2)``
      - For the eigenvalues of up to 1,000 nodes; larger networks use a sparse solver. Everything else takes O(n + m).
+   * - ``kron_reduction``
+     - ``O(r^3 + r^2 k + r k^2)``
+     - ``O(r^2 + k^2)``
+     - For r connected removed nodes with k kept neighbors. A sparse factorization is much faster for sparse networks. k^2 is the size of a complete result.
    * - ``uncoarsen``
      - ``O(n)``
      - ``O(n)``

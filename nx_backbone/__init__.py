@@ -181,6 +181,7 @@ __all__ = [
     # Coarsening
     "coarsen_graph",
     "coarsening_quality",
+    "kron_reduction",
     "uncoarsen",
     # Equivalence
     "structural_equivalence",
