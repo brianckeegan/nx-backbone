@@ -11,6 +11,8 @@ on:
   pull_request:
     paths:
       - "nx_backbone/**/*.py"
+      - "nx_backbone/data/**"
+      - "benchmarks/benchmarks/**"
       - "scripts/generate_visualizations.py"
       - "scripts/roadmap_figures.py"
       - "docs/**"
@@ -43,7 +45,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[docs]"
-          python -m pip install -r docs/requirements.txt
 
       - name: Build docs (generates the method gallery)
         env:
