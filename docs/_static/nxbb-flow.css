@@ -26,6 +26,12 @@ svg.nxbb-flow {
 
 details.nxbb-flow-text { margin: 0 0 1.5rem; }
 
+/* Two charts: side by side if there is room, else one below the other. */
+.nxbb-flows { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.nxbb-flows > div { flex: 1 1 21rem; max-width: 30rem; }
+.nxbb-flows svg.nxbb-flow { margin-top: 0.5rem; }
+p.nxbb-flow-title { margin: 0; font-weight: 600; }
+
 /* The stages of the lifecycle tutorial. */
 ol.nxbb-stages { display: flex; flex-wrap: wrap; gap: 0.35rem; list-style: none; padding: 0; margin: 0 0 1rem; font-size: 0.85rem; }
 ol.nxbb-stages li { margin: 0; padding: 0.1rem 0.6rem; border: 1px solid var(--pst-color-border); border-radius: 1rem; color: var(--pst-color-text-muted); }

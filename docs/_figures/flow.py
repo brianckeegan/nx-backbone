@@ -4,15 +4,17 @@
 (``docs/_ext/flow_chart.py``) turns it into an SVG in the page, so that its boxes can
 be links, and into a list with the same content.  The SVG takes its colors from the
 theme (``docs/_static/nxbb-flow.css``), so one drawing works in light and dark.
+:func:`static_svg` draws charts side by side in one file, for the README.
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from html import escape
 
-__all__ = ["CHARTS", "STAGES", "Answer", "Chart", "Question", "svg"]
+__all__ = ["CHARTS", "STAGES", "Answer", "Chart", "Question", "static_svg", "svg"]
 
 
 @dataclass(frozen=True)
@@ -312,4 +314,45 @@ def svg(name: str, link: Callable[[Answer | str], str]) -> str:
         + "".join(lines)
         + "".join(boxes)
         + "</svg>"
+    )
+
+
+# Like nxbb-flow.css, for a file that no style sheet reaches.
+_STATIC_CSS = """
+text {{ fill: {ink}; font: 12.5px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }}
+text.title {{ font-size: 16px; font-weight: 600; }}
+text.ask {{ font-size: 13.5px; font-weight: 600; }}
+text.function {{ font: 11.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }}
+rect {{ fill: {box}; stroke: {border}; stroke-width: 1.25; }}
+rect.question {{ stroke: {accent}; stroke-width: 1.75; }}
+rect.back {{ fill: none; stroke: {muted}; stroke-dasharray: 4 3; }}
+rect.end {{ stroke: {muted}; }}
+.line {{ fill: none; stroke: {muted}; stroke-width: 1.25; }}
+.head {{ fill: {muted}; }}
+"""
+
+
+def static_svg(names: tuple[str, ...], colors: dict[str, str]) -> str:
+    """The charts *names* side by side, without links, on a transparent background.
+
+    *colors* has ``ink``, ``muted``, ``accent``, ``border`` and ``box``.
+    """
+    top, space, x, height, parts = 30, 24, 0, 0.0, []
+    for name in names:
+        # Links in an image do not work.
+        chart = re.sub(r"</?a\b[^>]*>", "", svg(name, lambda _: ""))
+        tall = float(chart.split('viewBox="')[1].split('"')[0].split()[3])
+        size = f'<svg x="{x}" y="{top}" width="{WIDTH}" height="{tall:g}" '
+        title = escape(CHARTS[name].title)
+        parts += [
+            f'<text class="title" x="{x}" y="16">{title}</text>',
+            chart.replace("<svg ", size, 1),
+        ]
+        x += WIDTH + space
+        height = max(height, top + tall)
+    width = x - space
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height:g}" '
+        f'width="{width}" height="{height:g}">'
+        f"<style>{_STATIC_CSS.format(**colors)}</style>" + "\n".join(parts) + "</svg>\n"
     )

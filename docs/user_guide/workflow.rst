@@ -6,6 +6,11 @@ and a filter keeps the ones that pass. This page shows the steps, lists which fi
 which method, and then covers two special cases: a backbone around nodes that you choose, and
 edges that must not be lost.
 
+.. flow-chart:: choose check
+
+The first chart leads to a method, and :doc:`choosing_method` gives the reasons. This page is
+about the second.
+
 You need a graph with weights (see :doc:`your_data`) and a method
 (see :doc:`choosing_method`; if you have none yet, use the disparity filter as below).
 

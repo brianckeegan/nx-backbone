@@ -2,7 +2,7 @@
 
 Runs the code blocks of the README that the drawings illustrate, so that each
 drawing shows what the code next to it returns.  Writes one file per example and
-mode to ``docs/_static/readme``.  Run it from the repository root ::
+mode to ``docs/_static/readme``, and the flow charts of ``docs/_figures/flow.py``.  Run it from the repository root ::
 
     PYTHONPATH=. python scripts/make_readme_figures.py
 """
@@ -17,6 +17,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "_static" / "readme"
 SIZE = (9.6, 4.8)
+# Fill and border of the boxes in the flow charts, as in the documentation.
+BOXES = {"light": ("#f3f4f5", "#c9ced4"), "dark": ("#1c232c", "#48566b")}
 
 
 def run_blocks(readme):
@@ -236,6 +238,19 @@ def figures(results):
     }  # fmt: skip
 
 
+def flow_charts(style, flow):
+    """The flow charts as ``{mode: SVG}``."""
+    charts = {}
+    for mode in style.MODES:
+        p = style.palette(mode)
+        colors = {"ink": p.ink, "muted": p.muted, "accent": p.kept}
+        box, border = BOXES[mode]
+        charts[mode] = flow.static_svg(
+            ("choose", "check"), {**colors, "box": box, "border": border}
+        )
+    return charts
+
+
 def main():
     import matplotlib
 
@@ -244,8 +259,10 @@ def main():
     from PIL import Image
 
     sys.path.insert(0, str(ROOT / "docs"))
-    from _figures import style
+    from _figures import flow, style
 
+    for mode, chart in flow_charts(style, flow).items():
+        (OUT / f"flow-{mode}.svg").write_text(chart, encoding="utf-8")
     results = run_blocks((ROOT / "README.md").read_text(encoding="utf-8"))
     OUT.mkdir(exist_ok=True)
     for name, draw in figures(results).items():

@@ -2,7 +2,8 @@
 
 ``.. flow-chart:: choose`` puts a chart into the page as inline SVG, followed by the same
 content as a list that readers can open.  Links in an image do not work, which is why this
-is not a ``page-figure``.  ``.. flow-stage:: Filter`` shows the stages of the lifecycle
+is not a ``page-figure``.  Several names, as in ``.. flow-chart:: choose check``, put the
+charts side by side where there is room.  ``.. flow-stage:: Filter`` shows the stages of the lifecycle
 tutorial with one of them marked.
 """
 
@@ -50,16 +51,31 @@ def _text_version(name: str) -> str:
 
 class FlowChartDirective(SphinxDirective):
     required_arguments = 1
+    optional_arguments = 2
 
     def run(self) -> list[nodes.Node]:
         from _figures import flow
 
-        name = self.arguments[0]
-        if name not in flow.CHARTS:
-            raise self.error(
-                f"flow-chart: {name!r} is not one of {sorted(flow.CHARTS)}"
-            )
+        for name in self.arguments:
+            if name not in flow.CHARTS:
+                raise self.error(
+                    f"flow-chart: {name!r} is not one of {sorted(flow.CHARTS)}"
+                )
         self.env.note_dependency(flow.__file__)
+        if len(self.arguments) == 1:
+            return self._chart(self.arguments[0])
+        out: list[nodes.Node] = [
+            nodes.raw("", '<div class="nxbb-flows">', format="html")
+        ]
+        for name in self.arguments:
+            title = f'<div><p class="nxbb-flow-title">{flow.CHARTS[name].title}</p>'
+            out.append(nodes.raw("", title, format="html"))
+            out += self._chart(name)
+            out.append(nodes.raw("", "</div>", format="html"))
+        out.append(nodes.raw("", "</div>", format="html"))
+        return out
+
+    def _chart(self, name: str) -> list[nodes.Node]:
         opening = (
             '<details class="nxbb-flow-text"><summary>This chart as text</summary>'
         )
