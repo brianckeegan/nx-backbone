@@ -1,6 +1,7 @@
 # Instructions for coding agents
 
-nx-backbone removes edges from a NetworkX graph and keeps those that matter for a question. This
+nx-backbone removes edges from a NetworkX graph and keeps those that matter for a question. It can
+also merge nodes into groups. This
 file has the rules that are easy to miss. The linked pages have the rest. They are also on the
 [website](https://www.brianckeegan.com/nx-backbone/).
 
@@ -41,6 +42,11 @@ print(
 - **Look at the kinds of nodes.** If edges only join people to events, pass `sides=` or `groups=`
   where a method has it, or make a projection and say which kind of node it keeps.
   [bipartite_backbone.rst](docs/tutorials/bipartite_backbone.rst) lists what works.
+- **Fewer nodes is another task than fewer edges.** To merge nodes, use `nb.coarsen_graph` with groups
+  that you have or found, for example with NetworkX's community functions. nx-backbone has none of its
+  own. Merge before you take a backbone, keep as many groups as the question allows, and report
+  `nb.coarsening_quality`. [coarsening.rst](docs/user_guide/coarsening.rst) says which measure fits
+  which groups.
 - **Test many edges with care.** Pass `mtc=` to correct the p-values, and use `nb.check_null` to see
   if the null model fits the network at all.
 - **Do not silence warnings.** Most say that the result is not what it looks like, for example that
@@ -80,7 +86,7 @@ documentation and how to build it.
 - **Do not run `ruff format` on all of `docs`.** Use the paths above.
 - **Write plain American English** and follow the style section of
   [contributing.rst](docs/contributing.rst). A number in the documentation needs a test or a
-  calculation behind it.
+  calculation behind it. Examples of coarsening keep at least half of the nodes.
 - **One pull request for one change.** Add the label `full-ci` only if you change scores, example
   networks, stored results or required versions.
 - **Ask a maintainer first** before anything that breaks code written for a released version.

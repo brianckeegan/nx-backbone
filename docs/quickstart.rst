@@ -15,7 +15,7 @@ leads from the scores of that method to a report. Every method and function in t
 .. flow-chart:: choose check
 
 The example below has edges with weights, and asks which are heavier than chance. If you are
-not sure that the weights count independent events, question 3 leads to the disparity filter.
+not sure that the weights count independent events, question 4 leads to the disparity filter.
 
 Your first backbone
 -------------------

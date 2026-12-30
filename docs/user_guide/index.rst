@@ -23,7 +23,8 @@ cases and for looking things up.
 
 - :doc:`directed_graphs`: what the tests compare when edges have a direction.
 - :doc:`weight_transforms`: what units, shares and logarithms do to each method.
-- :doc:`coarsening`: merge groups of nodes instead of dropping edges.
+- :doc:`coarsening`: merge nodes instead of dropping edges, by groups that you have, communities,
+  similar edges or roles.
 - :doc:`temporal`: snapshots, events and spans, and how to convert between them.
 
 **How the methods behave**

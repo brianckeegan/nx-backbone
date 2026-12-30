@@ -251,25 +251,29 @@ def coarsen_graph(
 
     Examples
     --------
-    The karate club split into two clubs.  Of its 78 edges, 11 join members who later went to
-    different clubs:
+    Four people in two teams.  The edges between the teams become one edge with their total weight:
 
     >>> import networkx as nx
     >>> import nx_backbone as nb
+    >>> G = nx.Graph()
+    >>> G.add_weighted_edges_from([("Ann", "Bob", 3), ("Ann", "Cem", 1), ("Bob", "Dia", 2)])
+    >>> nx.set_node_attributes(G, dict(Ann="sales", Bob="sales", Cem="help", Dia="help"), "team")
+    >>> H = nb.coarsen_graph(G, "team")
+    >>> list(H.nodes(data="members"))
+    [('sales', ['Ann', 'Bob']), ('help', ['Cem', 'Dia'])]
+    >>> H.edges["sales", "help"]["weight"], H.edges["sales", "help"]["n_edges"]
+    (3, 2)
+    >>> H.nodes["sales"]["internal_weight"]
+    3
+
+    Communities from another function work directly.  Here, 20 of them replace the 34 members of the
+    karate club:
+
     >>> G = nx.karate_club_graph()
-    >>> H = nb.coarsen_graph(G, "club")
-    >>> list(H.nodes(data="n_members"))
-    [('Mr. Hi', 17), ('Officer', 17)]
-    >>> H.edges["Mr. Hi", "Officer"]["n_edges"]
-    11
-    >>> list(H.nodes(data="internal_weight"))
-    [('Mr. Hi', 106), ('Officer', 100)]
-
-    Communities from another function work directly:
-
-    >>> communities = nx.community.greedy_modularity_communities(G, weight="weight")
-    >>> nb.coarsen_graph(G, communities).number_of_nodes() == len(communities)
-    True
+    >>> groups = nx.community.greedy_modularity_communities(G, "weight", cutoff=20, best_n=20)
+    >>> H = nb.coarsen_graph(G, groups)
+    >>> H.number_of_nodes(), H.number_of_edges()
+    (20, 28)
     """
     from nx_backbone.statistical import _external_stacklevel
     from nx_backbone.structural import _check_weights, _number
@@ -545,14 +549,15 @@ def coarsening_quality(
     >>> import networkx as nx
     >>> import nx_backbone as nb
     >>> G = nx.karate_club_graph()
-    >>> communities = nx.community.greedy_modularity_communities(G, weight="weight")
+    >>> find = nx.community.greedy_modularity_communities
+    >>> communities = find(G, "weight", cutoff=20, best_n=20)
     >>> nodes = random.Random(1).sample(list(G), len(G))
     >>> mixed = [[nodes.pop() for _ in group] for group in communities]
     >>> for groups in (communities, mixed):
     ...     quality = nb.coarsening_quality(G, nb.coarsen_graph(G, groups))
     ...     print({name: round(quality[name], 2) for name in ("internal_weight", "r_squared")})
-    {'internal_weight': 0.86, 'r_squared': 0.16}
-    {'internal_weight': 0.39, 'r_squared': 0.01}
+    {'internal_weight': 0.5, 'r_squared': 0.48}
+    {'internal_weight': 0.09, 'r_squared': 0.26}
     """
     import numpy as np
     from scipy import sparse
@@ -795,17 +800,15 @@ def kron_reduction(
     >>> round(nx.resistance_distance(H, 1, 2, weight="weight", invert_weight=False), 3)
     2.0
 
-    The 50 airports with the most edges, of 500.  All pairs get an edge, and the backbone keeps
-    those that stand out:
+    The 39 characters of *Les Misérables* with the largest strength, of 77.  The judge and the accused are
+    connected more closely, because other people of the trial were removed:
 
-    >>> G = nb.load_dataset("us_airports")
-    >>> hubs = sorted(G, key=G.degree, reverse=True)[:50]
-    >>> H = nb.kron_reduction(G, hubs)
-    >>> H.number_of_edges() == 50 * 49 / 2
-    True
-    >>> scored = nb.disparity_filter(H)
-    >>> nb.threshold_filter(scored, "disparity_pvalue", 0.05).number_of_edges()
-    134
+    >>> G = nx.les_miserables_graph()
+    >>> strength = dict(G.degree(weight="weight"))
+    >>> H = nb.kron_reduction(G, sorted(G, key=strength.get, reverse=True)[:39])
+    >>> edge = H.edges["Judge", "Champmathieu"]
+    >>> edge["direct_weight"], round(edge["weight"], 1)
+    (3.0, 5.5)
     """
     import numpy as np
     from scipy import sparse
@@ -1059,25 +1062,23 @@ def reconstruction_coarsening(
 
     Examples
     --------
-    Two farms sell to three mills, and the mills sell to four shops.  Two of these edges are
-    missing, and one farm sells to a shop directly.  No two farms, mills or shops trade with
-    each other, but their edges are similar:
+    Two farms sell to two mills, and the mills sell to two shops.  One farm also sells to a shop
+    directly.  No two farms, mills or shops trade with each other, but their edges are similar:
 
     >>> import networkx as nx
     >>> import nx_backbone as nb
     >>> G = nx.DiGraph()
-    >>> G.add_edges_from((f"farm{i}", f"mill{j}") for i in range(2) for j in range(3))
-    >>> G.add_edges_from((f"mill{i}", f"shop{j}") for i in range(3) for j in range(4))
-    >>> G.remove_edges_from([("farm0", "mill1"), ("mill2", "shop3")])
+    >>> G.add_edges_from((f"farm{i}", f"mill{j}") for i in range(2) for j in range(2))
+    >>> G.add_edges_from((f"mill{i}", f"shop{j}") for i in range(2) for j in range(2))
     >>> G.add_edge("farm1", "shop0")
     >>> H = nb.reconstruction_coarsening(G, 3, weight=None)
     >>> for _, members in H.nodes(data="members"):
     ...     print(members)
     ['farm0', 'farm1']
-    ['mill0', 'mill1', 'mill2']
-    ['shop0', 'shop1', 'shop2', 'shop3']
+    ['mill0', 'mill1']
+    ['shop0', 'shop1']
     >>> round(nb.coarsening_quality(G, H, weight=None)["r_squared"], 2)
-    0.8
+    0.88
     """
     import numpy as np
 
@@ -1302,29 +1303,29 @@ def matching_coarsening(
 
     Examples
     --------
-    Reduce the 77 characters of *Les Misérables* to 20 groups.  One of them has the people of
-    a trial, who all have edges to each other:
+    Reduce the 77 characters of *Les Misérables* to 39 groups.  One of them has four people of a
+    trial, who all have edges to each other:
 
     >>> import networkx as nx
     >>> import nx_backbone as nb
     >>> G = nx.les_miserables_graph()
-    >>> H = nb.matching_coarsening(G, 20)
+    >>> H = nb.matching_coarsening(G, 39)
     >>> H.number_of_nodes(), H.number_of_edges()
-    (20, 40)
+    (39, 68)
     >>> group = nb.uncoarsen(H, {g: g for g in H})
     >>> H.nodes[group["Judge"]]["members"]
-    ['Bamatabois', 'Judge', 'Champmathieu', 'Brevet', 'Chenildieu', 'Cochepaille']
+    ['Bamatabois', 'Judge', 'Champmathieu', 'Cochepaille']
     >>> H.nodes[group["Judge"]]["internal_density"]
     1.0
 
     Compare two scores by the share of the weight that is hidden inside groups:
 
     >>> for score in ("weight", "strength"):
-    ...     H = nb.matching_coarsening(nx.karate_club_graph(), 10, score=score)
+    ...     H = nb.matching_coarsening(nx.karate_club_graph(), 17, score=score)
     ...     quality = nb.coarsening_quality(nx.karate_club_graph(), H)
     ...     print(score, round(quality["internal_weight"], 2))
-    weight 0.42
-    strength 0.36
+    weight 0.35
+    strength 0.24
     """
     import numpy as np
 
@@ -1661,23 +1662,23 @@ def bipartite_coarsening(
 
     Examples
     --------
-    Three groups of the 18 women who went to 14 events in the 1930s.  The events stay as they
-    are:
+    Nine groups of the 18 women who went to 14 events in the 1930s.  The events stay as they are:
 
     >>> import nx_backbone as nb
     >>> G = nb.load_dataset("southern_women")
-    >>> H = nb.bipartite_coarsening(G, {0: 3})
+    >>> H = nb.bipartite_coarsening(G, {0: 9})
     >>> [d["n_members"] for _, d in H.nodes(data=True) if d["bipartite"] == 0]
-    [8, 8, 2]
+    [5, 1, 2, 2, 1, 3, 1, 1, 2]
     >>> H.edges[0, "E8"]["weight"]  # visits of the first group to event 8
-    7
+    5
 
     Methods with ``sides=`` work on the result.  These are the events with the most visits from
-    each group:
+    the first group:
 
     >>> scored = nb.strongest_n_ties(H, only=0)
-    >>> sorted(nb.boolean_filter(scored, "strongest_n_ties_keep").edges())
-    [(0, 'E5'), (1, 'E8'), (1, 'E9'), (2, 'E11'), (2, 'E9')]
+    >>> kept = nb.boolean_filter(scored, "strongest_n_ties_keep")
+    >>> sorted(kept[0])
+    ['E3', 'E5', 'E6', 'E8']
     """
     from scipy import sparse
 

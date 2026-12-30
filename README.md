@@ -20,7 +20,8 @@ that matter for your question. nx-backbone finds it in two steps. First, a metho
 gives every edge of a NetworkX graph a score, such as how often chance alone would give it so
 large a weight. Then a filter keeps the edges that pass. There are methods for weighted,
 unweighted, directed, bipartite and temporal networks, and for hypergraphs, where a method
-returns the groups to keep.
+returns the groups to keep. Other functions make a network smaller by *merging nodes* instead,
+such as the airports of one city, and measure what gets lost.
 
 The documentation is written for students and researchers who know some Python and the basics
 of networks and statistics.
@@ -37,12 +38,13 @@ to a report.
 <a href="https://www.brianckeegan.com/nx-backbone/user_guide/workflow.html">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/flow-dark.svg">
-    <img alt="Two flow charts. The first asks what is in your data, what the backbone should show, and whether the weights count independent events, and names a method for each answer. The second asks what the method added, how much is left, whether certain edges must be in it, and whether you can rely on it." src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/flow-light.svg" width="100%">
+    <img alt="Two flow charts. The first asks whether you want fewer edges or fewer nodes, what is in your data, what the backbone should show, and whether the weights count independent events, and names a method for each answer. The second asks what the method added, how much is left, whether certain edges must be in it, and whether you can rely on it." src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/flow-light.svg" width="100%">
   </picture>
 </a>
 
 In the documentation, [every box is a link, and there is a text version](https://www.brianckeegan.com/nx-backbone/user_guide/workflow.html).
-Networks with two kinds of nodes have [a chart of their own](https://www.brianckeegan.com/nx-backbone/user_guide/choosing_method.html#choosing-two-mode).
+Networks with two kinds of nodes have [a chart of their own](https://www.brianckeegan.com/nx-backbone/user_guide/choosing_method.html#choosing-two-mode),
+and so has [merging nodes into groups](https://www.brianckeegan.com/nx-backbone/user_guide/choosing_method.html#choosing-merge).
 
 ## Installation
 
@@ -140,6 +142,7 @@ question to one method, and says when not to use it.
 | [How do I keep both kinds of nodes, such as people and events, or find a hierarchy?](https://www.brianckeegan.com/nx-backbone/tutorials/bipartite_backbone.html) | `transitivity_filter`, `hierarchical_backbone` |
 | [Which groups of any size matter?](https://www.brianckeegan.com/nx-backbone/tutorials/hypergraph_backbone.html) | `mdl_hypergraph_backbone`, `statistically_validated_hypergraph` |
 | [What lasts in a network over time?](https://www.brianckeegan.com/nx-backbone/tutorials/temporal_backbones.html) | `flatten_temporal`, `persistence` |
+| [How do I get fewer nodes instead of fewer edges?](https://www.brianckeegan.com/nx-backbone/user_guide/coarsening.html) | `coarsen_graph`, `matching_coarsening`, `structural_equivalence` |
 
 The [API reference](https://www.brianckeegan.com/nx-backbone/api/index.html) lists every function. The methods of
 [netbone](https://gitlab.liris.cnrs.fr/coregraphie/netbone) and of R's
@@ -204,7 +207,27 @@ backbone = nb.threshold_filter(H, "n_obs", 3, mode="above")
   <img alt="Two drawings of Wikipedia editors and articles in the same places: all 10,764 edges, and the 297 edges of the backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/edits-light.png" width="100%">
 </picture>
 
-The senators and the editors are two of the
+**Fewer nodes instead of fewer edges.** Flights from New York to Miami use several airports. Merge them,
+and many small edges become one large edge.
+
+```python
+airports = nb.load_dataset("us_airports")  # seats on flights in 2025
+city = dict.fromkeys(["EWR", "JFK", "LGA"], "New York") | dict.fromkeys(["FLL", "MIA"], "Miami")
+cities = nb.coarsen_graph(airports, {v: city.get(v, v) for v in airports})
+print(f"{airports.edges['LGA', 'MIA']['weight'] / 1e6:.1f} million seats from LGA to MIA")
+print(f"{cities.edges['New York', 'Miami']['weight'] / 1e6:.1f} million from New York to Miami")
+```
+
+```text
+2.1 million seats from LGA to MIA
+9.8 million from New York to Miami
+```
+
+The [tutorial](https://www.brianckeegan.com/nx-backbone/auto_examples/coarsening/plot_airports_to_cities.html) finds connections that a
+backbone of single airports misses. The [guide](https://www.brianckeegan.com/nx-backbone/user_guide/coarsening.html) has other ways to
+choose groups, also with Louvain, Leiden and Infomap from other packages.
+
+The senators, the editors and the airports are three of the
 [fifteen example networks](https://www.brianckeegan.com/nx-backbone/user_guide/datasets.html) in the package. Each has its own
 source, citation and license, which the package's license does not replace.
 

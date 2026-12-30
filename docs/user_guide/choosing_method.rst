@@ -160,6 +160,58 @@ nodes, and then find the edges inside groups (:ref:`two-mode-neighbor-scores`). 
 :doc:`../tutorials/bipartite_backbone` has an example of each row, and
 :ref:`a list of the methods that work <two-mode-which-methods>`.
 
+.. _choosing-merge:
+
+Fewer nodes instead of fewer edges
+----------------------------------
+
+A backbone keeps the nodes and drops edges. If your question is about groups, such as
+departments or regions, or if a network has too many nodes for a drawing or a slow method,
+merge nodes into groups instead. The weights between two groups are added up, so no weight is
+lost.
+
+.. flow-chart:: merge
+
+.. list-table::
+   :header-rows: 1
+   :widths: 34 66
+
+   * - You have, or want
+     - Start with
+   * - Groups that you already have
+     - :func:`~nx_backbone.coarsen_graph`. It takes a node attribute, a dictionary, or the
+       communities that another function found (:ref:`coarsening-recipes`).
+   * - Two kinds of nodes, each merged on its own
+     - :func:`~nx_backbone.bipartite_coarsening`. People merge with people, and events with
+       events.
+   * - Nodes that you choose, without the others
+     - :func:`~nx_backbone.kron_reduction`. It merges nothing: the paths through the other
+       nodes become edges. The measures of :func:`~nx_backbone.coarsening_quality` do not
+       apply.
+   * - Neighbors, until the number of nodes that you want is left
+     - :func:`~nx_backbone.matching_coarsening`. It is fast and takes large networks, but its
+       groups are a means to a size, not a finding.
+   * - Neighbors, with the same diffusion
+     - :func:`~nx_backbone.spectral_coarsening`. Slow differences between parts of the network
+       change least, which suits diffusion and spectral clustering. Its groups are uneven: a few
+       large ones and many single nodes.
+   * - Nodes with similar edges to the same nodes
+     - :func:`~nx_backbone.reconstruction_coarsening`, for up to a few thousand nodes. The
+       nodes of a group need no edges to each other: two suppliers of the same firms, for
+       example.
+   * - Nodes with equal edges to the same nodes
+     - :func:`~nx_backbone.structural_equivalence`. Merging them loses nothing. Few nodes are
+       exactly equal in most networks; ``n_groups=`` finds similar ones.
+   * - Nodes with the same position in the pattern, among other neighbors
+     - :func:`~nx_backbone.automorphic_equivalence`: two managers with three workers each.
+   * - Nodes with the same role, whatever the number of neighbors
+     - :func:`~nx_backbone.regular_equivalence`: two managers, one with three workers and one
+       with ten. It needs directions, or groups to start from.
+
+The three functions for equivalence return groups, which you pass to
+:func:`~nx_backbone.coarsen_graph`. :doc:`coarsening` has an example of each row, and shows how to
+check what got lost.
+
 .. _choosing-statistical:
 
 Choosing a statistical method

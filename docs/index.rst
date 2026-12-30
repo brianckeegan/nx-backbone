@@ -19,7 +19,8 @@ that matter for your question. ``nx-backbone`` finds it in two steps. First, a
 method gives every edge of a NetworkX graph a score, such as how
 often chance alone would give it so large a weight. Then a filter keeps the edges that pass. There are methods for
 weighted, unweighted, directed, bipartite and temporal networks, and for hypergraphs, where
-a method takes a list of groups and returns the ones to keep.
+a method takes a list of groups and returns the ones to keep. Other functions make a network smaller
+by *merging nodes* instead, such as the airports of one city, and measure what gets lost.
 
 These pages assume some Python, the basics of networks (nodes, edges, degree), and for the
 statistical methods a first course in statistics. They explain the rest as it comes up.
@@ -66,6 +67,9 @@ After that, go by your question:
    * - What if I have a table or a correlation matrix?
      - :doc:`user_guide/your_data`, for example :func:`~nx_backbone.to_graph` and
        :func:`~nx_backbone.correlation_filter`
+   * - How do I get fewer nodes instead of fewer edges?
+     - :doc:`user_guide/coarsening`, for example :func:`~nx_backbone.coarsen_graph` and
+       :func:`~nx_backbone.matching_coarsening`
    * - Can I trust the backbone, and how do I report it?
      - :doc:`tutorials/validating_backbones`, for example
        :func:`~nx_backbone.check_null` and :func:`~nx_backbone.describe_backbone`

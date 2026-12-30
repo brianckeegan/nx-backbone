@@ -13,10 +13,14 @@ import nx_backbone as nb
 from _figures import style
 from _figures.pages import figure
 
-#: Labels that would cover a line below their circle.
+#: Groups with at least this many members get a color and a label.
+LARGE = 3
+
+#: Places of the labels around their circle.
 PLACES = {
-    "Fantine": (0, 1, "center", "bottom"),
+    "Enjolras": (1, 0.3, "left", "bottom"),
     "Champmathieu": (-1, 0, "right", "center"),
+    "Babet": (0, 1, "center", "bottom"),
 }
 
 
@@ -24,7 +28,9 @@ PLACES = {
 def _networks():
     """The example of the page."""
     G = nx.les_miserables_graph()
-    communities = nx.community.greedy_modularity_communities(G, weight="weight")
+    communities = nx.community.greedy_modularity_communities(
+        G, "weight", cutoff=39, best_n=39
+    )
     names = {
         v: max(sorted(group), key=lambda u: G.degree(u, weight="weight"))
         for group in communities
@@ -33,17 +39,20 @@ def _networks():
     return G, nb.coarsen_graph(G, names)
 
 
+def _large(H):
+    """The groups with a color, largest first."""
+    sizes = dict(H.nodes(data="n_members"))
+    return sorted((g for g in H if sizes[g] >= LARGE), key=lambda g: -sizes[g])
+
+
 def _alt() -> str:
     G, H = _networks()
-    groups = "; ".join(f"{g}, {n} characters" for g, n in H.nodes(data="n_members"))
-    heaviest = sorted(H.edges(data="weight"), key=lambda e: -e[2])[:2]
-    edges = " and ".join(f"{u} and {v} ({w})" for u, v, w in heaviest)
+    groups = "; ".join(f"{g}, {H.nodes[g]['n_members']} characters" for g in _large(H))
     return (
         f"Two drawings side by side. Left, the {G.number_of_nodes()} characters of Les "
-        f"Misérables and their {G.number_of_edges()} edges, colored by community. Right, "
-        f"one circle for each of the {len(H)} communities in the same color and place, "
-        f"larger for more members: {groups}. {H.number_of_edges()} lines join the circles, "
-        f"wider for more weight; the widest join {edges}."
+        f"Misérables and their {G.number_of_edges()} edges. Right, {len(H)} circles in the same "
+        f"places, joined by {H.number_of_edges()} lines. The groups with {LARGE} or more members "
+        f"have the same color on both sides: {groups}. All other circles are small and gray."
     )
 
 
@@ -51,10 +60,10 @@ def _caption() -> str:
     G, H = _networks()
     inside = sum(w for _, w in H.nodes(data="internal_weight"))
     return (
-        "*Les Misérables* and the network of its communities. The area of a circle shows the "
-        "number of members, and the width of a line the weight between two communities, "
-        f"which is written next to it. The {inside} units of weight inside the communities, "
-        f"of {G.size('weight'):g}, are not visible on the right."
+        f"*Les Misérables* and the network of its {len(H)} communities. The area of a circle shows "
+        "the number of members, and the width of a line the weight between two groups. "
+        f"The {inside} units of weight inside the groups, of {G.size('weight'):g}, are not "
+        "visible on the right."
     )
 
 
@@ -63,7 +72,9 @@ def draw_communities(mode):
     p = style.palette(mode)
     G, H = _networks()
     pos = style.layout(G, "les_miserables")
-    color = dict(zip(H, style.categorical(len(H), mode), strict=True))
+    large = _large(H)
+    color = dict.fromkeys(H, p.node_removed)
+    color |= dict(zip(large, style.categorical(len(large), mode), strict=True))
     group = nb.uncoarsen(H, {g: g for g in H})
     center = {
         g: np.mean([pos[v] for v in members], axis=0)
@@ -87,16 +98,15 @@ def draw_communities(mode):
 
     for u, v, w in H.edges(data="weight"):
         (x0, y0), (x1, y1) = center[u], center[v]
-        right.plot([x0, x1], [y0, y1], color=p.removed, lw=max(w / 7, 1), zorder=1)
-        right.annotate(
-            str(w), ((x0 + x1) / 2, (y0 + y1) / 2), ha="center", va="center", zorder=2
-        ).set_bbox({"facecolor": p.surface, "edgecolor": "none", "pad": 1.5})
+        right.plot([x0, x1], [y0, y1], color=p.removed, lw=max(w / 7, 0.7), zorder=1)
     for g, n in H.nodes(data="n_members"):
         x, y = center[g]
         size = 26 * n
         right.scatter(x, y, s=size, c=color[g], edgecolors=p.surface, zorder=3)
+        if g not in large:
+            continue
         dx, dy, ha, va = PLACES.get(g, (0, -1, "center", "top"))
-        gap = size**0.5 / 2 + 3
+        gap = size**0.5 / 2 + 2
         right.annotate(
             g,
             (x, y),
@@ -105,8 +115,10 @@ def draw_communities(mode):
             ha=ha,
             va=va,
             zorder=4,
+        ).set_bbox(
+            {"facecolor": p.surface, "edgecolor": "none", "alpha": 0.7, "pad": 1}
         )
-    right.set_title(f"{len(H)} communities")
+    right.set_title(f"{len(H)} groups")
     for ax in (left, right):
         ax.set_aspect("equal")
         ax.margins(0.06)
