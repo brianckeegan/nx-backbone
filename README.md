@@ -14,10 +14,16 @@
 
 Backbone extraction algorithms for complex networks, built on [NetworkX](https://networkx.org/).
 
-A backbone keeps the edges of a network that matter for a question and drops the rest. A
-method scores every edge of a NetworkX graph, and a filter keeps the edges that pass. There
-are methods for weighted, unweighted, directed, bipartite and temporal networks, and for
-hypergraphs, where a method returns the groups to keep.
+A network of a few thousand people can have hundreds of thousands of edges, too many to draw
+and too many to think about. A *backbone* is a smaller version of it, with only the edges
+that matter for your question. nx-backbone finds it in two steps. First, a method
+gives every edge of a NetworkX graph a score, such as how often chance alone would give it so
+large a weight. Then a filter keeps the edges that pass. There are methods for weighted,
+unweighted, directed, bipartite and temporal networks, and for hypergraphs, where a method
+returns the groups to keep.
+
+The documentation is written for students and researchers who know some Python and the basics
+of networks and statistics.
 
 **[Documentation](https://www.brianckeegan.com/nx-backbone/)** · [Quickstart](https://www.brianckeegan.com/nx-backbone/quickstart.html) ·
 [Choosing a method](https://www.brianckeegan.com/nx-backbone/user_guide/choosing_method.html) ·
@@ -115,8 +121,9 @@ by method lists for [netbone](docs/design/yassin-2025-coverage.md) and
 
 ## More examples
 
-**Two kinds of nodes.** Which senators share more committees than chance? The backbone links
-senators to senators; the committees are the evidence, and are not in it.
+**Two kinds of nodes.** Two senators on the same large committee did not choose each other. This
+backbone keeps the pairs who share more committees than chance would give. It connects senators to
+senators; the committees are the evidence, and are not in it.
 
 ```python
 B = nb.load_dataset("us_senators")  # senators and their committees, 2015-2026
@@ -132,7 +139,8 @@ backbone = nb.threshold_filter(scored, "sdsm_pvalue", 0.05, mtc="holm")
   <img alt="Two drawings of United States senators in the same places: all 6,963 pairs of senators who share a committee, and the 198 edges of the backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/senators-light.png" width="100%">
 </picture>
 
-**Groups of any size.** Which groups do the others already describe?
+**Groups of any size.** The groups 1-2-3 and 2-3-4 are both inside 1-2-3-4, so the large group
+already describes them, and the backbone leaves them out.
 
 ```python
 H = [(1, 2, 3, 4), (1, 2, 3), (2, 3, 4), (8, 9)]
@@ -145,8 +153,9 @@ print(result.backbone)  # [frozenset({1, 2, 3, 4}), frozenset({8, 9})]
   <img alt="The four groups of the example as outlines around their members; in the backbone, the groups 1-2-3-4 and 8-9 are left" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/groups-light.png" width="100%">
 </picture>
 
-**Networks over time.** Which editors came back to a Wikipedia article in at least three
-years? This backbone keeps both kinds of nodes, editors and articles.
+**Networks over time.** Most people who edit a Wikipedia article do it once. This backbone keeps the
+editors who came back to the same article in at least three years, and both kinds of nodes, editors and
+articles.
 
 ```python
 from datetime import timedelta
