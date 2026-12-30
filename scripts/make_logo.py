@@ -26,10 +26,12 @@ SEED = 7
 WEAK = 6  # random weak ties that each node starts
 ALPHA = 0.05
 SCALE, MARGIN = 78, 0.36  # pixels per x-height; space around the word
-#: Colors of docs/_figures/style.py: kept ties, their nodes, and the rest.
+KEPT, REMOVED = 0.85, 0.8  # pixels of line width per unit of weight
+#: Kept ties, their nodes, and the rest.  The blues have more contrast than those of
+#: docs/_figures/style.py, so that the word is easy to read at the size of the README.
 COLORS = {
-    "light": {"kept": "#2a78d6", "node": "#1c5cab", "removed": "#c3c8cf"},
-    "dark": {"kept": "#3987e5", "node": "#86b6ef", "removed": "#3a4350"},
+    "light": {"kept": "#1a5fb4", "node": "#0b3a78", "removed": "#c3c8cf"},
+    "dark": {"kept": "#62a5f5", "node": "#cfe3fc", "removed": "#3a4350"},
 }
 
 
@@ -155,11 +157,11 @@ def svg(mode):
             f' width="{width}" height="{height}" role="img">',
             f"<title>{WORD}</title>",
             f'<g stroke="{c["removed"]}" opacity="0.7">',
-            *lines(diff["removed_edges"], 0.8),
+            *lines(diff["removed_edges"], REMOVED),
             f'</g><g fill="{c["removed"]}">',
             *dots(diff["removed_nodes"], 3),
             f'</g><g stroke="{c["kept"]}" stroke-linecap="round">',
-            *lines(diff["kept_edges"], 0.6),
+            *lines(diff["kept_edges"], KEPT),
             f'</g><g fill="{c["node"]}">',
             *dots(diff["kept_nodes"], 5),
             "</g></svg>\n",
