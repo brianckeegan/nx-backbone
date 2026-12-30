@@ -13,6 +13,12 @@ import nx_backbone as nb
 from _figures import style
 from _figures.pages import figure
 
+#: Labels that would cover a line below their circle.
+PLACES = {
+    "Fantine": (0, 1, "center", "bottom"),
+    "Champmathieu": (-1, 0, "right", "center"),
+}
+
 
 @functools.cache
 def _networks():
@@ -20,7 +26,7 @@ def _networks():
     G = nx.les_miserables_graph()
     communities = nx.community.greedy_modularity_communities(G, weight="weight")
     names = {
-        v: max(group, key=lambda u: G.degree(u, weight="weight"))
+        v: max(sorted(group), key=lambda u: G.degree(u, weight="weight"))
         for group in communities
         for v in group
     }
@@ -88,15 +94,16 @@ def draw_communities(mode):
     for g, n in H.nodes(data="n_members"):
         x, y = center[g]
         size = 26 * n
-        side = 1 if g in ("Fantine", "Judge") else -1  # above, where lines leave below
         right.scatter(x, y, s=size, c=color[g], edgecolors=p.surface, zorder=3)
+        dx, dy, ha, va = PLACES.get(g, (0, -1, "center", "top"))
+        gap = size**0.5 / 2 + 3
         right.annotate(
             g,
             (x, y),
-            (0, side * (size**0.5 / 2 + 3)),
+            (dx * gap, dy * gap),
             textcoords="offset points",
-            ha="center",
-            va="bottom" if side > 0 else "top",
+            ha=ha,
+            va=va,
             zorder=4,
         )
     right.set_title(f"{len(H)} communities")

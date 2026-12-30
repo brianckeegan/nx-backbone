@@ -38,7 +38,7 @@ communities of *Les Misérables*, each named after its member with the largest s
     G = nx.les_miserables_graph()
     communities = nx.community.greedy_modularity_communities(G, weight="weight")
     names = {
-        v: max(group, key=lambda u: G.degree(u, weight="weight"))
+        v: max(sorted(group), key=lambda u: G.degree(u, weight="weight"))
         for group in communities
         for v in group
     }
@@ -51,7 +51,7 @@ communities of *Les Misérables*, each named after its member with the largest s
     Myriel         10 members, weight inside 32
     Valjean        33 members, weight inside 296
     Fantine        11 members, weight inside 105
-    Judge           6 members, weight inside 28
+    Champmathieu    6 members, weight inside 28
     Enjolras       17 members, weight inside 252
 
 .. code-block:: python
@@ -63,7 +63,7 @@ communities of *Les Misérables*, each named after its member with the largest s
 
     Valjean - Enjolras: 56
     Valjean - Fantine: 24
-    Valjean - Judge: 15
+    Valjean - Champmathieu: 15
 
 .. page-figure:: coarsening/communities
 
