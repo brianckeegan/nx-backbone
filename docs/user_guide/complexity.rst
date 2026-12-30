@@ -626,6 +626,22 @@ Coarsening
      - ``O(n)``
      -
 
+Equivalence
+-----------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 32 24 24 20
+
+   * - Function
+     - Time
+     - Space
+     - Notes
+   * - ``structural_equivalence``
+     - ``O(n + m log m)``
+     - ``O(n + m)``
+     - With n_groups = k: O((n + m) k) for each round of k-means and O(n k) space; the other two methods take O(n^2 + n m) time and O(n^2) space.
+
 Convert
 -------
 
