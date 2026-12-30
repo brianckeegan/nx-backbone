@@ -774,6 +774,12 @@ REFERENCES = _refs(
         "Advances in Neural Information Processing Systems", "38",
         pages="106463--106488", doi="10.52202/085713-3211",
     ),
+    Reference(
+        "dorfler2013", "article", ("Dörfler, F.", "Bullo, F."), 2013,
+        "Kron reduction of graphs with applications to electrical networks",
+        "IEEE Transactions on Circuits and Systems I: Regular Papers",
+        "60", "1", "150--163", doi="10.1109/TCSI.2012.2215780",
+    ),
 )  # fmt: skip
 
 
@@ -1302,6 +1308,13 @@ METHODS = {
         "so that the weight between two groups is the sum of the weights between "
         "their nodes",
         ("loukas2019", "joly2025"), COARSENING,
+    ),
+    "kron_reduction": Method(
+        "Kron reduction",
+        "which keeps chosen nodes and replaces the paths through all other nodes "
+        "with weighted edges, so that the effective resistance between the kept "
+        "nodes does not change",
+        ("dorfler2013",), COARSENING,
     ),
     # --- temporal ------------------------------------------------------------
     "observation_fraction": Method(

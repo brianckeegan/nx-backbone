@@ -58,6 +58,9 @@ Unreleased
 Added
 ~~~~~
 
+- :func:`~nx_backbone.kron_reduction` keeps the nodes that you choose and removes the rest. The
+  paths through removed nodes become edges, so that the effective resistance between the chosen
+  nodes stays the same (#465).
 - :func:`~nx_backbone.coarsen_graph` makes a smaller network by merging groups of nodes: a node
   attribute, communities, or any other grouping. The weight between two groups is the sum of the
   weights between their nodes. :func:`~nx_backbone.uncoarsen` gives results for the groups back
