@@ -80,6 +80,45 @@ Three things to remember when you read a coarse network:
 - **The result can only be as good as the groups.** A coarse network of poorly chosen groups looks
   just as tidy as one of good groups.
 
+What got lost
+-------------
+
+:func:`~nx_backbone.coarsening_quality` compares a network with its coarse version. The numbers mean
+most in a comparison, such as these communities against random groups of the same sizes:
+
+.. code-block:: python
+
+    import random
+
+    nodes = random.Random(1).sample(list(G), len(G))
+    mixed = [[nodes.pop() for _ in group] for group in communities]
+    for label, groups in {"communities": communities, "random groups": mixed}.items():
+        q = nb.coarsening_quality(G, nb.coarsen_graph(G, groups))
+        inside, error = q["internal_weight"], q["eigenvalue_error"]
+        print(f"{label}: {inside:.2f} inside, eigenvalue error {error:.2f}")
+
+.. code-block:: none
+
+    communities: 0.87 inside, eigenvalue error 2.85
+    random groups: 0.23 inside, eigenvalue error 24.77
+
+Which measure to read depends on what your groups are:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Your groups
+     - Read
+   * - Communities or regions: nodes with many edges to each other
+     - ``"internal_weight"`` (high) and ``"eigenvalue_error"`` (low). The second says how well slow
+       processes, such as diffusion from one community to another, survive.
+   * - Roles or positions: nodes with similar edges to others
+     - ``"r_squared"`` (high) and ``"regular_blocks"`` (high). The first says how well the coarse
+       network predicts each single weight.
+
+Always compare groupings with the same number of groups. More groups lose less, whatever they are.
+
 Back to the original nodes
 --------------------------
 

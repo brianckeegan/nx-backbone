@@ -178,6 +178,7 @@ __all__ = [
     "local_degree",
     # Coarsening
     "coarsen_graph",
+    "coarsening_quality",
     "uncoarsen",
     # Filters
     "multigraph_to_weighted",

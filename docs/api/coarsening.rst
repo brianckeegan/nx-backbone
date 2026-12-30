@@ -15,4 +15,6 @@ chance.
 
 .. autofunction:: coarsen_graph
 
+.. autofunction:: coarsening_quality
+
 .. autofunction:: uncoarsen

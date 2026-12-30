@@ -1454,6 +1454,7 @@ EXCLUDED = {
     "intersection_graph": "a hypergraph representation, not a backbone",
     "s_components": "a hypergraph connectivity helper, not a backbone",
     "hypergraph_compression_ratio": "a measure of the MDL backbone",
+    "coarsening_quality": "a measure of a coarse graph, not a method",
     "uncoarsen": "a step after coarsen_graph; describe 'coarsen_graph' instead",
     "HypergraphBackbone": "a result class",
     "HypergraphSparsifier": "a result class",

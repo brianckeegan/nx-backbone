@@ -193,3 +193,122 @@ def test_description():
     ):
         assert part in text
     assert "ackbone with" not in text and "Backbones were" not in text
+
+
+# ---------------------------------------------------------------------------
+# coarsening_quality
+# ---------------------------------------------------------------------------
+
+
+def _plain_quality(G, H, k):
+    """The definitions, with dense matrices and loops."""
+    nodes, groups = list(G), [d["members"] for _, d in H.nodes(data=True)]
+    A = nx.to_numpy_array(G)
+    np.fill_diagonal(A, 0)
+    Q = np.array([[v in g for g in groups] for v in nodes], dtype=float)
+    n = len(nodes)
+    rebuilt = np.zeros_like(A)
+    blocks = []
+    for a in range(len(groups)):
+        for b in range(len(groups)):
+            mask = np.outer(Q[:, a], Q[:, b]).astype(bool) & ~np.eye(n, dtype=bool)
+            if not A[mask].any():
+                continue
+            rebuilt[mask] = A[mask].mean()
+            block = A[np.ix_(Q[:, a] > 0, Q[:, b] > 0)]
+            if G.is_directed() or a <= b:
+                blocks.append(bool(block.any(0).all() and block.any(1).all()))
+    off = ~np.eye(n, dtype=bool)
+    S = A if not G.is_directed() else A + A.T
+    L = np.diag(S.sum(1)) - S
+    values, U = np.linalg.eigh(L)
+    U, lam = U[:, 1 : k + 1], values[1 : k + 1]
+    P = Q / np.sqrt(Q.sum(0))
+    lost = (np.eye(n) - P @ P.T) @ U / np.sqrt(lam)
+    coarse = np.linalg.eigvalsh(P.T @ L @ P)[1 : k + 1]
+    lam = lam[: len(coarse)]
+    assert (coarse >= lam - 1e-9).all()  # as the docstring says
+    return {
+        "node_fraction": len(groups) / n,
+        "edge_fraction": H.number_of_edges() / (G.number_of_edges() - 1),
+        "internal_weight": np.trace(Q.T @ A @ Q) / A.sum(),
+        "r_squared": 1 - ((A - rebuilt)[off] ** 2).sum() / (n * (n - 1) * A[off].var()),
+        "reconstruction_error": ((A - rebuilt) ** 2).sum() / (A**2).sum(),
+        "regular_blocks": np.mean(blocks),
+        "eigenvalue_error": np.mean((coarse - lam) / lam),
+        "spectral_error": np.sqrt(np.linalg.eigvalsh(lost.T @ L @ lost)[-1]),
+    }
+
+
+@pytest.mark.parametrize("directed", [False, True])
+@pytest.mark.parametrize("k", [3, 10])
+def test_quality_matches_the_definitions(directed, k):
+    G, groups = _random(directed, seed=2, p=0.3)
+    G.add_edge(4, 4, weight=50)  # ignored
+    H = nb.coarsen_graph(G, groups)
+    assert nb.coarsening_quality(G, H, k=k) == pytest.approx(_plain_quality(G, H, k))
+
+
+def test_quality_of_groups_that_lose_nothing():
+    G = nx.complete_multipartite_graph(3, 4, 5)
+    nx.set_edge_attributes(G, 2.5, "weight")
+    q = nb.coarsening_quality(G, nb.coarsen_graph(G, "subset"), k=1)
+    assert q["r_squared"] == 1 and q["regular_blocks"] == 1
+    assert q["reconstruction_error"] == pytest.approx(0, abs=1e-12)
+    same = nb.coarsening_quality(G, nb.coarsen_graph(G, {v: v for v in G}))
+    for name in ("node_fraction", "edge_fraction", "r_squared", "regular_blocks"):
+        assert same[name] == pytest.approx(1)
+    for name in ("internal_weight", "eigenvalue_error", "spectral_error"):
+        assert same[name] == pytest.approx(0, abs=1e-6)
+
+
+def test_quality_of_a_regular_equivalence():
+    """Every manager has a worker, and every worker a manager, but not equally many."""
+    G = nx.Graph([("m1", "w1"), ("m1", "w2"), ("m1", "w3"), ("m2", "w4"), ("m1", "m2")])
+    H = nb.coarsen_graph(G, {v: v[0] for v in G}, weight=None)
+    q = nb.coarsening_quality(G, H, weight=None)
+    assert q["regular_blocks"] == 1 and q["r_squared"] < 1
+
+
+def test_quality_with_several_components():
+    G = nx.disjoint_union(nx.path_graph(4), nx.cycle_graph(5))
+    G.add_nodes_from([9, 10])
+    inside = nb.coarsen_graph(G, [[0, 1], [2, 3], [4, 5], [6, 7, 8], [9, 10]], None)
+    q = nb.coarsening_quality(G, inside, None)
+    assert 0 < q["spectral_error"] < np.inf and np.isfinite(q["eigenvalue_error"])
+    across = nb.coarsen_graph(G, [[0, 4], [1, 2, 3], [5, 6, 7, 8], [9, 10]], None)
+    q = nb.coarsening_quality(G, across, None)
+    assert q["spectral_error"] == np.inf and np.isnan(q["eigenvalue_error"])
+
+
+def test_quality_of_a_large_network():
+    """More than 1,000 nodes use the sparse solver, with the same result."""
+    from nx_backbone import coarsening
+
+    G = nx.disjoint_union(nx.barabasi_albert_graph(900, 1, seed=0), nx.cycle_graph(300))
+    L = nx.laplacian_matrix(G).astype(float)
+    values, vectors = coarsening._smallest_eigenpairs(L, 9)
+    np.testing.assert_allclose(values, np.linalg.eigvalsh(L.toarray())[:9], atol=1e-10)
+    np.testing.assert_allclose(L @ vectors, vectors * values, atol=1e-8)
+    H = nb.coarsen_graph(G, {v: v // 2 for v in G}, None)
+    q = nb.coarsening_quality(G, H, None)
+    assert q == nb.coarsening_quality(G, H, None)
+
+
+def test_quality_of_small_and_wrong_input():
+    G = nx.empty_graph(3)
+    q = nb.coarsening_quality(G, nb.coarsen_graph(G, [[0, 1], [2]]))
+    assert q["r_squared"] == 1 and q["internal_weight"] == 0
+    nothing = nb.coarsening_quality(nx.Graph(), nb.coarsen_graph(nx.Graph(), []))
+    assert nothing["node_fraction"] == 0
+    G, groups = _random(False)
+    H = nb.coarsen_graph(G, groups)
+    with pytest.raises(ValueError, match="k must be at least 1"):
+        nb.coarsening_quality(G, H, k=0)
+    with pytest.raises(nx.NetworkXError, match="must come from coarsen_graph"):
+        nb.coarsening_quality(G, G)
+    with pytest.raises(nx.NetworkXError, match="every node of G exactly once"):
+        nb.coarsening_quality(G.subgraph(range(9)), H)
+    G.edges[next(iter(G.edges))]["weight"] = -1
+    with pytest.raises(nx.NetworkXError, match="negative weight"):
+        nb.coarsening_quality(G, H)

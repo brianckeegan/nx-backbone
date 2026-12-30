@@ -97,6 +97,9 @@ Unreleased
   attribute, communities, or any other grouping. The weight between two groups is the sum of the
   weights between their nodes. :func:`~nx_backbone.uncoarsen` gives results for the groups back
   to the original nodes (#462).
+- :func:`~nx_backbone.coarsening_quality` measures what a coarse network has lost: weight inside
+  groups, how well the groups predict single weights, and the change of the smallest eigenvalues
+  (#464).
 - ``references.bib`` in the repository has every paper behind the package, checked against
   OpenAlex, Semantic Scholar and Crossref. It replaces the list in the README, which now says how
   to cite the package. :func:`~nx_backbone.describe_backbone` gives 22 more DOIs, and the year
