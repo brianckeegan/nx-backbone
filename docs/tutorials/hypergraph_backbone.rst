@@ -1,10 +1,12 @@
 Hypergraph Backbones
 ====================
 
-In a **hypergraph** an edge (a *hyperedge*) joins any number of nodes, so a meeting of
-five people is one hyperedge instead of ten pairs. Such data are often redundant, with
-small groups inside larger ones. The functions on this page keep a subset of the
-hyperedges.
+Five people have a meeting. In an ordinary network you would record this as ten pairs, and nobody could tell afterwards
+whether the five met together or two at a time. In a **hypergraph** an edge (a *hyperedge*) joins any number of
+nodes, so the meeting is one hyperedge.
+
+Such data are often redundant. If the same people also meet in twos and threes, the small groups lie inside the larger one and
+add little. The functions on this page keep a part of the hyperedges, and differ in what they look for:
 
 .. list-table::
    :header-rows: 1
@@ -42,11 +44,13 @@ A hypergraph is a plain list of hyperedges, each a collection of nodes::
 Leave out what is redundant
 ---------------------------
 
-:func:`~nx_backbone.mdl_hypergraph_backbone` implements the
-information-theoretic method of Kirkley, Felippe, Malizia & Battiston (2026). It
-keeps a small set of "parent" hyperedges from which the other, "child", hyperedges can
-be described cheaply because they overlap. It looks for the set that makes the whole
-description shortest (*minimum description length*, MDL), so there is no cutoff to
+Imagine that you have to describe the four hyperedges above to someone in as few words as possible. You would say "1, 2, 3 and 4,
+and also without the 4, and also without the 1", instead of listing each group from scratch. The large group is worth keeping, and the
+two small ones follow from it cheaply.
+
+:func:`~nx_backbone.mdl_hypergraph_backbone` (Kirkley, Felippe, Malizia & Battiston, 2026) turns this into a rule. It keeps a small
+set of "parent" hyperedges from which the other, "child", hyperedges can be described cheaply because they overlap. It looks for
+the set that makes the whole description shortest (*minimum description length*, MDL), so there is no cutoff to
 choose::
 
     result = nb.mdl_hypergraph_backbone(H)
@@ -59,10 +63,9 @@ How the method decides, on a small example:
 
 .. method-steps:: hypergraph
 
-The result is a :class:`~nx_backbone.HypergraphBackbone`. The inverse compression ratio
-``eta`` (also available via :func:`~nx_backbone.hypergraph_compression_ratio`) is near 0
-for highly redundant hypergraphs and equals 1 when no compression is possible. If few
-hyperedges overlap, almost all hyperedges stay.
+The result is a :class:`~nx_backbone.HypergraphBackbone`. Its inverse compression ratio ``eta`` (also available via
+:func:`~nx_backbone.hypergraph_compression_ratio`) says how much was redundant: near 0, almost everything follows from a few
+hyperedges, and at 1 nothing can be left out. If few hyperedges overlap, almost all of them stay.
 
 The figure shows the MDL backbone of real data, the Davis Southern Women. Each event is
 a hyperedge on the women who attended it.
@@ -73,10 +76,9 @@ a hyperedge on the women who attended it.
 Choosing the optimizer
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-The exact minimum is out of reach, so the search is greedy. ``method="edge"`` adds
-parent--child links by decreasing gain, and ``method="node"`` adds parents by decreasing
-total gain. The default, ``"auto"``, runs both and keeps the shorter description, as
-the paper does::
+To find the very best set, you would have to try all of them, and there are too many. So the search is greedy: it takes the best next step
+until nothing improves. ``method="edge"`` adds parent--child links by decreasing gain, and ``method="node"`` adds parents by
+decreasing total gain. The default, ``"auto"``, runs both and keeps the shorter description, as the paper does::
 
     edge = nb.mdl_hypergraph_backbone(H, method="edge")
     node = nb.mdl_hypergraph_backbone(H, method="node")
@@ -100,13 +102,11 @@ of the backbone::
 Keep every node's important interactions
 ----------------------------------------
 
-The MDL backbone is *global*: a hyperedge is dropped whenever some
-overlapping hyperedge anywhere in the hypergraph encodes it cheaply. Appendix E
-of the paper also gives a **local** variant, the higher-order analogue of the
-disparity filter. :func:`~nx_backbone.local_mdl_hypergraph_backbone`
-takes each node's *neighborhood* (the hyperedges that contain it), finds the
-MDL backbone of that neighborhood on its own, and then combines the
-neighborhood backbones.
+The MDL backbone is *global*: it drops a hyperedge whenever some overlapping hyperedge anywhere describes it cheaply. For
+the whole hypergraph this is right, but a single node may lose the only group it was in. Appendix E of the paper
+gives a **local** variant, which does for hyperedges what the disparity filter does for edges.
+:func:`~nx_backbone.local_mdl_hypergraph_backbone` takes the hyperedges that contain a given node, its *neighborhood*, finds
+their backbone on its own, and does so for every node. Then it combines the results.
 
 In this example, a core interaction has two nested sub-interactions and two
 "satellite" interactions, each joining part of the core to three nodes that
@@ -173,7 +173,8 @@ neighborhood.
 Find groups that meet more often than chance
 --------------------------------------------
 
-:func:`~nx_backbone.statistically_validated_hypergraph` keeps hyperedges
+The methods so far ask what is redundant. Another question is what is surprising. Three people who met five times may be a team, or
+they may simply go to every meeting. :func:`~nx_backbone.statistically_validated_hypergraph` keeps hyperedges
 that **recur** more often than expected if their nodes met at random, each as active
 as it is (Musciotto, Battiston & Mantegna, 2021). The data must therefore contain
 repeated interactions, or integer ``weights`` that count them. If each group appears only
@@ -229,8 +230,8 @@ hyperedges works about as well.
 Other formats and libraries
 ---------------------------
 
-Convert a hypergraph to its incidence bipartite graph to reuse the projection
-backbones (:doc:`bipartite_backbone`) such as SDSM and FDSM::
+A hypergraph is also a two-mode network: people on one side, meetings on the other. Convert it to use the projection
+backbones of :doc:`bipartite_backbone`, such as SDSM and FDSM::
 
     B, nodes = nb.hypergraph_to_bipartite(H)
     scored = nb.sdsm(B, agent_nodes=nodes)
