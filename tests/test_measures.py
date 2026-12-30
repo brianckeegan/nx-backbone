@@ -54,6 +54,23 @@ def test_fractions_count_only_what_both_graphs_have():
     assert nb.edge_fraction(M, kept) == pytest.approx(2 / 3)
     assert nb.edge_fraction(M, nx.Graph([(0, 1), (0, 2)])) == pytest.approx(1 / 3)
 
+    parallel = nx.MultiGraph([(0, 1), (0, 1), (0, 1)])
+    assert nb.edge_fraction(nx.path_graph(3), parallel) == 0.5  # it was 1.5
+
+
+def test_directed_and_undirected_graphs_are_not_compared():
+    """The fraction was 2.0 for all edges in both directions."""
+    G = nx.cycle_graph(4)
+    pairs = [(G, G.to_directed()), (G.to_directed(), G)]
+    for original, backbone in pairs:
+        for compare in (nb.edge_fraction, nb.weight_fraction, nb.graph_difference):
+            with pytest.raises(nx.NetworkXError, match="cannot be matched"):
+                compare(original, backbone)
+        with pytest.raises(nx.NetworkXError, match="cannot be matched"):
+            nb.describe_backbone(
+                "disparity_filter", original=original, backbone=backbone
+            )
+
 
 def test_ks_identical_graphs_is_zero(weighted_triangle):
     assert ks_degree(nx.complete_graph(5), nx.complete_graph(5)) == 0.0
