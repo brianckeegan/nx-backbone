@@ -404,6 +404,13 @@ REFERENCES = _refs(
         doi="10.1137/080734029",
     ),
     Reference(
+        "batson2009", "inproceedings",
+        ("Batson, J. D.", "Spielman, D. A.", "Srivastava, N."), 2009,
+        "Twice-Ramanujan sparsifiers",
+        "Proceedings of the 41st Annual ACM Symposium on Theory of Computing",
+        pages="255--262", doi="10.1145/1536414.1536451",
+    ),
+    Reference(
         "ollivier2009", "article", ("Ollivier, Y.",), 2009,
         "Ricci curvature of Markov chains on metric spaces",
         "Journal of Functional Analysis", "256", "3", "810--864",
@@ -1070,6 +1077,13 @@ METHODS = {
         "expectation",
         ("spielman2011",),
     ),
+    "spectral_sparsifier": Method(
+        "deterministic spectral sparsification",
+        "which adds edges one at a time, each with a new weight, so that the graph "
+        "Laplacian of the backbone stays within fixed factors of that of the "
+        "network",
+        ("batson2009",),
+    ),
     "adaptive_flow_backbone": Method(
         "the adaptive flow backbone",
         "which finds the network of edges that carries flow between every "
@@ -1483,6 +1497,7 @@ SCORE_KEYS = {
     "doubly_stochastic_filter": "ds_keep",
     "local_scaling_backbone": "local_scale_keep",
     "effective_resistance_sparsifier": "resistance_keep",
+    "spectral_sparsifier": "spectral_keep",
     "adaptive_flow_backbone": "adaptive_flow_keep",
     "edge_collapse_backbone": "edge_collapse_keep",
     "hodge_decomposition": "hodge_keep",

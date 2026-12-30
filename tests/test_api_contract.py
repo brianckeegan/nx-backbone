@@ -194,6 +194,8 @@ REGISTRY = [
          {"effective_resistance": NONNEG, "resistance_leverage": P,
           "resistance_weight": NONNEG}, keep=("resistance_keep",),
          kwargs={"seed": 1}, label_ties=True, bad_weights=POSITIVE_BAD),
+    Spec(nb.spectral_sparsifier, W, {"spectral_weight": NONNEG},
+         keep=("spectral_keep",), label_ties=True, bad_weights=POSITIVE_BAD),
     Spec(nb.adaptive_flow_backbone, W, {"flow_conductivity": P},
          keep=("adaptive_flow_keep",), bad_weights=POSITIVE_BAD),
     Spec(nb.edge_collapse_backbone, W, keep=("edge_collapse_keep",),

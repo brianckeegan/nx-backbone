@@ -58,6 +58,10 @@ Unreleased
 Added
 ~~~~~
 
+- :func:`~nx_backbone.spectral_sparsifier` chooses a few edges and gives them new weights, so that
+  every cut stays within a known factor. It needs far fewer edges than the random draws of
+  :func:`~nx_backbone.effective_resistance_sparsifier`, but is slow: 42 seconds for 500 nodes
+  (#469).
 - :func:`~nx_backbone.matching_coarsening` makes a network smaller by merging neighbors, pair by
   pair, until it has the number of nodes that you ask for. Three scores decide which neighbors
   come first, and a limit on the size of groups keeps one of them from absorbing the rest (#463).

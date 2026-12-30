@@ -101,6 +101,7 @@ result.
    :func:`~nx_backbone.triangulated_maximally_filtered_graph`, "``tmfg_keep``", 
    :func:`~nx_backbone.adaptive_flow_backbone`, "``adaptive_flow_keep``", "``flow_conductivity``, higher if the edge carries more flow"
    :func:`~nx_backbone.effective_resistance_sparsifier`, "``resistance_keep``", "``resistance_weight``, the **new weight to use from here on**; ``effective_resistance``, ``resistance_leverage``"
+   :func:`~nx_backbone.spectral_sparsifier`, "``spectral_keep``", "``spectral_weight``, the **new weight to use from here on**; graph attribute ``spectral_error``, the largest relative change that a cut can have"
    :func:`~nx_backbone.edge_collapse_backbone`, "``edge_collapse_keep``", "``edge_collapse_weight`` with ``persistent=True``: the largest weight threshold at which the edge is needed"
    :func:`~nx_backbone.hodge_decomposition`, "``hodge_keep``", "``hodge_share`` of the chosen part; the flows ``hodge_flow``, ``hodge_gradient``, ``hodge_curl``, ``hodge_harmonic``; node attribute ``hodge_potential``, the position in the hierarchy; graph attributes ``hodge_gradient_share``, ``hodge_curl_share`` and ``hodge_harmonic_share``"
    :func:`~nx_backbone.lspar`, "``sparsify_keep``", "``sparsify_score``, lower if more important; the same for :func:`~nx_backbone.local_degree` and :func:`~nx_backbone.sparsify`"

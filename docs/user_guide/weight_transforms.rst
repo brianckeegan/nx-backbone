@@ -216,6 +216,11 @@ not after a logarithm. The last methods depend on the unit. A test checks every 
      - Weights are conductances: a factor :math:`c` divides the resistances
        and multiplies the new weights by :math:`c`.  The leverages and, for a
        given seed, the kept edges stay the same.
+   * - :func:`~nx_backbone.spectral_sparsifier`
+     - no
+     - no
+     - Weights are conductances: a factor :math:`c` multiplies the new weights
+       by :math:`c`.  The kept edges and the error stay the same.
    * - :func:`~nx_backbone.hodge_decomposition`
      - no
      - no

@@ -336,6 +336,10 @@ simply keeping the heaviest edges. If particular edges must stay, no method does
        weights**, stored in ``"resistance_weight"``: with the old ones,
        cuts, totals and node strengths come out too small. It draws edges at random, so set ``seed``. A sparse
        network has too few edges to spare.
+   * - Cuts, with as few edges as possible, in a network of up to about 500 nodes
+     - :func:`~nx_backbone.spectral_sparsifier`. It chooses the edges one by one, says how
+       far off a cut can be, and never lets the network fall apart. **Use its new
+       weights** as well, stored in ``"spectral_weight"``.
    * - Components, and the holes around empty regions
      - :func:`~nx_backbone.edge_collapse_backbone`. Every dense group shrinks to
        almost a tree, so do not use it before community detection.
@@ -517,6 +521,7 @@ the argument ``sides=`` there. :ref:`two-mode-which-methods` goes through all of
    :func:`~nx_backbone.triangulated_maximally_filtered_graph`, "strong triangles, planar", any, no, no
    :func:`~nx_backbone.adaptive_flow_backbone`, "transport between all pairs", any, no, yes
    :func:`~nx_backbone.effective_resistance_sparsifier`, "cuts, with new weights", any, no, no
+   :func:`~nx_backbone.spectral_sparsifier`, "cuts, with new weights and a known error", any, no, yes
    :func:`~nx_backbone.edge_collapse_backbone`, "components and holes", order, no, yes
    :func:`~nx_backbone.hodge_decomposition`, "hierarchy or circulation", any, only, no
 
