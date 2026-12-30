@@ -94,8 +94,23 @@ def node_fraction(original: nx.Graph, backbone: nx.Graph) -> float:
     return len(shared) / len(orig_nodes_with_edges)
 
 
+def _check_same_direction(original, backbone):
+    """Refuse to match the edges of a directed graph with those of an undirected one."""
+    if original.is_directed() != backbone.is_directed():
+        a, b = (
+            "directed" if G.is_directed() else "undirected"
+            for G in (original, backbone)
+        )
+        raise nx.NetworkXError(
+            f"The original graph is {a} and the backbone is {b}, so their edges "
+            "cannot be matched. Convert one of them, for example with "
+            "G.to_undirected()."
+        )
+
+
 def _shared_edges(original, backbone):
     """The edges ``(u, v, data)`` of *backbone* that *original* also has."""
+    _check_same_direction(original, backbone)
     if original.is_multigraph() and backbone.is_multigraph():
         for u, v, key, data in backbone.edges(keys=True, data=True):
             if original.has_edge(u, v, key):
@@ -124,6 +139,11 @@ def edge_fraction(original: nx.Graph, backbone: nx.Graph) -> float:
     fraction : float
         Fraction in [0, 1].  Returns 0.0 if *original* has no edges.
 
+    Raises
+    ------
+    networkx.NetworkXError
+        If one graph is directed and the other is not.
+
     See Also
     --------
     weight_fraction : The share of weight kept.
@@ -139,9 +159,12 @@ def edge_fraction(original: nx.Graph, backbone: nx.Graph) -> float:
     >>> 0.0 < edge_fraction(G, H) < 1.0
     True
     """
+    if backbone.is_multigraph() and not original.is_multigraph():
+        # Parallel edges of the backbone are one edge of the original.
+        backbone = (nx.DiGraph if backbone.is_directed() else nx.Graph)(backbone)
+    shared = sum(1 for _ in _shared_edges(original, backbone))
     if original.number_of_edges() == 0:
         return 0.0
-    shared = sum(1 for _ in _shared_edges(original, backbone))
     return shared / original.number_of_edges()
 
 
@@ -188,7 +211,8 @@ def weight_fraction(
     Raises
     ------
     NetworkXError
-        If an edge has no *weight* attribute.
+        If an edge has no *weight* attribute, or if one graph is directed and the
+        other is not.
 
     See Also
     --------
@@ -210,6 +234,7 @@ def weight_fraction(
     >>> 0.0 < weight_fraction(G, H) <= 1.0
     True
     """
+    _check_same_direction(original, backbone)
     total_orig = sum(
         _edge_weights(original.edges(data=True), weight, "weight_fraction")
     )
