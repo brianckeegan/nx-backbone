@@ -4435,7 +4435,11 @@ def transitivity_filter(
     from all trials are pooled, as in [1]_.  With :math:`m` agents of degree
     :math:`k_i` the p-value is :math:`(1 + x) / (1 + m \cdot trials)`, where
     :math:`x` counts the random values that are at least :math:`C_i`.  Agents
-    with one artifact always score 0, and their p-value is 1.
+    with one artifact always score 0, and their p-value is 1.  So no p-value is
+    below :math:`1 / (1 + m \cdot trials)`, for the largest :math:`m`.  This number
+    is in ``H.graph["transitivity_pvalue_floor"]``, and
+    :func:`~nx_backbone.threshold_filter` warns if nothing can pass a correction
+    for multiple tests because of it.
 
     **Differences from the paper.**  [1]_ keeps an agent if :math:`C_i`
     exceeds a percentile of the random values, such as the 95th.  That is a
@@ -4552,6 +4556,8 @@ def transitivity_filter(
         H.nodes[agent]["transitivity_pvalue"] = p_of[agent]
     for u, v, data in H.edges(data=True):
         data["transitivity_pvalue"] = p_of[u if u in p_of else v]
+    # So that threshold_filter can warn if no p-value passes a correction.
+    H.graph["transitivity_pvalue_floor"] = 1 / (1 + trials * int(size.max(initial=1)))
     return H
 
 
