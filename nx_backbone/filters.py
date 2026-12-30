@@ -1005,7 +1005,8 @@ def fraction_filter(
         If *fraction* is not in (0, 1] or *filter_on* is invalid.
     NetworkXError
         If *G* has edges (or nodes, with ``filter_on="nodes"``) and none of
-        them has the attribute *score*, as when the name is misspelled.
+        them has the attribute *score*, as when the name is misspelled, or if a
+        score is not a number.
 
     See Also
     --------
@@ -1026,12 +1027,20 @@ def fraction_filter(
     if not 0 < fraction <= 1:
         raise ValueError("fraction must be in (0, 1]")
 
-    sign = 1 if ascending else -1
+    def rank(data):
+        val = data[score]
+        try:
+            return float(val) if isinstance(val, str | bytes) else python_number(val)
+        except ValueError:
+            raise nx.NetworkXError(
+                f"fraction_filter: the {score!r} score {val!r} is not a number"
+            ) from None
+
     if filter_on == "edges":
         _require_score(G, score)
         scored = [e for e in _edge_iter(G) if _is_score(e[3].get(score))]
-        # A stable sort on the signed score keeps input order among ties.
-        scored.sort(key=lambda e: sign * e[3][score])
+        # A stable sort keeps input order among ties, also in reverse.
+        scored.sort(key=lambda e: rank(e[3]), reverse=not ascending)
         n_keep = _n_to_keep(len(scored), fraction)
         H = _empty_like(G)
         for u, v, key, data in scored[:n_keep]:
@@ -1043,7 +1052,7 @@ def fraction_filter(
         scored = [
             node for node, data in G.nodes(data=True) if _is_score(data.get(score))
         ]
-        scored.sort(key=lambda node: sign * G.nodes[node][score])
+        scored.sort(key=lambda node: rank(G.nodes[node]), reverse=not ascending)
         n_keep = _n_to_keep(len(scored), fraction)
         return G.subgraph(scored[:n_keep]).copy()
 
