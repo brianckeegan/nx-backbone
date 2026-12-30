@@ -20,4 +20,6 @@ chance.
 .. autofunction:: reconstruction_coarsening
 .. autofunction:: kron_reduction
 
+.. autofunction:: matching_coarsening
+
 .. autofunction:: uncoarsen

@@ -58,6 +58,9 @@ Unreleased
 Added
 ~~~~~
 
+- :func:`~nx_backbone.matching_coarsening` makes a network smaller by merging neighbors, pair by
+  pair, until it has the number of nodes that you ask for. Three scores decide which neighbors
+  come first, and a limit on the size of groups keeps one of them from absorbing the rest (#463).
 - :func:`~nx_backbone.reconstruction_coarsening` merges nodes with similar edges until a given
   number of nodes is left. It finds roles, such as suppliers and customers, whose nodes need no
   edges to each other (#468).

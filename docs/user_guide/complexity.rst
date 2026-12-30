@@ -629,6 +629,10 @@ Coarsening
      - ``O(r^3 + r^2 k + r k^2)``
      - ``O(r^2 + k^2)``
      - For r connected removed nodes with k kept neighbors. A sparse factorization is much faster for sparse networks. k^2 is the size of a complete result.
+   * - ``matching_coarsening``
+     - ``O(L m log m)``
+     - ``O(n + m)``
+     - L is the number of passes, about log2(n / n_nodes), and more with large hubs.
    * - ``uncoarsen``
      - ``O(n)``
      - ``O(n)``
