@@ -1,8 +1,17 @@
 Statistical Backbone Extraction
 ===============================
 
-This page shows the calls for each statistical method, grouped by the question
-the method answers. Which one to use is the topic of
+In *Les Misérables*, Jean Valjean and Cosette appear together 31 times, and many other pairs of
+characters only once. Whether 31 is a lot depends on what you compare it with. Valjean appears
+everywhere, so perhaps he appears often with everyone.
+
+A statistical method makes the comparison explicit. It describes a network in which nothing
+interesting happens, the :term:`null model`, and asks how often chance alone would give an edge as heavy
+as the one you see. The answer is a :term:`p-value`, and the backbone consists of the edges
+whose p-value is small. The methods on this page differ in what "nothing interesting" means, so they
+are grouped by the question that each answers.
+
+This page shows the calls. Which method to use is the topic of
 :ref:`Choosing a statistical method <choosing-statistical>`: start with the
 disparity filter unless a section there says otherwise.
 
@@ -32,9 +41,10 @@ Setup
 Is an edge a large share of a node's weight?
 --------------------------------------------
 
-These tests look at the edges of one node at a time, so they work on sparse
-networks as they are. Each edge is tested from both ends, and the smaller p-value
-counts.
+These tests look at the edges of one node at a time, so they work on sparse networks as they are. An
+edge has two ends, and may be important for one of them only: a village needs its road to
+the city more than the city needs the road to the village. So each edge is tested from both ends, and
+the smaller p-value counts.
 
 Disparity filter
 ~~~~~~~~~~~~~~~~
@@ -44,7 +54,13 @@ How the method decides, on a small example:
 .. method-steps:: share
 
 The disparity filter (Serrano et al., 2009) tests whether an edge takes a larger share
-of a node's strength than a random split of that strength would give it::
+of a node's strength than a random split of that strength would give it.
+
+Take Valjean and Cosette. Valjean has 36 edges with a total weight of 158, so a typical edge of his has a
+weight of about 4.4. The edge to Cosette has 31, a share of 31/158, or 20%. If you broke a stick at
+random into 36 pieces, the probability that a given piece is at least 20% of the stick would be
+(1 - 31/158)\ :sup:`35`, or about 0.0005. From Cosette's end, with 11 edges and a total of 68, the same
+calculation gives 0.0023. The smaller of the two counts, so the p-value of the edge is 0.0005::
 
     H = nb.disparity_filter(G)
 
@@ -56,18 +72,20 @@ of a node's strength than a random split of that strength would give it::
     backbone = nb.threshold_filter(H, "disparity_pvalue", 0.05)
     print(f"Disparity backbone: {backbone.number_of_edges()} edges")
 
-The distribution of all p-values shows how many edges another threshold would keep:
+The figure shows the p-values of all edges. Move the threshold along the horizontal axis to see how many
+edges another choice would keep:
 
 .. page-figure:: statistical_backbone/pvalues
 
 Pólya filter
 ~~~~~~~~~~~~
 
-The Pólya filter (Marcaccioli & Livan, 2019) is the version for counts. Every unit
-of weight placed on an edge makes the next unit more likely to land there too, and
-the parameter ``a`` sets how strongly, so how uneven the weights may be before an
-edge stands out. With the default ``a=None`` it is fitted to the network and
-stored in ``H.graph["polya_a"]``::
+In many networks, weight attracts weight: two characters who have met three times are likely to meet
+again. The Pólya filter (Marcaccioli & Livan, 2019) builds this into the null model for counts. Think of an
+urn with one ball for each edge of a node. Whenever you draw a ball, you put it back together with more of
+the same kind, so an edge that was drawn once is more likely to be drawn again. The parameter ``a`` says
+how many you add. The larger it is, the more uneven the weights may be before an edge stands out. With the
+default ``a=None`` it is fitted to the network and stored in ``H.graph["polya_a"]``::
 
     H = nb.polya_filter(G)
     backbone = nb.threshold_filter(H, "polya_pvalue", 0.05)
@@ -81,9 +99,10 @@ sparser backbones.
 LANS filter
 ~~~~~~~~~~~
 
-Locally Adaptive Network Sparsification (Foti et al., 2011) uses only the order of each
-node's weights, so it assumes no distribution. But every node's heaviest edge has a
-p-value of 0 and is kept, whether or not it means anything::
+Both filters above assume a shape for the distribution of the weights. Locally Adaptive Network
+Sparsification (Foti et al., 2011) assumes none, because it uses only the order of each node's weights: an edge
+passes if few other edges of the node are as heavy. This has a price. Every node has a heaviest edge, and
+that edge always gets a p-value of 0 and is kept, whether or not it means anything::
 
     H = nb.lans_filter(G)
     backbone = nb.threshold_filter(H, "lans_pvalue", 0.05)
@@ -92,8 +111,12 @@ p-value of 0 and is kept, whether or not it means anything::
 Do two nodes interact more than their activity explains?
 --------------------------------------------------------
 
-These tests read weights as counts of events and give the probability of a weight over
-all pairs of nodes, so the correction must count every pair as a test, not only the
+The tests so far looked at one node at a time. These look at both ends together. Valjean's strength is 158
+and Cosette's is 68, of a total weight of 820. If every meeting picked its two characters at random, busy
+characters more often, the two would meet about 158 × 68 / (2 × 820) = 6.6 times. They met 31 times.
+
+Such a test reads weights as counts of events. It also gives a probability for every pair of nodes, including
+those that never met, so the correction must count every pair as a test, not only the
 edges (:ref:`choosing-sparse` explains why)::
 
     n = G.number_of_nodes()
@@ -133,11 +156,12 @@ at random, in proportion to their strengths::
 Noise-corrected filter
 ~~~~~~~~~~~~~~~~~~~~~~
 
-The noise-corrected backbone (Coscia & Neffke, 2017) adds the size of the effect.
-``nc_score`` is the *lift* (observed over expected weight) mapped to ``(-1, 1)``: 0
-means exactly as expected, positive means stronger. ``nc_sdev`` is its standard
-deviation under a Bayesian model of noisy counts. ``nc_pvalue`` is the exact
-binomial p-value of the null model::
+A small p-value says that an edge is unusual, but not how strong it is. The noise-corrected backbone
+(Coscia & Neffke, 2017) adds the size of the effect. ``nc_score`` is the *lift*, the observed weight divided
+by the expected one, mapped to ``(-1, 1)``: 0 means exactly as expected, and positive means stronger. For
+Valjean and Cosette, 31 instead of 6.6 gives a score of 0.65. ``nc_sdev`` is the standard deviation of the
+score under a Bayesian model of noisy counts, and ``nc_pvalue`` is the exact binomial p-value of the null
+model::
 
     H = nb.noise_corrected_filter(G)
 
@@ -163,9 +187,10 @@ the two attributes yourself, or use its p-value::
 Hypergeometric filter
 ~~~~~~~~~~~~~~~~~~~~~
 
-The hypergeometric filter (Casiraghi et al., 2017) takes **known groups** of nodes
-into account. With ``groups=`` an edge is significant only if it is heavier than
-its endpoints' strengths *and* the total weight between their groups explain::
+People in the same club meet more often than people in different clubs. If you already know the clubs, an edge
+inside one of them is no discovery. The hypergeometric filter (Casiraghi et al., 2017) takes such **known
+groups** into account. With ``groups=``, an edge is significant only if it is heavier than its endpoints'
+strengths *and* the total weight between their groups explain::
 
     K = nx.karate_club_graph()
     H = nb.hypergeometric_filter(K, groups="club")
@@ -182,11 +207,11 @@ reason to prefer it.
 Covariate filter
 ~~~~~~~~~~~~~~~~
 
-Edges can also be expected for reasons that you can measure: two towns trade
-because they are close.  :func:`~nx_backbone.covariate_filter` adds such
-covariates to the null model.  Each needs a value for **every** pair of nodes,
-not only for the edges, so pass a function of two nodes or a complete table. In this
-example every pair is linked, so correcting over the edges corrects over all pairs::
+Edges can also be expected for reasons that you can measure: two towns trade because they are close.
+:func:`~nx_backbone.covariate_filter` adds such covariates to the null model, so that what is left is the trade
+that the distance does *not* explain. A covariate needs a value for **every** pair of nodes, not only for the
+edges, so pass a function of two nodes or a complete table. In this example every pair is linked, so
+correcting over the edges corrects over all pairs::
 
     towns = nx.random_geometric_graph(30, radius=2, seed=1)  # every pair
     pos = nx.get_node_attributes(towns, "pos")
@@ -206,9 +231,10 @@ the marginal likelihood filter.
 ECM filter
 ~~~~~~~~~~
 
-The Enhanced Configuration Model (Gemmetto et al., 2017) keeps the degrees as well
-as the strengths, so it does not mistake few but heavy edges for an effect. It
-takes longer to compute than the filters without covariates, and its p-values suffer most from sparsity::
+A character with 20 co-appearances can have spread them over 20 others or over two. In the second case both
+edges are heavy, but only because there are so few of them. The Enhanced Configuration Model (Gemmetto et al.,
+2017) keeps the degrees as well as the strengths, so it does not mistake few but heavy edges for an effect.
+It takes longer to compute than the filters without covariates, and its p-values suffer most from sparsity::
 
     H = nb.ecm_filter(G)
     backbone = nb.threshold_filter(H, "ecm_pvalue", 0.05, mtc="bh", n_tests=pairs)
@@ -221,9 +247,9 @@ find.
 Is a weight extreme for this network?
 -------------------------------------
 
-The GloSS filter (Radicchi, Ramasco & Fortunato, 2011) keeps the edges as they are
-and draws every weight from all the weights in the network, given the degrees and
-strengths of the two nodes::
+The tests above also move edges around. The GloSS filter (Radicchi, Ramasco & Fortunato, 2011) leaves every
+edge where it is and only shuffles the weights: it draws each one from all the weights in the network, given
+the degrees and strengths of the two nodes::
 
     H = nb.gloss_filter(G)
     backbone = nb.threshold_filter(H, "gloss_pvalue", 0.05)
@@ -234,7 +260,8 @@ It is the most conservative method here: on Les Misérables it keeps 3 edges.
 Is a flow returned?
 -------------------
 
-:func:`~nx_backbone.direction_filter` is for directed counts. It takes the total weight
+Ann writes 36 letters to Ben and gets 4 back. That may be lopsided, or Ann may simply write a lot of letters.
+:func:`~nx_backbone.direction_filter` tells the two cases apart, for directed counts. It takes the total weight
 of a pair as given and tests whether one direction has more of it than the two nodes'
 overall roles, as senders and receivers, explain::
 
@@ -253,33 +280,32 @@ of a small group.
 How many edges does each node need?
 -----------------------------------
 
-The next two methods have no significance level. They choose the number of edges
-from the weights. :doc:`/auto_examples/backbone_size/plot_backbone_size` compares
-this with a significance level, a fixed share and a connectivity cutoff.
+All methods so far need a significance level, and you have to defend the one that you picked. The next two
+need none. They choose the number of edges from the weights themselves.
+:doc:`/auto_examples/backbone_size/plot_backbone_size` compares this with a significance level, a fixed
+share and a connectivity cutoff.
 
 Multiple linkage analysis
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Multiple linkage analysis (Van Nuffel, 2007) decides how many of each
-node's edges are *dominant*.  It sorts the node's edge weights in decreasing
-order, normalizes them to shares, and compares that profile with ideal
-distributions: one edge with all the weight, two equal edges, three equal
-edges, and so on.  The fit is the coefficient of determination (the squared
-correlation), with zero shares for the nodes it has no edge to, as in Van
-Nuffel, Derudder & Witlox (2010).  The node keeps the edges of the
-best-fitting ideal distribution, and ``mla_rank`` records how many that is.  A
-node with one overwhelming edge keeps one; a node whose weight is spread
-evenly keeps all of them::
+A commuter town may depend on one city, another one on three. Multiple linkage analysis (Van Nuffel, 2007)
+decides for each node how many of its edges are *dominant*. It sorts the weights of the node's edges, turns
+them into shares, and compares them with a series of ideal nodes: one with all its weight on one edge, one with
+two equal edges, one with three equal edges, and so on. The node keeps as many edges as the ideal node that it
+resembles most, and ``mla_rank`` records how many that is. So a node with one overwhelming edge keeps one, and
+a node whose weight is spread evenly keeps all of them::
 
     H = nb.multiple_linkage_analysis(G)
     backbone = nb.boolean_filter(H, "mla_keep")
     print(f"MLA backbone: {backbone.number_of_edges()} edges")
     print("Dominant edges of Valjean:", H.nodes["Valjean"]["mla_rank"])
 
-Directed graphs use each node's out-links.  In an undirected graph an edge is
-kept when it is dominant for *either* endpoint, so every node keeps at least
-its strongest edge.  ``deviation="profile"`` (squared deviation over the whole
-profile) and ``deviation="weaver"`` (Weaver's variance over the candidate
+Directed graphs use the edges that leave a node. In an undirected graph an edge is kept when it is dominant for
+*either* endpoint, so every node keeps at least its strongest edge.
+
+The resemblance is measured by the squared correlation of the two series of shares, with zeros for the
+nodes to which there is no edge, as in Van Nuffel, Derudder & Witlox (2010). ``deviation="profile"`` (squared
+deviation over the whole series) and ``deviation="weaver"`` (Weaver's variance over the candidate
 edges) are alternative fit measures; on this graph Weaver's keeps the most
 edges::
 
@@ -295,10 +321,11 @@ How the method decides, on a small example:
 
 .. method-steps:: description
 
-The minimum description length (MDL) backbone (Kirkley, 2025) splits
-each node's edges into a backbone and the rest, describes the weights of the two
-parts by separate geometric distributions, and keeps the split that takes the
-fewest bits to write down::
+Suppose you had to send the weights of a node's edges to someone in as few bits as possible. If a few edges are
+heavy and the rest are light, it is cheaper to say which ones are heavy and then describe the two groups
+separately. If all weights look alike, the split does not pay. The minimum description length (MDL) backbone
+(Kirkley, 2025) uses this as its rule: for each node it finds the split that takes the fewest bits, with a
+geometric distribution for each group, and keeps the heavy group::
 
     H = nb.mdl_backbone(G)
     backbone = nb.boolean_filter(H, "mdl_keep")
@@ -366,11 +393,13 @@ because the methods test different things.
 Multiple-testing correction
 ---------------------------
 
-A statistical backbone tests every edge, so some pass by chance. Pass ``mtc`` to
+Test 254 edges at 0.05, and about 13 will pass even if there is nothing to find. A correction for multiple
+tests takes this into account. Pass ``mtc`` to
 :func:`~nx_backbone.threshold_filter`: ``"bonferroni"``, ``"holm"``,
 ``"hochberg"``, ``"bh"``/``"fdr"`` (Benjamini-Hochberg) or ``"by"``
 (Benjamini-Yekutieli), as in R's ``p.adjust``
-(:func:`~nx_backbone.adjust_pvalues` gives the corrected values)::
+(:func:`~nx_backbone.adjust_pvalues` gives the corrected values).
+:doc:`validating_backbones` explains how to choose between them::
 
     scored = nb.disparity_filter(G)
 

@@ -1,17 +1,18 @@
 Tutorials
 =========
 
-The *narrative tutorials* explain why a method behaves as it does, with figures. The
-*how-to pages* show the calls, method by method. The figures and numbers of the
-narrative ones are computed when the documentation is built.
+There are two kinds of tutorials. The *narrative tutorials* follow one network from a question to an
+answer, with figures, and explain why a method behaves as it does. Read them to learn. The *how-to
+pages* are shorter and show the calls, method by method. Use them when you know what you want
+to do. All figures and numbers in the narrative tutorials are computed when the documentation is
+built, so your own computer should give the same ones.
 
 Start here
 ----------
 
-After the :doc:`../quickstart`, read these two in order. The first is short: flow charts
-of the whole way, and one network that follows them. The second is a case study that takes
-two weighted networks from a tangled drawing to a reported backbone and explains why each
-step is needed.
+After the :doc:`../quickstart`, read these two in order. The first is short: flow charts of the whole
+way, and one network that follows them. The second takes two weighted networks from a tangled drawing
+to a reported backbone, and explains why each step is needed.
 
 .. toctree::
    :maxdepth: 1
@@ -22,7 +23,8 @@ step is needed.
 Which backbone?
 ---------------
 
-Questions to settle before you choose a method:
+Two decisions come before the choice of a method: how many edges to keep, and which property of
+the network has to survive.
 
 .. toctree::
    :maxdepth: 1

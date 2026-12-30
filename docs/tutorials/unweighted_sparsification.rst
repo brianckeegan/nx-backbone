@@ -1,8 +1,12 @@
 Unweighted Graph Sparsification
 ================================
 
-If your network has no weights, or you do not trust them, use the methods of
-:mod:`~nx_backbone.unweighted`. They choose edges from the shape of the network alone.
+Many networks only say *whether* two nodes are linked: friendships on a website, references between papers. There is no weight
+to test, and a backbone has to come from the shape of the network alone. The methods of :mod:`~nx_backbone.unweighted` do
+this. They are also useful if your network has weights that you do not trust.
+
+Their main idea is simple. Give every edge a score, then let every node keep its best edges. This is more careful than one
+cutoff for the whole network, which could leave whole regions without edges.
 
 .. seealso::
 
@@ -27,18 +31,19 @@ Setup
 The sparsify pipeline
 ---------------------
 
-The :func:`~nx_backbone.sparsify` function implements a four-step pipeline:
+:func:`~nx_backbone.sparsify` works in four steps, and has an argument for each:
 
-1. **Score**: Assign a score to each edge based on a chosen metric
-2. **Normalize**: Optionally rank-transform scores within each node's neighborhood
-3. **Filter**: Select edges based on the normalized scores
-4. **Connect** (optional): Add the union of all minimum spanning trees of the
-   edge-score graph (lower score = more important) to ensure connectivity
+1. **Score** (``escore``): Give each edge a score, for example how many neighbors its two ends share.
+2. **Normalize** (``normalize``): Replace the scores by ranks among the edges of each node, so that a node with low
+   scores everywhere still has a best edge.
+3. **Filter** (``filter`` and ``s``): Keep the best-ranked edges of each node.
+4. **Connect** (``umst``, optional): Add the edges that are needed to keep the network connected.
 
 Edge scoring methods
 ^^^^^^^^^^^^^^^^^^^^
 
-The ``escore`` parameter controls how edges are scored:
+The score decides what the backbone shows. Shared neighbors (``"jaccard"``, ``"triangles"``) favor edges inside groups, and
+``"degree"`` favors edges to hubs:
 
 - ``"jaccard"``: Jaccard similarity of endpoint neighborhoods (default)
 - ``"degree"``: Degree of the neighbor (each endpoint scores the edge by the
@@ -67,10 +72,10 @@ The ``escore`` parameter controls how edges are scored:
 Any other score
 ^^^^^^^^^^^^^^^
 
-``weight=`` ranks the edges by an edge attribute instead: the weights, or the score of
+You are not limited to these scores. ``weight=`` ranks the edges by an edge attribute instead: the weights, or the score of
 another function. Larger must mean more important. This keeps the ``ceil(d**0.5)`` heaviest
-edges of each node with ``d`` neighbors, so nodes with many neighbors keep more edges than
-with :func:`~nx_backbone.strongest_n_ties`::
+edges of each node with ``d`` neighbors: 2 of 4, 4 of 16, 6 of 36. Nodes with many neighbors keep more edges than
+with :func:`~nx_backbone.strongest_n_ties`, but a smaller share of them::
 
     # Rank by the edge weights
     scored_weight = nb.sparsify(G_full, weight="weight", s=0.5)
@@ -86,7 +91,8 @@ with :func:`~nx_backbone.strongest_n_ties`::
 Normalization
 ^^^^^^^^^^^^^
 
-The ``normalize`` parameter controls normalization:
+Ranks make nodes comparable. In a dense group all scores are high, and in a sparse region all are low; a rank only says
+how an edge compares with the others of the same node:
 
 - ``"rank"``: Rank-transform scores within each node's neighborhood (default)
 - ``None``: Skip normalization
@@ -107,8 +113,8 @@ The ``filter`` parameter controls how edges are selected:
   node's degree and ``s`` controls sparsity (default)
 - ``"threshold"``: Keep edges with score >= ``s``
 
-The ``s`` parameter controls the level of sparsification. For degree filtering,
-lower values produce sparser backbones::
+``s`` sets how strict the filter is. For ``"degree"``, a node with 16 neighbors keeps 3 of them at ``s=0.3``, 4 at 0.5, and 7 at
+0.7. The number is an exponent and not a share, so it cuts nodes with many neighbors the most::
 
     # More aggressive (sparser)
     sparse = nb.boolean_filter(nb.sparsify(G, s=0.3), "sparsify_keep")
@@ -126,10 +132,10 @@ including the wrappers and the UMST option described below:
 UMST connectivity guarantee
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Set ``umst=True`` to add the union of all minimum spanning trees of the edge
-scores (every edge that belongs to *some* minimum spanning tree, so ties do
-not make the result depend on node order), guaranteeing
-that the backbone is connected (if the original graph is connected)::
+Even if every node keeps an edge, the network can fall apart into groups that are not joined to each other. With
+``umst=True``, the function also adds the edges of the spanning trees that prefer the highest scores, so a connected network
+stays connected. It takes the union of *all* such trees (UMST stands for union of minimum spanning trees), so edges with equal
+scores do not make the result depend on the order of the nodes::
 
     backbone = nb.boolean_filter(nb.sparsify(G, s=0.3, umst=True), "sparsify_keep")
     print(f"Connected: {nx.is_connected(backbone)}")
@@ -137,7 +143,7 @@ that the backbone is connected (if the original graph is connected)::
 Convenience wrappers
 --------------------
 
-Two pre-configured wrappers are available:
+Two combinations are known from the literature under their own names, and have a function each:
 
 **LSpar** (Satuluri et al., 2011): Uses Jaccard scoring, rank normalization,
 and degree filtering::

@@ -1,18 +1,18 @@
 Networks to Practice On
 =======================
 
-Fifteen networks ship with the package, so that you can try a method, or compare several,
-on more than *Les Misérables*. :doc:`network_benchmark` runs 16 methods on all of them, and
-:doc:`network_drawings` shows what five methods keep. The networks load without an internet connection:
+To learn what a method does, run it on data that you can interpret. Fifteen networks ship with the
+package for this purpose: airports, senators, sonnets, neurons and others. They load without an
+internet connection:
 
 >>> import nx_backbone as nb
 >>> G = nb.load_dataset("us_airports")
 >>> G.number_of_nodes(), G.number_of_edges()
 (500, 4140)
 
-:func:`~nx_backbone.load_dataset` returns a graph with ``"weight"`` on every edge. The
-two hypergraphs have a loader of their own, :func:`~nx_backbone.load_hypergraph`, which
-returns the groups and how often each occurs:
+Every edge has a ``"weight"``, so you can pass the graph to a method right away. Two of the
+networks are hypergraphs, in which an edge can join more than two nodes. They have a loader of
+their own, :func:`~nx_backbone.load_hypergraph`, which returns the groups and how often each occurs:
 
 >>> emails, counts = nb.load_hypergraph("enron_emails")
 
@@ -22,11 +22,39 @@ The edits of Wikipedia also come with their dates, from :func:`~nx_backbone.load
 >>> edits.number_of_edges()
 24744
 
-:func:`~nx_backbone.dataset_info` says what the weights measure, where the data come
-from and what was changed. ``G.graph`` holds the same record.
+Before you interpret a backbone, find out what its weights measure. ``G.graph`` tells you, along with
+the source of the data and what was changed. :func:`~nx_backbone.dataset_info` has the same record for
+all networks:
 
 >>> G.graph["weight"]
 'Seats on scheduled flights between two airports, both directions'
+
+Which one to start with
+-----------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 55 45
+
+   * - If you want
+     - Try
+   * - a result that you can check by hand
+     - ``southern_women``, ``karate_club``
+   * - to see how weights change a backbone
+     - ``karate_club``, with its weights and without
+   * - a network that you already know something about
+     - ``us_airports``, ``us_senators``
+   * - edges with a direction
+     - ``cs_faculty_hiring``, ``florida_bay``
+   * - a table of similarities, in which everything is linked
+     - ``shakespeare_sonnets``
+   * - to keep distances or connections
+     - ``power_grid``
+   * - a network over time
+     - ``wikipedia_editors``, with :func:`~nx_backbone.load_events`
+
+:doc:`network_drawings` shows a picture of each, and :doc:`network_benchmark` runs 16 methods on all
+of them.
 
 The networks
 ------------
@@ -123,11 +151,15 @@ The networks
 Senators or committees? Which nodes a projection keeps
 ------------------------------------------------------
 
-Six of the networks have two kinds of nodes. A projection keeps **one** kind, links two of
-them if they share a node of the other kind, and leaves the other kind out. The
-:doc:`drawings <network_drawings>`, the :doc:`benchmark <network_benchmark>` and
-:doc:`network_breakup` all keep the kind in the second column. Note that for
-``wikipedia_editors`` those are the *articles*. The two hypergraphs work the same way.
+Six of the networks have two kinds of nodes, for example senators and committees. Many methods need a
+network with one kind, so you *project*: you keep the senators, link two of them if they sit on the same
+committee, and leave the committees out. You could just as well keep the committees and
+link two of them if they share a senator. The two results are different networks with different
+meanings, and a drawing without labels does not say which one you see.
+
+The table shows which kind the :doc:`drawings <network_drawings>`, the
+:doc:`benchmark <network_benchmark>` and :doc:`network_breakup` keep. For ``wikipedia_editors`` it is
+the *articles*, not the editors. The two hypergraphs work the same way.
 
 .. list-table::
    :header-rows: 1
@@ -172,8 +204,7 @@ them if they share a node of the other kind, and leaves the other kind out. The
 
 The drawings leave out the 178 authors and 41 companies that share nothing with any other.
 
-You can keep the other kind instead. It is a different network, and answers a different
-question:
+Here are both projections of the same data. First, find out which nodes are which:
 
 >>> B = nb.load_dataset("us_senators")
 >>> B.graph["sides"]
@@ -191,13 +222,14 @@ Which committees share more senators than chance explains?
 >>> nb.backbone_from_projection(B, committees, method="sdsm", mtc="bh").number_of_edges()
 2873
 
-Choose the kind that your question is about. The other kind is the evidence, so there should
-be enough of it: a pair of senators can share dozens of committees, but most pairs of
-companies share one director at most. To keep both kinds in the backbone, do not project: see
-:ref:`two-mode-without-projection`.
+Keep the kind that your question is about. The other kind is then your evidence, so there should be
+enough of it. A pair of senators can share dozens of committees, and a test has something to work
+with. Most pairs of companies share one director at most, which is little evidence for anything.
 
-An example with few edges is the pairs of articles that share more editors than their
-popularity explains:
+To keep both kinds in the backbone, do not project: see :ref:`two-mode-without-projection`.
+
+One more example is small enough to print. Which Wikipedia articles share more editors than their
+popularity explains?
 
 >>> B = nb.load_dataset("wikipedia_editors")
 >>> articles = [n for n, side in B.nodes(data="bipartite") if side == 0]
@@ -211,14 +243,16 @@ Collective classification - Link prediction
 Event chain diagram - Event chain methodology
 Network science - Network theory
 
-Of all the pairs, only six pass, and the two articles of each are about the same subject.
+Of all the pairs, only six pass, and the two articles of each are about the same subject. The test
+did not know what the articles are about. It found this from the editors alone.
 
 What the methods keep
 ---------------------
 
-How many edges each method keeps at 0.05. The numbers for networks with one kind of node
-have no correction for multiple tests. The ``sdsm`` numbers, for bipartite graphs, have
-one (Benjamini-Hochberg): they count the pairs on side 0 that it keeps.
+If you try these networks yourself, you can compare your results with this table. It shows how many
+edges three methods keep at 0.05. The numbers for networks with one kind of node have no correction
+for multiple tests. The ``sdsm`` numbers, for bipartite graphs, have one (Benjamini-Hochberg). They
+count pairs of authors, articles, senators and so on, the kind in the second column of the table above.
 
 .. list-table::
    :header-rows: 1
@@ -281,16 +315,19 @@ one (Benjamini-Hochberg): they count the pairs on side 0 that it keeps.
      -
      - 0
 
-No pair of countries passes: once the length of each country's list and the reach of each
-language are known, chance can explain what any two share. No pair of companies in
-``sp500_boards`` passes either. The closest ones share three directors, but among 124,750
-pairs, chance alone would produce one or two like them. In ``southern_women``, 14 events are
-too little evidence: no pair of women is below 0.05 even without the correction.
+Three zeros need an explanation, because each has another reason:
 
-Other tests, such as :func:`~nx_backbone.marginal_likelihood_filter`,
-treat a weight as a count of independent events. Seats, capacities, similarities and flows of
-carbon are not counts, so those p-values mean little: on ``power_grid`` every edge passes, and
-on ``shakespeare_sonnets`` none does.
+- ``country_languages``: once you know how many languages each country has and how many countries each
+  language reaches, chance can explain what any two countries share.
+- ``sp500_boards``: the closest companies share three directors. That sounds like a lot, but among
+  124,750 pairs, chance alone would produce one or two like them.
+- ``southern_women``: 14 events are too little evidence. No pair of women is below 0.05 even without
+  the correction.
+
+Not every method suits every network. Some tests, such as
+:func:`~nx_backbone.marginal_likelihood_filter`, treat a weight as a count of independent events. Seats,
+capacities, similarities and flows of carbon are not counts, so those p-values mean little: on
+``power_grid`` every edge passes, and on ``shakespeare_sonnets`` none does.
 :doc:`/auto_examples/weight_meaning/plot_what_your_weights_mean` explains what to do.
 
 For the hypergraphs, this is how many groups are left with

@@ -1,19 +1,25 @@
 Benchmark: How Networks Fall Apart
 ==================================
 
-The stricter a backbone, the fewer edges it has, until the network breaks. This page makes
-the methods of the :doc:`benchmark <network_benchmark>` stricter step by step, on the same
-:doc:`fifteen networks <datasets>`, and follows the *largest component*: the largest set of
+Make a backbone stricter, and it loses edges. For a while the network holds together. Then parts of it
+break off, and in the end only fragments are left. If you want to compute distances, find clusters or
+follow a disease through the network, you need to know when that happens.
+
+This page makes the methods of the :doc:`benchmark <network_benchmark>` stricter step by step, on the same
+:doc:`fifteen networks <datasets>`. It follows the *largest component*: the largest set of
 nodes that are all joined by paths. Where a network has two kinds of nodes, such as senators and
-committees, only :ref:`one kind <dataset-sides>` is counted. Use it to see how strict you can be before a network
-breaks. It does not rank the methods.
+committees, only :ref:`one kind <dataset-sides>` is counted.
+
+A method that holds a network together longer is not a better method. It is the better choice if you
+need the network in one piece.
 
 Main results
 ------------
 
 - **Shortest paths hold a network together the longest, and then it breaks at once.**
   :func:`~nx_backbone.high_salience_skeleton` needs 12% of the edges, in the median network,
-  to keep 90% of the largest component. At 8%, half of it is gone.
+  to keep 90% of the largest component. At 8%, half of it is gone. It keeps the routes that many nodes
+  share, so each edge that goes takes many connections with it.
   :func:`~nx_backbone.lans_filter` is next with 21%, but it does worse on networks in
   many pieces: 45% in ``drug_classes`` and 96% in ``social_networks_journal``, where shortest
   paths need 12% and 21%.
@@ -21,7 +27,7 @@ Main results
   for the same, the disparity filter 49%, the largest weights 63%, and shared neighbors 87%
   or more. Random edges fall everywhere, but these methods prefer some parts of the network.
   That is a fault only if you need the network in one piece.
-- **Networks break in two ways.** With the largest weights a network *shrinks*: at 10% of
+- **Networks break in two ways.** With the largest weights, a network *shrinks* and loses single nodes: at 10% of
   the edges, 58% of the nodes in the median network have no edge, and 8% are in smaller
   pieces. With shortest paths it can *split*: in ``cs_faculty_hiring``, 68% are in smaller
   pieces and 12% have no edge.
@@ -30,28 +36,29 @@ Main results
   network, and :func:`~nx_backbone.noise_corrected_filter` 100%. At 0.0001 they leave 0% and
   6%.
 - **One method stops getting stricter.** Below 0.001, :func:`~nx_backbone.lans_filter` keeps
-  the same edges at every level, because the strongest edge of a node always passes.
+  the same edges at every level. It gives the strongest edge of every node a p-value of 0, so these edges
+  always pass.
 
 By the number of edges
 ----------------------
 
-Each method puts all edges in order and keeps the best ones; between edges with the same
-score, the one with the larger weight comes first. The horizontal axis is the share that is
-kept, so all methods are compared at the same size.
+Each method puts all edges in order, from best to worst. The figure keeps the best 50%, the best 20%, and
+so on, and shows how large the largest component still is. Between edges with the same score, the one with
+the larger weight comes first. All methods are compared at the same size.
 
 .. page-figure:: network_breakup/edges
 
-A connected network of *n* nodes needs at least *n* - 1 edges, the size of a spanning tree.
-Beyond the dotted line, every method has to lose nodes. Where a network has more than one
-component, as ``social_networks_journal`` and ``drug_classes`` do, the largest one alone needs
-fewer.
-The spanning tree and the metric backbone always keep a component whole.
+The dotted line is a limit that no method can escape. To join *n* nodes you need at least *n* - 1 edges,
+the size of a spanning tree, so with fewer edges every method has to lose nodes. Where a network has more
+than one component, as ``social_networks_journal`` and ``drug_classes`` do, the largest one alone needs
+fewer. The spanning tree and the metric backbone always keep a component whole.
 
 Where the nodes go
 ------------------
 
-A node can leave the largest component with others, as part of a smaller piece, or lose its
-last edge.
+A node can leave the largest component in two ways: together with others, as part of a smaller piece, or
+alone, when it loses its last edge. The difference matters. In the first case the network has split into
+regions that you can still study one by one. In the second case the nodes are gone.
 
 .. page-figure:: network_breakup/parts
 
@@ -60,22 +67,24 @@ last edge.
 By the setting
 --------------
 
-You choose a significance level or a cutoff, not a number of edges. These are the same
+In practice you choose a significance level or a cutoff, not a number of edges. Here are the same
 backbones against that setting, stricter to the right.
 
 .. page-figure:: network_breakup/settings
 
-The levels are not corrected for the number of tests. If the backbone has to stay in one
-piece, try a few levels on your own network before you choose one. The gray lines show how
-much networks differ.
+The levels are not corrected for the number of tests. The gray lines are single networks, and they show
+how much networks differ. So do not take a level from this page. If your backbone has to stay in one piece,
+try a few levels on your own network first; the code at the end of the page does that.
 
 How many edges it takes
 -----------------------
 
 .. page-figure:: network_breakup/needed
 
-The medians over the networks that each method takes. The last column is the area under the
-curves above, on a linear axis: 1 would mean that the largest component never shrinks.
+The table has three medians over the networks that each method takes. The first two say how many edges a
+method needs to keep 90% and 50% of the largest component, so low numbers mean that the network holds
+together well. The last column is the area under the curves above, on a linear axis: 1 would mean that the
+largest component never shrinks.
 
 .. list-table::
    :header-rows: 1

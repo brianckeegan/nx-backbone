@@ -1,9 +1,9 @@
 Comparing Multiple Methods
 ==========================
 
-To see whether another method would have given a different backbone, build several
-backbones of one network. Then compare what each keeps of the network, and whether they
-keep the same edges.
+Sooner or later, someone will ask whether another method would have given a different backbone. The way to
+find out is to try. This page builds several backbones of one network, compares what each keeps of the network, and then checks
+whether they keep the same edges.
 
 .. seealso::
 
@@ -41,8 +41,9 @@ correction to use.
 What does each keep?
 --------------------
 
-:func:`~nx_backbone.compare_backbones` computes the same measures for every backbone.
-Any function of the original graph and the backbone can be a measure.
+Two backbones can have the same number of edges and be useful for different things, because one is in a single piece and the
+other is not. So look at several measures at once. :func:`~nx_backbone.compare_backbones` computes the same measures for every
+backbone. Any function of the original graph and the backbone can be a measure.
 :func:`~nx_backbone.reachability` takes a single graph, so wrap it::
 
     def reachability(original, backbone):
@@ -63,8 +64,9 @@ diffusion need a high **reachability**, the share of node pairs that are still j
 picture needs few **edges**. If every **node** must appear in the result, look at the
 share of nodes. See :doc:`/user_guide/evaluation` for the other measures.
 
-Sizes differ here, and most measures grow with size. To compare the *choice* of edges,
-give every method the same number of them. This works for methods with a score::
+The backbones here differ in size, and most measures grow with size. A backbone with twice as many edges will usually keep more
+nodes, whatever the method. To compare the *choice* of edges, give every method the same number of them. This works for
+methods with a score::
 
     same_size = {
         "disparity": nb.fraction_filter(
@@ -84,8 +86,8 @@ significant.
 Do they keep the same edges?
 ----------------------------
 
-The Jaccard index of two backbones is the number of edges that both keep, divided by the
-number that at least one keeps::
+Similar measures do not mean the same edges. The Jaccard index of two backbones is the number of edges that both keep, divided
+by the number that at least one keeps. It is 1 if they are the same, and 0 if they have no edge in common::
 
     edges = {name: {frozenset(e) for e in B.edges()} for name, B in backbones.items()}
     a, b = edges["metric"], edges["mst"]

@@ -1,11 +1,10 @@
 Method Gallery
 ==============
 
-Every method in this package, drawn the same way: the backbone over its original graph,
-with kept edges in blue and removed edges in faint gray. All figures of a dataset share
-one layout, so a node sits in the same place in every figure and you can compare the
-methods. The figures are generated when the documentation is built, so they show what
-the current code returns. Each caption gives the edges and nodes the backbone keeps.
+If you want to know what a method does, look at a picture first. The gallery has one for every method in this package, and all are
+drawn the same way: kept edges in blue, removed edges in faint gray. All figures of a network share one layout, so a node sits in
+the same place in every figure and you can compare the methods. The figures are generated when the documentation is
+built, so they show what the current code returns. Each caption gives the number of edges and nodes that the backbone keeps.
 
 Side by side
 ------------
