@@ -155,3 +155,20 @@ def test_wikipedia_example():
     assert min(d for v, d in B.degree() if B.nodes[v]["bipartite"] == 0) > 1
     H = nb.disparity_filter(B, only=0)
     assert not any(math.isnan(p) for *_, p in H.edges(data="disparity_pvalue"))
+
+
+def test_only_testable_pairs_are_added():
+    """#443: they count as tests in a correction."""
+    B = nx.Graph()
+    B.add_nodes_from(["a1", "a2", "a3"], bipartite=0)
+    B.add_nodes_from(["e1", "e2", "e3"], bipartite=1)
+    B.add_weighted_edges_from([("a1", "e1", 5), ("a1", "e2", 4), ("a2", "e2", 3)])
+    between = {
+        frozenset((a, e)) for a in ("a1", "a2", "a3") for e in ("e1", "e2", "e3")
+    }
+    H = nb.hypergeometric_filter(B, groups="bipartite", missing_as_zero=True)
+    assert {frozenset(e) for e in H.edges} == between
+    # The rule of the articles does not ask how many edges the editor has: e3 has none.
+    H = nb.disparity_filter(B, only=0, missing_as_zero=True, signed=True)
+    assert {frozenset(e) for e in H.edges} == {p for p in between if "a3" not in p}
+    assert H["a1"]["e3"]["sign"] == -1
