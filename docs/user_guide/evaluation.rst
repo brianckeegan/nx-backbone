@@ -1,7 +1,10 @@
 Evaluating Backbones
 ====================
 
-Ask these questions about a backbone before you use it.
+Every method returns a backbone, whatever you give it. Even a network of pure noise has a maximum
+spanning tree. Before you use a backbone, ask what it kept, whether the assumptions behind it
+hold, and whether it would have come out the same with slightly different data. The package
+has a function for each of these questions:
 
 .. list-table::
    :header-rows: 1
@@ -18,34 +21,38 @@ Ask these questions about a backbone before you use it.
    * - Is the backbone related to another network?
      - :func:`~nx_backbone.qap_test`
 
-None of them shows that a backbone is *right*, which takes a network where the truth is
-known; see :doc:`/auto_examples/validation/plot_compare_validate_report`. The tutorial
-:doc:`../tutorials/validating_backbones` runs all the steps on one network, with
-multiple-testing corrections and consensus between methods.
+These checks can show that something is wrong with a backbone. They cannot show that it is *right*.
+For that you would need a network whose true edges are known, as in the simulations of
+:doc:`/auto_examples/validation/plot_compare_validate_report`. The tutorial
+:doc:`../tutorials/validating_backbones` runs all the checks on one network, step by step.
 
 How much did it keep?
 ---------------------
 
 .. page-figure:: evaluation/measures
 
-- :func:`~nx_backbone.node_fraction`, :func:`~nx_backbone.edge_fraction` and
-  :func:`~nx_backbone.weight_fraction`: the shares of nodes with at least one edge, of
-  edges, and of the total weight. Few edges with much of the weight is what a backbone
-  is usually for.
-- :func:`~nx_backbone.reachability`: the share of node pairs that are still joined by a
-  path, 1 for a connected backbone. Needed if you will compute paths.
-- :func:`~nx_backbone.ks_degree` and :func:`~nx_backbone.ks_weight`: the largest gap
-  between the degree (or weight) distributions before and after, from 0 (the same)
-  to 1.
+Start with three shares. :func:`~nx_backbone.node_fraction` is the share of the nodes that still
+have at least one edge. :func:`~nx_backbone.edge_fraction` is the share of the edges, and
+:func:`~nx_backbone.weight_fraction` the share of the total weight. A backbone usually aims for few
+edges with much of the weight.
 
-These numbers depend mostly on the size of the backbone, so compare methods at a similar
-number of edges, for example with :func:`~nx_backbone.fraction_filter`. Two tutorials go
-further: :doc:`/auto_examples/backbone_size/plot_backbone_size` on the size, and
-:doc:`/auto_examples/what_survives/plot_what_survives` on what is preserved at equal
+Whether that is enough depends on what you do next:
+
+- If you will compute paths or distances, look at :func:`~nx_backbone.reachability`: the share of
+  the node pairs that are still joined by a path. It is 1 for a connected backbone.
+- If you will compare degrees or weights, look at :func:`~nx_backbone.ks_degree` and
+  :func:`~nx_backbone.ks_weight`. They measure how much the distribution of the degrees, or of
+  the weights, has changed. The number is the largest gap between the two (cumulative)
+  distributions, from 0, when they are the same, to 1.
+
+**Compare backbones of a similar size.** A backbone with more edges reaches more nodes and keeps
+more weight, whatever the method. To compare methods and not sizes, give all of them the same
+number of edges, for example with :func:`~nx_backbone.fraction_filter`. Two tutorials go further:
+:doc:`/auto_examples/backbone_size/plot_backbone_size` on the size, and
+:doc:`/auto_examples/what_survives/plot_what_survives` on what each method preserves at equal
 size.
 
-:func:`~nx_backbone.compare_backbones` puts several backbones of one graph side by
-side::
+:func:`~nx_backbone.compare_backbones` puts several backbones of one graph side by side::
 
     import networkx as nx
     import nx_backbone as nb
@@ -65,11 +72,12 @@ side::
     results["mst"]
     # {'node_fraction': 1.0, 'edge_fraction': 0.299..., 'weight_fraction': 0.446...}
 
-The result maps each name to its measures. The spanning tree, for example, keeps 30% of the
-edges, and with them every character and 45% of the weight. By default the measures are
-the three shares; pass
-your own as functions of the original graph and the backbone.
-:func:`~nx_backbone.reachability` takes a single graph, so wrap it::
+You get a dictionary with the measures of each backbone. The spanning tree,
+for example, keeps 30% of the edges, and with them every character and 45% of the weight.
+
+By default the measures are the three shares. You can pass others, as functions that take the
+original graph and the backbone. :func:`~nx_backbone.reachability` takes only one graph, so put a
+small function around it::
 
     def reachability(original, backbone):
         return nb.reachability(backbone)
@@ -85,8 +93,11 @@ your own as functions of the original graph and the backbone.
 Does the null model fit?
 ------------------------
 
-If the null model does not fit, its p-values can mislead. :func:`~nx_backbone.check_null`
-simulates networks from the null that a method fits, and shows where the observed
+A p-value compares your network with a null model, a random version of it. If the null model is
+nothing like your network, a small p-value may only say so, and nothing about the edge.
+
+You can look at this directly. :func:`~nx_backbone.check_null` draws many random networks from the
+null model of a method and counts, for example, how many edges each has. Then it shows where your
 network falls among them::
 
     result = nb.check_null(G, "marginal_likelihood_filter", seed=1)
@@ -95,12 +106,13 @@ network falls among them::
 
 Half of the simulated networks have more edges than ``median`` and half have fewer; 95% lie
 between ``low`` and ``high``. Here the null expects about 463 edges and the network has 254,
-far outside that range: the same characters meet again and again. The other entries of
-``result`` compare the largest weight, the hubs, the clustering and the distances in the
-same way.
+far outside that range. The reason is easy to see in a novel: the same characters meet again and
+again, while the null model brings together new pairs at random. The other entries of ``result``
+compare the largest weight, the hubs, the clustering and the distances in the same way.
 
-Expect some differences, because a null model is meant to miss what a backbone
-looks for. See which ones there are, and whether they are what you mean to test:
+Some difference is what you hope for, because a backbone exists only where the network is not
+random. So do not ask whether the null fits perfectly. Ask *which* differences there are, and
+whether they are the ones you mean to test. The table helps to read them:
 
 .. list-table::
    :header-rows: 1
@@ -127,32 +139,40 @@ looks for. See which ones there are, and whether they are what you mean to test:
    * - a statistic marked ``"constrained"``
      - Nothing: the null reproduces it by construction.
 
-Only nulls for a whole network can be simulated. The disparity and Pólya
-filters test one node's edges at a time, and LANS has no model; for them
+Some methods cannot be checked this way. The disparity and Pólya filters test the edges of one
+node at a time and have no model of a whole network, and LANS has no model at all. For them,
 :func:`~nx_backbone.check_null` raises an error. For worked examples, see
-:doc:`../tutorials/validating_backbones` and, for a null that does not fit,
-:ref:`cv-null`.
+:doc:`../tutorials/validating_backbones` and, for a null that does not fit, :ref:`cv-null`.
 
 Which edges hang on a few events?
 ---------------------------------
 
-:func:`~nx_backbone.bootstrap_support` redraws every weight from a Poisson distribution
-with the observed count as its mean, extracts the backbone again, and reports for every
-edge the share of redraws that keep it::
+Suppose two characters share 3 chapters. Had the author split one chapter in two, it could have
+been 4, or had one been cut, 2. Would the edge between them still be in the backbone?
+
+:func:`~nx_backbone.bootstrap_support` tries this for all edges at once. It draws every weight
+again from a Poisson distribution, a common model for counts, with the observed count as its
+mean. A count of 3 may become 1 or 5, and a count of 30 stays near 30. It then extracts the
+backbone again. After many such redraws, each edge has a *support*: the share of the redraws that
+kept it::
 
     H = nb.bootstrap_support(G, "maximum_spanning_tree_backbone", seed=0)
     tree = nb.boolean_filter(H, "mst_keep")
     firm = nb.threshold_filter(tree, "bootstrap_support", 0.9, mode="above")
 
 Of the 76 edges of the tree, only 5 are in it in at least 90% of the redraws. The other
-places in the tree could have gone to another edge if a few events had gone differently.
+places in the tree could have gone to another edge if a few events had gone differently. That does
+not make the tree wrong, but do not draw conclusions from a single one of its edges.
 
-Use it for weights that count events; ``unit=`` sets the weight of one event.
-The support is not the probability that an edge is real, and it overstates how
-often a new sample would confirm the edges that were kept. It is most useful
-for methods that give only a keep flag: for methods with p-values it ranks the
-kept edges almost as the p-values do. For change between the time steps of a
-temporal network use :func:`~nx_backbone.backbone_stability` instead.
+Before you use it:
+
+- The weights must count events. If one event has a weight other than 1, say so with ``unit=``.
+- The support is not the probability that an edge is real. It also overstates how often a new
+  sample would confirm the edges that were kept.
+- It tells you most about methods that only give a yes or no. If a method gives p-values, they
+  already rank the edges in almost the same order.
+- To see how a backbone changes between the steps of a temporal network, use
+  :func:`~nx_backbone.backbone_stability` instead.
 
 Is it related to another network?
 ---------------------------------
@@ -163,26 +183,31 @@ Is it related to another network?
    backbone with the graph it came from. They share their edges by
    construction, so the test rejects even when the graph is pure noise.
 
-:func:`~nx_backbone.qap_test` tests whether a backbone is related to a network
-measured independently of it, such as friendship, geography or an earlier
-period. It relabels the nodes of one network at random, many times, and
-reports the share of relabelings with a correlation at least as strong as the
-observed one::
+Suppose you extracted a backbone from the messages in a school, and you also have a survey of who
+is friends with whom. Do the two networks go together? You cannot use an ordinary correlation
+test here, because the edges of a network are not independent: all edges of a popular student go
+up and down together.
+
+:func:`~nx_backbone.qap_test` solves this by shuffling the *names* of the nodes in one network.
+The shape of the network stays, but who is who becomes random. It does this many times and
+reports the share of the shuffles in which the correlation is at least as strong as the observed
+one (this is the quadratic assignment procedure, QAP)::
 
     # friendship: a network of the same nodes, from another source
     result = nb.qap_test(backbone, friendship, seed=0)
     result.statistic, result.pvalue
 
-Both networks must have the same nodes; otherwise it raises an error, because
-only you know whether a missing node had no edges or was not observed. A small
-p-value can mean only that the same nodes are hubs in both networks: the test
-does not control for how active each node is.
+Both networks must have the same nodes. If they do not, the function raises an error, because only
+you know whether a missing node had no edges or was never observed. And read a small p-value
+with care: it can mean only that the same nodes are hubs in both networks, because the test does
+not control for how active each node is.
 
 Reporting a backbone
 --------------------
 
-:func:`~nx_backbone.describe_backbone` writes the methods paragraph, with
-citations, from the method, the significance level, the correction and the two graphs::
+A reader of your paper or thesis should be able to repeat what you did. For that, they need the
+method, the significance level, the correction, and how much was kept.
+:func:`~nx_backbone.describe_backbone` writes this paragraph for you, with the citations::
 
     scored = nb.marginal_likelihood_filter(G)
     pairs = len(G) * (len(G) - 1) // 2     # see "Is the network sparse?"
@@ -193,5 +218,6 @@ citations, from the method, the significance level, the correction and the two g
                                mtc="bh", n_tests=pairs, original=G,
                                backbone=backbone))
 
-:ref:`choosing-sparse` explains ``n_tests``. Pass ``style="markdown"`` for Markdown or ``style="bibtex"`` for the BibTeX
-entries of the method, the correction and this package.
+:ref:`choosing-sparse` explains ``n_tests``. The default is plain text. Pass
+``style="markdown"`` for Markdown, or ``style="bibtex"`` for the BibTeX entries of the method, the
+correction and this package.

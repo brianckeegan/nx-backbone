@@ -1,14 +1,19 @@
 Workflow
 ========
 
-Almost every backbone is made in two steps: score the edges, then filter them. This page
-shows the two steps and the attribute each method adds. To get a graph from your data,
-see :doc:`your_data`. To choose the method, see :doc:`choosing_method`.
+Almost every backbone in this package is made in the same two steps: a method scores the edges,
+and a filter keeps the ones that pass. This page shows the steps, lists which filter goes with
+which method, and then covers two special cases: a backbone around nodes that you choose, and
+edges that must not be lost.
+
+You need a graph with weights (see :doc:`your_data`) and a method
+(see :doc:`choosing_method`; if you have none yet, use the disparity filter as below).
 
 Score, then filter
 ------------------
 
-::
+The example is a network of the characters in *Les Misérables*, where the weight of an edge is
+the number of chapters in which two characters appear together::
 
     import networkx as nx
     import nx_backbone as nb
@@ -23,12 +28,25 @@ Score, then filter
 
 .. page-figure:: workflow/score-then-filter
 
+After step 1, no edge is gone. ``H`` is a copy of ``G`` in which every edge has a new attribute,
+``"disparity_pvalue"``. You can look at one edge with ``H["Valjean"]["Cosette"]``. Only step 2
+removes edges, so if you change your mind about the cutoff, repeat only step 2.
+
 .. _score-attributes:
 
 Which attribute to filter
 -------------------------
 
-The kind of score that a method adds decides the second step.
+To write step 2, you need to know the name of the attribute and whether high or low is good. This
+depends on the method. There are three kinds:
+
+- **P-values.** Low is good. Use :func:`~nx_backbone.threshold_filter` with a cutoff such as 0.05.
+- **Flags.** The method has already decided, and marks the edges to keep with ``True``. Use
+  :func:`~nx_backbone.boolean_filter`, which needs no cutoff.
+- **Other scores,** such as a similarity. High is good, and you choose where to cut.
+
+The tables list every method. If you forget the name of an attribute, print one edge of the
+result.
 
 .. csv-table:: P-values: keep the low ones, ``threshold_filter(H, name, 0.05)``
    :header: Method, Attribute, It also adds
@@ -110,16 +128,19 @@ Filtering functions
 -------------------
 
 :func:`~nx_backbone.threshold_filter`
-    Keeps the edges on one side of a cutoff: ``mode="below"``, the default, for
-    p-values and ``mode="above"`` for scores. ``mtc=`` corrects p-values for the
-    number of tests. All nodes stay; pass ``include_all_nodes=False`` to drop those
-    without an edge::
+    Keeps the edges on one side of a cutoff. For p-values, low is good, so the default is
+    ``mode="below"``. For scores, where high is good, pass ``mode="above"``. With ``mtc=``, it
+    corrects p-values for the number of tests (:ref:`reading-pvalues` explains why you need
+    that)::
 
         backbone = nb.threshold_filter(H, "disparity_pvalue", 0.05)
         backbone = nb.threshold_filter(H, "disparity_pvalue", 0.05, mtc="bh")
 
         S = nb.high_salience_skeleton(G)
         backbone = nb.threshold_filter(S, "salience", 0.5, mode="above")
+
+    All nodes stay in the backbone, even those that lost all their edges. To drop them, pass
+    ``include_all_nodes=False``.
 
 :func:`~nx_backbone.boolean_filter`
     Keeps the edges whose flag is true::
@@ -128,16 +149,19 @@ Filtering functions
         backbone = nb.boolean_filter(M, "global_sparsification_keep")
 
 :func:`~nx_backbone.fraction_filter`
-    Keeps a share of the edges (rounded down), so that backbones of different
-    methods can be compared at the same size. ``ascending=True``, the default, keeps
-    the lowest scores, as for p-values::
+    Keeps a share of the edges, which you choose (rounded down). Use it to compare methods at the
+    same size. If one backbone has 200 edges and another has 50, most differences between them
+    come from the size, not from the method. The default, ``ascending=True``, keeps the lowest scores, as you want for p-values. For other
+    scores, pass ``ascending=False``::
 
         backbone = nb.fraction_filter(H, "disparity_pvalue", 0.2)
         backbone = nb.fraction_filter(S, "salience", 0.2, ascending=False)
 
 :func:`~nx_backbone.select_threshold`
-    Finds a cutoff from connectivity: the strictest one at which the largest
-    component keeps a given share of its nodes, by default all of them::
+    Finds a cutoff for you, from the connections in the network. Imagine making the cutoff
+    stricter step by step until the network falls apart. This function returns the strictest
+    cutoff at which the largest component still has all its nodes, or a share of them that you
+    set::
 
         # Weights: the highest cutoff that keeps the largest component whole
         t = nb.select_threshold(G, "weight", mode="above")
@@ -147,13 +171,13 @@ Filtering functions
         t = nb.select_threshold(H, "disparity_pvalue", min_component=0.9)
         backbone = nb.threshold_filter(H, "disparity_pvalue", t)
 
-    Such a cutoff is **not a significance level**. It is computed from the
-    p-values themselves, so the edges below it carry no error-rate guarantee,
-    however small it is.
+    Such a cutoff is **not a significance level**, even if it is applied to p-values and even if
+    it is very small. A significance level is fixed before you look at the data. This one was
+    computed from the data, so it says nothing about how many edges are false.
 
 :func:`~nx_backbone.consensus_backbone`
-    Keeps the edges that several backbones share. They must be all directed or all
-    undirected::
+    Keeps the edges that several backbones have in common. The backbones must be all directed or
+    all undirected::
 
         b1 = nb.threshold_filter(H, "disparity_pvalue", 0.05)
         b2 = nb.boolean_filter(nb.metric_backbone(G), "metric_keep")
@@ -162,8 +186,9 @@ Filtering functions
 Seeing the result
 -----------------
 
-:func:`~nx_backbone.compare_graphs` draws a backbone over its graph and returns what
-was dropped::
+Draw the backbone over the network it came from before you do anything else with it. A mistake
+such as a cutoff on the wrong side is easy to see in a picture.
+:func:`~nx_backbone.compare_graphs` draws both and returns what was dropped::
 
     backbone = nb.threshold_filter(
         nb.disparity_filter(G), "disparity_pvalue", 0.05, include_all_nodes=False
@@ -179,10 +204,13 @@ difference, see :doc:`evaluation`.
 A backbone around chosen nodes
 ------------------------------
 
-The methods of this package treat all nodes alike. If you start from particular
-nodes (genes, organizations, characters) and ask how they are connected,
-use NetworkX. **Path methods read a weight as a length, so invert
-strengths first**; otherwise they route through the weakest edges::
+Sometimes you start from particular nodes instead of the whole network. You may have a list of
+genes linked to a disease, or five characters from a novel, and want to know how they are
+connected. The methods in this package treat all nodes alike, so use NetworkX for this.
+
+One step is easy to forget. **Path methods read a weight as a length.** In a network of
+strengths, they would treat the strongest edge as the longest road and avoid it. So turn the
+weights around first, for example into 1 divided by the weight::
 
     chosen = ["Valjean", "Marius", "Fantine", "Gavroche", "Napoleon"]
 
@@ -190,10 +218,12 @@ strengths first**; otherwise they route through the weakest edges::
     for u, v, data in H.edges(data=True):
         data["length"] = 1 / data["weight"]  # strong edges are short
 
-**The fewest strong edges that connect them** form a Steiner tree, which adds
-other nodes only to connect them. :func:`~networkx.algorithms.approximation.steinertree.steiner_tree`
-raises an error when a component holds none of the chosen nodes, so go through
-the components::
+Then there are three ways to connect the chosen nodes.
+
+**The fewest strong edges that connect them** form a *Steiner tree*. It passes through other
+nodes only where they are needed to connect the chosen ones.
+:func:`~networkx.algorithms.approximation.steinertree.steiner_tree` raises an error when a
+component of the network has none of the chosen nodes, so go through the components one by one::
 
     from networkx.algorithms.approximation import steiner_tree
 
@@ -204,28 +234,30 @@ the components::
             edges += steiner_tree(H.subgraph(component), inside, weight="length").edges
     tree = G.edge_subgraph(edges)
 
-A chosen node that is alone in its component has nothing to connect to and is
-left out. The tree is an approximation, at most twice as long as the shortest
-one. NetworkX 3.4 and 3.5 return longer trees than later releases (by 15% in the
-simulations below); ``method="kou"`` avoids that, but is slow there.
+If a chosen node is the only one in its component, there is nothing to connect it to, and it is
+left out. Finding the best tree takes too long, so the function returns an approximation, at most
+twice as long as the best. NetworkX 3.4 and 3.5 return longer trees than later releases (by 15%
+in the simulations below); ``method="kou"`` avoids that, but is slow in those releases.
 
-**All shortest routes between them** include the alternatives that a tree leaves out::
+**All shortest routes between them** have more edges than a tree. Every pair of chosen nodes gets
+its own shortest route, and two routes if they are equally short::
 
     routes = nx.edge_betweenness_centrality_subset(H, chosen, chosen, weight="length")
     nx.set_edge_attributes(H, {e: x > 0 for e, x in routes.items()}, "on_route")
     paths = nb.boolean_filter(H, "on_route")
 
-**Other nodes close to them**, whether or not they lie on a route, are ranked by
-random walks that restart at the chosen nodes. Here the weights stay
-strengths::
+**Other nodes close to them** need not lie on any route. To rank them, imagine someone who walks
+along the edges at random and keeps going back to one of the chosen nodes. The nodes that this
+walker visits most are the closest. This is NetworkX's ``pagerank``. A strong edge should be taken
+often, so here the weights stay as they are::
 
     closeness = nx.pagerank(G, personalization=dict.fromkeys(chosen, 1))
 
-The table shows simulated networks of 200 nodes in eight groups that hide a
-connected set of 20 nodes, whose edges are three times as heavy as the others.
-Eight of the 20 are chosen. It gives the percentage of the kept edges that belong
-to the hidden set, and the percentage of the set's edges that are kept (means of
-20 simulations):
+The table compares the first two in simulated networks, where the right answer is known. Each
+network has 200 nodes in eight groups and hides a connected set of 20 nodes, whose edges are
+three times as heavy as the others. You are told 8 of the 20. The first column of numbers is
+the percentage of the kept edges that belong to the hidden set, and the second is the
+percentage of the set's edges that were kept (means of 20 simulations):
 
 .. list-table::
    :header-rows: 1
@@ -244,10 +276,13 @@ to the hidden set, and the percentage of the set's edges that are kept (means of
      - 8
      - 4
 
-The result is not a test: it always connects the chosen nodes, whether or not
-anything special links them. When the hidden edges are no heavier than the others,
-only 49% of the tree's edges belong to the set. To keep noise out of the routes,
-score and filter the network first, and check that the chosen nodes are still
+The last row shows what happens if you forget to turn the weights around: only 8% of the kept
+edges belong to the set.
+
+The result is not a test. These methods always find a way to connect the chosen nodes, whether or
+not anything special links them. When the hidden edges are no heavier than the others,
+only 49% of the tree's edges belong to the set, and nothing in the output warns you. To keep noise out of
+the routes, score and filter the network first, and check that the chosen nodes are still
 connected.
 
 .. _workflow-required-edges:
@@ -255,13 +290,14 @@ connected.
 Edges that must be in the backbone
 ----------------------------------
 
-You may know that some edges must stay: a dependency that a system cannot do without, or a
-border crossing that your question is about. **No method knows which edges these are**, and
-a backbone that keeps the whole network connected can still drop them. In 64 random
-networks with 6 required edges each, the maximum spanning tree kept about a quarter of
-them.
+You may know something about your network that no method can see. In a power grid, one line may be
+the only supply of a hospital. In a trade network, your question may be about one particular
+border. **No method knows which edges these are.** Even a backbone that keeps the whole network
+connected can drop them: in 64 random networks with 6 required edges each, the maximum spanning
+tree kept about a quarter of them.
 
-**Check** which required edges are not in the network, and which the method dropped::
+**Check first.** Compare your list with the network and with the backbone. An edge can be missing
+for two reasons: it was never in the network, or the method dropped it::
 
     required = [("Javert", "Fantine"), ("Marius", "Valjean"), ("Myriel", "Fantine")]
 
@@ -271,20 +307,21 @@ them.
     not_in_network = [e for e in required if not G.has_edge(*e)]
     dropped = [e for e in required if G.has_edge(*e) and not backbone.has_edge(*e)]
 
-Here Myriel and Fantine have no edge in the network, and the method dropped the edge
-between Javert and Fantine. Look into the first kind before you go on: the data may be
-incomplete, or the edge may have another name.
+Here Myriel and Fantine have no edge in the network, and the method dropped the edge between
+Javert and Fantine. Look into the first kind before you go on. The data may be incomplete, or the
+node may be spelled another way.
 
-**Add the dropped edges** to the backbone of any method. They keep their scores::
+**Add the dropped edges** to the backbone. This works for any method, and the edges keep their
+scores::
 
     complete = nx.compose(H.edge_subgraph(dropped), backbone)
 
-Say in the report which edges you added. They did not pass the test: the edge between
+Say in your report which edges you added, because they did not pass the test. The edge between
 Javert and Fantine has a p-value of 0.17.
 
-**Keep a spanning tree a tree.** Adding edges to a tree makes loops. If the number of edges
-matters, make the required edges the heaviest ones in a copy, so that the tree takes them
-first::
+**If the backbone is a tree, keep it one.** Adding edges to a tree makes loops. To avoid that,
+let the tree choose the required edges itself. Make them the heaviest edges in a copy of the
+network, and the maximum spanning tree takes them first::
 
     present = [e for e in required if G.has_edge(*e)]
     if present and not nx.is_forest(nx.Graph(present)):
@@ -298,7 +335,7 @@ first::
     kept = nb.boolean_filter(marked, "mst_keep").edges
     tree = G.edge_subgraph(kept)  # with the original weights
 
-**What this does not show.** The check is as good as your list. If the list is incomplete,
-neither a connected backbone nor a stable one shows that nothing important is missing. An
-edge that is not in the backbone, or not in the data, can still exist. Keep the original
-network, and answer questions about single edges with it.
+**What this does not show.** The check is only as good as your list. If the list is incomplete,
+the backbone can lack something important even though it is connected and stable. An edge
+that is not in the backbone, or not in the data, can still exist in the world. Keep the original
+network, and use that one for questions about single edges.
