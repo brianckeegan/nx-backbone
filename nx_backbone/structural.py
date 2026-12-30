@@ -77,6 +77,7 @@ from networkx.utils import UnionFind
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._params import check_solver
+from nx_backbone._self_loops import ignore_self_loops
 from nx_backbone._typing import not_implemented_for, py_random_state
 from nx_backbone._weights import (
     check_finite,
@@ -196,28 +197,6 @@ def _number(w):
     return float(w) if isinstance(w, str | bytes | Decimal) else w
 
 
-def _caller_stacklevel():
-    """``warnings.warn`` stacklevel pointing at the user's call site.
-
-    Skips the NetworkX decorator (argmap) and backend-dispatch frames that
-    wrap the public function; their number differs between the first and
-    later calls.
-    """
-    import sys
-
-    nx_files = {nx.utils.decorators.__file__, nx.utils.backends.__file__}
-    # Frame 0 is this helper and frame 1 the public function, which is
-    # stacklevel 1 for its ``warnings.warn`` call; frame 2 is stacklevel 2.
-    frame = sys._getframe(2)
-    level = 2
-    while frame is not None and (
-        frame.f_code.co_filename in nx_files or "argmap" in frame.f_code.co_filename
-    ):
-        frame = frame.f_back
-        level += 1
-    return level
-
-
 def _h_index(values):
     """Largest integer h such that at least h of *values* are >= h."""
     h = 0
@@ -259,6 +238,7 @@ def _mark_kept_edges(H, keep_edges, attr):
 
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(global_threshold_keep=False)
 def global_threshold_filter(
     G: nx.Graph, threshold: float, weight: str | None = "weight"
 ) -> nx.Graph:
@@ -266,6 +246,9 @@ def global_threshold_filter(
 
     For each edge, mark whether its *weight* attribute is greater than
     or equal to *threshold*.
+
+    Self-loops join no two nodes: they are left out of the calculation and
+    are never kept.
 
     Parameters
     ----------
@@ -524,6 +507,7 @@ def strongest_n_ties(
 
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(global_sparsification_keep=False)
 def global_sparsification(
     G: nx.Graph, s: float = 0.5, weight: str | None = "weight"
 ) -> nx.Graph:
@@ -532,6 +516,9 @@ def global_sparsification(
     This method ranks all edges by *weight* and keeps the top ``s``
     fraction (``ceil(s * m)`` edges, at least one).  It is a global
     rank-based weight threshold.
+
+    Self-loops join no two nodes: they are left out of the calculation and
+    are never kept.
 
     Parameters
     ----------
@@ -742,10 +729,14 @@ def _edge_betweenness(G, weights):
 
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(edge_betweenness=0.0, edge_betweenness_keep=False)
 def edge_betweenness_filter(
     G: nx.Graph, s: float = 0.5, weight: str | None = "weight"
 ) -> nx.Graph:
     """Score edges by edge betweenness and top-fraction membership.
+
+    Self-loops join no two nodes: they are left out of the calculation and
+    are never kept.
 
     Parameters
     ----------
@@ -855,6 +846,7 @@ def edge_betweenness_filter(
 
 @not_implemented_for("multigraph")
 @_dispatchable
+@ignore_self_loops(node_degree_keep=False)
 def node_degree_filter(
     G: nx.Graph,
     min_degree: int = 1,
@@ -862,6 +854,9 @@ def node_degree_filter(
     only: Hashable | None = None,
 ) -> nx.Graph:
     """Score nodes and edges by a minimum node-degree criterion.
+
+    Self-loops join no two nodes: they are left out of the calculation and
+    are never kept.
 
     Parameters
     ----------
@@ -1738,6 +1733,7 @@ def _path_within(succ, pred, source, target, limit):
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(ds_weight=0.0, ds_keep=False)
 def doubly_stochastic_filter(
     G: nx.Graph,
     weight: str = "weight",
@@ -1842,8 +1838,8 @@ def doubly_stochastic_filter(
     each node's row sums to one over all other nodes, not only its
     neighbors, so ``ds_weight`` summed over a node's edges is below one.
     Smoothing therefore trades exactness for convergence; keep
-    :math:`\epsilon` small compared with the weights.  Self-loop cells keep
-    their weight.
+    :math:`\epsilon` small compared with the weights.  Self-loops are left out
+    of the matrix: they get a ``ds_weight`` of 0 and are never kept.
 
     **Second stage.**  Slater [2]_ (Sec. III.B) thresholds the doubly
     stochastic matrix at progressively lower values; as the threshold falls,
@@ -1870,9 +1866,7 @@ def doubly_stochastic_filter(
       component separately: each gets its own threshold and its own
       spanning connection.  Edges with ``ds_weight`` exactly 0 are not
       links: they never get ``ds_keep=True`` and do not join components.
-      Isolated nodes and single-node components have no ``ds_keep`` edges
-      (a self-loop is kept only if its ``ds_weight`` reaches its
-      component's threshold).
+      Isolated nodes and single-node components have no ``ds_keep`` edges.
     * **Non-convergence.**  When the matrix cannot be scaled, unsupported
       entries of the last iterate shrink toward 0, possibly underflowing to
       exactly 0, which can split a component.  Joining a component then
@@ -2021,6 +2015,8 @@ def doubly_stochastic_filter(
             break
 
     if not converged:
+        from nx_backbone.statistical import _external_stacklevel
+
         warnings.warn(
             "doubly_stochastic_filter: Sinkhorn-Knopp normalization did not "
             f"converge within max_iter={max_iter} iterations; the weighted "
@@ -2029,7 +2025,7 @@ def doubly_stochastic_filter(
             "'ds_weight' holds the last, non-doubly-stochastic iterate, and "
             "'ds_keep' is computed from it.",
             RuntimeWarning,
-            stacklevel=_caller_stacklevel(),
+            stacklevel=_external_stacklevel(),
         )
 
     # Geometric mean of D and its transpose: the symmetric scaling
@@ -3639,6 +3635,7 @@ def h_backbone(G: nx.Graph, weight: str = "weight") -> nx.Graph:
 @not_implemented_for("multigraph")
 @py_random_state("seed")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(modularity_keep=False)
 def modularity_backbone(
     G: nx.Graph,
     weight: str | None = "weight",
@@ -3661,6 +3658,9 @@ def modularity_backbone(
     negative.  Following Rajeh et al. [1]_, nodes are ranked by the absolute
     value :math:`|V_i|`, which gives both roles equal importance, and the
     backbone is the top *fraction* of the nodes with the edges among them.
+
+    Self-loops join no two nodes: they are left out of the calculation and
+    are never kept.
 
     Parameters
     ----------

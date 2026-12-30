@@ -1127,3 +1127,41 @@ def test_no_cutoff_takes_nan():
         for call in functions:
             with pytest.raises(ValueError, match=name):
                 call()
+
+
+# Under the null model of these, a unit of weight can join a node to itself, so
+# self-loops belong to the data.  Without them the p-values would be too small.
+SELF_LOOPS_COUNT = {
+    "marginal_likelihood_filter",
+    "noise_corrected_filter",
+    "hypergeometric_filter",
+    "bootstrap_support",  # draws one more number, so the other draws differ
+}
+
+
+def test_self_loops_do_not_change_the_other_edges():
+    failures = []
+    for spec in REGISTRY:
+        if spec.kind not in (W, U, DI) or spec.name in SELF_LOOPS_COUNT:
+            continue
+        (G,) = _inputs(spec.kind)
+        L = G.copy()
+        node = next(iter(L))
+        L.add_edge(node, node, weight=50)
+        H, K = spec(G), spec(L)
+        loop = K.edges[node, node]
+        for name, x in loop.items():
+            if name.endswith("_pvalue") and x != 1:
+                failures.append(f"{_label(spec)}: {name} of a self-loop is {x}")
+            if name.endswith("_keep") and x:
+                failures.append(f"{_label(spec)}: keeps the self-loop")
+        K.remove_edge(node, node)
+        for u, v, data in H.edges(data=True):
+            for name, x in data.items():
+                y = K.edges[u, v][name]
+                if x != y and not (
+                    isinstance(x, float) and x == pytest.approx(y, nan_ok=True)
+                ):
+                    failures.append(f"{_label(spec)}: {name} of {u, v}: {x} != {y}")
+                    break
+    assert not failures, "\n".join(failures)

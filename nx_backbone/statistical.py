@@ -53,6 +53,7 @@ from nx_backbone._covariate import (
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._params import check_alpha, check_solver
+from nx_backbone._self_loops import ignore_self_loops
 from nx_backbone._typing import not_implemented_for
 from nx_backbone._weights import (
     NonNumericWeightError,
@@ -383,6 +384,7 @@ def _add_zero_edges(H, dyads, weight, tails, pvalue_attr, signed):
 
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(disparity_pvalue=1.0)
 def disparity_filter(
     G: nx.Graph,
     weight: str = "weight",
@@ -413,6 +415,9 @@ def disparity_filter(
     from the source's outgoing links (out-strength and out-degree of *u*) and
     from the target's incoming links (in-strength and in-degree of *v*), and
     the p-value is the minimum of the two, following [1]_.
+
+    Self-loops join no two nodes: they are left out of the calculation and
+    get a p-value of 1.
 
     Parameters
     ----------
@@ -716,9 +721,9 @@ def _disparity_profiles(G, weight, chosen=None):
 
     With *chosen*, only for these nodes.
 
-    An undirected node's profile holds the weights of its links (a self-loop
-    twice, as in ``G.degree``); a directed graph contributes the out-link
-    profile and the in-link profile of every node.
+    An undirected node's profile holds the weights of its links; a directed
+    graph contributes the out-link profile and the in-link profile of every
+    node.
     """
     profiles = {}
     for u, v, d in G.edges(data=True):
@@ -1013,7 +1018,8 @@ def noise_corrected_filter(
     expects: every edge is counted in both directions, so :math:`n_{i.}` is
     the strength of *i* and :math:`n_{..} = 2W` for total edge weight *W*
     (a self-loop is a single diagonal entry, counted once).  The score is
-    symmetric in *i* and *j*.
+    symmetric in *i* and *j*.  Self-loops count and are tested, because under
+    this null model a unit of weight can join a node to itself.
 
     **Count unit.**  The model counts unit interactions: :math:`n_{..}` is
     a number of binomial trials.  With ``unit=u`` every :math:`n_{ij}` is
@@ -3862,6 +3868,7 @@ def _fit_bradley_terry(n, ends, split, max_iter=200, tol=1e-10):
 
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(lans_pvalue=1.0)
 def lans_filter(
     G: nx.Graph,
     weight: str = "weight",
@@ -3885,6 +3892,9 @@ def lans_filter(
     of 0, and so does the only link of a degree-1 node.  LANS always keeps
     these links; this is how the method guarantees that no node becomes
     isolated.
+
+    Self-loops join no two nodes: they are left out of the calculation and
+    get a p-value of 1.
 
     Parameters
     ----------
@@ -4340,6 +4350,7 @@ def _rank_tails(w, sorted_weights):
 
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(mdl_keep=False)
 def mdl_backbone(
     G: nx.Graph,
     weight: str = "weight",
@@ -4379,6 +4390,9 @@ def mdl_backbone(
     With ``scope="global"`` all edges are split at once.  With
     ``scope="local"`` the code is applied to the edges of each node
     separately, *E* and *W* becoming the node's degree and strength.
+
+    Self-loops join no two nodes: they are left out of the calculation and
+    are never kept.
 
     Parameters
     ----------
@@ -4488,7 +4502,7 @@ def mdl_backbone(
 
     **Undirected graphs.**  As in [1]_, an undirected edge enters the codes
     once from each endpoint, so with ``scope="global"`` *E* and *W* are twice
-    the number and the total weight of the edges.  A self-loop enters once.
+    the number and the total weight of the edges.
 
     **Comparing scopes.**  The description lengths of the two scopes of one
     model describe the same data, so the shorter one is the better model
@@ -4554,8 +4568,8 @@ def mdl_backbone(
         "they are rounded to the nearest integer, and a count below 1.5 becomes 1.",
     )
 
-    # Each node's counts: out-edges, or all edges with a self-loop once.  An
-    # undirected edge is in the lists of both endpoints.
+    # Each node's counts: out-edges, or all edges.  An undirected edge is in the
+    # lists of both endpoints.
     count = {
         u: {v: max(round(_as_count(d[weight], unit)), 1) for v, d in nbrs.items()}
         for u, nbrs in G.adj.items()
@@ -4655,6 +4669,7 @@ def _mdl_split(counts, canonical, at_most_half):
 
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
+@ignore_self_loops(polya_pvalue=1.0)
 def polya_filter(
     G: nx.Graph,
     weight: str = "weight",
@@ -4696,6 +4711,9 @@ def polya_filter(
     its p-values is significant.  For a directed edge (u, v) the two tests
     use the out-degree and out-strength of *u* and the in-degree and
     in-strength of *v* (Supplementary Note 2 of [1]_).
+
+    Self-loops join no two nodes: they are left out of the calculation and
+    get a p-value of 1.
 
     Parameters
     ----------

@@ -1515,7 +1515,13 @@ def test_ds_weight_equals_the_scaled_matrix(smoothing):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
             H = doubly_stochastic_filter(G, max_iter=7, smoothing=smoothing)
-        D = nx.to_numpy_array(G) + smoothing * (1 - np.eye(9))
+        assert H[0][0] == {
+            "weight": G[0][0]["weight"],
+            "ds_weight": 0,
+            "ds_keep": False,
+        }
+        D = nx.to_numpy_array(G) + smoothing  # without the self-loop
+        np.fill_diagonal(D, 0)
         for _ in range(7):
             for axis in (1, 0):
                 sums = D.sum(axis=axis, keepdims=True)

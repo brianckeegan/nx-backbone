@@ -114,6 +114,7 @@ def test_local_is_the_exhaustive_minimum(model):
         directed = bool(trial % 2)
         G = random_graph(rng, directed, distinct=True, loop=trial % 5 == 0)
         H = nb.mdl_backbone(G, model=model, at_most_half=False)
+        G.remove_edges_from(list(nx.selfloop_edges(G)))  # they are ignored
         best = [exhaustive(items, model) for items in neighborhoods(G).values()]
         assert kept_edges(H) == set().union(*(keys for _, keys in best))
         bits = sum(math.log2(x) for x, _ in best)
@@ -129,13 +130,11 @@ def test_global_is_the_exhaustive_minimum(model):
         directed = bool(trial % 2)
         G = random_graph(rng, directed, distinct=True, loop=trial % 5 == 0)
         H = nb.mdl_backbone(G, scope="global", model=model, at_most_half=False)
-        # An undirected edge enters twice, a self-loop or directed edge once.
+        # An undirected edge enters twice, a directed edge once, a self-loop never.
         edges = [
-            (
-                (u, v) if directed else frozenset((u, v)),
-                [w] * (1 + (u != v and not directed)),
-            )
+            ((u, v) if directed else frozenset((u, v)), [w] * (2 - directed))
             for u, v, w in G.edges(data="weight")
+            if u != v
         ]
         lengths = [
             (
