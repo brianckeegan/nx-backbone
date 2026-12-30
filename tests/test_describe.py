@@ -411,6 +411,9 @@ def test_options_that_change_the_rule_are_described():
     text = nb.describe_backbone("sparsify", s=0.3, filter="threshold")
     assert "whose score is at least s" in text and "top-ranked" not in text
     assert "top-ranked" in nb.describe_backbone("sparsify", s=0.3)
+    for kwargs in ({}, {"filter": "threshold"}):
+        text = nb.describe_backbone("sparsify", s=0.3, weight="flow", **kwargs)
+        assert "scores each node's edges by their attribute 'flow'" in text
 
 
 def test_numpy_integer_weights_get_a_weight_share(les_mis):

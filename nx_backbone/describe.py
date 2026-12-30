@@ -1629,13 +1629,20 @@ def _entry_for(name, entry, params):
             "Jaccard similarity (dense ranks) and keeps those of rank at most "
             "floor(d'_u^s), the conventions of the R package backbone",
         )
-    if name == "sparsify" and params.get("filter") == "threshold":
-        return replace(
-            entry,
-            summary="which scores each node's edges, optionally rank-normalizes "
-            "them within the node's neighborhood, and keeps the edges whose "
-            "score is at least s at either endpoint",
-        )
+    if name == "sparsify":
+        summary = entry.summary
+        if params.get("filter") == "threshold":
+            summary = (
+                "which scores each node's edges, optionally rank-normalizes "
+                "them within the node's neighborhood, and keeps the edges whose "
+                "score is at least s at either endpoint"
+            )
+        if params.get("weight") is not None:
+            summary = summary.replace(
+                "scores each node's edges",
+                f"scores each node's edges by their attribute {params['weight']!r}",
+            )
+        return replace(entry, summary=summary)
     if name == "mdl_backbone":
         fixed = params.get("model") == "microcanonical"
         weights = (

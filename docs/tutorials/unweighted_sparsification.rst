@@ -64,6 +64,25 @@ The ``escore`` parameter controls how edges are scored:
     backbone_tri = nb.boolean_filter(scored_tri, "sparsify_keep")
     print(f"Triangles: {backbone_tri.number_of_edges()} edges")
 
+Any other score
+^^^^^^^^^^^^^^^
+
+``weight=`` ranks the edges by an edge attribute instead: the weights, or the score of
+another function. Larger must mean more important. This keeps the ``ceil(d**0.5)`` heaviest
+edges of each node with ``d`` neighbors, so nodes with many neighbors keep more edges than
+with :func:`~nx_backbone.strongest_n_ties`::
+
+    # Rank by the edge weights
+    scored_weight = nb.sparsify(G_full, weight="weight", s=0.5)
+    backbone_weight = nb.boolean_filter(scored_weight, "sparsify_keep")
+    print(f"Weight: {backbone_weight.number_of_edges()} edges")
+
+    # Rank by the score of another function
+    scored_ra = nb.resource_allocation_index(G)
+    scored_ra = nb.sparsify(scored_ra, weight="resource_allocation", s=0.5)
+    backbone_ra = nb.boolean_filter(scored_ra, "sparsify_keep")
+    print(f"Resource allocation: {backbone_ra.number_of_edges()} edges")
+
 Normalization
 ^^^^^^^^^^^^^
 

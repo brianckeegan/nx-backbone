@@ -13,6 +13,7 @@ import pytest
 
 from nx_backbone import (
     boolean_filter,
+    jaccard_backbone,
     local_degree,
     lspar,
     sparsify,
@@ -148,6 +149,50 @@ class TestSparsifyOptions:
         before = {e: dict(d) for e, d in karate.edges.items()}
         sparsify(karate, escore="random", umst=True, s=0.0, seed=1)
         assert {e: dict(d) for e, d in karate.edges.items()} == before
+
+    def test_weight_keeps_the_heaviest_edges_of_each_node(self):
+        rng = random.Random(5)
+        for _ in range(20):
+            G = nx.gnp_random_graph(12, 0.4, seed=rng.randrange(10**6))
+            G.add_edge(0, 0)
+            for *_, d in G.edges(data=True):
+                d["w"] = rng.choice([-2, 0, 0.5, 1, 1, 7])  # ties, any sign
+            for s in (0, 0.4, 0.8):
+                expected = set()
+                for u in G:
+                    w = {v: d["w"] for v, d in G[u].items() if v != u}
+                    top = max(1, math.ceil(round(len(w) ** s, 9))) if w else 0
+                    expected |= {
+                        frozenset((u, v))
+                        for v in w
+                        if sum(x > w[v] for x in w.values()) < top
+                    }
+                H = sparsify(G, s=s, weight="w")
+                kept = {
+                    frozenset(e) for *e, keep in H.edges(data="sparsify_keep") if keep
+                }
+                assert kept == expected
+
+    def test_weight_takes_the_score_of_another_function(self, karate):
+        scored = jaccard_backbone(karate)
+        for kwargs in ({}, {"umst": True}, {"filter": "threshold"}):
+            H = sparsify(scored, s=0.4, weight="jaccard", **kwargs)
+            expected = sparsify(karate, s=0.4, **kwargs)
+            for u, v, d in expected.edges(data=True):
+                assert H[u][v]["sparsify_keep"] == d["sparsify_keep"]
+                assert H[u][v]["sparsify_score"] == d["sparsify_score"]
+
+    def test_weight_as_threshold(self):
+        G = nx.path_graph(4)
+        nx.set_edge_attributes(G, {(0, 1): "3", (1, 2): 1, (2, 3): 2}, "weight")
+        H = sparsify(G, normalize=None, filter="threshold", s=2, weight="weight")
+        assert [k for *_, k in H.edges(data="sparsify_keep")] == [True, False, True]
+
+    def test_weight_errors(self, karate):
+        with pytest.raises(ValueError, match="do not work together"):
+            sparsify(karate, escore="degree", weight="weight")
+        with pytest.raises(nx.NetworkXError, match="has no 'missing' attribute"):
+            sparsify(karate, weight="missing")
 
     def test_quadrangles_known_answer(self):
         H = sparsify(
