@@ -84,7 +84,7 @@ from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._typing import Seed, not_implemented_for, py_random_state
 from nx_backbone._weights import python_number
 from nx_backbone.statistical import _first_side, _warn_no_shared_neighbors
-from nx_backbone.structural import _check_weights, _exponent
+from nx_backbone.structural import _check_weights, _exponent, _number
 
 __all__ = [
     "neighborhood_overlap",
@@ -1489,13 +1489,7 @@ def ricci_curvature_backbone(
     if not 0 <= idleness < 1:
         raise ValueError(f"idleness must be at least 0 and less than 1, got {idleness}")
     if weight is not None:
-        _check_weights(G, weight, "ricci_curvature_backbone")
-        for u, v, data in G.edges(data=True):
-            if (w := data[weight]) <= 0:
-                raise nx.NetworkXError(
-                    f"ricci_curvature_backbone: edge ({u!r}, {v!r}) has weight {w!r}; "
-                    "weights must be strictly positive (they are shares of the mass)"
-                )
+        _check_weights(G, weight, "ricci_curvature_backbone", sign="positive")
     H = G.copy()
     scores = _ollivier_ricci(G, weight, idleness)
     for u, v, data in H.edges(data=True):
@@ -1522,7 +1516,7 @@ def _ollivier_ricci(G, weight, idleness):
     neighbors, weights, strength = [], [], []
     for u, nbrs in G.adj.items():
         items = [
-            (index[v], 1 if weight is None else python_number(d[weight]))
+            (index[v], 1 if weight is None else _number(python_number(d[weight])))
             for v, d in nbrs.items()
             if v != u
         ]
