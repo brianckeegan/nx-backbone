@@ -2257,3 +2257,11 @@ def test_edge_betweenness_breaks_ties_by_name_despite_rounding():
         for u, v in boolean_filter(H, "edge_betweenness_keep").edges()
     ]
     assert sorted(kept, reverse=True) == names[:6]
+
+
+def test_h_backbone_strength_ignores_rounding():
+    """The h-strength is found with a tolerance, so its edges are too."""
+    G = nx.Graph([(0, 1), (1, 2), (5, 6)])
+    for w in (3.0, sum([0.3] * 10)):  # 2.9999999999999996
+        nx.set_edge_attributes(G, w, "weight")
+        assert len(_kept(h_backbone(G), "h_backbone_keep")) == 3
