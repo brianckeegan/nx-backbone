@@ -16,6 +16,12 @@ worked, print the version::
 
     python -c "import nx_backbone; print(nx_backbone.__version__)"
 
+You should see a number like this one:
+
+.. code-block:: none
+
+    1.0.0
+
 Some functions need another library. The name in square brackets, called an *extra*, installs
 it too. For the plotting functions, that is Matplotlib::
 

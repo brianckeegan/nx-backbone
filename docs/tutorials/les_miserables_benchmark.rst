@@ -93,3 +93,12 @@ From a checkout of the repository, the whole table can be reproduced with::
         if filtered.number_of_edges() == G.number_of_edges():
             warnings.warn(f"{case.name}: no edge was removed", UserWarning)
         print(case.name, filtered.number_of_edges())
+
+.. code-block:: none
+
+    disparity_filter 9
+    noise_corrected_filter 126
+    noise_corrected_filter(pvalue_method='delta') 195
+    noise_corrected_filter(method='zscore') 98
+    marginal_likelihood_filter 126
+    ...

@@ -55,9 +55,15 @@ choose::
 
     result = nb.mdl_hypergraph_backbone(H)
 
-    print(result.backbone)            # [frozenset({1, 2, 3, 4}), frozenset({8, 9})]
-    print(result.compression_ratio)   # inverse compression ratio eta in [0, 1]
-    print(result.assignment)          # parent -> [pruned child hyperedges]
+    print(result.backbone)
+    print(f"{result.compression_ratio:.2f}")  # inverse compression ratio eta in [0, 1]
+    print(result.assignment)                  # parent -> [pruned child hyperedges]
+
+.. code-block:: none
+
+    [frozenset({1, 2, 3, 4}), frozenset({8, 9})]
+    0.94
+    {frozenset({1, 2, 3, 4}): [frozenset({1, 2, 3}), frozenset({2, 3, 4})]}
 
 How the method decides, on a small example:
 
@@ -84,9 +90,16 @@ decreasing total gain. The default, ``"auto"``, runs both and keeps the shorter 
     node = nb.mdl_hypergraph_backbone(H, method="node")
     auto = nb.mdl_hypergraph_backbone(H, method="auto")
 
-    print(edge.description_length, node.description_length, auto.description_length)
+    for name, result in {"edge": edge, "node": node, "auto": auto}.items():
+        print(f"{name}: {result.description_length:.1f} bits")
 
-Use ``"edge"`` if a large hypergraph takes too long.
+.. code-block:: none
+
+    edge: 21.3 bits
+    node: 21.3 bits
+    auto: 21.3 bits
+
+On an example this small, both find the same backbone. Use ``"edge"`` if a large hypergraph takes too long.
 
 Weighted hypergraphs
 ~~~~~~~~~~~~~~~~~~~~~
@@ -156,9 +169,12 @@ others. The ``aggregation`` argument sets how many must agree:
     for rule in ["union", "majority", "all"]:
         result = nb.local_mdl_hypergraph_backbone(H2, aggregation=rule)
         print(rule, len(result.backbone), round(result.compression_ratio, 2))
-    # union 3 0.84
-    # majority 3 0.84
-    # all 2 0.85
+
+.. code-block:: none
+
+    union 3 0.84
+    majority 3 0.84
+    all 2 0.85
 
 The compression ratio of a local backbone is the paper's
 :math:`\eta^{(\mathrm{local})}`. It sums the neighborhood description lengths
@@ -183,8 +199,13 @@ once, there is little to test::
     # Nodes 1 and 2 meet only each other; 3 to 6 meet whoever sits next to them.
     events = [(1, 2)] * 5 + [(3, 4), (4, 5), (5, 6), (6, 3)] * 25
     result = nb.statistically_validated_hypergraph(events, alpha=0.05)
-    print(result.validated)  # [frozenset({1, 2})]
-    print(result.pvalues[frozenset({1, 2})])
+    print(result.validated)
+    print(f"{result.pvalues[frozenset({1, 2})]:.1e}")
+
+.. code-block:: none
+
+    [frozenset({1, 2})]
+    1.0e-08
 
 :func:`~nx_backbone.statistically_validated_cores` also finds *parts* of hyperedges:
 three people who are always together, in meetings that others join. Its p-values are an
@@ -220,8 +241,12 @@ hypergraph together are drawn more often, however light they are::
 
     dense = list(itertools.combinations(range(20), 3))   # 1,140 hyperedges
     result = nb.hypergraph_resistance_sparsifier(dense, samples=300, seed=1)
-    print(len(result))                       # number of hyperedges kept
+    print(len(result), "hyperedges kept")
     new_weights = result.weights             # use these, not the original ones
+
+.. code-block:: none
+
+    272 hyperedges kept
 
 Use it only for hypergraphs with many more hyperedges than nodes, and never with the
 original weights. If no weak link holds the hypergraph together, keeping the heaviest

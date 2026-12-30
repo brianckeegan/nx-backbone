@@ -92,6 +92,20 @@ print(
   <img alt="Two drawings of Les Misérables with the characters in the same places: all 254 edges, and the 24 edges of the backbone" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/quickstart-light.png" width="100%">
 </picture>
 
+The code prints:
+
+```text
+Edges kept: 9.4%
+Nodes kept: 40.3%
+We extracted the backbone with the marginal likelihood filter (Dianati, 2016), which tests each
+edge's weight against a binomial null model in which unit edges choose their endpoints with
+probability proportional to node strength. Edges were kept if their p-value was below alpha = 0.05
+after a Benjamini-Hochberg false discovery rate correction for multiple comparisons ...
+
+References
+...
+```
+
 To use your own network, read it with pandas: `G = nb.to_graph(pd.read_csv("edges.csv"))`, with the
 columns `source`, `target` and `weight`
 ([more](https://www.brianckeegan.com/nx-backbone/quickstart.html#your-own-network)).
@@ -145,13 +159,17 @@ already describes them, and the backbone leaves them out.
 ```python
 H = [(1, 2, 3, 4), (1, 2, 3), (2, 3, 4), (8, 9)]
 result = nb.mdl_hypergraph_backbone(H)
-print(result.backbone)  # [frozenset({1, 2, 3, 4}), frozenset({8, 9})]
+print(result.backbone)
 ```
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/groups-dark.png">
   <img alt="The four groups of the example as outlines around their members; in the backbone, the groups 1-2-3-4 and 8-9 are left" src="https://raw.githubusercontent.com/brianckeegan/nx-backbone/main/docs/_static/readme/groups-light.png" width="100%">
 </picture>
+
+```text
+[frozenset({1, 2, 3, 4}), frozenset({8, 9})]
+```
 
 **Networks over time.** Most people who edit a Wikipedia article do it once. This backbone keeps the
 editors who came back to the same article in at least three years, and both kinds of nodes, editors and

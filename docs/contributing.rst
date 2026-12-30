@@ -217,7 +217,10 @@ read the papers on backbones. Many arrive from a search, in the middle of a page
   kind of score.
 - **Explain a term where a page first uses it**, in half a sentence, or link it to the
   glossary.
-- **Say what printed output means**, in a sentence below it.
+- **Show what the code prints**, in a ``.. code-block:: none`` right after it, and say in a
+  sentence what it means. ``tests/test_docs_output.py`` runs the pages and compares. Where a
+  value can change, such as a version, write ``...``. Executed tutorials show their output
+  themselves.
 - **Do not rank methods.** Say what a method keeps, when it fits and when it does not.
   Back every statement about a result with a number that the build or a test computes.
 - **Explain a thing once.** One page has the full text; the others have a sentence and a

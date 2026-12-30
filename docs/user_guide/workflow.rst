@@ -196,6 +196,10 @@ such as a cutoff on the wrong side is easy to see in a picture.
     fig, ax, diff = nb.compare_graphs(G, backbone, return_diff=True)
     print(f"Removed nodes: {len(diff['removed_nodes'])}")
 
+.. code-block:: none
+
+    Removed nodes: 67
+
 :doc:`../tutorials/graph_gallery` shows every method this way. To put numbers on the
 difference, see :doc:`evaluation`.
 

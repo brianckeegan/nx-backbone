@@ -38,6 +38,10 @@ Setup
 
     print(f"Original: {G.number_of_nodes()} nodes, {G.number_of_edges()} edges")
 
+.. code-block:: none
+
+    Original: 77 nodes, 254 edges
+
 Is an edge a large share of a node's weight?
 --------------------------------------------
 
@@ -65,12 +69,17 @@ calculation gives 0.0023. The smaller of the two counts, so the p-value of the e
     H = nb.disparity_filter(G)
 
     # Each edge now has a "disparity_pvalue" attribute
-    u, v = list(H.edges())[0]
-    print(f"Edge ({u}, {v}): p-value = {H[u][v]['disparity_pvalue']:.4f}")
+    p = H["Valjean"]["Cosette"]["disparity_pvalue"]
+    print(f"Valjean and Cosette: p-value = {p:.4f}")
 
     # Filter at alpha = 0.05
     backbone = nb.threshold_filter(H, "disparity_pvalue", 0.05)
     print(f"Disparity backbone: {backbone.number_of_edges()} edges")
+
+.. code-block:: none
+
+    Valjean and Cosette: p-value = 0.0005
+    Disparity backbone: 9 edges
 
 The figure shows the p-values of all edges. Move the threshold along the horizontal axis to see how many
 edges another choice would keep:
@@ -92,6 +101,11 @@ default ``a=None`` it is fitted to the network and stored in ``H.graph["polya_a"
     print(f"Pólya backbone: {backbone.number_of_edges()} edges")
     print(f"Fitted a = {H.graph['polya_a']:.3f}")
 
+.. code-block:: none
+
+    Pólya backbone: 12 edges
+    Fitted a = 0.340
+
 On Les Misérables the fit gives :math:`a \approx 0.34` and the backbone keeps
 12 edges.  ``a=1`` is close to the disparity filter, and larger values give
 sparser backbones.
@@ -107,6 +121,10 @@ that edge always gets a p-value of 0 and is kept, whether or not it means anythi
     H = nb.lans_filter(G)
     backbone = nb.threshold_filter(H, "lans_pvalue", 0.05)
     print(f"LANS backbone: {backbone.number_of_edges()} edges")
+
+.. code-block:: none
+
+    LANS backbone: 109 edges
 
 Do two nodes interact more than their activity explains?
 --------------------------------------------------------
@@ -138,6 +156,10 @@ at random, in proportion to their strengths::
     backbone = nb.threshold_filter(H, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs)
     print(f"Marginal likelihood backbone: {backbone.number_of_edges()} edges")
 
+.. code-block:: none
+
+    Marginal likelihood backbone: 24 edges
+
 .. warning::
 
    Events that come in bursts break this null model, and then the filter keeps
@@ -149,7 +171,11 @@ at random, in proportion to their strengths::
    with the null first (:ref:`check-null`)::
 
        check = nb.check_null(G, "marginal_likelihood_filter", seed=1)
-       print(check["edges"]["observed"], check["edges"]["median"])
+       print(f"{check['edges']['observed']} edges, {check['edges']['median']:.0f} expected")
+
+   .. code-block:: none
+
+       254 edges, 463 expected
 
    The sign of bursts is far fewer edges and larger weights than the null expects.
 
@@ -165,12 +191,16 @@ model::
 
     H = nb.noise_corrected_filter(G)
 
-    u, v = list(H.edges())[0]
-    d = H[u][v]
-    print(f"Edge ({u}, {v}): score = {d['nc_score']:.3f} +/- {d['nc_sdev']:.3f}")
+    d = H["Valjean"]["Cosette"]
+    print(f"Valjean and Cosette: score = {d['nc_score']:.3f} +/- {d['nc_sdev']:.3f}")
 
     backbone = nb.threshold_filter(H, "nc_pvalue", 0.05, mtc="bh", n_tests=pairs)
     print(f"Noise-corrected backbone: {backbone.number_of_edges()} edges")
+
+.. code-block:: none
+
+    Valjean and Cosette: score = 0.651 +/- 0.014
+    Noise-corrected backbone: 24 edges
 
 On Les Misérables the default keeps 126 of 254 edges at 0.05, the same edges as
 the marginal likelihood filter, whose null is the same binomial model. Corrected over all
@@ -183,6 +213,10 @@ the two attributes yourself, or use its p-value::
 
     D = nb.noise_corrected_filter(G, pvalue_method="delta")
     print(nb.threshold_filter(D, "nc_pvalue", 0.05).number_of_edges())
+
+.. code-block:: none
+
+    195
 
 Hypergeometric filter
 ~~~~~~~~~~~~~~~~~~~~~
@@ -199,6 +233,10 @@ strengths *and* the total weight between their groups explain::
         H, "hypergeometric_pvalue", 0.05, mtc="bh", n_tests=k * (k - 1) // 2
     )
     print(f"Hypergeometric (karate club): {backbone.number_of_edges()} edges")
+
+.. code-block:: none
+
+    Hypergeometric (karate club): 3 edges
 
 Only 3 of the 78 edges pass: strength and the two clubs explain the rest well enough.
 Without groups the filter is close to the marginal likelihood filter, and there is no
@@ -240,6 +278,10 @@ It takes longer to compute than the filters without covariates, and its p-values
     backbone = nb.threshold_filter(H, "ecm_pvalue", 0.05, mtc="bh", n_tests=pairs)
     print(f"ECM backbone: {backbone.number_of_edges()} edges")
 
+.. code-block:: none
+
+    ECM backbone: 0 edges
+
 This keeps nothing. A plain 0.05 keeps 72 edges, 28% of them, but that is no finding,
 because about 23% pass in networks simulated from the model itself, with nothing to
 find.
@@ -254,6 +296,10 @@ the degrees and strengths of the two nodes::
     H = nb.gloss_filter(G)
     backbone = nb.threshold_filter(H, "gloss_pvalue", 0.05)
     print(f"GloSS backbone: {backbone.number_of_edges()} edges")
+
+.. code-block:: none
+
+    GloSS backbone: 3 edges
 
 It is the most conservative method here: on Les Misérables it keeps 3 edges.
 
@@ -271,7 +317,11 @@ overall roles, as senders and receivers, explain::
 
     H = nb.direction_filter(D)
     backbone = nb.threshold_filter(H, "direction_pvalue", 0.05)
-    print(sorted(backbone.edges))    # [('a', 'b')]
+    print(sorted(backbone.edges))
+
+.. code-block:: none
+
+    [('a', 'b')]
 
 A heavy flow that is returned in proportion does not pass. The narrative tutorial
 :doc:`/auto_examples/directed_signed/plot_directed_signed` applies it to the messages
@@ -299,6 +349,11 @@ a node whose weight is spread evenly keeps all of them::
     backbone = nb.boolean_filter(H, "mla_keep")
     print(f"MLA backbone: {backbone.number_of_edges()} edges")
     print("Dominant edges of Valjean:", H.nodes["Valjean"]["mla_rank"])
+
+.. code-block:: none
+
+    MLA backbone: 205 edges
+    Dominant edges of Valjean: 4
 
 Directed graphs use the edges that leave a node. In an undirected graph an edge is kept when it is dominant for
 *either* endpoint, so every node keeps at least its strongest edge.
@@ -331,6 +386,11 @@ geometric distribution for each group, and keeps the heavy group::
     backbone = nb.boolean_filter(H, "mdl_keep")
     print(f"MDL backbone: {backbone.number_of_edges()} edges")
     print(f"Compression ratio: {H.graph['mdl_compression_ratio']:.3f}")
+
+.. code-block:: none
+
+    MDL backbone: 16 edges
+    Compression ratio: 0.986
 
 A node whose edge weights look like draws from one distribution keeps nothing.
 On this graph the backbone has 16 edges and the description is only 1.4%
@@ -388,6 +448,18 @@ because the methods test different things.
         nf = metrics["node_fraction"]
         print(f"{name:25s}: edges={ef:.1%}, nodes={nf:.1%}")
 
+.. code-block:: none
+
+    disparity                : edges=3.5%, nodes=13.0%
+    noise_corrected          : edges=49.6%, nodes=92.2%
+    marginal_likelihood      : edges=49.6%, nodes=92.2%
+    ecm                      : edges=28.3%, nodes=81.8%
+    lans                     : edges=42.9%, nodes=100.0%
+    polya                    : edges=4.7%, nodes=18.2%
+    gloss                    : edges=1.2%, nodes=7.8%
+    mla                      : edges=80.7%, nodes=100.0%
+    mdl                      : edges=6.3%, nodes=15.6%
+
 .. page-figure:: statistical_backbone/methods
 
 Multiple-testing correction
@@ -410,19 +482,30 @@ tests takes this into account. Pass ``mtc`` to
     print(f"raw={raw.number_of_edges()}, BH={fdr.number_of_edges()}, "
           f"Bonferroni={bonf.number_of_edges()}")
 
+.. code-block:: none
+
+    raw=9, BH=0, Bonferroni=0
+
 Signed backbones
 ----------------
 
 Pass ``signed=True`` to find the edges that are weaker than expected as well, marked ``-1``
 in the attribute ``"sign"``. :doc:`/auto_examples/directed_signed/plot_directed_signed` says which methods take it and what
-"weaker" means for each::
+"weaker" means for each. The marginal likelihood filter does, and finds a weak edge here. To show it, this
+example leaves out the correction for multiple tests, which removes it::
 
-    signed = nb.disparity_filter(G, signed=True)
-    backbone = nb.threshold_filter(signed, "disparity_pvalue", 0.05, mtc="bh")
+    signed = nb.marginal_likelihood_filter(G, signed=True)
+    backbone = nb.threshold_filter(signed, "ml_pvalue", 0.05)
 
     positive = [(u, v) for u, v, d in backbone.edges(data=True) if d["sign"] == 1]
     negative = [(u, v) for u, v, d in backbone.edges(data=True) if d["sign"] == -1]
     print(f"strong (+): {len(positive)}, weak (-): {len(negative)}")
+    print("weak:", negative)
+
+.. code-block:: none
+
+    strong (+): 105, weak (-): 1
+    weak: [('Valjean', 'Bossuet')]
 
 References
 ----------

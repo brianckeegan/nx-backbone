@@ -28,6 +28,10 @@ recommendation per case, see :ref:`choosing-survive`.
 
     print(f"Original: {G.number_of_nodes()} nodes, {G.number_of_edges()} edges")
 
+.. code-block:: none
+
+    Original: 77 nodes, 254 edges
+
 Keep distances
 --------------
 
@@ -45,6 +49,11 @@ stay the same, and so do the connected components::
     print(f"Metric backbone: {backbone.number_of_edges()} edges")
     print(f"Connected: {nx.is_connected(backbone)}")
 
+.. code-block:: none
+
+    Metric backbone: 163 edges
+    Connected: True
+
 How the method decides, on a small example:
 
 .. method-steps:: paths
@@ -61,6 +70,11 @@ by a path that is short enough. A larger ``stretch`` gives a smaller backbone::
     print(f"Spanner: {backbone.number_of_edges()} edges")
     print(f"Connected: {nx.is_connected(backbone)}")
 
+.. code-block:: none
+
+    Spanner: 86 edges
+    Connected: True
+
 **High salience skeleton** (Grady et al., 2012): Stand on one node and mark the shortest paths to all others. They
 form a tree. Do this from every node. The salience of an edge is the share of these trees that contain it. An edge with
 a salience of 1 is on the routes of everyone. In many networks nearly all edges are close to 0 or 1, so the exact
@@ -72,6 +86,10 @@ cutoff matters little. Here 231 of the 254 edges are below 0.1 or above 0.9::
     backbone = nb.threshold_filter(H, "salience", 0.5, mode="above")
     print(f"High salience (>0.5): {backbone.number_of_edges()} edges")
 
+.. code-block:: none
+
+    High salience (>0.5): 76 edges
+
 **Edge betweenness filter** (Girvan & Newman, 2002): This counts how many shortest paths run through an edge, and keeps
 the busiest. These are often bridges between groups. Inside a dense group there are many equally good ways, so each
 edge there carries little, and the groups lose their inside::
@@ -79,6 +97,10 @@ edge there carries little, and the groups lose their inside::
     scored = nb.edge_betweenness_filter(G, s=0.3)
     backbone = nb.boolean_filter(scored, "edge_betweenness_keep")
     print(f"Edge betweenness (30%): {backbone.number_of_edges()} edges")
+
+.. code-block:: none
+
+    Edge betweenness (30%): 77 edges
 
 Keep the network connected with few edges
 -----------------------------------------
@@ -92,6 +114,11 @@ about clustering::
     print(f"MST: {backbone.number_of_edges()} edges")
     print(f"Connected: {nx.is_connected(backbone)}")
 
+.. code-block:: none
+
+    MST: 76 edges
+    Connected: True
+
 How the method decides, on a small example:
 
 .. method-steps:: tree
@@ -104,6 +131,10 @@ tree. The name comes from how it measures a path, by its longest step instead of
     backbone = nb.boolean_filter(scored, "ultrametric_keep")
     print(f"Ultrametric backbone: {backbone.number_of_edges()} edges")
 
+.. code-block:: none
+
+    Ultrametric backbone: 118 edges
+
 **Orthogonal minimum spanning trees** (Dimitriadis et al., 2017): One tree can be too little for a dense network. This
 method takes the maximum spanning tree, then the best tree among the edges left over, and so on. It keeps the number of trees for
 which the global efficiency (the mean of one over the distance), minus the share of the weight kept, is largest. Here one
@@ -112,6 +143,10 @@ tree is best, and the result is the maximum spanning tree::
     scored = nb.orthogonal_mst_backbone(G)
     backbone = nb.boolean_filter(scored, "omst_keep")
     print(f"OMST: {backbone.number_of_edges()} edges")
+
+.. code-block:: none
+
+    OMST: 76 edges
 
 Keep flow, cuts or holes
 ------------------------
@@ -125,6 +160,10 @@ walks. A smaller ``gamma`` keeps fewer edges::
     transport = nb.boolean_filter(scored, "adaptive_flow_keep")
     print(f"Adaptive flow: {transport.number_of_edges()} edges")
 
+.. code-block:: none
+
+    Adaptive flow: 138 edges
+
 **Effective-resistance sparsifier** (Spielman & Srivastava, 2011): Think of each edge as an electrical resistor. If two nodes
 are joined by one edge only, all current has to go through it. If there are many ways around, the edge hardly
 matters. The method draws edges at random, in proportion to this importance (the *leverage*: 1 for a bridge, small for an
@@ -135,7 +174,13 @@ weight, not the original one::
     scored = nb.effective_resistance_sparsifier(G, samples=150, seed=42)
     sparsifier = nb.boolean_filter(scored, "resistance_keep")
     print(f"Sparsifier: {sparsifier.number_of_edges()} edges")
-    print(sparsifier.size(weight="resistance_weight"), G.size(weight="weight"))
+    new, old = sparsifier.size(weight="resistance_weight"), G.size(weight="weight")
+    print(f"Total weight: {new:.0f}, originally {old:.0f}")
+
+.. code-block:: none
+
+    Sparsifier: 95 edges
+    Total weight: 724, originally 820
 
 The method is meant for dense graphs: the number of draws that a given accuracy
 needs grows with the number of nodes, not of edges. A sparse graph like this
@@ -149,6 +194,10 @@ that can go goes first::
     scored = nb.edge_collapse_backbone(G)
     backbone = nb.boolean_filter(scored, "edge_collapse_keep")
     print(f"Edge collapse: {backbone.number_of_edges()} edges")
+
+.. code-block:: none
+
+    Edge collapse: 79 edges
 
 Les Misérables has three holes, so 79 edges remain: a spanning tree of 76 and
 one more for each hole. Dense groups shrink to almost a tree, so do not use this
@@ -168,12 +217,20 @@ their role::
     backbone = nb.boolean_filter(scored, "global_threshold_keep")
     print(f"Global threshold: {backbone.number_of_edges()} edges")
 
+.. code-block:: none
+
+    Global threshold: 107 edges
+
 **Global sparsification** (Satuluri et al., 2011): Keep the globally
 strongest fraction of edges::
 
     scored = nb.global_sparsification(G, s=0.4)
     backbone = nb.boolean_filter(scored, "global_sparsification_keep")
     print(f"Global sparsification (40%): {backbone.number_of_edges()} edges")
+
+.. code-block:: none
+
+    Global sparsification (40%): 102 edges
 
 **H-backbone** (Zhang et al., 2018): A researcher has an h-index of 10 with ten papers that were cited at least ten times
 each. The same rule sets a cutoff for edges: the largest *h* for which *h* edges have a weight of at least *h*. The method
@@ -182,6 +239,10 @@ keeps these strongest edges, and also the edges with high bridging power::
     scored = nb.h_backbone(G)
     backbone = nb.boolean_filter(scored, "h_backbone_keep")
     print(f"H-backbone: {backbone.number_of_edges()} edges")
+
+.. code-block:: none
+
+    H-backbone: 18 edges
 
 The next methods ask each node instead of the whole network, so that weak nodes keep edges too.
 
@@ -192,12 +253,20 @@ so the result does not depend on the order of the edges::
     backbone = nb.boolean_filter(scored, "strongest_n_ties_keep")
     print(f"Strongest 2 edges: {backbone.number_of_edges()} edges")
 
+.. code-block:: none
+
+    Strongest 2 edges: 146 edges
+
 **Primary linkage analysis** (Nystuen & Dacey, 1961): Keep each node's
 strongest outgoing edge, for example the main destination of each city's calls::
 
     scored = nb.primary_linkage_analysis(G)
     backbone = nb.boolean_filter(scored, "primary_linkage_keep")
     print(f"Primary linkage: {backbone.number_of_edges()} edges")
+
+.. code-block:: none
+
+    Primary linkage: 69 edges
 
 **Locally scaled neighbors** (Berry & Sauer, 2019): A weight of 5 is nothing special for Valjean, but it can be the largest weight of a minor character. So this
 method divides each weight by what is usual for its two ends: the geometric mean of their *k*-th largest weights. A score of
@@ -207,6 +276,10 @@ strongest edges::
     H = nb.local_scaling_backbone(G, k=5)
     backbone = nb.boolean_filter(H, "local_scale_keep")
     print(f"Locally scaled: {backbone.number_of_edges()} edges")
+
+.. code-block:: none
+
+    Locally scaled: 131 edges
 
 **Doubly stochastic filter** (Slater, 2009): Rescales the weight matrix until each row and column sums to 1, so that strong
 nodes no longer dominate. Slater's second stage then adds edges, from the largest rescaled weight down, until the backbone is
@@ -222,6 +295,11 @@ connected, and flags them as ``ds_keep``::
     backbone = nb.threshold_filter(H, "ds_weight", 0.1, mode="above")
     print(f"Doubly stochastic (>0.1): {backbone.number_of_edges()} edges")
 
+.. code-block:: none
+
+    Doubly stochastic (connected): 220 edges
+    Doubly stochastic (>0.1): 109 edges
+
 This does not work on every network. Suppose a character has three neighbors who know nobody else. Each of the three edges is
 the only one of its neighbor, so each must be rescaled to 1, and then the character's row sums to 3. Les Misérables has such
 characters, so the rescaling (the Sinkhorn-Knopp algorithm) never settles, and the filter warns. ``smoothing`` adds a small
@@ -231,6 +309,10 @@ gives every pair of nodes a little weight::
     H = nb.doubly_stochastic_filter(G, smoothing=1e-4)
     backbone = nb.boolean_filter(H, "ds_keep")
     print(f"Doubly stochastic (smoothed): {backbone.number_of_edges()} edges")
+
+.. code-block:: none
+
+    Doubly stochastic (smoothed): 220 edges
 
 On Les Misérables this keeps 220 edges and connects every node. Without
 smoothing the filter also keeps 220 edges, but only 211 of them are the same,
@@ -248,6 +330,10 @@ out, so one call covers every threshold::
     backbone = nb.boolean_filter(scored, "s_core_keep")
     print(f"s-core (s=20): {backbone.number_of_edges()} edges")
 
+.. code-block:: none
+
+    s-core (s=20): 89 edges
+
 Two nodes with one very heavy edge between them can form the innermost core alone. To
 prevent this, let the number of edges count too, with ``weight_exponent=0.5`` (Opsahl et
 al., 2010). The default of 1 uses only the weights, and 0 only the number of edges.
@@ -257,7 +343,12 @@ Here the innermost core grows from three characters to nine::
         scored = nb.s_core_backbone(G, weight_exponent=x)
         scores = dict(scored.nodes(data="s_core"))
         innermost = [v for v in scores if scores[v] == max(scores.values())]
-        print(x, len(innermost))
+        print(f"weight_exponent={x}: {len(innermost)} characters")
+
+.. code-block:: none
+
+    weight_exponent=1: 3 characters
+    weight_exponent=0.5: 9 characters
 
 **Node degree filter**: Keep only nodes whose degree meets a threshold.
 The filter makes one pass, so nodes that keep fewer edges afterward stay::
@@ -266,6 +357,10 @@ The filter makes one pass, so nodes that keep fewer edges afterward stay::
     backbone = nb.boolean_filter(scored, "node_degree_keep")
     kept = [v for v, keep in scored.nodes(data="node_degree_keep") if keep]
     print(f"Node degree (>=2): {len(kept)} nodes, {backbone.number_of_edges()} edges")
+
+.. code-block:: none
+
+    Node degree (>=2): 60 nodes, 237 edges
 
 Here 60 of the 77 characters have at least two edges, and 237 of the 254 edges are among
 them. The other nodes stay in the backbone, but without edges.
@@ -284,6 +379,10 @@ among them::
     backbone = nb.boolean_filter(scored, "modularity_keep")
     print(f"Modularity backbone: {backbone.number_of_edges()} edges")
 
+.. code-block:: none
+
+    Modularity backbone: 63 edges
+
 Keep a planar graph
 -------------------
 
@@ -300,6 +399,10 @@ that is not an edge of the input::
     backbone = nb.boolean_filter(scored, "tmfg_keep")
     print(f"TMFG: {backbone.number_of_edges()} edges")
 
+.. code-block:: none
+
+    TMFG: 159 edges
+
 **Planar maximally filtered graph** (Tumminello et al., 2005): Adds edges from
 heaviest to lightest and skips those that the graph could not be drawn with in the
 plane without crossings. On a sparse network few are skipped::
@@ -307,6 +410,10 @@ plane without crossings. On a sparse network few are skipped::
     scored = nb.planar_maximally_filtered_graph(G)
     backbone = nb.boolean_filter(scored, "pmfg_keep")
     print(f"PMFG: {backbone.number_of_edges()} edges")
+
+.. code-block:: none
+
+    PMFG: 162 edges
 
 Separate hierarchy from circulation
 -----------------------------------
@@ -332,6 +439,12 @@ followed by a triangle in which flow goes around::
     scored = nb.hodge_decomposition(D, part="cyclic")
     backbone = nb.boolean_filter(scored, "hodge_keep")
     print(f"Circulation: {sorted(backbone.edges)}")
+
+.. code-block:: none
+
+    Hierarchy: [('a', 'b'), ('a', 'c'), ('b', 'c')]
+    18% of the squared flow
+    Circulation: [('c', 'd'), ('d', 'e'), ('e', 'c')]
 
 How different are the results?
 ------------------------------
@@ -360,6 +473,19 @@ How different are the results?
         ef = metrics["edge_fraction"]
         nf = metrics["node_fraction"]
         print(f"{name:21s}: edges={ef:.1%}, nodes={nf:.1%}")
+
+.. code-block:: none
+
+    metric               : edges=64.2%, nodes=100.0%
+    spanner              : edges=33.9%, nodes=100.0%
+    mst                  : edges=29.9%, nodes=100.0%
+    adaptive_flow        : edges=54.3%, nodes=100.0%
+    edge_collapse        : edges=31.1%, nodes=100.0%
+    global_sparsification: edges=40.2%, nodes=54.5%
+    strongest_n_ties     : edges=57.5%, nodes=100.0%
+    local_scale          : edges=51.6%, nodes=89.6%
+    s_core               : edges=35.0%, nodes=28.6%
+    tmfg                 : edges=62.6%, nodes=100.0%
 
 .. page-figure:: structural_methods/compared
 
