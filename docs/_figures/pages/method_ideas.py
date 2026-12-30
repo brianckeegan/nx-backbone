@@ -17,7 +17,7 @@ import math
 import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
-from matplotlib.patches import Circle, FancyArrowPatch, Rectangle
+from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch, Rectangle
 
 import nx_backbone as nb
 from _figures import style
@@ -1440,3 +1440,299 @@ def _register_compared(number, method, title, text):
 
 for _number, (_method, _texts) in enumerate(_COMPARED.items(), 2):
     _register_compared(_number, _method, *_texts)
+
+
+# -- merging neighbors -----------------------------------------------------------------
+CHAIN = [
+    ("a", "b", 6), ("c", "d", 5), ("e", "f", 4), ("a", "c", 2), ("b", "d", 1),
+    ("d", "e", 3), ("d", "f", 1),
+]  # fmt: skip
+CHAIN_AT = {
+    "a": (-1.05, 0.7), "b": (-1.05, -0.7), "c": (-0.05, 0.7), "d": (-0.05, -0.7),
+    "e": (1.0, -0.7), "f": (1.0, 0.7),
+}  # fmt: skip
+
+
+@functools.cache
+def _chain():
+    G = nx.Graph()
+    G.add_nodes_from("abcdef")
+    G.add_weighted_edges_from(CHAIN)
+    H = nb.matching_coarsening(G, 3)
+    assert ["".join(m) for _, m in H.nodes(data="members")] == ["ab", "cd", "ef"]
+    assert sorted(w for *_, w in H.edges(data="weight")) == [3, 4]
+    assert [d for _, d in H.nodes(data="internal_weight")] == [6, 5, 4]
+    return H
+
+
+def _merged(ax, xy, members, p, r=0.24):
+    _node(ax, xy, "".join(members), p, r=r, fill=p.surface)
+
+
+@_step(
+    "neighbors_merge", 1, "Rank the pairs",
+    "Every edge is a pair of nodes that could merge. The heaviest is a–b with 6, then c–d "
+    "and e–f.",
+    "Six nodes. The edges a–b, c–d and e–f weigh 6, 5 and 4, and the other four 1 to 3.",
+)  # fmt: skip
+def draw_neighbors_merge_1(ax, p):
+    _canvas(ax)
+    for u, v, w in CHAIN:
+        color = p.categorical[1] if w > 3 else p.removed
+        at = 0.32 if (u, v) == ("d", "f") else 0.5
+        _edge(ax, CHAIN_AT[u], CHAIN_AT[v], color, p, _width(w), w, at=at)
+    for n, xy in CHAIN_AT.items():
+        _node(ax, xy, n, p)
+
+
+@_step(
+    "neighbors_merge", 2, "Merge the heaviest first",
+    "Each node merges at most once in a round. Three pairs merge, and three nodes are left.",
+    "The same six nodes. An outline goes around a and b, around c and d, and around e and f.",
+)  # fmt: skip
+def draw_neighbors_merge_2(ax, p):
+    _canvas(ax)
+    for u, v, w in CHAIN:
+        color = p.categorical[1] if w > 3 else p.removed
+        _edge(ax, CHAIN_AT[u], CHAIN_AT[v], color, p, _width(w))
+    for _, (u, v) in _chain().nodes(data="members"):
+        _outline(ax, [CHAIN_AT[u], CHAIN_AT[v]], p)
+    for n, xy in CHAIN_AT.items():
+        _node(ax, xy, n, p)
+
+
+@_step(
+    "neighbors_merge", 3, "Add up the weights",
+    "a–c and b–d become one edge with 2 + 1 = 3. The weight inside a group is kept as a "
+    "number of the new node.",
+    "Three nodes, ab, cd and ef, in a row. The edge from ab to cd weighs 3, and the edge "
+    "from cd to ef weighs 4.",
+)  # fmt: skip
+def draw_neighbors_merge_3(ax, p):
+    _canvas(ax)
+    H = _chain()
+    at = {g: (x, 0) for g, x in zip(H, (-1.0, 0.0, 1.0), strict=True)}
+    for u, v, w in H.edges(data="weight"):
+        _edge(ax, at[u], at[v], p.kept, p, _width(w), w)
+    for g, members in H.nodes(data="members"):
+        _merged(ax, at[g], members, p)
+
+
+def _outline(ax, points, p, pad=0.24):
+    """A rounded box around *points*."""
+    xs, ys = zip(*points, strict=True)
+    ax.add_patch(
+        FancyBboxPatch(
+            (min(xs), min(ys)), max(xs) - min(xs), max(ys) - min(ys),
+            boxstyle=f"round,pad={pad}", fc="none", ec=p.kept, lw=1.6, zorder=3,
+        )
+    )  # fmt: skip
+
+
+# -- the same neighbors ----------------------------------------------------------------
+TWINS = ["ac", "ad", "bc", "bd", "ce", "de", "ef"]
+TWINS_AT = {
+    "a": (-1.1, 0.6), "b": (-1.1, -0.6), "c": (-0.3, 0.6), "d": (-0.3, -0.6), "e": (0.45, 0),
+    "f": (1.12, 0),
+}  # fmt: skip
+
+
+@functools.cache
+def _twins():
+    G = nx.Graph()
+    G.add_nodes_from("abcdef")
+    G.add_edges_from(TWINS)
+    H = nb.coarsen_graph(G, nb.structural_equivalence(G, weight=None), weight=None)
+    assert ["".join(m) for _, m in H.nodes(data="members")] == ["ab", "cd", "e", "f"]
+    assert nb.coarsening_quality(G, H, weight=None)["r_squared"] == 1
+    return G, H
+
+
+@_step(
+    "similar", 1, "Look at the neighbors",
+    "a and b have no edge to each other, but the same neighbors, c and d.",
+    "Six nodes. a and b, on the left, both have edges to c and d. c and d both have an edge "
+    "to e, and e has one to f, on the right.",
+)  # fmt: skip
+def draw_similar_1(ax, p):
+    _canvas(ax)
+    for u, v in TWINS:
+        color = p.categorical[1] if u in "ab" else p.removed
+        _edge(ax, TWINS_AT[u], TWINS_AT[v], color, p)
+    for n, xy in TWINS_AT.items():
+        _node(ax, xy, n, p)
+
+
+@_step(
+    "similar", 2, "Compare the rows",
+    "In the table of all edges, a and b have equal rows, and so do c and d.",
+    "A table with a row and a column for each node, and a filled cell for each edge. The rows "
+    "of a and b are the same, and so are those of c and d.",
+)  # fmt: skip
+def draw_similar_2(ax, p):
+    G, _ = _twins()
+    _canvas(ax, (-1.2, 6.2), (-6.2, 0.9))
+    for i, u in enumerate(G):
+        ax.text(-0.45, -i - 0.5, u, ha="center", va="center", fontsize=8.5, color=p.ink)
+        ax.text(i + 0.5, 0.4, u, ha="center", va="center", fontsize=8.5, color=p.ink)
+        for j, v in enumerate(G):
+            color = p.surface
+            if G.has_edge(u, v):
+                color = p.node_removed if u in "ef" else p.categorical[1]
+            ax.add_patch(Rectangle((j, -i - 1), 1, 1, fc=color, ec=p.removed, lw=0.8))
+    for top, rows in ((0, 2), (2, 2)):
+        ax.add_patch(
+            Rectangle((0, -top - rows), 6, rows, fc="none", ec=p.kept, lw=1.8, zorder=3)
+        )
+
+
+@_step(
+    "similar", 3, "Merge equal nodes",
+    "Nothing is lost: every member of ab has an edge to every member of cd.",
+    "Four nodes in a row, ab, cd, e and f, each with an edge to the next.",
+)  # fmt: skip
+def draw_similar_3(ax, p):
+    _canvas(ax)
+    H = _twins()[1]
+    at = {g: (x, 0) for g, x in zip(H, (-1.0, -0.1, 0.62, 1.15), strict=True)}
+    for u, v, n in H.edges(data="n_edges"):
+        _edge(ax, at[u], at[v], p.kept, p, _width(n), n)
+    for g, members in H.nodes(data="members"):
+        _merged(ax, at[g], members, p, r=0.24 if len(members) > 1 else 0.13)
+
+
+# -- the same place in the pattern -------------------------------------------------------
+STORES = ["AB", "AC", "AD", "BE", "BF", "CG", "DH", "DI"]
+STORES_AT = {
+    "A": (0, 0.9), "B": (-0.85, 0.05), "C": (0, 0.05), "D": (0.85, 0.05),
+    "E": (-1.12, -0.8), "F": (-0.58, -0.8), "G": (0, -0.8), "H": (0.58, -0.8),
+    "I": (1.12, -0.8),
+}  # fmt: skip
+
+
+@functools.cache
+def _stores():
+    G = nx.Graph(STORES)
+    H = nb.coarsen_graph(G, nb.automorphic_equivalence(G, weight=None), weight=None)
+    assert ["".join(m) for _, m in H.nodes(data="members")] == [
+        "A", "BD", "C", "EFHI", "G",
+    ]  # fmt: skip
+    return H
+
+
+def _draw_stores(ax, p, hot=""):
+    for u, v in STORES:
+        color = p.categorical[1] if {u, v} & set(hot) else p.removed
+        _edge(ax, STORES_AT[u], STORES_AT[v], color, p)
+    for n, xy in STORES_AT.items():
+        _node(ax, xy, n, p)
+
+
+@_step(
+    "position", 1, "Different neighbors",
+    "A has three managers. B and D both have two workers, but not the same ones.",
+    "A tree. A is at the top. Below it are B, C and D. B has the workers E and F, C has G, "
+    "and D has H and I.",
+)  # fmt: skip
+def draw_position_1(ax, p):
+    _canvas(ax)
+    _draw_stores(ax, p, "BD")
+
+
+@_step(
+    "position", 2, "Swap them",
+    "If B changes places with D, and their workers too, the network looks the same. With C it "
+    "does not.",
+    "The same tree, with a double arrow between B with its two workers and D with its two.",
+)  # fmt: skip
+def draw_position_2(ax, p):
+    _canvas(ax)
+    _draw_stores(ax, p)
+    for branch in ("BEF", "DHI"):
+        _outline(ax, [STORES_AT[n] for n in branch], p, pad=0.17)
+    for a, b in ((STORES_AT["B"], STORES_AT["D"]), (STORES_AT["D"], STORES_AT["B"])):
+        bend = -0.55 if a[0] < b[0] else 0.55
+        _arrow(ax, a, b, p.categorical[1], bend=bend, shrink=11)
+
+
+@_step(
+    "position", 3, "Merge the same places",
+    "Five places are left for nine people. C is a place of its own, because it has only one "
+    "worker.",
+    "Five nodes. A is at the top, with edges to BD and C. BD has an edge to EFHI, and C to G.",
+)  # fmt: skip
+def draw_position_3(ax, p):
+    _canvas(ax)
+    H = _stores()
+    places = [(0, 0.88), (-0.6, 0.08), (0.6, 0.08), (-0.6, -0.72), (0.6, -0.72)]
+    at = dict(zip(H, places, strict=True))
+    for u, v, n in H.edges(data="n_edges"):
+        _edge(ax, at[u], at[v], p.kept, p, _width(n))
+    for g, members in H.nodes(data="members"):
+        r = {1: 0.13, 2: 0.2, 4: 0.3}[len(members)]
+        _merged(ax, at[g], members, p, r=r)
+
+
+# -- removing nodes, keeping the paths -----------------------------------------------------
+HUB = [("a", "x", 2), ("b", "x", 2), ("c", "x", 2), ("a", "b", 1)]
+HUB_AT = {"x": (0, 0), "a": (-0.95, 0.7), "b": (0.95, 0.7), "c": (0, -0.9)}
+
+
+@functools.cache
+def _hub():
+    G = nx.Graph()
+    G.add_nodes_from("abcx")
+    G.add_weighted_edges_from(HUB)
+    H = nb.kron_reduction(G, ["a", "b", "c"])
+    for u, v in H.edges:
+        before, after = (
+            nx.resistance_distance(X, u, v, weight="weight", invert_weight=False)
+            for X in (G, H)
+        )
+        assert math.isclose(before, after)
+    assert math.isclose(H.edges["a", "b"]["weight"], 1 + 2 / 3)
+    return H
+
+
+@_step(
+    "removal", 1, "Choose the nodes to keep",
+    "You want a, b and c. x is only a node in between.",
+    "Four nodes. x is in the middle, with an edge of weight 2 to each of a, b and c. a and b "
+    "also have an edge of weight 1.",
+)  # fmt: skip
+def draw_removal_1(ax, p):
+    _canvas(ax)
+    for u, v, w in HUB:
+        _edge(ax, HUB_AT[u], HUB_AT[v], p.removed, p, _width(w * 1.5), w)
+    for n, xy in HUB_AT.items():
+        _node(ax, xy, n, p, gone=n == "x")
+
+
+@_step(
+    "removal", 2, "Find the paths through the others",
+    "x connects a with b, a with c, and b with c. Without x, these paths are gone.",
+    "The same four nodes. The three edges of x are highlighted. Any two of them make a path.",
+)  # fmt: skip
+def draw_removal_2(ax, p):
+    _canvas(ax)
+    _edge(ax, HUB_AT["a"], HUB_AT["b"], p.removed, p)
+    for u, v, _ in HUB[:3]:
+        _edge(ax, HUB_AT[u], HUB_AT[v], p.categorical[1], p, 2.4)
+    for n, xy in HUB_AT.items():
+        _node(ax, xy, n, p, gone=n == "x")
+
+
+@_step(
+    "removal", 3, "Turn the paths into edges",
+    lambda: "a–b had 1, and gets 0.67 for the path through x. The resistance between the "
+    "nodes is the same as before.",
+    lambda: "Three nodes, a, b and c, in a triangle. "
+    f"a–b weighs {_hub().edges['a', 'b']['weight']:.2f}, and the other two edges "
+    f"{_hub().edges['a', 'c']['weight']:.2f}.",
+)  # fmt: skip
+def draw_removal_3(ax, p):
+    _canvas(ax)
+    for u, v, w in _hub().edges(data="weight"):
+        _edge(ax, HUB_AT[u], HUB_AT[v], p.kept, p, _width(w * 1.5), f"{w:.2f}")
+    for n in "abc":
+        _node(ax, HUB_AT[n], n, p)

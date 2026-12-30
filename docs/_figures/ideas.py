@@ -231,6 +231,34 @@ IDEAS: dict[str, Idea] = {
             "smoothed over time.",
         },
     ),
+    # Merging nodes instead of dropping edges.
+    "neighbors_merge": Idea(
+        "matching_coarsening",
+        {
+            "coarsen_graph": "You bring the groups. The weights are added up as in the "
+            "third drawing.",
+            "spectral_coarsening": "The first pairs to merge are not the heaviest, but "
+            "those whose merger changes slow processes least, such as news that spreads "
+            "from one part of the network to another.",
+        },
+    ),
+    "similar": Idea(
+        "structural_equivalence",
+        {
+            "reconstruction_coarsening": "The edges need not be equal. Again and again, the "
+            "two groups with the most similar edges merge, until ``n_nodes`` are left.",
+            "bipartite_coarsening": "Only nodes of the same kind merge, such as people who "
+            "went to similar events.",
+        },
+    ),
+    "position": Idea(
+        "automorphic_equivalence",
+        {
+            "regular_equivalence": "The numbers do not matter. A manager with one worker "
+            "and a manager with two are in the same class.",
+        },
+    ),
+    "removal": Idea("kron_reduction", {}),
 }
 
 

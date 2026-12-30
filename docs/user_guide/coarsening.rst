@@ -141,7 +141,8 @@ Which measure to read depends on what your groups are:
      - ``"r_squared"`` (high) and ``"regular_blocks"`` (high). The first says how well the coarse
        network predicts each single weight.
 
-Always compare groupings with the same number of groups. More groups lose less, whatever they are.
+Few groupings are good in both rows, see *Which method keeps what* below. Always compare groupings with
+the same number of groups. More groups lose less, whatever they are.
 
 .. _coarsening-recipes:
 
@@ -304,7 +305,11 @@ A network of a given size
 
 If you have no groups, but need a smaller network, to draw it or for a slow method,
 :func:`~nx_backbone.matching_coarsening` merges neighbors, pair by pair, until the number of nodes
-that you ask for is left:
+that you ask for is left.
+
+.. method-steps:: neighbors_merge
+
+This example reduces *Les Misérables* to 39 characters:
 
 .. code-block:: python
 
@@ -434,7 +439,11 @@ The same neighbors
 ~~~~~~~~~~~~~~~~~~
 
 :func:`~nx_backbone.structural_equivalence` finds nodes with the same edges to the same other nodes.
-Merging them loses nothing. *Les Misérables* has 77 characters, but only 52 classes if you ignore
+Merging them loses nothing.
+
+.. method-steps:: similar
+
+*Les Misérables* has 77 characters, but only 52 classes if you ignore
 the weights:
 
 .. code-block:: python
@@ -475,7 +484,12 @@ The same place among other nodes
 The managers of two stores have different workers, so they are not structurally equivalent.
 :func:`~nx_backbone.automorphic_equivalence` compares places in the pattern instead. Two nodes are in
 one class if you can rearrange all nodes so that one takes the place of the other and the network looks
-the same. An owner (A) has three managers (B, C and D), who have two, one and two workers:
+the same.
+
+.. method-steps:: position
+
+In the next example, an owner (A) has three managers (B, C and D), as in the drawings. The first line has
+the structural classes, and the second the automorphic ones:
 
 .. code-block:: python
 
@@ -612,6 +626,8 @@ all other nodes, you also lose the paths through them. :func:`~nx_backbone.kron_
 nodes that you choose and turns those paths into edges. It reads weights as conductances in an
 electrical network, and the resistance between the chosen nodes stays the same.
 
+.. method-steps:: removal
+
 This example keeps the 39 characters with the largest strength:
 
 .. code-block:: python
@@ -643,6 +659,30 @@ Two things to remember:
 - **The new weights are not counts.** Use methods for any kind of weight, such as the disparity
   filter, and not tests for counts. The measures of :func:`~nx_backbone.coarsening_quality` do not
   apply either, because no nodes were merged.
+
+Which method keeps what
+-----------------------
+
+No method keeps everything. To compare them, we merged seven of the :doc:`example networks <datasets>` to
+half of their nodes with each method:
+
+.. page-figure:: coarsening/benchmark
+
+The methods fall into two families:
+
+- **Merging neighbors keeps slow processes.** :func:`~nx_backbone.spectral_coarsening` had the lowest
+  eigenvalue error in all seven networks. Communities and :func:`~nx_backbone.matching_coarsening` had
+  low errors too, but none of the three predicts single weights well.
+- **Merging similar nodes keeps single weights.** In every network, *R²* was at least 0.74. But the
+  eigenvalue error was often as high as for random pairs, or higher, because similar nodes can be far
+  apart.
+
+Merging similar nodes also takes longer, because it compares all pairs of nodes. On the power grid, with
+7,000 nodes, it took about a minute or more, and merging neighbors less than a second.
+
+So decide what you need later. For diffusion, distances between regions or a drawing, merge neighbors. For
+who has which kind of edges, merge similar nodes. The results are in ``docs/_data`` in the repository, and
+``scripts/run_coarsening_benchmark.py`` computes them.
 
 References
 ----------

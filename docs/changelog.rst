@@ -58,7 +58,8 @@ Added
 
 - A guide and a tutorial about merging nodes, and a flow chart that leads to a method. The guide has
   recipes for communities from NetworkX, igraph, Infomap and graph-tool. The tutorial merges the
-  airports of each city and finds connections that a backbone of the airports misses (#470).
+  airports of each city and finds connections that a backbone of the airports misses. Drawings show
+  the rules, and a comparison on seven networks shows which method keeps what (#470).
 - :func:`~nx_backbone.bipartite_coarsening` makes a network with two kinds of nodes smaller, such
   as people and events. It merges nodes of the same kind with similar neighbors, and needs no
   projection (#466).
