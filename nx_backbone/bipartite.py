@@ -1435,8 +1435,10 @@ def _score_pairs(
             warn_floor(n * (n - 1) // 2)  # m does not matter without mtc
         for start, stop in _row_blocks(n):
             r, c, counts, pval, sign = score_block(start, stop)
-            if alpha is not None:
-                keep = pval < alpha
+            if alpha is not None or not missing_as_zero:
+                keep = np.ones(len(pval), dtype=bool)
+                if alpha is not None:
+                    keep &= pval < alpha
                 if not missing_as_zero:
                     keep &= counts[r, c] > 0
                 r, c, pval = r[keep], c[keep], pval[keep]
