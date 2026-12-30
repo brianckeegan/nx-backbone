@@ -205,6 +205,31 @@ def _infer_agent_nodes(B):
     return sorted(color0, key=str)
 
 
+def _warn_unlinked(B, agent_set):
+    """Warn about nodes that count as artifacts only because they have no edges.
+
+    An edge shows which side a node is on.  A node without edges that is not among
+    the agents is an artifact, which changes the null models if it is a person who
+    took part in nothing.
+    """
+    unlinked = [
+        v
+        for v, data in B.nodes(data=True)
+        if v not in agent_set and not B.degree(v) and data.get("bipartite", 0) == 0
+    ]
+    if unlinked:
+        from nx_backbone.statistical import _external_stacklevel
+
+        warnings.warn(
+            f"{len(unlinked)} node(s) without edges are not among the agents, so "
+            f"they count as artifacts (for example {unlinked[0]!r}). Add them to "
+            "agent_nodes if they are agents, or set their 'bipartite' attribute "
+            "to 1 if they are artifacts.",
+            UserWarning,
+            stacklevel=_external_stacklevel(),
+        )
+
+
 class _Incidence(NamedTuple):
     """Agents, artifacts and their binary incidence as a sorted CSR array."""
 
@@ -278,6 +303,7 @@ def _incidence(B, agent_nodes=None, agent_labels=None, artifact_labels=None):
         if agent_nodes is None:
             agent_nodes = _infer_agent_nodes(B)
         agent_set = set(_validate_bipartite(B, agent_nodes))
+        _warn_unlinked(B, agent_set)
         # Sorting B's own node order, not a set, keeps labels with the same
         # ``str`` (4 and "4") in an order that does not depend on hashing.
         agents = sorted((v for v in B if v in agent_set), key=str)
@@ -2662,6 +2688,11 @@ def backbone_from_projection(
 
     Warns
     -----
+    UserWarning
+        If a node without edges counts as an artifact only because it is not in
+        *agent_nodes*: such a node changes the null models if it is an agent.
+        Every function that reads a two-mode graph gives this warning.  A node
+        whose ``bipartite`` attribute is 1 is an artifact without a warning.
     RuntimeWarning
         With ``method="fdsm"``, if no pair can be significant whatever the
         data: the Monte Carlo floor ``1 / (trials + 1)`` (``2 / (trials +
