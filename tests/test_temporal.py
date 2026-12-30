@@ -874,3 +874,32 @@ def test_bins_of_a_decimal_width_are_evenly_spaced():
     assert end == pytest.approx(0.8)
     with pytest.raises(ValueError, match="not evenly spaced"):
         nb.spans_from_snapshots(dict.fromkeys((0.0, 0.1, 0.21), S[0.0]))
+
+
+@pytest.mark.parametrize(
+    ("times", "warns"),
+    [
+        (["8", "9", "10", "11"], True),  # 10 and 11 sort first
+        (["wave 2", "wave 10"], True),
+        (["12/31/2023", "1/1/2024"], True),
+        (["2024-9-1", "2024-10-1"], True),
+        (["1", "2", "3"], False),
+        (["0.25", "0.5"], False),
+        (["2024-09-01", "2024-10-01"], False),
+        (["2024-09-01T10:00:00.5", "2024-09-01T10:00:00.25"], False),
+        (["2023-12", "2024-01"], False),
+        (["12/31/2023"], False),
+        (["after", "before"], False),
+    ],
+)
+def test_warns_if_times_as_text_have_another_order(times, warns):
+    """``persistence`` counted two runs for the steps "8", "9", "10" and "11"."""
+    M = _events(times)
+    if warns:
+        with pytest.warns(UserWarning, match="event times are text") as record:
+            nb.snapshots_from_events(M)
+        assert record[0].filename == __file__
+    else:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            nb.snapshots_from_events(M)

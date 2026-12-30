@@ -113,6 +113,7 @@ step, and the fitted model is in ``H.graph["temporal"]["kalman"]``.
 
 from __future__ import annotations
 
+import re
 import sys
 import warnings
 from bisect import bisect_left, bisect_right
@@ -217,11 +218,46 @@ def _add_edge(G, u, v, *attrs):
         data.update(a)
 
 
+def _text_order_is_wrong(times):
+    """True if *times*, sorted as text, are not in the order that they mean.
+
+    ``"10"`` sorts before ``"9"`` and ``"1/1/2024"`` before ``"12/31/2023"``.  ISO
+    dates (``"2024-01-31"``) sort correctly.
+    """
+    if any(re.match(r"\d{1,2}([/.-])\d{1,2}\1\d{2}", t) for t in times):
+        return True
+    if all(re.match(r"\d{4}-\d\d(-\d\d(\D|$)|$)", t) for t in times):
+        return False
+    try:
+        meant = [float(t) for t in times]
+    except ValueError:  # such as "wave 2" and "wave 10"
+        meant = [
+            [(0, int(x), "") if x.isdecimal() else (1, 0, x) for x in parts if x]
+            for parts in (re.split(r"(\d+)", t) for t in times)
+        ]
+    return any(a > b for a, b in pairwise(cast("list[Any]", meant)))
+
+
 def _sorted(values, what):
     try:
-        return sorted(values)
+        order = sorted(values)
     except TypeError as err:
         raise TypeError(f"The {what} must be mutually comparable times.") from err
+    if (
+        len(order) > 1
+        and all(isinstance(t, str) for t in order)
+        and _text_order_is_wrong(order)
+    ):
+        from nx_backbone.statistical import _external_stacklevel
+
+        warnings.warn(
+            f"The {what} are text and were sorted as text, which is not their order "
+            f"in time ({order[0]!r} comes first and {order[-1]!r} last). Convert them "
+            "to numbers or datetimes.",
+            UserWarning,
+            stacklevel=_external_stacklevel(),
+        )
+    return order
 
 
 def _check_aggregate(aggregate):
