@@ -24,4 +24,6 @@ chance.
 
 .. autofunction:: matching_coarsening
 
+.. autofunction:: spectral_coarsening
+
 .. autofunction:: uncoarsen

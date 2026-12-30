@@ -95,6 +95,7 @@ CALLS = {
     "reconstruction_coarsening": lambda f: f(G, 3),
     "kron_reduction": lambda f: f(G, [0, 1, 2]),
     "matching_coarsening": lambda f: f(G, 3),
+    "spectral_coarsening": lambda f: f(G, 3),
     "uncoarsen": lambda f: f(nb.coarsen_graph(G, {v: v % 2 for v in G}), "n_members"),
     "regular_equivalence": lambda f: f(D, 2),
     "covariate_filter": lambda f: f(G, {"one": lambda u, v: abs(u - v)}),

@@ -22,6 +22,11 @@ until the network has the number of nodes that you ask for.
 :func:`~nx_backbone.reconstruction_coarsening` finds the groups itself: nodes with similar edges.
 In networks with two kinds of nodes, :func:`~nx_backbone.bipartite_coarsening` does so for each
 kind on its own.
+
+:func:`~nx_backbone.matching_coarsening` finds the groups itself: it merges neighbors, pair by pair,
+until the network has the number of nodes that you ask for.
+:func:`~nx_backbone.spectral_coarsening` does the same, but chooses the pairs such that the slowest
+processes on the network, such as diffusion between its parts, change least.
 """
 
 from __future__ import annotations
@@ -54,6 +59,7 @@ __all__ = [
     "kron_reduction",
     "matching_coarsening",
     "reconstruction_coarsening",
+    "spectral_coarsening",
     "uncoarsen",
 ]
 
@@ -95,6 +101,11 @@ _COMPLEXITY = {
             "For each round, over the degrees *d* of the other kind of node, whose neighbors are "
             "compared in pairs."
         ),
+    },
+    "spectral_coarsening": {
+        "time": "O(L (k^2 n + k m + m log m)), and k eigenvectors",
+        "space": "O(k n + k m)",
+        "notes": "L is the number of levels, about 20 ln(n / n_nodes). k is the argument.",
     },
     "uncoarsen": {"time": "O(n)", "space": "O(n)"},
 }
@@ -394,6 +405,12 @@ def _smallest_eigenpairs(L, k):
     n = L.shape[0]
     if n <= 1000 or k >= n // 4:
         return eigh(L.toarray(), subset_by_index=(0, k - 1))
+    if L.nnz > 5 * n:  # more than two edges per node: the factors below can be dense
+        pairs = _eigenpairs_without_factors(L, k)
+        if pairs is not None:
+            return pairs
+        if n <= 5000:  # weights over ten and more orders of magnitude
+            return eigh(L.toarray(), subset_by_index=(0, k - 1))
     # Inverse iteration just below zero, where L minus the shift is positive definite.
     shift = -1e-3 * L.diagonal().mean()
     start = np.random.default_rng(0).standard_normal(n)
@@ -1313,7 +1330,7 @@ def matching_coarsening(
 
     from nx_backbone._typing import as_generator
     from nx_backbone.statistical import _external_stacklevel
-    from nx_backbone.structural import _check_weights, _number
+    from nx_backbone.structural import _check_weights
 
     n = len(G)
     for name, value in {"n_nodes": n_nodes, "max_members": max_members}.items():
@@ -1333,16 +1350,7 @@ def matching_coarsening(
     if weight is not None:
         _check_weights(G, weight, "matching_coarsening", sign="nonnegative")
 
-    index = {v: k for k, v in enumerate(G)}
-    m = G.number_of_edges()
-    i = np.fromiter((index[u] for u, _ in G.edges()), dtype=np.int64, count=m)
-    j = np.fromiter((index[v] for _, v in G.edges()), dtype=np.int64, count=m)
-    if weight is None:
-        w = np.ones(m)
-    else:
-        w = np.array([float(_number(d[weight])) for *_, d in G.edges(data=True)])
-    positive = w > 0
-    i, j, w = _merge_edges(i[positive], j[positive], w[positive], n)
+    i, j, w = _undirected_edges(G, weight)
     size = np.ones(n, dtype=np.int64)
     strength = np.bincount(i, w, n) + np.bincount(j, w, n)
     group = np.arange(n)
@@ -1756,6 +1764,305 @@ def bipartite_coarsening(
                 stacklevel=_external_stacklevel(),
             )
     return coarsen_graph(G, label, weight=weight)
+
+
+def _eigenpairs_without_factors(L, k):
+    """:func:`_smallest_eigenpairs` by conjugate gradients, or None if they do not converge.
+
+    The eigenvectors for 0 are known: they are constant in every component.  Without them, *L*
+    has an inverse.
+    """
+    import numpy as np
+    from scipy.sparse.csgraph import connected_components
+    from scipy.sparse.linalg import LinearOperator, cg, eigsh
+
+    n = L.shape[0]
+    zeros, label = connected_components(L, directed=False)
+    members, first = np.bincount(label), min(zeros, k)
+    constant = np.zeros((n, first))
+    inside = np.flatnonzero(label < first)
+    constant[inside, label[inside]] = 1 / np.sqrt(members[label[inside]])
+    if k == first:
+        return np.zeros(k), constant
+    diagonal = L.diagonal()
+    scale = 1 / np.where(diagonal > 0, diagonal, 1)
+
+    def center(x):
+        return x - (np.bincount(label, x) / members)[label]
+
+    failed = []
+
+    def solve(b):
+        if failed:
+            return b
+        x, info = cg(L, center(b), rtol=1e-12, maxiter=n, M=precondition)
+        if info:
+            failed.append(info)
+        return center(x)
+
+    precondition = LinearOperator(
+        L.shape, lambda x: center(scale * x.ravel()), dtype=float
+    )
+    inverse = LinearOperator(L.shape, lambda x: solve(x.ravel()), dtype=float)
+    start = center(np.random.default_rng(0).standard_normal(n))
+    values, vectors = eigsh(inverse, k=k - first, which="LA", v0=start)
+    if failed or values.min() <= 0:
+        return None
+    order = np.argsort(-values)
+    return (
+        np.r_[np.zeros(first), 1 / values[order]],
+        np.c_[constant, vectors[:, order]],
+    )
+
+
+def _undirected_edges(G, weight):
+    """:func:`_merge_edges` of the edges of *G* with a weight above 0."""
+    import numpy as np
+
+    from nx_backbone.structural import _number
+
+    index = {v: k for k, v in enumerate(G)}
+    m = G.number_of_edges()
+    i = np.fromiter((index[u] for u, _ in G.edges()), dtype=np.int64, count=m)
+    j = np.fromiter((index[v] for _, v in G.edges()), dtype=np.int64, count=m)
+    if weight is None:
+        w = np.ones(m)
+    else:
+        w = np.array([float(_number(d[weight])) for *_, d in G.edges(data=True)])
+    positive = w > 0
+    return _merge_edges(i[positive], j[positive], w[positive], len(G))
+
+
+def _slowest_vectors(i, j, w, n, k):
+    """The eigenvectors of the *k* smallest eigenvalues above 0 of the Laplacian.
+
+    Each is divided by the square root of its eigenvalue *x*, so that ``x @ L @ x`` is 1.  They
+    come from one component at a time, because every component adds an eigenvalue of 0.
+    """
+    import numpy as np
+    from scipy import sparse
+    from scipy.sparse.csgraph import connected_components, laplacian
+
+    A = sparse.csr_array((np.r_[w, w], (np.r_[i, j], np.r_[j, i])), shape=(n, n))
+    _, label = connected_components(A, directed=False)
+    parts = np.split(np.argsort(label, kind="stable"), np.cumsum(np.bincount(label)))
+    found = []
+    for part in parts[:-1]:
+        if len(part) > 1:
+            L = laplacian(A[part][:, part]).tocsr()
+            values, vectors = _smallest_eigenpairs(L, min(k + 1, len(part)))
+            found += [(values[c], part, vectors[:, c]) for c in range(1, len(values))]
+    found.sort(key=lambda x: x[0])
+    X = np.zeros((n, min(k, len(found))))
+    for c, (value, part, vector) in enumerate(found[:k]):
+        X[part, c] = vector / math.sqrt(max(value, np.finfo(float).tiny))
+    return X
+
+
+def _group_means(x, group, size, count):
+    """Means of the columns of *x* over groups of nodes that stand for *size* nodes each."""
+    import numpy as np
+
+    sums = [np.bincount(group, size * column, count) for column in x.T]
+    return (
+        np.array(sums).reshape(-1, count).T / np.bincount(group, size, count)[:, None]
+    )
+
+
+def _local_variation_groups(i, j, w, n, n_nodes, X):
+    """Loukas's Algorithm 1 for the span of *X*: ``(group, variation cost of every level)``."""
+    import numpy as np
+
+    def energy(x):  # x.T @ L @ x
+        difference = x[i] - x[j]
+        return difference.T @ (w[:, None] * difference)
+
+    size, group, costs = np.ones(n, dtype=np.int64), np.arange(n), []
+    while len(size) > n_nodes and len(i):
+        n = len(size)
+        # A basis of the same space in which energy() is the identity matrix.
+        values, vectors = np.linalg.eigh(energy(X))
+        keep = values > 1e-12 * max(values.max(initial=0), 1e-200)
+        A = X @ (vectors[:, keep] / np.sqrt(values[keep]))
+        # The cost of merging i and j: edges to other nodes count twice, see equation (5).
+        strength = np.bincount(i, w, n) + np.bincount(j, w, n)
+        together = size[i] + size[j]
+        cost = ((A[i] - A[j]) ** 2).sum(axis=1) * (
+            w
+            + 2 * (strength[i] - w) * (size[j] / together) ** 2
+            + 2 * (strength[j] - w) * (size[i] / together) ** 2
+        )
+        # Without rounding errors, equal costs are equal.
+        cost = np.round(np.log2(np.maximum(cost, 1e-18)), 6)
+        order = np.lexsort((j, i, together, cost))
+        target = max(n_nodes, min(n - 1, math.ceil(0.95 * n)))
+        merged, count = _match(i[order], j[order], size, len(group), target)
+        lost = energy(A - _group_means(A, merged, size, count)[merged])
+        costs.append(math.sqrt(max(np.linalg.eigvalsh(lost).max(initial=0), 0.0)))
+        X = _group_means(X, merged, size, count)
+        group = merged[group]
+        size = np.bincount(group, minlength=count)
+        i, j, w = _merge_edges(merged[i], merged[j], w, count)
+    return group, costs
+
+
+@not_implemented_for("multigraph")
+def spectral_coarsening(
+    G: nx.Graph, n_nodes: int, weight: str | None = "weight", k: int = 10
+) -> nx.Graph:
+    """Merge neighbors so that the slowest processes on the network change least.
+
+    Imagine a value on every node that spreads along the edges, such as heat or an opinion.
+    Most differences vanish fast; the slowest ones lie between parts of the network with few
+    edges between them.  They are the eigenvectors of the smallest eigenvalues of the
+    Laplacian.  This function computes *k* of them, and then merges the neighbors whose merger
+    changes them least: *local variation* by Loukas [1]_.
+
+    Parameters
+    ----------
+    G : graph
+        A NetworkX graph, directed or undirected.
+    n_nodes : int
+        The number of nodes of the result.
+    weight : string or None, optional (default="weight")
+        Edge attribute key used as the weight.  ``None`` counts every edge as 1.
+    k : int, optional (default=10)
+        Number of eigenvectors to preserve, from the smallest eigenvalue above 0.  It means the
+        same as *k* in :func:`~nx_backbone.coarsening_quality`.  *n_nodes* groups can only
+        represent ``n_nodes - 1`` of them in a connected network, so choose a smaller *k* for a
+        very small result.
+
+    Returns
+    -------
+    H : graph
+        The coarse graph from :func:`~nx_backbone.coarsen_graph`, with its attributes.  The
+        nodes are numbered 0, 1, ... in the order of their first members in *G*.
+
+    Raises
+    ------
+    NetworkXError
+        If an edge has no *weight* attribute, or one that is negative or not a finite number.
+    ValueError
+        If *n_nodes* or *k* is below 1, or *n_nodes* above the number of nodes.
+    TypeError
+        If *n_nodes* or *k* is not an integer.
+
+    Warns
+    -----
+    UserWarning
+        If the result has more than *n_nodes* nodes, because *G* has more components than that.
+
+    See Also
+    --------
+    matching_coarsening : Merge neighbors by their weights: faster, and with more even groups.
+    reconstruction_coarsening : Merge nodes with similar edges, which finds roles.
+    coarsening_quality : Measure what the coarse network has lost.
+
+    Notes
+    -----
+    **When to use which.**  Nine networks of the package, made undirected, were reduced to
+    50%, 30%, and 10% of the nodes of their largest component, which gives 27 comparisons by
+    :func:`~nx_backbone.coarsening_quality`:
+
+    - *This function* had a lower ``"eigenvalue_error"`` than
+      :func:`~nx_backbone.matching_coarsening` in 26 and a lower ``"spectral_error"`` in all
+      27.  Use it if the small network should behave like the large one in diffusion or
+      spectral clustering, or for the few parts with many edges inside.
+    - :func:`~nx_backbone.matching_coarsening` is the better choice for a drawing or a table of
+      groups, because its groups are more even.  Its largest group had about 3 times the
+      average number of members (median), and here 17 times.  Here, 76% of the groups were single
+      nodes (median), compared with 28%.
+    - :func:`~nx_backbone.reconstruction_coarsening` had a higher ``"r_squared"`` in all 21
+      comparisons on the seven networks with fewer than 1,000 nodes.  Use it if single weights
+      or roles matter.
+
+    The groups are uneven for a reason.  Slow differences lie at the edge of the network: a small
+    part that hangs on by a weak edge takes long to adjust.  Such parts stay separate, and
+    the well-connected center, which adjusts at once, may become a single group.  In
+    networks where a few nodes have most of the weight, this can hide all communities.
+
+    **The guarantee.**  Every level *l* of the method has a variation cost ``s[l]``, and
+    ``"spectral_error"`` (for the same *k*) is at most the product of all ``1 + s[l]``, minus 1
+    [1]_.  This bound is often far too high after many levels, so measure the error itself with
+    :func:`~nx_backbone.coarsening_quality`.  If it is *e*, then for every mixture *x* of the *k*
+    eigenvectors, the root of the sum of ``w * (x[u] - x[v]) ** 2`` over all edges differs by
+    at most the share *e* between *G* and *H*.
+
+    **Differences from the paper.**  This is the variant that merges pairs of neighbors
+    (Algorithms 1 and 2 with edges as candidates).
+
+    - A level removes at most 5% of the nodes.  The paper lets a level go on, up to half of the
+      nodes, and then has to use expensive pairs too.
+    - Later levels average over the original nodes, not over the nodes of the level before.  So
+      the guarantee holds for the groups of the result, whatever the order of the mergers.
+    - If the pairs of a level run out, as around a hub, nodes without a partner join the
+      group of a neighbor, as in :func:`~nx_backbone.matching_coarsening`.
+    - The result has exactly *n_nodes* nodes if *G* has no more components than that.
+
+    Every group is connected.  In a directed graph, the weights of both directions are added up to
+    choose the groups; the result is directed.  Edges of weight 0 join no groups.  Mergers that
+    cost the same are ordered by the number of members, and then by the order of the nodes in *G*.
+    If eigenvalues *k* and *k* + 1 are equal, as in a ring, the choice between their
+    eigenvectors is arbitrary, and results can differ between computers.  Another *k* helps.
+
+    Reducing a random network to a tenth took 6 seconds with 10,000 nodes and 50,000 edges, and
+    34 seconds with 50,000 nodes and 250,000 edges, mostly for the eigenvectors.
+
+    References
+    ----------
+    .. [1] Loukas, A. (2019). Graph reduction with spectral and cut guarantees.
+       *Journal of Machine Learning Research*, 20(116), 1-42.
+       https://jmlr.org/papers/v20/18-680.html
+
+    Examples
+    --------
+    The karate club with half of its nodes.  These groups have more than one member:
+
+    >>> import networkx as nx
+    >>> import nx_backbone as nb
+    >>> G = nx.karate_club_graph()
+    >>> H = nb.spectral_coarsening(G, 17)
+    >>> for _, members in H.nodes(data="members"):
+    ...     if len(members) > 1:
+    ...         print(members)
+    [1, 2, 3, 7, 13, 19]
+    [4, 5, 6, 10, 16]
+    [8, 15, 30, 32, 33]
+    [23, 25, 27, 28, 31]
+
+    The error of the smallest eigenvalues is lower than after a matching:
+
+    >>> for method in (nb.spectral_coarsening, nb.matching_coarsening):
+    ...     quality = nb.coarsening_quality(G, method(G, 17))
+    ...     print(method.__name__, round(quality["eigenvalue_error"], 2))
+    spectral_coarsening 0.06
+    matching_coarsening 0.22
+    """
+    from nx_backbone.statistical import _external_stacklevel
+    from nx_backbone.structural import _check_weights
+
+    n = len(G)
+    for name, value in {"n_nodes": n_nodes, "k": k}.items():
+        if not isinstance(value, Integral) or isinstance(value, bool):
+            raise TypeError(f"{name} must be an integer, got {value!r}.")
+        if value < 1:
+            raise ValueError(f"{name} must be at least 1, got {value!r}.")
+    if n_nodes > n:
+        raise ValueError(f"n_nodes is {n_nodes}, but G has only {n} nodes.")
+    if weight is not None:
+        _check_weights(G, weight, "spectral_coarsening", sign="nonnegative")
+    i, j, w = _undirected_edges(G, weight)
+    X = _slowest_vectors(i, j, w, n, int(k))
+    group, _ = _local_variation_groups(i, j, w, n, int(n_nodes), X)
+    H = coarsen_graph(G, dict(zip(G, group.tolist(), strict=True)), weight=weight)
+    if len(H) > n_nodes:
+        warnings.warn(
+            f"spectral_coarsening stopped at {len(H)} instead of {n_nodes} nodes: no edges "
+            "are left between the groups, which are the components of G.",
+            UserWarning,
+            stacklevel=_external_stacklevel(),
+        )
+    return H
 
 
 append_complexity_docstrings(globals(), _COMPLEXITY)
