@@ -559,6 +559,7 @@ all weights together:
   :func:`~nx_backbone.metric_backbone`, :func:`~nx_backbone.spanner_backbone`,
   :func:`~nx_backbone.high_salience_skeleton`, :func:`~nx_backbone.edge_betweenness_filter`,
   :func:`~nx_backbone.effective_resistance_sparsifier`,
+  :func:`~nx_backbone.spectral_sparsifier`,
   :func:`~nx_backbone.adaptive_flow_backbone`,
   :func:`~nx_backbone.planar_maximally_filtered_graph`
 - **The network around an edge:** :func:`~nx_backbone.local_degree`,

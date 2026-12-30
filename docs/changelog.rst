@@ -58,6 +58,10 @@ Unreleased
 Added
 ~~~~~
 
+- :func:`~nx_backbone.spectral_sparsifier` chooses a few edges and gives them new weights, so that
+  every cut stays within a known factor. It needs far fewer edges than the random draws of
+  :func:`~nx_backbone.effective_resistance_sparsifier`, but is slow: 42 seconds for 500 nodes
+  (#469).
 - :func:`~nx_backbone.structural_equivalence` finds nodes with the same edges to the same other
   nodes. Merging them loses nothing. With ``n_groups=``, it also puts nodes with similar edges
   together, by k-means or by correlations or distances (#471).

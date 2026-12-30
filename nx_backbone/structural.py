@@ -106,6 +106,7 @@ __all__ = [
     "doubly_stochastic_filter",
     "local_scaling_backbone",
     "effective_resistance_sparsifier",
+    "spectral_sparsifier",
     "adaptive_flow_backbone",
     "edge_collapse_backbone",
     "hodge_decomposition",
@@ -2581,6 +2582,219 @@ def _effective_resistances(G, weight, func_name):
 
 
 # =====================================================================
+# Spectral sparsifier -- Batson, Spielman & Srivastava (2009)
+# =====================================================================
+
+
+@not_implemented_for("directed")
+@not_implemented_for("multigraph")
+@_dispatchable(edge_attrs="weight")
+def spectral_sparsifier(
+    G: nx.Graph, edges_per_node: float = 2.0, weight: str = "weight"
+) -> nx.Graph:
+    r"""Choose and reweight few edges so that the graph Laplacian is preserved.
+
+    Batson, Spielman and Srivastava [1]_ add edges one at a time, without chance.  Each step
+    takes an edge that brings the new network closer to *G* in all directions at once, and
+    decides how much weight it gets.  For the same accuracy, this needs far fewer edges than the
+    random draws of :func:`~nx_backbone.effective_resistance_sparsifier`, but it is slow:
+    use it for networks of up to about 500 nodes.
+
+    Parameters
+    ----------
+    G : graph
+        An undirected NetworkX graph.
+    edges_per_node : float, optional (default=2)
+        The number *d* of [1]_, above 1.  The result has at most about *d* edges for each node,
+        and often far fewer (see Notes).  A larger number keeps more edges, gets closer to *G*,
+        and takes longer.
+    weight : string, optional (default="weight")
+        Edge attribute key used as the conductance: larger means closer.  All weights must be
+        positive.
+
+    Returns
+    -------
+    H : graph
+        A copy of *G*, with *weight* unchanged and two more attributes on every edge:
+
+        - ``"spectral_keep"``: ``True`` if the edge was chosen;
+        - ``"spectral_weight"``: its new weight, 0 if it was not chosen.
+
+        The graph attribute ``"spectral_error"`` is the :math:`\epsilon` that was reached (see
+        Notes).  ``boolean_filter(H, "spectral_keep")`` extracts the sparsifier; pass
+        ``weight="spectral_weight"`` to whatever is computed on it.
+
+    Raises
+    ------
+    ValueError
+        If *edges_per_node* is not a finite number above 1.
+    NetworkXError
+        If an edge has no *weight* attribute or a weight that is not positive and finite, or if
+        the weights span too many orders of magnitude for double precision.
+    NetworkXNotImplemented
+        If *G* is directed or a multigraph.  Collapse parallel edges first with
+        :func:`~nx_backbone.multigraph_to_weighted`.
+
+    See Also
+    --------
+    effective_resistance_sparsifier : Draw edges at random; also for larger networks.
+
+    Notes
+    -----
+    **Use the new weights.**  The kept edges with their *original* weights are not a
+    sparsifier: they lose weight wherever edges were dropped.
+
+    **Guarantee.**  With the Laplacians *L* of *G* and :math:`\tilde L` of the new weights,
+
+    .. math::
+
+        (1 - \epsilon)\, x^T L x \le x^T \tilde L x \le (1 + \epsilon)\, x^T L x
+        \quad \text{for all } x, \qquad \epsilon \le \frac{2 \sqrt d}{d + 1}.
+
+    This is Theorem 1.1 of [1]_: the upper factor is at most
+    :math:`(d + 1 + 2 \sqrt d) / (d + 1 - 2 \sqrt d)` times the lower one.  The paper sets the
+    lower one to 1; here the weights are divided so that the two are equally far from 1.  Every
+    :term:`cut`, and with it every node strength, changes by at most these factors.  No component
+    falls apart, because :math:`\epsilon` is below 1.
+
+    The bound is weak for few edges: 0.94 for *d* = 2, 0.8 for 4 and 0.47 for 16.  The error
+    reached is usually lower, so look at ``"spectral_error"``.  For Les Misérables (77 nodes,
+    254 edges) it is 0.61 for *d* = 2, with 117 edges, and 0.39 for *d* = 4, with 161 edges.
+    With 200 random draws, which keep 121 edges on average, the average error over 100 seeds was
+    1.74, and the network stayed connected for 6 of them.  On a random graph with 100 nodes and
+    2,466 edges, 786 edges gave an error of 0.31 here and 791 random ones 0.78.
+
+    **Parts of a network.**  The quadratic form is a sum over biconnected components, so each
+    is treated on its own, with the guarantee and the limit
+    :math:`\lceil d (b - 1) \rceil` for its *b* nodes.  An edge that is the only connection
+    between two parts always stays, with its original weight.  Self-loops do not enter the
+    Laplacian and are never kept.
+
+    **Which edge.**  The proof allows several edges in each step.  This function takes the one
+    with the largest difference between the two sides of Lemma 3.5 of [1]_, and the largest
+    weight that the lemma allows.  Ties are broken by the string form of the nodes, so the
+    result does not depend on the order of nodes and edges, provided the nodes have distinct
+    string forms.
+
+    **Cost.**  Each of the :math:`\lceil d (b - 1) \rceil` steps needs all eigenvalues and
+    eigenvectors of a matrix with *b* - 1 rows.  With *d* = 2, on one core, 100 nodes took
+    0.2 seconds, 200 nodes 2, 300 nodes 7 and 500 nodes 42 seconds, for random graphs in which
+    half of the pairs have an edge.  The number of edges hardly matters.  Twice the nodes take
+    about 16 times as long.  An error is raised if weights that span many orders of magnitude
+    would make the result inaccurate.
+
+    References
+    ----------
+    .. [1] Batson, J. D., Spielman, D. A., & Srivastava, N. (2009). Twice-Ramanujan
+       sparsifiers. *Proceedings of the 41st Annual ACM Symposium on Theory of Computing*,
+       255-262. https://doi.org/10.1145/1536414.1536451
+
+    Examples
+    --------
+    Of the 1,770 edges of the complete graph on 60 nodes, 118 are enough for an error below the
+    bound of 0.94:
+
+    >>> import networkx as nx
+    >>> from nx_backbone import boolean_filter, spectral_sparsifier
+    >>> G = nx.complete_graph(60)
+    >>> nx.set_edge_attributes(G, 1.0, "weight")
+    >>> H = spectral_sparsifier(G)
+    >>> sparsifier = boolean_filter(H, "spectral_keep")
+    >>> sparsifier.number_of_edges(), round(H.graph["spectral_error"], 2)
+    (118, 0.75)
+
+    The strength of every node was 59, and is now at most that much smaller or larger:
+
+    >>> strengths = [s for _, s in sparsifier.degree(weight="spectral_weight")]
+    >>> max(abs(s / 59 - 1) for s in strengths) <= H.graph["spectral_error"]
+    True
+    """
+    d = float(edges_per_node)
+    if not 1 < d < math.inf:
+        raise ValueError(f"edges_per_node must be above 1, got {edges_per_node!r}")
+    _check_weights(G, weight, "spectral_sparsifier", sign="positive")
+    factors, error = {}, 0.0
+    for component in nx.biconnected_component_edges(G):
+        # A fixed order, so that rounding does not depend on the input order.
+        block = [tuple(sorted(e, key=str)) for e in component if e[0] != e[1]]
+        block.sort(key=lambda e: (str(e[0]), str(e[1])))
+        values, reached = [1.0] * len(block), 0.0
+        if len(block) > 1:  # not a bridge
+            values, reached = _barrier_steps(G, block, weight, d)
+        error = max(error, reached)
+        for (u, v), x in zip(block, values, strict=True):
+            factors[_edge_key(G, u, v)] = x
+    H = G.copy()
+    H.graph["spectral_error"] = error
+    for u, v, data in H.edges(data=True):
+        factor = factors.get(_edge_key(G, u, v), 0.0)
+        data["spectral_keep"] = factor > 0
+        data["spectral_weight"] = float(data[weight]) * factor
+    return H
+
+
+def _barrier_steps(G, block, weight, d):
+    """``(factors, error)``: by how much to multiply the weight of every edge in *block*.
+
+    Edge *e* is the vector ``v = sqrt(w_e) (T[i] - T[j])``, and ``T.T @ L @ T = I``, so that
+    the outer products of all vectors add up to *I*.  Each of the ``ceil(d N)`` steps adds a
+    multiple *t* of one of them to *M*, and moves an upper and a lower barrier up, by an amount
+    that keeps the eigenvalues of *M* between them (Lemmas 3.3 to 3.5 of the paper).
+    """
+    import numpy as np
+
+    index: dict = {}
+    for edge in block:
+        for node in edge:
+            index.setdefault(node, len(index))
+    n, dim = len(index), len(index) - 1
+    i = np.array([index[u] for u, _ in block])
+    j = np.array([index[v] for _, v in block])
+    w = np.array([float(G[u][v][weight]) for u, v in block])
+    unit = _exponent(w.tolist())
+    w = np.ldexp(w, -unit)
+    # The normalized Laplacian loses fewer digits if some nodes are much stronger than others.
+    half = 1 / np.sqrt(np.bincount(i, w, n) + np.bincount(j, w, n))
+    L = np.eye(n)
+    L[i, j] = L[j, i] = -w * half[i] * half[j]
+    values, vectors = np.linalg.eigh(L)
+    T = half[:, None] * vectors[:, 1:] / np.sqrt(np.maximum(values[1:], 1e-300))
+    leverage = w * ((T[i] - T[j]) ** 2).sum(axis=1)
+    if not (leverage.max() <= 1 + 1e-6 and abs(leverage.sum() - dim) <= 1e-6 * dim):
+        raise nx.NetworkXError(
+            "spectral_sparsifier: the weights of a component span too wide a range "
+            f"({np.ldexp(w.min(), unit):g} to {np.ldexp(w.max(), unit):g}) for double precision"
+        )
+
+    root = math.sqrt(d)
+    up_step, low_step = (root + 1) / (root - 1), 1.0
+    up, low = dim * (d + root) / (root - 1), -dim * root
+    M, total = np.zeros((dim, dim)), np.zeros(len(w))
+    for _ in range(_ceil_share(d, dim)):
+        values, vectors = np.linalg.eigh(M)
+        above = 1 / (up + up_step - values)
+        below = 1 / (values - low - low_step)
+        # An edge may be added t times if upper @ x**2 <= 1 / t <= lower @ x**2, where x is
+        # its vector in the basis of the eigenvectors.
+        upper = above**2 / ((1 / (up - values)).sum() - above.sum()) + above
+        lower = below**2 / (below.sum() - (1 / (values - low)).sum()) - below
+        Z = T @ vectors
+        S = (Z * (lower - upper)) @ Z.T
+        room = w * (S[i, i] + S[j, j] - 2 * S[i, j])
+        # The first of several edges that tie, not the one that rounding happens to favor.
+        k = int(np.argmax(room >= room.max() - 1e-9 * (lower + upper).max()))
+        t = 1 / (w[k] * (Z[i[k]] - Z[j[k]]) ** 2 @ upper)
+        total[k] += t
+        v = T[i[k]] - T[j[k]]
+        M += t * w[k] * np.outer(v, v)
+        up, low = up + up_step, low + low_step
+    values = np.linalg.eigvalsh(M)
+    # Center the eigenvalues at 1.
+    center = (values[0] + values[-1]) / 2
+    return (total / center).tolist(), float((values[-1] - values[0]) / 2 / center)
+
+
+# =====================================================================
 # Adaptive flow backbone -- Katifori, Szollosi & Magnasco (2010)
 # =====================================================================
 
@@ -4677,6 +4891,12 @@ _COMPLEXITY = {
         "space": "O(b^2 + m)",
         "notes": "b=nodes of the largest biconnected component (exact "
         "resistances by dense Cholesky), q=samples.",
+    },
+    "spectral_sparsifier": {
+        "time": "O(d b^4 + m log m)",
+        "space": "O(b^2 + m)",
+        "notes": "b=nodes of the largest biconnected component, d=edges_per_node (one "
+        "eigendecomposition for each of the d b steps).",
     },
     "edge_collapse_backbone": {
         "time": "O(m log m + m k^3)",

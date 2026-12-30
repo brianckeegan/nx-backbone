@@ -146,6 +146,9 @@ IDEAS: dict[str, Idea] = {
         {
             "adaptive_flow_backbone": "Currents run between all pairs of nodes. Edges "
             "that carry much become thicker, and the others thinner until they are gone.",
+            "spectral_sparsifier": "Nothing is random. Edges are added one after the other, "
+            "each where the result differs most from the whole network, until a set number "
+            "of steps (``edges_per_node``) is done.",
             "hodge_decomposition": "Here the flow is in the data. It is split into a part "
             "that follows a ranking of the nodes and a part that goes in circles. No "
             "edge is removed.",

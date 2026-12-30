@@ -182,6 +182,7 @@ WEIGHTED_CASES = [
     _keep("doubly_stochastic_filter", "ds_keep", "doubly_stochastic_filter (ds_keep)"),
     _keep("local_scaling_backbone", "local_scale_keep"),
     _keep("effective_resistance_sparsifier", "resistance_keep", seed=42),
+    _keep("spectral_sparsifier", "spectral_keep"),
     _keep("adaptive_flow_backbone", "adaptive_flow_keep"),
     _keep("edge_collapse_backbone", "edge_collapse_keep"),
     _keep("h_backbone", "h_backbone_keep"),

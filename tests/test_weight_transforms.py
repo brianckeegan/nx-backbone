@@ -117,6 +117,7 @@ ROWS = [
     Row(*_row("polya_filter", "(exact p-values)"), rescaling=False),
     Row(*_row("s_core_backbone"), rescaling=False),
     Row(*_row("effective_resistance_sparsifier"), {"seed": 1}, rescaling=False),
+    Row(*_row("spectral_sparsifier"), rescaling=False),
     Row(_row("hodge_decomposition")[0], _hodge_decomposition, rescaling=False),
     Row(*_row("h_backbone"), rescaling=False),
     Row(

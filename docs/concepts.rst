@@ -250,8 +250,8 @@ not need.
        :func:`~nx_backbone.triangulated_maximally_filtered_graph`
    * - how something spreads, or the total weight between any two parts (a :term:`cut`)
      - :func:`~nx_backbone.adaptive_flow_backbone` for spreading,
-       :func:`~nx_backbone.effective_resistance_sparsifier` for cuts, which gives the kept
-       edges new weights
+       :func:`~nx_backbone.effective_resistance_sparsifier` or, for small networks,
+       :func:`~nx_backbone.spectral_sparsifier` for cuts, which give the kept edges new weights
    * - components and holes
      - :func:`~nx_backbone.edge_collapse_backbone`
    * - important nodes and the edges among them

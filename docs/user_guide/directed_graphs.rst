@@ -162,6 +162,7 @@ These raise ``NetworkXNotImplemented`` for a directed graph:
   :func:`~nx_backbone.triangulated_maximally_filtered_graph`;
 - diffusion, cuts and shape: :func:`~nx_backbone.adaptive_flow_backbone`,
   :func:`~nx_backbone.effective_resistance_sparsifier`,
+  :func:`~nx_backbone.spectral_sparsifier`,
   :func:`~nx_backbone.edge_collapse_backbone`;
 - strength and communities: :func:`~nx_backbone.doubly_stochastic_filter`,
   :func:`~nx_backbone.h_backbone`, :func:`~nx_backbone.modularity_backbone`;

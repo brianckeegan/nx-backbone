@@ -186,6 +186,23 @@ The method is meant for dense graphs: the number of draws that a given accuracy
 needs grows with the number of nodes, not of edges. A sparse graph like this
 one has few edges to spare.
 
+**Spectral sparsifier** (Batson, Spielman & Srivastava, 2009): The same goal without chance. Edges are added one at a time,
+each with a weight that keeps all cuts in balance. The result says how far off any cut can be, and the network never
+falls apart. It is slow: use it for up to about 500 nodes::
+
+    scored = nb.spectral_sparsifier(G, edges_per_node=2)
+    sparsifier = nb.boolean_filter(scored, "spectral_keep")
+    print(f"Spectral sparsifier: {sparsifier.number_of_edges()} edges")
+    print(f"No cut changes by more than {scored.graph['spectral_error']:.0%}")
+
+.. code-block:: none
+
+    Spectral sparsifier: 117 edges
+    No cut changes by more than 61%
+
+That is a wide range, but random draws need far more edges for the same range. More edges make it
+narrower: with ``edges_per_node=4``, 161 edges remain and it is 39%.
+
 **Edge collapse** (Boissonnat & Pritam, 2020): Fills in every triangle and
 larger clique, and removes edges as long as that changes neither the connected
 components nor the *holes*, the cycles that no triangles fill. The weakest edge
