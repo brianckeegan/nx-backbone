@@ -329,8 +329,11 @@ def warn_if_unreachable(
             "significance, and more to resolve p-values near the threshold, "
             f"or {refine}or sdsm, whose analytic p-values have no floor."
         )
+    elif trials is None:
+        advice = " Score the network again with more trials."
+    what = "test" if name == "transitivity" else "pair"
     warnings.warn(
-        f"{name}: no pair can be significant, whatever the data: {source} "
+        f"{name}: no {what} can be significant, whatever the data: {source} "
         f"= {_fmt(floor)}, {how}.{advice}",
         RuntimeWarning,
         stacklevel=_external_stacklevel(),

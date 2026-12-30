@@ -2377,6 +2377,20 @@ def test_transitivity_filter_takes_a_matrix(
         nb.transitivity_filter(M)
 
 
+def test_transitivity_filter_warns_if_the_trials_are_too_few():
+    """As fdsm does: here no p-value could pass a Bonferroni correction."""
+    B = nx.Graph((f"a{i}", f"f{k}") for i in range(30) for k in range(i + 2))
+    agents = [f"a{i}" for i in range(30)]
+    H = nb.transitivity_filter(B, agents, trials=100, seed=1)
+    assert H.graph["transitivity_pvalue_floor"] == 1 / 101  # all degrees differ
+    assert min(d["transitivity_pvalue"] for *_, d in H.edges(data=True)) >= 1 / 101
+    with pytest.warns(RuntimeWarning, match="no test can be .*more trials"):
+        nb.threshold_filter(H, "transitivity_pvalue", 0.05, mtc="bonferroni")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        nb.threshold_filter(H, "transitivity_pvalue", 0.05)
+
+
 def test_transitivity_filter_checks_its_input(bipartite_graph):
     for bad in ({"trials": 0}, {"burn_in": -1}, {"thin": -1}):
         with pytest.raises(ValueError, match="must be >="):
