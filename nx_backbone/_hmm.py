@@ -712,7 +712,7 @@ def _check_fit_options(fixed, observation, initial, max_iter, tol, n_init):
     return fixed
 
 
-def _warn_fit(best, observation, max_iter, tol):
+def _warn_fit(best, observation, max_iter, tol, fixed):
     """Warn if a fit did not converge or sits on the identifiability boundary."""
     if not best["converged"]:
         warnings.warn(
@@ -722,7 +722,12 @@ def _warn_fit(best, observation, max_iter, tol):
             stacklevel=4,
         )
     if best["constrained"]:
-        if observation == "pvalue":
+        if "a" in fixed:
+            message = (
+                f"The fixed HMM parameter a={fixed['a']!r} is too close to 1, where "
+                f"both states look the same; a={1.0 - _MARGIN!r} was used."
+            )
+        elif observation == "pvalue":
             message = (
                 "HMM identifiability constraint a < 1 was enforced by clipping: "
                 "the fitted active state does not concentrate p-values near 0, "
@@ -834,7 +839,7 @@ def fit_hmm(
         if best is None or run["loglik"] > best["loglik"]:
             best = run
 
-    _warn_fit(best, observation, max_iter, tol)
+    _warn_fit(best, observation, max_iter, tol, fixed)
     params = dict(best["params"])
     params["pi1"] = _initial_pi1(params)
     best["params"] = params
@@ -1057,7 +1062,7 @@ def fit_hmm_classes(
         if best is None or run["loglik"] > best["loglik"]:
             best = run
             best.update(resp=resp, gammas=gammas, loglik_edges=loglik)
-    _warn_fit(best, observation, max_iter, tol)
+    _warn_fit(best, observation, max_iter, tol, fixed)
 
     # Class labels are arbitrary: put the longest active spells first.
     order = sorted(range(K), key=lambda k: (best["classes"][k]["a10"], k))

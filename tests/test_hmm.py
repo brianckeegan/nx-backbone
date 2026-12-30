@@ -985,3 +985,16 @@ def test_edge_persistence_hmm_checks_options():
     expected = dict(hmm(S, min_steps=2).edges)
     assert dict(hmm(S, min_steps=np.int64(2), n_classes=np.int8(1)).edges) == expected
     assert dict(hmm(S, min_steps=2, params={"pi1": None}).edges) == expected
+
+
+def test_messages_name_the_option_that_is_wrong():
+    G = nx.star_graph(4)
+    nx.set_edge_attributes(G, 1.0, "weight")
+    G[0][1]["weight"] = 9.0
+    T = [G] * 4
+    with pytest.raises(TypeError, match="n_init must be an integer"):
+        nb.edge_persistence_hmm(T, n_init=2.5)
+    options = {"observe": "pvalue", "method": "disparity_filter"}
+    with pytest.warns(RuntimeWarning, match="a=0.99999999 is too close to 1"):
+        H = nb.edge_persistence_hmm(T, params={"a": 1 - 1e-8}, **options)
+    assert H.graph["temporal"]["hmm"]["a"] == 1 - 1e-6

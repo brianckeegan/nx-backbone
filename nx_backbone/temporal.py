@@ -113,6 +113,7 @@ step, and the fitted model is in ``H.graph["temporal"]["kalman"]``.
 
 from __future__ import annotations
 
+import math
 import re
 import sys
 import warnings
@@ -327,6 +328,11 @@ def _shift(t, width):
 
 def _bin_starts(lo, hi, width, origin):
     """Starts of the bins of width *width* from the one holding *lo* to *hi*."""
+    if any(isinstance(t, float) and math.isinf(t) for t in (lo, hi)):
+        raise ValueError(
+            "freq= needs finite times, but a span starts or ends at infinity. "
+            "Replace the infinite times, for example by the last time observed."
+        )
     if origin is None:
         origin = lo
     zone = lo.tzinfo if _has_zone(lo) else None
@@ -1666,6 +1672,8 @@ def flatten_temporal(
         the number of observations.  ``"duration"`` (spans only) gives the
         total time the pair is in contact: the length of the union of its
         spans within *window*, so overlapping spans are not counted twice.
+        For datetimes it is a ``timedelta``, which backbone methods refuse:
+        convert it with ``total_seconds()`` first.
         Default ``"sum"``.
     window : tuple (t0, t1) or None, optional (default=None)
         Keep only what happens in the half-open interval ``[t0, t1)``; either
@@ -3429,7 +3437,8 @@ def edge_persistence_hmm(
         (inactive to active), ``a10`` (active to inactive), the emission
         parameters (``alpha``, the false-positive rate, and ``beta``, the
         miss rate, for flags; ``a`` for p-values) and ``pi1``.  Fixed
-        ``alpha`` and ``beta`` must satisfy ``alpha < 1 - beta``.
+        ``alpha`` and ``beta`` must satisfy ``alpha < 1 - beta``.  An ``a``
+        closer to 1 than 1e-6 is lowered to that, with a warning.
     initial : {"stationary", "fit"}, optional (default="stationary")
         The probability ``pi1`` that an edge is active in the first step: the
         stationary probability of the chain, ``a01 / (a01 + a10)``, or a
@@ -3751,6 +3760,8 @@ def edge_persistence_hmm(
         raise ValueError(f"min_steps must be a positive integer; got {min_steps!r}.")
     if not _is_whole(n_classes) or n_classes < 1:
         raise ValueError(f"n_classes must be a positive integer; got {n_classes!r}.")
+    if not _is_whole(n_init):
+        raise TypeError(f"n_init must be an integer; got {n_init!r}.")
     if n_classes > 1 and {"a01", "a10"} <= set(params or ()):
         raise ValueError(
             "n_classes > 1 fits transition probabilities per class; params= "
