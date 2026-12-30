@@ -1672,7 +1672,11 @@ def flatten_temporal(
     first_all = last_all = None
     for k, a in zip(keys, attrs):
         u, v, rows = groups[k]
-        a["n_obs"] = a.pop("edge_count")
+        # A copy of the count, or the weight if that is called "edge_count", as in
+        # snapshots made by snapshots_from_events.
+        if weight != "edge_count":
+            del a["edge_count"]
+        a["n_obs"] = len(rows)
         a["first"] = min(row[3] for row in rows)
         a["last"] = max(row[4] for row in rows)
         if form == "spans":
