@@ -1,15 +1,16 @@
 Les Miserables Benchmark
 ========================
 
-This benchmark uses NetworkX's built-in ``nx.les_miserables_graph()`` and applies the
-same **score-then-filter** workflow to every method:
+This page lists how many edges of the same network each method keeps. The network is
+NetworkX's built-in ``nx.les_miserables_graph()``. Use it to check your installation, or to see roughly how strict a method
+is with its usual settings. It treats every method in the same way:
 
 1. Run a scoring method that returns the full graph with edge attributes.
-2. Apply a filter (`threshold_filter`, `fraction_filter`, or `boolean_filter`).
-3. Report edge counts only from the filtered graph.
+2. Apply a filter (``threshold_filter``, ``fraction_filter``, or ``boolean_filter``).
+3. Count the edges of the filtered graph.
 
-If the filtered graph has the same edge count as the original graph, issue a
-warning and re-test the method parameters.
+If a filtered graph has as many edges as the original one, something is probably wrong with the settings, so the code
+below then warns.
 
 .. seealso::
 

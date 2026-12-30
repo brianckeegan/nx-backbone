@@ -25,6 +25,7 @@ import doctest
 import functools
 import importlib
 import inspect
+import math
 import pkgutil
 import re
 import warnings
@@ -307,6 +308,32 @@ def _statistical_counts():
     }
 
 
+def _stick():
+    """The disparity test of the edge between Valjean and Cosette, by hand."""
+    G = _lm()
+    w = G["Valjean"]["Cosette"]["weight"]
+    (k, s), (j, t) = (
+        (G.degree(v), G.degree(v, weight="weight")) for v in ("Valjean", "Cosette")
+    )
+    p, q = (1 - w / s) ** (k - 1), (1 - w / t) ** (j - 1)
+    scored = _scored("disparity_filter")["Valjean"]["Cosette"]["disparity_pvalue"]
+    assert math.isclose(min(p, q), scored)
+    return k, s, f"{s / k:.1f}", w, round(100 * w / s), f"{p:.4f}", j, t, f"{q:.4f}"
+
+
+def _expected_cosette():
+    s = dict(_lm().degree(weight="weight"))
+    return s["Valjean"] * s["Cosette"] / (2 * _lm().size(weight="weight"))
+
+
+def _jaccard_pair(u, v):
+    G = _lm()
+    both, either = len(set(G[u]) & set(G[v])), len(set(G[u]) | set(G[v]))
+    assert math.isclose(both / either, nb.jaccard_backbone(G)[u][v]["jaccard"])
+    share = math.floor(100 * both / either + 0.5) / 100  # round half up
+    return G.degree(u), G.degree(v), either, both, f"{share:.2f}"
+
+
 def _delta_rule_kept():
     H = _scored("noise_corrected_filter")
     return sum(d["nc_score"] > 1.64 * d["nc_sdev"] for *_, d in H.edges(data=True))
@@ -495,6 +522,54 @@ _WT = "user_guide/weight_transforms"
 
 NUMBERS = [
     # Statistical backbones on Les Misérables.
+    (
+        _SB,
+        "Valjean has {} edges with a total weight of {}, so a typical edge of his has a "
+        "weight of about {}. The edge to Cosette has {}, a share of 31/158, or {}%.",
+        lambda: _stick()[:5],
+    ),
+    (
+        _SB,
+        r"(1 - 31/158)\ :sup:`35`, or about {}. From Cosette's end, with {} edges and a "
+        "total of {}, the same calculation gives {}.",
+        lambda: _stick()[5:],
+    ),
+    (
+        _SB,
+        "158 × 68 / (2 × {}) = {} times",
+        lambda: (round(_lm().size(weight="weight")), f"{_expected_cosette():.1f}"),
+    ),
+    (
+        _SB,
+        "{} instead of 6.6 gives a score of {}.",
+        lambda: (
+            _lm()["Valjean"]["Cosette"]["weight"],
+            f"{_scored('noise_corrected_filter')['Valjean']['Cosette']['nc_score']:.2f}",
+        ),
+    ),
+    (
+        "tutorials/structural_methods",
+        "Here {} of the {} edges are below 0.1 or above 0.9",
+        lambda: (
+            sum(
+                not 0.1 <= x <= 0.9
+                for *_, x in _scored("high_salience_skeleton").edges(data="salience")
+            ),
+            _lm().size(),
+        ),
+    ),
+    (
+        "tutorials/proximity_scoring",
+        "Enjolras and Combeferre have {} and {} neighbors, {} different ones together, "
+        "and share {} of them. Their edge gets 10/16, or {}.",
+        lambda: _jaccard_pair("Enjolras", "Combeferre"),
+    ),
+    (
+        "tutorials/proximity_scoring",
+        "Jean Valjean and Bishop Myriel have {} and {} neighbors but share only {}, so "
+        "their edge gets 2/{}, or {}.",
+        lambda: tuple(_jaccard_pair("Valjean", "Myriel")[i] for i in (0, 1, 3, 2, 4)),
+    ),
     (
         _SB,
         "the default keeps {} of {} edges at 0.05",

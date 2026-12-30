@@ -1,7 +1,11 @@
 Structural Backbone Methods
 ===========================
 
-A structural method keeps the edges that the network needs for something: short paths,
+Suppose you have to close half of the roads in a country, and people must still get everywhere. You would not
+start with the quietest roads, because one of them may be the only way to a village. What matters is what the
+network needs each road *for*.
+
+A structural method works like this. It keeps the edges that the network needs for something: short paths,
 connections, strong cores. It has no null model and no p-value, so it does not claim
 that an edge is more than noise; for that, see :doc:`statistical_backbone`. This page
 groups the methods by what you want to keep and shows them on one network. For one
@@ -27,8 +31,13 @@ recommendation per case, see :ref:`choosing-survive`.
 Keep distances
 --------------
 
-**Metric backbone** (Simas et al., 2021): Keeps the edges that are
-themselves a shortest path, with the inverse of the weight as distance. All distances
+To speak of distances, a method first has to turn weights into lengths. All methods here take the inverse of the
+weight, so characters who meet often are close to each other. An edge with a weight of 1 has a length of 1, and an
+edge with a weight of 4 a length of 1/4.
+
+**Metric backbone** (Simas et al., 2021): Suppose A and C have met once, but both met B four times. The direct edge
+has a length of 1, and the way over B only 1/4 + 1/4 = 1/2. No shortest path uses the direct edge, so you can
+drop it and no distance changes. The metric backbone drops all such edges. All distances
 stay the same, and so do the connected components::
 
     scored = nb.metric_backbone(G)
@@ -42,20 +51,20 @@ How the method decides, on a small example:
 
 .. page-figure:: gallery:structural/metric_backbone
 
-**Greedy spanner** (Althöfer et al., 1993): Visits the edges from strongest to
-weakest and drops an edge if the edges kept so far connect its endpoints by a
-path of at most ``stretch`` times its length. No distance in the backbone is
-more than ``stretch`` times the original one. A larger ``stretch`` gives a
-smaller backbone::
+**Greedy spanner** (Althöfer et al., 1993): Keeping every distance exactly takes many edges. If you accept detours,
+you need fewer. With ``stretch=2``, no path in the backbone is more than twice as long as in the full network. The
+method visits the edges from strongest to weakest and drops an edge if the edges kept so far already join its ends
+by a path that is short enough. A larger ``stretch`` gives a smaller backbone::
 
     scored = nb.spanner_backbone(G, stretch=2)
     backbone = nb.boolean_filter(scored, "spanner_keep")
     print(f"Spanner: {backbone.number_of_edges()} edges")
     print(f"Connected: {nx.is_connected(backbone)}")
 
-**High salience skeleton** (Grady et al., 2012): The score is the share of
-shortest-path trees, one per node, that contain the edge. In many networks it is close
-to 0 or 1, so the exact cutoff matters little::
+**High salience skeleton** (Grady et al., 2012): Stand on one node and mark the shortest paths to all others. They
+form a tree. Do this from every node. The salience of an edge is the share of these trees that contain it. An edge with
+a salience of 1 is on the routes of everyone. In many networks nearly all edges are close to 0 or 1, so the exact
+cutoff matters little. Here 231 of the 254 edges are below 0.1 or above 0.9::
 
     H = nb.high_salience_skeleton(G)
 
@@ -63,8 +72,9 @@ to 0 or 1, so the exact cutoff matters little::
     backbone = nb.threshold_filter(H, "salience", 0.5, mode="above")
     print(f"High salience (>0.5): {backbone.number_of_edges()} edges")
 
-**Edge betweenness filter** (Girvan & Newman, 2002): Keep the edges on
-the most shortest paths. These are often bridges, and dense groups lose their inside::
+**Edge betweenness filter** (Girvan & Newman, 2002): This counts how many shortest paths run through an edge, and keeps
+the busiest. These are often bridges between groups. Inside a dense group there are many equally good ways, so each
+edge there carries little, and the groups lose their inside::
 
     scored = nb.edge_betweenness_filter(G, s=0.3)
     backbone = nb.boolean_filter(scored, "edge_betweenness_keep")
@@ -73,8 +83,9 @@ the most shortest paths. These are often bridges, and dense groups lose their in
 Keep the network connected with few edges
 -----------------------------------------
 
-**Maximum spanning tree**: The fewest edges that keep a network connected, and the
-strongest such set. It has no loops, so it says nothing about clustering::
+**Maximum spanning tree**: A connected network of 77 nodes needs at least 76 edges to stay connected. Many sets of 76
+edges would do. The maximum spanning tree is the one with the largest total weight. It has no loops, so it says nothing
+about clustering::
 
     scored = nb.maximum_spanning_tree_backbone(G)
     backbone = nb.boolean_filter(scored, "mst_keep")
@@ -85,18 +96,17 @@ How the method decides, on a small example:
 
 .. method-steps:: tree
 
-**Ultrametric backbone** (Simas et al., 2021): The length of a path is that
-of its longest step, not the sum. This keeps the edges of every maximum spanning tree,
-so ties between weights are not broken at random::
+**Ultrametric backbone** (Simas et al., 2021): If two edges have the same weight, a spanning tree has to pick one of
+them, and the choice means nothing. The ultrametric backbone keeps both: it contains the edges of every maximum spanning
+tree. The name comes from how it measures a path, by its longest step instead of the sum::
 
     scored = nb.ultrametric_backbone(G)
     backbone = nb.boolean_filter(scored, "ultrametric_keep")
     print(f"Ultrametric backbone: {backbone.number_of_edges()} edges")
 
-**Orthogonal minimum spanning trees** (Dimitriadis et al., 2017): Removes the
-maximum spanning tree, takes the next one from the edges left over, and so on,
-and keeps as many trees as maximize global efficiency minus the share of the
-weight kept. It is meant for dense networks. Here one
+**Orthogonal minimum spanning trees** (Dimitriadis et al., 2017): One tree can be too little for a dense network. This
+method takes the maximum spanning tree, then the best tree among the edges left over, and so on. It keeps the number of trees for
+which the global efficiency (the mean of one over the distance), minus the share of the weight kept, is largest. Here one
 tree is best, and the result is the maximum spanning tree::
 
     scored = nb.orthogonal_mst_backbone(G)
@@ -106,21 +116,20 @@ tree is best, and the result is the maximum spanning tree::
 Keep flow, cuts or holes
 ------------------------
 
-**Adaptive flow** (Katifori, Szöllősi & Magnasco, 2010): Keeps the edges of the
-network that carries flow between all pairs of nodes at the least cost, a model
-of leaf veins. It keeps every component connected, and has no random step. Use it if
-you will study diffusion or random walks. A smaller
-``gamma`` keeps fewer edges::
+**Adaptive flow** (Katifori, Szöllősi & Magnasco, 2010): The veins of a leaf carry water to every part of it, at a small
+cost. This model does the same for a network: it looks for the cheapest set of edges that can carry flow between all
+pairs of nodes. It keeps every component connected, and has no random step. Use it if you will study diffusion or random
+walks. A smaller ``gamma`` keeps fewer edges::
 
     scored = nb.adaptive_flow_backbone(G)
     transport = nb.boolean_filter(scored, "adaptive_flow_keep")
     print(f"Adaptive flow: {transport.number_of_edges()} edges")
 
-**Effective-resistance sparsifier** (Spielman & Srivastava, 2011): Treats each
-edge as a resistor and draws edges, with replacement, in proportion to weight
-times effective resistance (the *leverage*: 1 for a bridge, small for an edge
-with many parallel paths). Each drawn edge gets a new weight, so that cuts and
-the graph Laplacian are preserved on average. Analyze the result with the new
+**Effective-resistance sparsifier** (Spielman & Srivastava, 2011): Think of each edge as an electrical resistor. If two nodes
+are joined by one edge only, all current has to go through it. If there are many ways around, the edge hardly
+matters. The method draws edges at random, in proportion to this importance (the *leverage*: 1 for a bridge, small for an
+edge with many parallel paths). Each drawn edge gets a new weight that makes up for the edges that are gone, so that cuts
+and the graph Laplacian are preserved on average. Analyze the result with the new
 weight, not the original one::
 
     scored = nb.effective_resistance_sparsifier(G, samples=150, seed=42)
@@ -150,10 +159,10 @@ threshold the ``"edge_collapse_weight"`` score.
 Keep the strongest edges
 ------------------------
 
-One cutoff for the whole network favors its strongest nodes:
+The simplest rule is one cutoff for the whole network. It favors the nodes that are strong anyway.
 
-**Global threshold**: Keep edges whose weight meets a minimum. Weakly
-connected regions disappear first, whatever their role::
+**Global threshold**: Keep edges whose weight meets a minimum. Regions with small weights disappear first, whatever
+their role::
 
     scored = nb.global_threshold_filter(G, threshold=3)
     backbone = nb.boolean_filter(scored, "global_threshold_keep")
@@ -166,18 +175,18 @@ strongest fraction of edges::
     backbone = nb.boolean_filter(scored, "global_sparsification_keep")
     print(f"Global sparsification (40%): {backbone.number_of_edges()} edges")
 
-**H-backbone** (Zhang et al., 2018): Keeps the strongest edges, with a cutoff
-set like an h-index, and the edges with high bridging power::
+**H-backbone** (Zhang et al., 2018): A researcher has an h-index of 10 with ten papers that were cited at least ten times
+each. The same rule sets a cutoff for edges: the largest *h* for which *h* edges have a weight of at least *h*. The method
+keeps these strongest edges, and also the edges with high bridging power::
 
     scored = nb.h_backbone(G)
     backbone = nb.boolean_filter(scored, "h_backbone_keep")
     print(f"H-backbone: {backbone.number_of_edges()} edges")
 
-The next methods compare edges at each node, so that weak nodes keep edges too:
+The next methods ask each node instead of the whole network, so that weak nodes keep edges too.
 
-**Strongest N ties**: Keep each node's N strongest edges (edges tied with
-the N-th strongest are kept too, so the result does not depend on edge
-order)::
+**Strongest N ties**: Keep each node's N strongest edges. Edges with the same weight as the N-th strongest are kept too,
+so the result does not depend on the order of the edges::
 
     scored = nb.strongest_n_ties(G, n=2)
     backbone = nb.boolean_filter(scored, "strongest_n_ties_keep")
@@ -190,20 +199,18 @@ strongest outgoing edge, for example the main destination of each city's calls::
     backbone = nb.boolean_filter(scored, "primary_linkage_keep")
     print(f"Primary linkage: {backbone.number_of_edges()} edges")
 
-**Locally scaled neighbors** (Berry & Sauer, 2019): Divides each weight by the
-geometric mean of the *k*-th largest weights of both endpoints. A score of 1 or
-more means that the edge is strong on the scale of its two endpoints. There is
-nothing to converge, and the cost is that of finding each node's strongest
-edges::
+**Locally scaled neighbors** (Berry & Sauer, 2019): A weight of 5 is nothing special for Valjean, but it can be the largest weight of a minor character. So this
+method divides each weight by what is usual for its two ends: the geometric mean of their *k*-th largest weights. A score of
+1 or more means that the edge is strong by the standard of its own endpoints. It is about as fast as finding each node's
+strongest edges::
 
     H = nb.local_scaling_backbone(G, k=5)
     backbone = nb.boolean_filter(H, "local_scale_keep")
     print(f"Locally scaled: {backbone.number_of_edges()} edges")
 
-**Doubly stochastic filter** (Slater, 2009): Rescales the weight matrix
-until each row and column sums to 1, so that strong nodes no longer dominate. Slater's second stage adds edges in
-descending ``ds_weight`` order until the backbone is connected and flags them
-as ``ds_keep``::
+**Doubly stochastic filter** (Slater, 2009): Rescales the weight matrix until each row and column sums to 1, so that strong
+nodes no longer dominate. Slater's second stage then adds edges, from the largest rescaled weight down, until the backbone is
+connected, and flags them as ``ds_keep``::
 
     H = nb.doubly_stochastic_filter(G)
 
@@ -215,11 +222,11 @@ as ``ds_keep``::
     backbone = nb.threshold_filter(H, "ds_weight", 0.1, mode="above")
     print(f"Doubly stochastic (>0.1): {backbone.number_of_edges()} edges")
 
-Sinkhorn-Knopp does not converge on many sparse graphs, including this one: a
-graph with several leaves on one node has no doubly stochastic scaling, and
-the filter warns.  ``smoothing`` adds a small pseudocount to every off-diagonal
-cell first, which makes the iteration converge.  Keep it small relative to the
-weights, since it spreads each row's unit sum over every node::
+This does not work on every network. Suppose a character has three neighbors who know nobody else. Each of the three edges is
+the only one of its neighbor, so each must be rescaled to 1, and then the character's row sums to 3. Les Misérables has such
+characters, so the rescaling (the Sinkhorn-Knopp algorithm) never settles, and the filter warns. ``smoothing`` adds a small
+number to every cell outside the diagonal first, which solves the problem. Keep it small relative to the weights, because it
+gives every pair of nodes a little weight::
 
     H = nb.doubly_stochastic_filter(G, smoothing=1e-4)
     backbone = nb.boolean_filter(H, "ds_keep")
@@ -232,9 +239,9 @@ and the backbone falls into 5 components, because some scores shrink to 0.
 Keep a part of the nodes
 ------------------------
 
-**s-core** (Eidsaa & Almaas, 2013): Repeatedly remove every node whose strength
-among the nodes still present is not above a threshold ``s``. This keeps only nodes that are strongly tied to each
-other. The ``s_core`` score is the threshold at which a node or edge drops
+**s-core** (Eidsaa & Almaas, 2013): Remove every node whose strength is not above a threshold ``s``. Its neighbors have now
+lost weight, so some of them may fall below the threshold too. Repeat until nobody else has to go. What is left is a set of
+nodes that are strongly joined to each other. The ``s_core`` score is the threshold at which a node or edge drops
 out, so one call covers every threshold::
 
     scored = nb.s_core_backbone(G, s=20)
@@ -267,11 +274,10 @@ How the method decides, on a small example:
 
 .. method-steps:: cores
 
-**Modularity backbone** (Rajeh et al., 2022): Computes a vitality score for
-each node: how much the network's modularity changes when the node is removed
-and the communities stay as they are. Hubs of a community have positive
-vitality and nodes that bridge communities negative. The backbone is the given
-``fraction`` of the nodes with the largest absolute vitality, and the edges
+**Modularity backbone** (Rajeh et al., 2022): Asks how much the network's modularity would change if a node were removed
+and the communities stayed as they are. Removing the hub of a community lowers the modularity, so the hub has a positive
+*vitality*. Removing a node that sits between communities raises it, so that node has a negative one. Both kinds matter, so the
+backbone is the given ``fraction`` of the nodes with the largest absolute vitality, and the edges
 among them::
 
     scored = nb.modularity_backbone(G, seed=42, fraction=0.3)
@@ -281,12 +287,13 @@ among them::
 Keep a planar graph
 -------------------
 
-This is common for correlations between many series, where every pair has a value.
+If you compute correlations between the prices of 100 stocks, every pair has a value, and the network has 4,950 edges. A common
+way to thin it out is to keep only what can be drawn on paper without crossing lines, a *planar* graph. A planar graph of *n*
+nodes has at most 3\ *n* - 6 edges, here 294, but unlike a tree it can have triangles.
 
-**Triangulated maximally filtered graph** (Massara et al., 2016): Starts from
-the four nodes with the largest total weight and repeatedly inserts a node into
-a triangular face. It needs no planarity tests, so it is much faster than the
-PMFG on complete graphs such as correlation matrices. It never adds a pair
+**Triangulated maximally filtered graph** (Massara et al., 2016): Starts from the four nodes with the largest total weight and
+repeatedly puts another node into one of the triangles. The result is planar by construction, so nothing has to be tested, and
+the method is much faster than the next one on complete graphs such as correlation matrices. It never adds a pair
 that is not an edge of the input::
 
     scored = nb.triangulated_maximally_filtered_graph(G)
@@ -304,11 +311,13 @@ plane without crossings. On a sparse network few are skipped::
 Separate hierarchy from circulation
 -----------------------------------
 
-**Hodge decomposition** (Jiang et al., 2011): For directed graphs only. Splits
-the net flow of each pair of nodes into a *gradient*, the differences of one
-potential per node, and circulation around cycles. The backbone keeps the edges
-on which the chosen part exceeds half of the net flow. Here is a chain of command
-with a shortcut, followed by a triangle in which flow goes around::
+In an office, tasks go down from the manager to the staff, but they can also go around in a circle. Both kinds of flow are
+usually mixed.
+
+**Hodge decomposition** (Jiang et al., 2011): For directed graphs only. It gives every node a height, so that flow runs
+downhill as far as possible. The part that the heights explain is the *gradient*, or hierarchy; the rest goes around in cycles. The
+backbone keeps the edges on which the chosen part exceeds half of the net flow. Here is a chain of command with a shortcut,
+followed by a triangle in which flow goes around::
 
     D = nx.DiGraph()
     D.add_weighted_edges_from([
