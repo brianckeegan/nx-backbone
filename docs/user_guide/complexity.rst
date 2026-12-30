@@ -22,6 +22,9 @@ Which methods are slow
      - They work with a full matrix of all pairs of nodes: ten times the nodes take a
        thousand times as long and a hundred times the memory. Adaptive flow repeats
        this hundreds of times; it took 50 seconds for 1,000 nodes.
+   * - :func:`~nx_backbone.spectral_sparsifier`
+     - It solves a full matrix for every edge that it adds: twice the nodes take 16 times as
+       long. 500 nodes took 42 seconds.
    * - :func:`~nx_backbone.metric_backbone`,
        :func:`~nx_backbone.high_salience_skeleton`,
        :func:`~nx_backbone.edge_betweenness_filter`,
@@ -226,6 +229,10 @@ Structural
      - ``O(m^2 + mn log n)``
      - ``O(n + m)``
      - Worst case; the length-limited searches usually end after a few nodes.
+   * - ``spectral_sparsifier``
+     - ``O(d b^4 + m log m)``
+     - ``O(b^2 + m)``
+     - b=nodes of the largest biconnected component, d=edges_per_node (one eigendecomposition for each of the d b steps).
    * - ``strongest_n_ties``
      - ``O(m log n)``
      - ``O(n + m)``
@@ -633,6 +640,10 @@ Coarsening
      - ``O(r^3 + r^2 k + r k^2)``
      - ``O(r^2 + k^2)``
      - For r connected removed nodes with k kept neighbors. A sparse factorization is much faster for sparse networks. k^2 is the size of a complete result.
+   * - ``matching_coarsening``
+     - ``O(L m log m)``
+     - ``O(n + m)``
+     - L is the number of passes, about log2(n / n_nodes), and more with large hubs.
    * - ``uncoarsen``
      - ``O(n)``
      - ``O(n)``
@@ -649,6 +660,10 @@ Equivalence
      - Time
      - Space
      - Notes
+   * - ``automorphic_equivalence``
+     - ``O((n + m) r)``
+     - ``O(n + m)``
+     - For r rounds of color refinement and small symmetries; other networks need a search, which stops after a limit. With n_groups = k: O((n + m) k + n k^2) time and O(n k) space.
    * - ``structural_equivalence``
      - ``O(n + m log m)``
      - ``O(n + m)``

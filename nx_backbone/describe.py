@@ -404,6 +404,13 @@ REFERENCES = _refs(
         doi="10.1137/080734029",
     ),
     Reference(
+        "batson2009", "inproceedings",
+        ("Batson, J. D.", "Spielman, D. A.", "Srivastava, N."), 2009,
+        "Twice-Ramanujan sparsifiers",
+        "Proceedings of the 41st Annual ACM Symposium on Theory of Computing",
+        pages="255--262", doi="10.1145/1536414.1536451",
+    ),
+    Reference(
         "ollivier2009", "article", ("Ollivier, Y.",), 2009,
         "Ricci curvature of Markov chains on metric spaces",
         "Journal of Functional Analysis", "256", "3", "810--864",
@@ -786,6 +793,30 @@ REFERENCES = _refs(
         "IEEE Transactions on Circuits and Systems I: Regular Papers",
         "60", "1", "150--163", doi="10.1109/TCSI.2012.2215780",
     ),
+    Reference(
+        "karypis1998", "article", ("Karypis, G.", "Kumar, V."), 1998,
+        "A fast and high quality multilevel scheme for partitioning irregular graphs",
+        "SIAM Journal on Scientific Computing", "20", "1", "359--392",
+        doi="10.1137/S1064827595287997",
+    ),
+    Reference(
+        "chen2022", "article", ("Chen, J.", "Saad, Y.", "Zhang, Z."), 2022,
+        "Graph coarsening: From scientific computing to machine learning",
+        "SeMA Journal", "79", "1", "187--223", doi="10.1007/s40324-021-00282-x",
+    ),
+    Reference(
+        "holtgrewe2010", "inproceedings",
+        ("Holtgrewe, M.", "Sanders, P.", "Schulz, C."), 2010,
+        "Engineering a scalable high quality graph partitioner",
+        "2010 IEEE International Symposium on Parallel & Distributed Processing (IPDPS)",
+        pages="1--12", doi="10.1109/IPDPS.2010.5470485",
+    ),
+    Reference(
+        "ron2011", "article", ("Ron, D.", "Safro, I.", "Brandt, A."), 2011,
+        "Relaxation-based coarsening and multiscale graph organization",
+        "Multiscale Modeling & Simulation", "9", "1", "407--423",
+        doi="10.1137/100791142",
+    ),
     # --- equivalence ---------------------------------------------------------
     Reference(
         "lorrain1971", "article", ("Lorrain, F.", "White, H. C."), 1971,
@@ -837,6 +868,39 @@ REFERENCES = _refs(
         "A review and comparative analysis of coarsening algorithms on bipartite networks",
         "European Physical Journal Special Topics", "230", "14-15", "2801--2811",
         doi="10.1140/epjs/s11734-021-00159-0",
+    ),
+    Reference(
+        "everett1988", "article", ("Everett, M. G.", "Borgatti, S. P."), 1988,
+        "Calculating role similarities: An algorithm that helps determine the orbits "
+        "of a graph",
+        "Social Networks", "10", "1", "77--91",
+        doi="10.1016/0378-8733(88)90011-1",
+    ),
+    Reference(
+        "berkholz2017", "article", ("Berkholz, C.", "Bonsma, P.", "Grohe, M."), 2017,
+        "Tight lower and upper bounds for the complexity of canonical colour refinement",
+        "Theory of Computing Systems", "60", "4", "581--614",
+        doi="10.1007/s00224-016-9686-0",
+    ),
+    Reference(
+        "darga2008", "inproceedings",
+        ("Darga, P. T.", "Sakallah, K. A.", "Markov, I. L."), 2008,
+        "Faster symmetry discovery using sparsity of symmetries",
+        "Proceedings of the 45th Annual Design Automation Conference",
+        pages="149--154", doi="10.1145/1391469.1391509",
+    ),
+    Reference(
+        "mckay2014", "article", ("McKay, B. D.", "Piperno, A."), 2014,
+        "Practical graph isomorphism, II",
+        "Journal of Symbolic Computation", "60", pages="94--112",
+        doi="10.1016/j.jsc.2013.09.003",
+    ),
+    Reference(
+        "kayali2022", "article", ("Kayali, M.", "Suciu, D."), 2022,
+        "Quasi-stable coloring for graph compression: Approximating max-flow, linear "
+        "programs, and centrality",
+        "Proceedings of the VLDB Endowment", "16", "4", "803--815",
+        doi="10.14778/3574245.3574264",
     ),
 )  # fmt: skip
 
@@ -1069,6 +1133,13 @@ METHODS = {
         "edge a new weight so that the graph Laplacian is preserved in "
         "expectation",
         ("spielman2011",),
+    ),
+    "spectral_sparsifier": Method(
+        "deterministic spectral sparsification",
+        "which adds edges one at a time, each with a new weight, so that the graph "
+        "Laplacian of the backbone stays within fixed factors of that of the "
+        "network",
+        ("batson2009",),
     ),
     "adaptive_flow_backbone": Method(
         "the adaptive flow backbone",
@@ -1385,7 +1456,19 @@ METHODS = {
         "which merges nodes with similar neighbors and never nodes of different kinds",
         ("valejo2018", "valejo2021"), COARSENING,
     ),
+    "matching_coarsening": Method(
+        "merging neighbors pair by pair",
+        "in repeated passes that started with the pairs of the largest weight (heavy "
+        "edge matching)",
+        ("karypis1998", "chen2022"), COARSENING,
+    ),
     # --- equivalence ---------------------------------------------------------
+    "automorphic_equivalence": Method(
+        "merging automorphically equivalent nodes",
+        "which some rearrangement of the nodes maps to each other without changing the "
+        "network; they were found by color refinement and a search for symmetries",
+        ("everett1988", "berkholz2017", "darga2008", "mckay2014"), COARSENING,
+    ),
     "structural_equivalence": Method(
         "merging structurally equivalent nodes",
         "which have the same edges to the same other nodes",
@@ -1482,6 +1565,7 @@ SCORE_KEYS = {
     "doubly_stochastic_filter": "ds_keep",
     "local_scaling_backbone": "local_scale_keep",
     "effective_resistance_sparsifier": "resistance_keep",
+    "spectral_sparsifier": "spectral_keep",
     "adaptive_flow_backbone": "adaptive_flow_keep",
     "edge_collapse_backbone": "edge_collapse_keep",
     "hodge_decomposition": "hodge_keep",
@@ -1766,6 +1850,15 @@ def _entry_for(name, entry, params):
     """The registry entry, reworded for options that change the selection rule."""
     if name == "multiple_linkage_analysis" and params.get("method") == "lans":
         return METHODS["lans_filter"]
+    if name == "automorphic_equivalence" and params.get("n_groups") is not None:
+        return replace(
+            entry,
+            label="merging nodes in similar positions",
+            summary="which approximates automorphic equivalence by quasi-stable coloring: "
+            "the group whose nodes differ most in their total weight to another group was "
+            "split at the mean, until the number of groups was reached",
+            refs=("everett1988", "kayali2022"),
+        )
     if name == "noise_corrected_filter":
         if params.get("method") == "zscore":
             return replace(
@@ -1803,6 +1896,21 @@ def _entry_for(name, entry, params):
     if name == "weight_trend" and params.get("pvalue"):
         return replace(
             entry, summary=entry.summary + ", which was tested for no trend", test=True
+        )
+    if name == "matching_coarsening" and params.get("score") == "strength":
+        return replace(
+            entry,
+            summary="in repeated passes that started with the pairs of the largest "
+            "weight divided by the strengths of both nodes",
+            refs=("karypis1998", "chen2022", "holtgrewe2010"),
+        )
+    if name == "matching_coarsening" and params.get("score") == "algebraic_distance":
+        return replace(
+            entry,
+            summary="in repeated passes that started with the pairs of the smallest "
+            "algebraic distance: nodes whose values are most similar after random "
+            "starting values were averaged over neighbors several times",
+            refs=("karypis1998", "chen2022", "ron2011"),
         )
     if name == "lspar" and params.get("convention") == "r":
         return replace(
@@ -2040,6 +2148,10 @@ def _model_sentences(name, params, backbone, md):
             )
         elif within is not None:
             sentences.append("Nodes from different given groups were never merged.")
+    if name == "matching_coarsening":
+        params.pop("score", None)  # in the summary
+        if (most := params.pop("max_members", None)) is not None:
+            sentences.append(f"A group could have at most {most} members.")
     if name == "hypergeometric_filter" and "groups" in params:
         groups = params.pop("groups")
         if groups is not None:

@@ -100,6 +100,7 @@ __all__ = [
     "doubly_stochastic_filter",
     "local_scaling_backbone",
     "effective_resistance_sparsifier",
+    "spectral_sparsifier",
     "adaptive_flow_backbone",
     "edge_collapse_backbone",
     "hodge_decomposition",
@@ -184,8 +185,10 @@ __all__ = [
     "coarsening_quality",
     "reconstruction_coarsening",
     "kron_reduction",
+    "matching_coarsening",
     "uncoarsen",
     # Equivalence
+    "automorphic_equivalence",
     "structural_equivalence",
     # Filters
     "multigraph_to_weighted",

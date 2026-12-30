@@ -25,6 +25,7 @@ INFO = nb.dataset_info()
 # of these scorers on it.
 LARGEST = {
     "planar_maximally_filtered_graph": 1e5,
+    "spectral_sparsifier": 4e5,
     "adaptive_flow_backbone": 3e5,
     "ricci_curvature_backbone": 5e5,
     "gloss_filter": 1e6,

@@ -194,6 +194,8 @@ REGISTRY = [
          {"effective_resistance": NONNEG, "resistance_leverage": P,
           "resistance_weight": NONNEG}, keep=("resistance_keep",),
          kwargs={"seed": 1}, label_ties=True, bad_weights=POSITIVE_BAD),
+    Spec(nb.spectral_sparsifier, W, {"spectral_weight": NONNEG},
+         keep=("spectral_keep",), label_ties=True, bad_weights=POSITIVE_BAD),
     Spec(nb.adaptive_flow_backbone, W, {"flow_conductivity": P},
          keep=("adaptive_flow_keep",), bad_weights=POSITIVE_BAD),
     Spec(nb.edge_collapse_backbone, W, keep=("edge_collapse_keep",),
@@ -732,6 +734,11 @@ SEEDED = {
     "bootstrap_support": lambda s: _edge_data(
         nb.bootstrap_support(
             nx.les_miserables_graph(), "disparity_filter", n_resamples=10, seed=s
+        )
+    ),
+    "matching_coarsening": lambda s: _edge_data(
+        nb.matching_coarsening(
+            nx.les_miserables_graph(), 20, score="algebraic_distance", seed=s
         )
     ),
     "check_null": lambda s: str(

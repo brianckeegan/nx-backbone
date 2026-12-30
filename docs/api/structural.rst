@@ -39,6 +39,8 @@ and :doc:`../user_guide/complexity` compares their running times.
 
 .. autofunction:: effective_resistance_sparsifier
 
+.. autofunction:: spectral_sparsifier
+
 .. autofunction:: adaptive_flow_backbone
 
 .. autofunction:: edge_collapse_backbone
@@ -72,6 +74,7 @@ and :doc:`../user_guide/complexity` compares their running times.
    nx_backbone.doubly_stochastic_filter
    nx_backbone.local_scaling_backbone
    nx_backbone.effective_resistance_sparsifier
+   nx_backbone.spectral_sparsifier
    nx_backbone.adaptive_flow_backbone
    nx_backbone.edge_collapse_backbone
    nx_backbone.hodge_decomposition

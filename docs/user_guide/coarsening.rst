@@ -80,6 +80,42 @@ Three things to remember when you read a coarse network:
 - **The result can only be as good as the groups.** A coarse network of poorly chosen groups looks
   just as tidy as one of good groups.
 
+A network of a given size
+-------------------------
+
+If you have no groups, but need a smaller network, to draw it or for a slow method,
+:func:`~nx_backbone.matching_coarsening` merges neighbors, pair by pair, until the number of nodes
+that you ask for is left:
+
+.. code-block:: python
+
+    small = nb.matching_coarsening(G, 20)
+    print(small)
+    for _, d in sorted(small.nodes(data=True), key=lambda x: -x[1]["n_members"])[:3]:
+        print(", ".join(d["members"]))
+
+.. code-block:: none
+
+    Graph with 20 nodes and 40 edges
+    Napoleon, Myriel, MlleBaptistine, MmeMagloire, CountessDeLo, Geborand, Champtercier, Cravatte, Count, OldMan
+    Valjean, Labarre, MmeDeR, Cosette, Woman1, Woman2, Gillenormand, Marius, BaronessT, Toussaint
+    MmeBurgon, Jondrette, Gavroche, Feuilly, Bahorel, Joly, Child1, Child2
+
+The first group is Bishop Myriel with everyone who has an edge to him, except Valjean, the main
+character, who is in the second.
+
+Two things to remember:
+
+- **These groups are a means to a size, not a finding.** Their size is limited: a
+  group has at most four times the average number of members, unless the network leaves no other
+  choice. ``max_members`` sets another limit. To find communities, use a function made for
+  that, and merge them with :func:`~nx_backbone.coarsen_graph`.
+- **The score decides which neighbors merge first.** The default starts with the largest weights.
+  ``score="strength"`` divides each weight by the strengths of both nodes, so nodes with few edges
+  find a partner early. Try it if a few nodes have most of the weight.
+  ``score="algebraic_distance"`` looks at the wider neighborhood of both nodes, and draws random
+  numbers, so set ``seed=``. The measures in *What got lost* below help to compare them.
+
 Nodes in the same position
 --------------------------
 
@@ -172,6 +208,44 @@ Three things to remember:
 - **Do you want to know how many groups there are?** ``method="label_propagation"`` finds the number
   itself if you pass ``{0: None}``. This works only if the groups are clear. Here, with ``seed=1``,
   all 18 women end up in one group.
+The same position among other people
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Structural equivalence compares edges to the *same* nodes. The managers of two stores have different
+workers, so they are not equivalent. :func:`~nx_backbone.automorphic_equivalence` compares places in
+the pattern instead. Two nodes are in one class if you can rearrange all nodes so that one takes the
+place of the other and the network looks the same. An owner (A) has three managers (B, C and D), who
+have two, one and two workers:
+
+.. code-block:: python
+
+    stores = nx.Graph(["AB", "AC", "AD", "BE", "BF", "CG", "DH", "DI"])
+    for find in (nb.structural_equivalence, nb.automorphic_equivalence):
+        small = nb.coarsen_graph(stores, find(stores, weight=None), weight=None)
+        print(*("".join(members) for _, members in small.nodes(data="members")))
+
+.. code-block:: none
+
+    A B C D EF G HI
+    A BD C EFHI G
+
+With ``n_groups=``, you get nodes with *similar* places. In the karate club, the instructor (0) and the
+officer (33) lead the two sides. They have 16 and 17 friends, but share only 4. They are in one group:
+
+.. code-block:: python
+
+    club = nx.karate_club_graph()
+    positions = nb.automorphic_equivalence(club, n_groups=4, weight=None)
+    small = nb.coarsen_graph(club, positions, weight=None)
+    print([members for _, members in small.nodes(data="members")][:3])
+
+.. code-block:: none
+
+    [[0, 33], [1, 32], [2, 3, 8, 13, 23, 31]]
+
+- **Read the block model as a pattern.** It says how many edges a leader has to each group, not to
+  whom. Do not use it to predict single edges.
+- **The numbers count.** A manager with one worker and a manager with ten are not equivalent.
 
 What got lost
 -------------
