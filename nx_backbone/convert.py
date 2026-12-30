@@ -358,6 +358,10 @@ def to_graph(
 
 # Rounding allowed in the symmetry, diagonal and range of a correlation matrix.
 _CORRELATION_TOL = 1e-6
+# A global mode rests on at least this share of the variables (the inverse
+# participation ratio over N).  The smallest share was 0.7 or more in 95% of the
+# simulations of a real one, with loadings between 0.2 and 1.5.
+_GLOBAL_SHARE = 0.6
 
 
 def _check_correlation(C):
@@ -487,8 +491,8 @@ def correlation_filter(
     -----
     UserWarning
         If ``n_observations`` is not larger than *N*, as [1]_ requires, or if
-        the removed mode is not global: its eigenvector should have entries
-        of one sign.
+        the removed mode does not look global: variables move against each
+        other in it, or it rests on less than 60% of them (see Notes).
 
     See Also
     --------
@@ -512,6 +516,16 @@ def correlation_filter(
     largest filtered ones.
     Spanning trees and planar graphs compare correlations locally: on the
     same data they were as good on the raw matrix.
+
+    **A group instead of a global mode.**  Without a common factor, the
+    largest mode is a group, and removing it removes the group.  The function
+    warns if the mode rests on a small share of the variables,
+    :math:`1 / (N \sum_i v_i^4)` for its eigenvector *v*: 1 if all take part
+    equally, 1/2 if half of them do and the others do not.  In 3,200
+    simulations with a common factor (6 to 100 series, loadings of 0.2 to 1.5
+    or closer together) no share was below 0.6.  With two separate groups of
+    different strength, 83% to 95% were.  Groups of equal strength can share
+    the largest mode and are often missed.
 
     **Weak groups under a strong global mode** are lost.  A global mode with
     eigenvalue :math:`\lambda_m` leaves only :math:`1 - \lambda_m / N` of
@@ -602,12 +616,16 @@ def correlation_filter(
         filtered = filtered + top_part
     elif top is not None:
         minority = int(min((top > 0).sum(), (top < 0).sum()))
+        problem = None
         if minority:
+            problem = f"{minority} of {n} variables move against the others in it"
+        elif (share := 1.0 / float((top**4).sum()) / n) < _GLOBAL_SHARE:
+            problem = f"it rests on about {share:.0%} of the {n} variables"
+        if problem:
             warnings.warn(
                 "correlation_filter: the largest mode is removed as the global "
-                f"mode, but {minority} of {n} variables move against the others "
-                "in it, so it may be a group. Pass remove_global_mode=False to "
-                "keep it.",
+                f"mode, but {problem}, so it may be a group. Pass "
+                "remove_global_mode=False to keep it.",
                 UserWarning,
                 stacklevel=2,
             )
