@@ -117,7 +117,7 @@ import sys
 import warnings
 from bisect import bisect_left, bisect_right
 from collections.abc import Mapping, Sequence
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from functools import partial
 from itertools import pairwise
 from numbers import Real
@@ -275,6 +275,11 @@ def _shift(t, width):
     if _is_fixed(width) and not width:
         return t
     try:
+        if _has_zone(t) and isinstance(width, timedelta):
+            if _whole_days(width):
+                return _from_clock(_clock(t) + width, t.tzinfo)
+            if not _is_pandas(t):
+                return (_instant(t) + width).astimezone(t.tzinfo)
         return t + width
     except TypeError as err:
         raise TypeError(
@@ -288,6 +293,27 @@ def _bin_starts(lo, hi, width, origin):
     """Starts of the bins of width *width* from the one holding *lo* to *hi*."""
     if origin is None:
         origin = lo
+    zone = lo.tzinfo if _has_zone(lo) else None
+    if (
+        zone is not None
+        and isinstance(width, timedelta)
+        and _has_zone(hi)
+        and _has_zone(origin)
+    ):
+        origin, hi = origin.astimezone(zone), hi.astimezone(zone)
+        if _whole_days(width):
+            clock = _bin_starts(_clock(lo), _clock(hi), width, _clock(origin))
+            starts = [_from_clock(t, zone) for t in clock]
+            nxt = _from_clock(clock[-1] + width, zone)
+            return [*starts, nxt] if nxt <= hi else starts
+        if zone is not UTC and not _is_pandas(lo):
+            starts = [
+                t.astimezone(zone)
+                for t in _bin_starts(*map(_instant, (lo, hi)), width, _instant(origin))
+            ]
+            for t in starts:
+                _check_not_repeated(t)
+            return starts
     try:
         if _is_fixed(width):
             k0 = int((lo - origin) // width)
@@ -324,6 +350,69 @@ def _bin_starts(lo, hi, width, origin):
         ) from err
 
 
+# Python adds, subtracts and compares datetimes of one time zone by their clocks,
+# without regard to clock changes.  pandas counts elapsed time.  A step of whole days
+# goes by the clock here, so that a day starts at midnight, and any other step by the
+# time elapsed.
+
+
+def _is_pandas(t):
+    pd = sys.modules.get("pandas")
+    return pd is not None and isinstance(t, pd.Timestamp)
+
+
+def _has_zone(t):
+    return isinstance(t, datetime) and t.tzinfo is not None
+
+
+def _instant(t):
+    """*t* with differences and comparisons that count elapsed time."""
+    if _has_zone(t) and not _is_pandas(t):
+        return t.astimezone(UTC)
+    return t
+
+
+def _clock(t):
+    """*t* as the clock on the wall shows it."""
+    return t.replace(tzinfo=None) if _has_zone(t) else t
+
+
+def _from_clock(t, zone):
+    """The first time when the clock shows *t*, or passes it at a clock change."""
+    if _is_pandas(t):
+        return t.tz_localize(zone, ambiguous=True, nonexistent="shift_forward")
+    # Through UTC, because the clock can skip a time: 02:30 is then 03:30.
+    return t.replace(tzinfo=zone, fold=0).astimezone(UTC).astimezone(zone)
+
+
+def _whole_days(width):
+    return isinstance(width, timedelta) and not width % timedelta(days=1)
+
+
+def _check_not_repeated(t):
+    """Refuse a datetime that Python takes for the one an hour earlier."""
+    if (
+        _has_zone(t)
+        and not _is_pandas(t)
+        and t.fold
+        and t.utcoffset() != t.replace(fold=0).utcoffset()
+    ):
+        raise ValueError(
+            f"{t!r} is in the hour that the clock repeats when it is set back, and "
+            "Python takes it for the same time an hour earlier. Convert the times "
+            "to UTC, for example with t.astimezone(datetime.timezone.utc)."
+        )
+
+
+def _gaps(times):
+    """Differences of consecutive times, by the clock if these are whole days."""
+    if times and all(map(_has_zone, times)):
+        days = [_clock(b) - _clock(a) for a, b in pairwise(times)]
+        if all(map(_whole_days, days)):
+            return days
+    return [_instant(b) - _instant(a) for a, b in pairwise(times)]
+
+
 def _check_multigraph(M, form):
     if not isinstance(M, nx.Graph):
         raise TypeError(
@@ -351,6 +440,7 @@ def _read_edges(M, names, form):
                     f"Edge ({u!r}, {v!r}) has no {attr!r} attribute; every edge "
                     f"of {form} input needs one (name it with {keyword}=)."
                 )
+            _check_not_repeated(x)
             values.append(x)
         rows.append((u, v, d, *values))
     if form == "spans":
@@ -595,9 +685,14 @@ def _final_end(times, freq, end_time, is_list):
         return _shift(last, _width(freq))
     if is_list:
         return last + 1
-    steps = {b - a for a, b in pairwise(times)}
-    if len(steps) == 1:
-        return last + steps.pop()
+    steps = _gaps(times)
+    if steps and all(step == steps[0] for step in steps):
+        return _shift(last, steps[0])
+    if steps and all(isinstance(step, float) for step in steps):
+        # Sums such as 3 * 0.1 are rounded.
+        mean = (last - times[0]) / len(steps)
+        if max(steps) - min(steps) <= 1e-9 * max(mean, abs(last), abs(times[0])):
+            return last + mean
     raise ValueError(
         "Cannot tell when the last snapshot ends: "
         + (
@@ -736,7 +831,9 @@ def snapshots_from_events(
         Width of each bin: a number for numeric times, a
         :class:`datetime.timedelta` or a pandas frequency string such as
         ``"1D"`` for datetimes.  ``None`` makes one snapshot per distinct
-        time.
+        time.  In a time zone with clock changes, a step of whole days goes from
+        one midnight to the next, even if the day has 23 or 25 hours; other steps
+        count the time that passes.
     origin : time or None, optional (default=None)
         Start of bin 0 (default: the earliest time).  Only used with *freq*.
     weight : str, optional (default="weight")
@@ -1336,10 +1433,10 @@ def spans_from_events(
             if (
                 current is not None
                 and slack is not None
-                and t <= _shift(current[4], slack)
+                and _instant(t) <= _instant(_shift(current[4], slack))
             ):
                 current[2].append(d)
-                current[4] = max(current[4], stop)
+                current[4] = max(current[4], stop, key=_instant)
                 continue
             if current is not None:
                 groups.append(current)
@@ -1676,7 +1773,9 @@ def flatten_temporal(
         a["first"] = min(row[3] for row in rows)
         a["last"] = max(row[4] for row in rows)
         if form == "spans":
-            a["active_time"] = _union_length([row[5] for row in rows])
+            a["active_time"] = _union_length(
+                [(_instant(s), _instant(e)) for *_, (s, e) in rows]
+            )
             if aggregate == "duration":
                 a[weight] = a["active_time"]
         _add_edge(H, u, v, a)
@@ -3832,7 +3931,7 @@ def _step_positions(steps):
     if steps.freq is not None or n < 2:
         return equal, None
     try:
-        gaps = [b - a for a, b in pairwise(steps.times)]
+        gaps = _gaps(steps.times)
         unit = min(gaps)
         lengths = [g / unit for g in gaps]
     except (TypeError, ValueError, ZeroDivisionError):
