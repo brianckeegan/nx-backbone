@@ -211,7 +211,7 @@ source, citation and license, which the package's license does not replace.
 ## Contributing
 
 The [contributing guide](https://www.brianckeegan.com/nx-backbone/contributing.html) says how to run the tests and build the
-documentation, and the [roadmap](https://www.brianckeegan.com/nx-backbone/roadmap.html) lists planned work.
+documentation, and the [changelog](https://www.brianckeegan.com/nx-backbone/changelog.html) lists what changed and what is planned.
 
 ## License
 

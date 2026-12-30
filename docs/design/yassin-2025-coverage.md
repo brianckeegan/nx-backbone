@@ -3,7 +3,7 @@
 - **Status:** Evaluation and gap proposals. All three follow-ups (§8) are
   now implemented: #42 (Pólya), #43 (GloSS), and #44 (doubly stochastic
   connectivity stage).
-- **Tracking:** GitHub issue #29; open items are listed in `docs/roadmap.rst`
+- **Tracking:** GitHub issue #29; open items are listed in `docs/changelog.rst` (*Planned*)
 - **Papers:**
   - Yassin, A., Cherifi, H., Seba, H., & Togni, O. (2025). Backbone extraction
     through statistical edge filtering: A comparative study. *PLoS ONE*,

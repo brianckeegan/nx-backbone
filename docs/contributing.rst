@@ -177,8 +177,7 @@ choose`` puts one into a page as inline SVG with links, and the same content as 
 ``.. flow-chart:: choose check`` puts two side by side. After a change, run
 ``PYTHONPATH=. python scripts/make_readme_figures.py`` to update the README's copy.
 
-The *Development* page includes ``compatibility.rst``, ``contributing.rst`` and
-``roadmap.rst``; edit those files, not ``development.rst``. If you move or merge a page,
+The *Development* page includes ``compatibility.rst`` and ``contributing.rst``; edit those files, not ``development.rst``. If you move or merge a page,
 add one with the old name to ``docs/_redirects/`` that forwards to the new address, because
 release notes and papers link to it.
 
@@ -523,10 +522,24 @@ To rename something, keep the old name with a ``DeprecationWarning``. Put any ot
 that existing code can notice under *Changes that can affect existing code* in the
 changelog, with what to do.
 
+The changelog follows `Keep a Changelog <https://keepachangelog.com/en/1.1.0/>`_. Every pull
+request that users can notice adds an entry under *Unreleased*, in the section that fits:
+
+- *Added* for new functions, arguments and pages
+- *Changed* for existing behavior, speed and documentation
+- *Deprecated* for what still works but gives a ``DeprecationWarning``
+- *Removed* for what is gone
+- *Fixed* for wrong results, crashes and wrong error messages
+- *Security* for vulnerabilities
+
+Write what a user notices, not what you did in the code, and link the issue. Planned work is in
+the same file, under *Planned*. When it is finished, delete it there.
+
 For each release:
 
-1. Merge everything for the release into ``main`` with green CI, and set the
-   release date in the changelog heading (``Version X.Y.Z (YYYY-MM-DD)``).
+1. Merge everything for the release into ``main`` with green CI, and date the
+   changelog: rename *Unreleased* to ``X.Y.Z - YYYY-MM-DD``, add a new *Unreleased* section
+   above it, and update the two links to the commits.
    Then run *Publish to PyPI* by hand on ``main`` (Actions, *Run workflow*): it does the
    full run of the tests and builds the package, but uploads nothing.
 2. Draft a GitHub Release whose tag is ``vX.Y.Z`` (the tag can be new; GitHub

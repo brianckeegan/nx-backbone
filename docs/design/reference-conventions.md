@@ -6,7 +6,7 @@
   unchanged (`backbone_from_projection(missing_as_zero=False)`,
   `lspar(convention="r")`). Item 2 is the only decision that changes a
   result.
-- **Tracking:** GitHub issue #59; roadmap entry in `docs/roadmap.rst`.
+- **Tracking:** GitHub issue #59; entry in `docs/changelog.rst`.
   The signed LANS lower tail (#58, now merged) mirrors R's, which is why
   item 2 now matters.
 - **References:** R `backbone` 3.0.4 (CRAN) and `netbone` 0.2.3 (PyPI sdist).

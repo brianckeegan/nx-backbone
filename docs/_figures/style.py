@@ -12,13 +12,12 @@ read as one system:
 * :func:`draw_backbone` -- a backbone drawn over its original graph (kept
   edges emphasized, removed edges faint), with a legend and the counts;
 * :func:`save_variants` and :func:`figure_rst` -- write a light and a dark
-  file and the reST that shows the one matching the reader's theme (the
-  ``only-light`` / ``only-dark`` pattern of ``docs/roadmap.rst``).
+  file and the reST that shows the one matching the reader's theme (the classes
+  ``only-light`` and ``only-dark``).
 
 The palette
 -----------
-The hues and steps are the dataviz reference palette (the same blue ramp the
-roadmap figures use), checked against the pydata-sphinx-theme surfaces the
+The hues and steps are the dataviz reference palette, checked against the pydata-sphinx-theme surfaces the
 figures sit on: ``#ffffff`` (light) and ``#14181e`` (dark).  The dark tokens
 are *selected* steps of the same ramps, validated on the dark surface, not an
 inversion of the light ones.  Validator output (``validate_palette.js``,

@@ -2,7 +2,7 @@
 
 - **Status:** complete. All four options that Backbone 3.0 adds to its methods are available
   here (section 4).
-- **Tracking:** open items are in `docs/roadmap.rst` and the
+- **Tracking:** open items are in `docs/changelog.rst` (*Planned*) and the
   [GitHub issues](https://github.com/brianckeegan/nx-backbone/issues).
 - **Paper:** Neal, Z. P. (2026), "Backbone 3.0: An R package for extracting network
   backbones," *PLOS ONE*, https://doi.org/10.1371/journal.pone.0349258.

@@ -1,7 +1,7 @@
 # Design proposal: hypergraph network backboning
 
 - **Status:** proposal; phases 0 to 2 are implemented (section 9).
-- **Tracking:** open items are in `docs/roadmap.rst` and the
+- **Tracking:** open items are in `docs/changelog.rst` (*Planned*) and the
   [GitHub issues](https://github.com/brianckeegan/nx-backbone/issues).
 - **Question:** should `nx-backbone` include backbones of hypergraphs, in particular the method
   of Kirkley, Felippe, Malizia & Battiston, "Hypergraph backboning," arXiv:2606.00893 (2026)?
