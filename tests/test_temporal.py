@@ -5,8 +5,9 @@ import doctest
 import math
 import warnings
 from collections import Counter
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import networkx as nx
 import pytest
@@ -798,3 +799,78 @@ def test_user_guide_examples_run():
     )
     assert result.attempted > 0
     assert result.failed == 0
+
+
+# New York sets the clock back from 02:00 to 01:00 on November 3, 2024, and forward
+# from 02:00 to 03:00 on March 10.
+_NEW_YORK = ZoneInfo("America/New_York")
+
+
+def _new_york(kind, *when, **kwargs):
+    t = datetime(*when, tzinfo=_NEW_YORK, **kwargs)
+    if kind == "pandas":
+        return pytest.importorskip("pandas").Timestamp(t)
+    return t
+
+
+def _events(times):
+    return nx.MultiGraph([("a", "b", {"time": t}) for t in times])
+
+
+@pytest.mark.parametrize("kind", ["datetime", "pandas"])
+@pytest.mark.parametrize("month", [3, 11])
+def test_a_step_of_a_day_starts_at_midnight(kind, month):
+    first = {3: 8, 11: 1}[month]
+    days = range(first, first + 6)
+    events = _events([_new_york(kind, 2024, month, day, 23, 30) for day in days])
+    midnight = _new_york(kind, 2024, month, first)
+    S = nb.snapshots_from_events(events, freq=timedelta(days=1), origin=midnight)
+    assert list(S) == [_new_york(kind, 2024, month, day) for day in days]
+    assert [G.number_of_edges() for G in S.values()] == [1] * 6
+    spans = nb.spans_from_snapshots(S)  # evenly spaced by the clock
+    (data,) = (d for *_, d in spans.edges(data=True))
+    assert data["end"] == _new_york(kind, 2024, month, first + 6)
+    if kind == "pandas":
+        T = nb.snapshots_from_events(events, freq="1D", origin=midnight)
+        assert list(T) == list(S)
+
+
+@pytest.mark.parametrize("kind", ["datetime", "pandas"])
+def test_steps_of_hours_count_the_time_that_passes(kind):
+    start, end = (_new_york(kind, 2024, 3, 10, hour) for hour in (1, 3))
+    span = nx.MultiGraph([("a", "b", {"start": start, "end": end})])
+    H = nb.flatten_temporal(span, aggregate="duration")
+    assert H["a"]["b"]["weight"] == timedelta(hours=1)  # there is no 02:00
+    times = [_new_york(kind, 2024, 3, 10, hour) for hour in (0, 1, 3, 4)]
+    S = nb.snapshots_from_events(_events(times), freq=timedelta(hours=1))
+    assert list(S) == times
+    M = nb.spans_from_events(_events([start]), duration=timedelta(hours=1))
+    assert next(iter(M.edges(data="end")))[2] == end
+
+
+def test_the_repeated_hour_is_refused_and_works_in_utc():
+    once = datetime(2024, 11, 3, 1, 30, tzinfo=_NEW_YORK)
+    again = once.replace(fold=1)
+    assert once == again  # what Python thinks
+    with pytest.raises(ValueError, match=r"clock repeats.*UTC"):
+        nb.snapshots_from_events(_events([once, again]))
+    with pytest.raises(ValueError, match="clock repeats"):  # as the start of a bin
+        nb.snapshots_from_events(
+            _events([once, once.replace(hour=4)]), freq=timedelta(hours=1)
+        )
+    utc = [t.astimezone(UTC) for t in (once, again)]
+    assert len(nb.snapshots_from_events(_events(utc))) == 2
+    assert len(nb.snapshots_from_events(_events([once]))) == 1
+    # A fold that means nothing, as some libraries set it.
+    noon = datetime(2024, 11, 3, 12, tzinfo=_NEW_YORK, fold=1)
+    assert len(nb.snapshots_from_events(_events([noon]))) == 1
+
+
+def test_bins_of_a_decimal_width_are_evenly_spaced():
+    events = _events([k / 10 + 0.05 for k in range(8)])
+    S = nb.snapshots_from_events(events, freq=0.1, origin=0.0)
+    assert list(S)[3] != 0.3  # 0.30000000000000004
+    ((*_, end),) = nb.spans_from_snapshots(S).edges(data="end")
+    assert end == pytest.approx(0.8)
+    with pytest.raises(ValueError, match="not evenly spaced"):
+        nb.spans_from_snapshots(dict.fromkeys((0.0, 0.1, 0.21), S[0.0]))
