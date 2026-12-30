@@ -22,6 +22,9 @@ Which methods are slow
      - They work with a full matrix of all pairs of nodes: ten times the nodes take a
        thousand times as long and a hundred times the memory. Adaptive flow repeats
        this hundreds of times; it took 50 seconds for 1,000 nodes.
+   * - :func:`~nx_backbone.spectral_sparsifier`
+     - It solves a full matrix for every edge that it adds: twice the nodes take 16 times as
+       long. 500 nodes took 42 seconds.
    * - :func:`~nx_backbone.metric_backbone`,
        :func:`~nx_backbone.high_salience_skeleton`,
        :func:`~nx_backbone.edge_betweenness_filter`,
@@ -226,6 +229,10 @@ Structural
      - ``O(m^2 + mn log n)``
      - ``O(n + m)``
      - Worst case; the length-limited searches usually end after a few nodes.
+   * - ``spectral_sparsifier``
+     - ``O(d b^4 + m log m)``
+     - ``O(b^2 + m)``
+     - b=nodes of the largest biconnected component, d=edges_per_node (one eigendecomposition for each of the d b steps).
    * - ``strongest_n_ties``
      - ``O(m log n)``
      - ``O(n + m)``

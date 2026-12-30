@@ -369,6 +369,7 @@ def method_specs():
         _keep(
             "structural", "effective_resistance_sparsifier", "resistance_keep", seed=42
         ),
+        _keep("structural", "spectral_sparsifier", "spectral_keep"),
         _keep("structural", "adaptive_flow_backbone", "adaptive_flow_keep"),
         _keep("structural", "edge_collapse_backbone", "edge_collapse_keep"),
         _keep(
