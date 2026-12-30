@@ -20,18 +20,17 @@ this project's repository.
 # A projection
 # ~~~~~~~~~~~~
 #
-# The Davis Southern Women data records which of 14 social events each of 18
-# women attended. It is *bipartite*: there are two kinds of node, women
-# (the *agents*) and events (the *artifacts*), and edges only join a woman to
-# an event. Its *projection* joins two women by the number of events they
-# both attended, their *co-occurrence*. Most pairs of women share at least one
-# event, so the projection is dense, and a projection backbone asks which
-# co-occurrences are larger than chance.
+# The Davis Southern Women data records which of 14 social events each of 18 women
+# attended. It is *bipartite*: there are two kinds of node, women (the *agents*) and
+# events (the *artifacts*), and edges only join a woman to an event. Its *projection*
+# joins two women by the number of events they both attended, their *co-occurrence*.
+# Most pairs of women share at least one event, so the projection is dense. A backbone
+# of it keeps the pairs that co-occur more often than chance would give.
 #
-# "Chance" is a *null model*. In the *fixed row* model (Neal et al., 2021)
-# each woman keeps her number of events, but which events she attends is
-# random. A pair is kept when its *p-value*, the probability of a co-occurrence
-# at least as large as the observed one under the null model, is below alpha.
+# "Chance" is a *null model*. In the *fixed row* model (Neal et al., 2021) each woman
+# keeps her number of events, but which events she attends is random. The *p-value* of
+# a pair is the probability of a co-occurrence at least as large as the observed one
+# under the null model, and a pair is kept when it is below alpha.
 #
 # In R, with ``I`` the women-by-events incidence matrix (1 where a woman attended
 # an event, 0 elsewhere):
@@ -359,9 +358,9 @@ assert [H.number_of_edges() for H in (heavy, heavy_r)] == [157, 107]
 # Check against R's own output
 # ----------------------------
 #
-# Moving a project from one tool to another should not change its backbone. When
-# two programs written independently agree on every p-value of the same model,
-# that is good evidence that both are right.
+# Moving a project from one tool to another should not change its backbone. You do not
+# have to take that on trust. When two programs that were written independently agree
+# on every p-value of the same model, that is good evidence that both are right.
 #
 # R is not installed where this documentation is built. The R results come from a
 # *fixture*, a file of outputs that R ``backbone`` wrote once. It is in the

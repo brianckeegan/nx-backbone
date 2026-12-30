@@ -2,10 +2,12 @@
 Comparing backbone methods side by side
 =======================================
 
-This page draws the backbones of
-*Les Misérables* (77 characters, joined by the chapters they share) as small
-panels, grouped by the question that the methods answer. A character sits at the
-same place in every panel, so all differences are differences in the edges kept.
+A backbone method is easier to understand once you have seen what it leaves.  This page draws the
+backbones of *Les Misérables* (77 characters, joined by the chapters they share) as small panels,
+grouped by the question that the methods answer.  A character sits at the same place in every
+panel, so all differences are differences in the edges kept.  When you compare two panels, look at
+the characters at the margin first: some methods keep an edge for each of them, and others leave
+them with none.
 
 Use it to see what a kind of method does. To choose a method, start from your
 question: :doc:`/user_guide/choosing_method`.
@@ -117,11 +119,11 @@ def show_panels(family, backbones, thumbnail=False):
 # ------------------------------------
 #
 # All these methods compare the weights with a model of chance, and most are cut at
-# the same p < 0.05. They still keep very different numbers of edges, because
-# their models of chance differ. The methods in the top row compare the edges of
-# one node at a time. Those in the second row use the strengths of both ends; the
-# ECM and GloSS also use the degrees. Those in the last row choose without a
-# cutoff, or use paths.
+# the same p < 0.05. They still keep very different numbers of edges, because "chance"
+# means something else to each of them. The methods in the top row take one node at a
+# time and ask how its weight would be divided at random. Those in the second row use
+# the strengths of both ends; the ECM and GloSS also use the degrees. Those in the
+# last row choose without a cutoff, or use paths.
 #
 # The cutoff is for the comparison only. In a sparse network like this one, the
 # marginal likelihood and ECM filters keep many edges by chance at a plain 0.05:
@@ -159,12 +161,12 @@ for name, scored, pvalue in [
 # What keeps the network in one piece?
 # ------------------------------------
 #
-# These methods keep paths, not heavy edges, so weak edges that connect the
-# outskirts stay. All of them keep all 77 characters. The metric backbone keeps
-# every distance, and needs the most edges for it. A spanner lets
-# distances double, and a spanning tree keeps only the connections. Edge collapse also
-# keeps the holes, of which this network has few. (Orthogonal spanning trees
-# give the same tree here.)
+# These methods keep paths, not heavy edges. A weak edge stays if it is the only way
+# to reach somebody, so all of them keep all 77 characters. They differ in what they
+# protect. The metric backbone keeps every distance, and needs the most edges for it.
+# A spanner lets distances double, and a spanning tree keeps only the connections.
+# Edge collapse also keeps the holes, of which this network has few. (Orthogonal
+# spanning trees give the same tree here.)
 
 connected = {
     "metric": flagged(nb.metric_backbone(G), "metric_keep"),

@@ -2,14 +2,17 @@
 Directed and signed backbones
 =============================
 
-The direction of the edges and the ``signed=True`` option both change what a
-backbone *means*. A directed edge can be significant to its source, to its
-target or to both. A signed backbone keeps edges that are
-significantly *weak* as well as significantly strong, and "weak" means
-something different under each null model.
+The administrator of a small research group sends 43 messages in a term, and 40 of them go
+to the group's lead.  For the administrator this is the one relationship that matters.  The
+lead receives 339 messages in the same term, so those 40 are 12% of a full inbox.  The same
+edge is most of what one end sends and a small part of what the other end receives.  Whether
+it is important depends on whom you ask.
 
-This tutorial builds a small directed network with a planted structure
-and reads its backbones:
+In a directed network, each edge can be significant to its source, to its target, or to
+both.  The ``signed=True`` option adds a second distinction.  It also keeps edges that are
+significantly *weak*, lighter than chance would give, and "weak" means something different
+under each null model.  This tutorial builds the network of that research group, with
+relationships planted in it, and reads its backbones:
 
 1. what a directed null model tests at the source and at the target, and why
    :func:`~nx_backbone.disparity_filter` and :func:`~nx_backbone.lans_filter`
@@ -23,7 +26,9 @@ and reads its backbones:
    -1, and why LANS has so many of them;
 6. pointers to signed bipartite projections and to matching R.
 
-Every number below is computed when the documentation is built.
+The page assumes that you know the disparity filter and what a p-value is
+(:doc:`/tutorials/statistical_backbone` covers both).  Every number below is computed when
+the documentation is built.
 
 .. admonition:: In short
 
@@ -203,12 +208,18 @@ assert reciprocal > 0
 # the probability of a share at least that large. A node with a single link
 # has nothing to compare it with, so its test gives 1.
 #
-# In a directed network each edge belongs to the budgets of two nodes. The
-# **source test** checks whether the edge is a large share of what the *source
-# sends* (its out-strength, over its out-degree); the **target test** checks
-# whether it is a large share of what the *target receives* (its in-strength,
-# over its in-degree). Here is that computation for the four planted edges,
-# next to the library's p-value:
+# In a directed network each edge belongs to the budgets of two nodes, so there are
+# two tests. The **source test** checks whether the edge is a large share of what the
+# *source sends* (its out-strength, over its out-degree). The **target test** checks
+# whether it is a large share of what the *target receives* (its in-strength, over its
+# in-degree).
+#
+# Work it out for Admin → Lead. The administrator writes to 4 people, and the edge is
+# 40/43 = 93% of the messages. The source test gives :math:`(1 - 0.93)^{4 - 1} =
+# 0.0003`. The lead hears from 16 people, and the edge is 40/339 = 12% of the inbox.
+# The target test gives :math:`(1 - 0.12)^{16 - 1} = 0.15`. The edge is significant
+# for the sender and ordinary for the receiver. Here is the same computation for all
+# four planted edges, next to the library's p-value:
 
 
 def disparity_end(w, strength, degree):
@@ -255,6 +266,11 @@ for (u, v), (source, target) in ends.items():
 # target only.
 assert ends["Admin", "Lead"][0][0] < ALPHA <= ends["Admin", "Lead"][1][0]
 assert ends["List", "Visitor"][1][0] < ALPHA <= ends["List", "Visitor"][0][0]
+# The numbers in the introduction and in the calculation by hand.
+_s = dict(G.out_degree(weight="weight")), dict(G.in_degree(weight="weight"))
+assert (G["Admin"]["Lead"]["weight"], _s[0]["Admin"], _s[1]["Lead"]) == (40, 43, 339)
+assert (G.out_degree("Admin"), G.in_degree("Lead")) == (4, 16)
+assert (G["m14"]["Lead"]["weight"], _s[0]["m14"], sum(_s[0].values())) == (1, 96, 1321)
 # sphinx_gallery_end_ignore
 
 # %%
@@ -265,11 +281,11 @@ assert ends["List", "Visitor"][1][0] < ALPHA <= ends["List", "Visitor"][0][0]
 # its nonparametric test: it compares the edge with the source's other
 # out-links and with the target's other in-links.
 #
-# Each end alone loses a planted edge. Admin → Lead is most of what the
-# administrator sends but a small part of what the lead receives, so only the
-# source test finds it. List → Visitor is a small part of the list's output
-# but most of the visitor's inbox, so only the target test finds it. Here is
-# the backbone that the two tests keep together:
+# Each end alone loses a planted edge. Admin → Lead is found only by the source test,
+# as you just saw. List → Visitor is the reverse. For the list, the visitor is one of
+# many people who get the same digest. For the visitor, it is most of the inbox, so
+# only the target test finds it. Here is the backbone that the two tests keep
+# together:
 
 src = {e: ends[e][0][0] for e in ends}  # source test p-values
 tgt = {e: ends[e][1][0] for e in ends}  # target test p-values
@@ -541,12 +557,12 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Keeping an edge when either end is significant (the *OR rule*) passes more than
-# a share alpha of the edges even when the null model holds;
-# :doc:`/user_guide/weight_transforms` says by how much.
+# The rule has a price. An edge that is kept when either end is significant (the *OR
+# rule*) has two chances to pass, so more than a share alpha of the edges pass even
+# when the null model holds; :doc:`/user_guide/weight_transforms` says by how much.
 #
-# The two directions of a pair are separate tests, so a backbone of
-# a directed network can keep one direction and drop the other:
+# The two directions of a pair are separate tests, so a backbone of a directed network
+# can keep one direction and drop the other:
 
 both_ways = [(u, v) for u, v in G.edges if G.has_edge(v, u) and u < v]
 one_way = [
@@ -617,12 +633,16 @@ assert all(
 # Is the flow returned?
 # ---------------------
 #
-# A heavy edge can be one half of a conversation or a one-way stream. To tell
-# them apart, :func:`~nx_backbone.direction_filter` takes the total of each
-# pair as given and tests how it is split. Its null model gives every node one
-# number, for how much it sends rather than receives, and expects each pair to
-# split in proportion to the numbers of its two nodes (the Bradley-Terry model;
-# Newman, 2023):
+# Two people who send each other 40 messages have a conversation. If one sends 40 and
+# gets 1 back, it is a different relationship, although the heavy edge looks the same.
+# To tell the two apart, :func:`~nx_backbone.direction_filter` takes the total of each
+# pair as given and tests how it is split.
+#
+# An even split is not always what you should expect. Some people send far more than
+# they receive, whoever they write to. The null model therefore gives every node one
+# number, for how much it sends rather than receives, and expects each pair to split
+# in proportion to the numbers of its two nodes (the Bradley-Terry model, which is
+# also used to rate players from the games they win; Newman, 2023):
 
 D = nb.direction_filter(G)
 table(
@@ -667,12 +687,14 @@ assert D["List"]["Visitor"]["direction_pvalue"] == 1
 # Hierarchy or circulation?
 # -------------------------
 #
-# Direction also has a large-scale pattern. In a chain of command, flow runs
-# from the top down; in an exchange, it comes back around.
-# :func:`~nx_backbone.hodge_decomposition` (Jiang et al., 2011) takes the **net**
-# flow of each pair and splits it into these two parts. It gives each node a
-# position, the *potential*, so that the differences between positions explain
-# as much of the flow as possible. The rest is circulation.
+# Direction also has a large-scale pattern. In a chain of command, orders run from the
+# top down and seldom come back. In an exchange, what goes out comes back around.
+# :func:`~nx_backbone.hodge_decomposition` (Jiang et al., 2011) splits the flow of a
+# network into these two parts. It first takes the **net** flow of each pair, what
+# goes one way minus what goes the other. Then it gives each node a position, the
+# *potential*, like a height on a hill, so that the differences in height explain as
+# much of the flow as possible. What runs downhill is the hierarchy, and the rest is
+# circulation.
 #
 # The next network has a planted hierarchy: 30 people in a line, who deal
 # only with people at most five places away. Flow runs down the line, except
@@ -801,10 +823,11 @@ for name, H in [("planted line", line), ("research group", G)]:
 # ------------------------------
 #
 # The tests of weight above were **one-sided**: they check only whether an edge is
-# heavier than chance, through the upper tail. The **lower tail**,
-# :math:`P(X \leq x)`, tests the opposite, whether the edge is *lighter*
-# than chance. An edge with a small lower tail is **significantly weak**:
-# it exists, but carries less weight than the null model expects of it.
+# heavier than chance, through the upper tail. The **lower tail**, :math:`P(X \leq
+# x)`, tests the opposite, whether the edge is *lighter* than chance. An edge with a
+# small lower tail is **significantly weak**: it exists, but carries less weight than
+# the null model expects of it. Think of two people who both write to everyone, and
+# hardly ever to each other.
 #
 # With ``signed=True``, most tests of weight run both at once
 # (:func:`~nx_backbone.gloss_filter` and :func:`~nx_backbone.polya_filter` do not).
@@ -812,8 +835,7 @@ for name, H in [("planted line", line), ("research group", G)]:
 # \text{lower}))`, and a ``"sign"`` attribute records which tail it came
 # from: +1 for a significantly strong edge, -1 for a significantly weak one.
 #
-# What "expects" means depends on the null model, so "significantly weak"
-# does too:
+# What "expects" means depends on the null model, so "significantly weak" does too:
 #
 # - Under the **disparity filter**, a *local* null, an edge is weak when it
 #   is an improbably small share of an endpoint's budget. The lower tail of
@@ -823,9 +845,12 @@ for name, H in [("planted line", line), ("research group", G)]:
 #   a large strength, can have a significantly weak link.
 # - Under the **marginal likelihood filter**, a *joint* null, the weight of
 #   *u* → *v* is binomial: each of the *T* messages picks its sender in
-#   proportion to out-strength and its receiver in proportion to
-#   in-strength. An edge is weak when two active people exchange far fewer
+#   proportion to out-strength and its receiver in proportion to in-strength.
+#   m14 sends 96 messages, the lead receives 339, and there are 1,321 in all,
+#   so the model expects 96 × 339 / 1321 = 24.6 messages from m14 to the lead.
+#   There is one. An edge is weak when two active people exchange far fewer
 #   messages than their activity predicts.
+#
 # - Under **LANS**, an edge is weak when it is among the lightest links of
 #   one of its ends; only the order of the weights counts.
 #

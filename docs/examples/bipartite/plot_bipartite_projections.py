@@ -2,21 +2,20 @@
 Bipartite projections and their backbones
 =========================================
 
-Many social networks are never observed as edges between people. The records
-are **two-mode data** instead: people attend events, legislators sponsor
-bills, authors write papers. To study the people, you *project* the two-mode
-data onto them: two people are linked when they share at least one event,
-bill or paper.
+In the 1930s, researchers recorded which of 18 women in a Southern town attended which of
+14 social events.  Nobody wrote down who was friends with whom.  To study the women, you
+*project* the records onto them: two women are joined when they attended at least one
+event together.  The most popular event had 14 guests.  That one evening alone joins
+14 × 13 / 2 = 91 pairs, of the 153 pairs that are possible among 18 women.
 
-A projection is easy to make and hard to read. It links far more pairs than
-any real social relationship would, because a single crowded event links
-everyone who came. This tutorial works through one question on
-the Davis Southern Women data that ships with NetworkX: **which
-co-occurrences are more frequent than you would expect by chance?** It follows
-the reasoning of Neal (2014), Neal, Domagalski & Sagan (2021) and Neal's
-Backbone 3.0 paper (2026), and goes from the raw data to a signed backbone,
-through edge constraints, to the settings that match the R ``backbone`` package
-and a run on a large sparse matrix.
+Most social networks begin like this.  The records are **two-mode data**: people attend
+events, legislators sponsor bills, authors write papers.  A projection of them is easy to
+make and hard to read, because a single crowded event joins everyone who came.  This
+tutorial works through one question on these data, which ship with NetworkX: **which
+women attended together more often than you would expect by chance?**  It follows the
+reasoning of Neal (2014), Neal, Domagalski & Sagan (2021) and Neal's Backbone 3.0 paper
+(2026).  It goes from the raw data to a signed backbone, through edge constraints, to the
+settings that match the R ``backbone`` package and a run on a large sparse matrix.
 
 For short recipes of each call, see the how-to
 tutorial :doc:`/tutorials/bipartite_backbone`.
@@ -279,12 +278,14 @@ figures.show(
 # Why the raw projection overstates ties
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 #
-# Project the matrix onto the women: the **co-occurrence** of two women is the
-# number of events both attended, the entries of :math:`A A^\top`. The
-# simplest projection links every pair with a co-occurrence of at least one.
-# The margins of the matrix show that a few events drew most of the
-# women, and a woman who goes out a lot shares events with nearly everyone.
-# Neither says anything about whom she *chose* to spend time with.
+# Project the matrix onto the women. The **co-occurrence** of two women is the number
+# of events that both attended. (In matrix terms, these are the entries of :math:`A
+# A^\top`.) The simplest projection joins every pair with a co-occurrence of at least
+# one.
+#
+# The margins of the matrix, its row and column sums, show what is wrong with that. A
+# few events drew most of the women, and a woman who goes out a lot shares events with
+# nearly everyone. Neither says anything about whom she *chose* to spend time with.
 
 C = A @ A.T
 pairs = [(i, j) for i in range(n_women) for j in range(i + 1, n_women)]
@@ -304,10 +305,10 @@ print(
 print(f"pairs whose shared events all drew at least half the women: {only_crowded}")
 
 # %%
-# Nearly every pair is linked, and many links rest only on crowded events. A
-# **backbone** keeps the edges that are stronger than expected. It takes two
-# choices: how to weight the projection, and which null model to compare it
-# with.
+# Nearly every pair is joined, and many of these edges rest only on crowded events. A
+# **backbone** keeps the edges that are stronger than expected. To extract one, you
+# have to decide two things: how much a shared event counts, and what "expected"
+# means.
 #
 # Projection weights
 # ------------------
@@ -437,24 +438,30 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# The weightings change *which* edges look strongest: a pair that shares many
-# crowded events leads the simple projection but drops under the hyperbolic
-# weight. None of them shows whether an edge is stronger than chance. For
-# that, a test compares each co-occurrence with its distribution under a null
-# model of the incidence matrix. In ``nx-backbone`` the projection weight is
-# only what the returned edges carry (``projection=``); the test always uses
-# the co-occurrence counts.
+# The weightings change *which* edges look strongest. A pair that shares many crowded
+# events leads the simple projection and drops under the hyperbolic weight, because a
+# shared dinner for three says more than a shared ball. But none of the weightings
+# shows whether an edge is stronger than chance. For that, a test compares each
+# co-occurrence with the values it would take under a null model of the incidence
+# matrix. In ``nx-backbone`` the projection weight is only what the returned edges
+# carry (``projection=``); the test always uses the co-occurrence counts.
 #
 # .. _bp-nulls:
 #
 # Null models
 # -----------
 #
-# A **null model** is a family of random incidence matrices that keep some
-# features of the observed one. For each pair of women it gives a distribution
-# of co-occurrences, and the **p-value** is the chance of a co-occurrence at
-# least as large as the observed one. Neal, Domagalski & Sagan (2021) compare
-# five such models by what they hold fixed:
+# Two women attended seven events together. If each went to eight of the 14 events,
+# and to the popular ones, seven may be what you expect. If each went to eight of a
+# thousand, seven is astonishing. So "expected" depends on how often each woman went
+# out and how popular each event was.
+#
+# A **null model** makes this precise. It is a collection of random incidence matrices
+# that keep some features of the observed one, such as the number of events of each
+# woman. For each pair of women, look at how often they co-occur across all these
+# random matrices. The **p-value** is the share in which they co-occur at least as
+# often as they really did. Neal, Domagalski & Sagan (2021) compare five such models
+# by what they hold fixed:
 #
 # =====================  ===================  ======================  ===============
 # Model                  Women's degrees      Events' sizes           How
@@ -466,20 +473,25 @@ figures.show(
 # FDSM                   exact                exact                   Monte Carlo
 # =====================  ===================  ======================  ===============
 #
-# The **fixed degree sequence model** (FDSM) is the intuitive one: random
-# matrices with exactly the observed row and column sums. It has no formula, so
-# its p-values come from sampling such matrices (here with a curveball Markov
-# chain; Godard & Neal, 2022), which is slow. The **stochastic degree sequence
-# model** (SDSM; Neal, 2014) keeps both degree sequences only on average: each
-# cell is an independent coin flip whose probability comes from the bipartite
-# configuration model (:func:`~nx_backbone.bicm`), and the co-occurrence
-# is a sum of independent coin flips with a closed-form distribution. Neal et
-# al. found the BiCM probabilities both the fastest and the most accurate of
+# The **fixed degree sequence model** (FDSM) is the one you would probably invent
+# yourself: shuffle who went where, but let every woman attend as many events as she
+# did, and every event have as many guests as it had. It has no formula. Its p-values
+# come from drawing many such matrices, by swapping entries again and again (a
+# curveball Markov chain; Godard & Neal, 2022), which is slow.
+#
+# The **stochastic degree sequence model** (SDSM; Neal, 2014) gives up exactness for
+# speed. Every cell of the matrix becomes an independent coin flip. The coins are
+# biased so that each woman attends as many events, and each event has as many guests,
+# as in the data *on average*. The probabilities come from the bipartite configuration
+# model (:func:`~nx_backbone.bicm`). A co-occurrence is then a sum of independent coin
+# flips, whose distribution can be computed without any simulation.
+#
+# Neal et al. found the BiCM probabilities both the fastest and the most accurate of
 # the methods they tried, and the SDSM "a statistically conservative but close
-# approximation" of the FDSM. They recommend the SDSM when the FDSM is
-# impractical. The Backbone 3.0 paper calls the trade of efficiency for power
-# the main consideration between the two, makes the SDSM R's default, and
-# advises against the three fixed models, which "are known to perform worse".
+# approximation" of the FDSM. They recommend the SDSM when the FDSM is impractical.
+# The Backbone 3.0 paper calls the trade of efficiency for power the main
+# consideration between the two, makes the SDSM R's default, and advises against the
+# three fixed models, which "are known to perform worse".
 #
 # The next table compares the five on Davis, with the FDSM as the reference.
 
@@ -585,12 +597,13 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# The SDSM tracks the FDSM closely but sits above it: on a matrix this small
-# it keeps no pair at :math:`\alpha = 0.05`, an example of what Neal et al.
-# call "conservative". The fixed fill and fixed column models ignore the
-# women's degrees, so they favor the women who went out more; the
-# fixed row model ignores the events' sizes and so cannot discount crowded
-# events.
+# The SDSM tracks the FDSM closely but sits above it. On a matrix this small it keeps
+# no pair at :math:`\alpha = 0.05`, an example of what Neal et al. call
+# "conservative": it would rather miss a pair than keep a wrong one. The other three
+# leave something out. The fixed fill and fixed column models ignore how often each
+# woman went out, so they favor the women who went out more. The fixed row model
+# ignores how popular each event was, so a shared crowded event counts as much as a
+# shared small one.
 #
 # Exact tails and the refined normal approximation
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -616,12 +629,18 @@ print(
 # Monte Carlo resolution: the FDSM p-value floor
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 #
-# FDSM p-values are estimated from ``trials`` sampled matrices as
-# :math:`(\text{count} + 1) / (\text{trials} + 1)`, so none can fall below the
-# **floor** :math:`1/(\text{trials} + 1)`. On Davis the floor does not bind
-# until you correct for multiple testing. With :math:`m` pairs, Bonferroni and
-# Holm need a p-value below :math:`\alpha / m`, so with fewer than about
-# :math:`m / \alpha` trials *no pair can pass, whatever the data*.
+# The FDSM draws a number of random matrices, its ``trials``, and counts in how many
+# of them a pair co-occurs at least as often as in the data. The p-value is
+# :math:`(\text{count} + 1) / (\text{trials} + 1)`. If you draw 1,000 matrices and
+# none of them reaches the observed value, the p-value is 1/1001, or about 0.001. It
+# cannot be smaller, however unusual the pair is. This smallest value is the
+# **floor**.
+#
+# The floor matters as soon as you correct for multiple testing. With :math:`m` pairs,
+# Bonferroni and Holm need a p-value below :math:`\alpha / m`. For the 153 pairs of
+# women that is 0.05/153, or about 0.0003, which 1,000 trials cannot give. In general,
+# with fewer than about :math:`m / \alpha` trials *no pair can pass, whatever the
+# data*.
 #
 # The example plants a group of agents who share a block of artifacts in an
 # otherwise random incidence matrix, and scores it with more and more trials.
@@ -661,12 +680,12 @@ for trials in (10, 40, 160, 640):
     )
 
 # %%
-# The pairs at the floor are not resolved: their standard error is as large
-# as the p-value itself, and the upper bound is about three times the floor.
-# Correcting for the :math:`m` tests then keeps nothing, and
+# For the pairs at the floor, all you know is that the p-value is small. Their
+# standard error is as large as the p-value itself, and the upper bound is about three
+# times the floor. Correcting for the :math:`m` tests then keeps nothing, and
 # :func:`~nx_backbone.threshold_filter` (like
-# :func:`~nx_backbone.backbone_from_projection`) warns when the floor alone
-# rules significance out, with the number of trials it would take:
+# :func:`~nx_backbone.backbone_from_projection`) warns when the floor alone rules
+# significance out, with the number of trials it would take:
 
 print(f"kept at alpha = {ALPHA} after correcting for {m} tests ({trials} trials):")
 floor_warnings = {}
@@ -777,24 +796,29 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# The FDSM's smallest p-value is never a measurement here: it is the floor,
-# shared by a whole group of pairs at once, so a family-wise correction keeps
-# nothing. The BH correction compares the :math:`k`-th smallest p-value with
-# :math:`k\alpha/m`, so it keeps the pairs tied at the floor all together or
-# not at all, depending on how many are tied, not on how strong each pair is;
-# it does not warn, because enough ties could pass. Either use enough trials
-# (the warning's count only lets the floor drop below :math:`\alpha/m`;
-# resolving the pairs near it takes about a hundred times more), refine the
-# pairs at the floor, or use the SDSM, whose analytic p-values have no floor.
+# The FDSM's smallest p-value is never a measurement here: it is the floor, shared by
+# a whole group of pairs at once, so a family-wise correction keeps nothing. The BH
+# correction behaves differently, and not better. It compares the :math:`k`-th
+# smallest p-value with :math:`k\alpha/m`, so it keeps the pairs tied at the floor all
+# together or not at all. Which of the two happens depends on how many pairs are tied,
+# not on how strong each pair is. BH does not warn, because enough ties could pass.
+#
+# You have three ways out. You can run enough trials, but the warning's count only
+# lets the floor drop below :math:`\alpha/m`, and resolving the pairs near it takes
+# about a hundred times more. You can refine the pairs at the floor, as below. Or you
+# can use the SDSM, whose p-values come from a formula and have no floor.
 #
 # Refining the pairs at the floor
 # ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 #
-# ``refine="splitting"`` re-estimates every pair whose Monte Carlo count is
-# at most 2, which includes all the pairs at the floor, by adaptive
-# multilevel splitting: a swarm of particles follows the curveball chain
-# through rarer and rarer co-occurrence levels, so the cost grows with
-# :math:`\log(1/p)` instead of :math:`1/p`. Here it uses 200 particles
+# Waiting for an event with a probability of one in a million takes about a million
+# trials. Going there in small steps takes far fewer. Among random matrices in which a
+# pair co-occurs five times, it is not rare to find one with six, and among those one
+# with seven. Multiply the shares of all the steps, and you have the small
+# probability. This is what ``refine="splitting"`` does (adaptive multilevel
+# splitting) for every pair whose Monte Carlo count is at most 2, which includes all
+# the pairs at the floor. Its cost grows with :math:`\log(1/p)` instead of
+# :math:`1/p`. Here it works with 200 random matrices at a time, called particles,
 # instead of the default 1,000, to keep the page quick to build.
 
 t0 = time.perf_counter()
@@ -848,13 +872,12 @@ assert all(
 
 # %%
 # The planted pairs now have p-values below the floor, most of them far below
-# :math:`\alpha/m`, so Holm keeps those. They are also far below the SDSM's,
-# because the two nulls differ in their far tails. The SDSM draws every cell
-# independently with the degrees matched only on average, which leaves much
-# more room for two agents to share most of their artifacts than the FDSM,
-# which fixes every degree exactly. Each refined pair runs its own particle
-# system, so refinement suits the tens or hundreds of pairs at the floor, not
-# all :math:`m` pairs.
+# :math:`\alpha/m`, so Holm keeps those. They are also far below the SDSM's, because
+# the two null models differ most in the extremes. The SDSM fixes the degrees only on
+# average, so in some of its random matrices two agents have more artifacts than they
+# really had, and then they easily share many. In the FDSM every degree is exact, and
+# there is no such room. Each refined pair needs its own run, so refinement suits the
+# tens or hundreds of pairs at the floor, not all :math:`m` pairs.
 #
 # Signed backbones of the projection
 # ----------------------------------
@@ -983,13 +1006,14 @@ figures.show(
 # SDSM-EC: when some cells cannot vary
 # ------------------------------------
 #
-# Every null model so far lets any woman attend any event. Real data often has
-# **structural zeros** and **ones**: a person who joined an organization late
-# could not have attended its early meetings, and a host had to attend her own
-# party. Treating such cells as free makes the null model wrong. The **SDSM
-# with edge constraints** (SDSM-EC; Neal & Neal, 2024) fixes them:
-# ``prohibited`` cells have null probability 0 and ``required`` cells have
-# probability 1, and the BiCM is fitted on the remaining cells.
+# Every null model so far lets any woman attend any event. In real data, some of that
+# is impossible. A person who joined an organization in May could not attend its
+# meetings in March, and a host had to attend her own party. These cells of the matrix
+# are **structural zeros** and **ones**: they say nothing about choice. Treating them
+# as free makes the null model wrong. The **SDSM with edge constraints** (SDSM-EC;
+# Neal & Neal, 2024) fixes them: ``prohibited`` cells have null probability 0 and
+# ``required`` cells have probability 1, and the BiCM is fitted on the remaining
+# cells.
 #
 # Suppose, as a thought experiment, that the women who first appear at the
 # largest event or later had only then arrived in town, so they *could not*
@@ -1159,14 +1183,13 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Fixing cells moves each pair's expected co-occurrence, and the p-values
-# move in both directions. Once the late arrivals *could not* have gone to
-# the early events, their attendance is concentrated on fewer events, so two
-# late arrivals meeting there is less surprising, while a late arrival meeting
-# a woman who was free to attend everything can become more surprising. The
-# hosts' attendance stops counting as evidence. The constraints change the
-# question that is tested, so they must come from knowledge of how the data was
-# produced, never from the data itself.
+# Fixing cells moves each pair's expected co-occurrence, and the p-values move in both
+# directions. Take two late arrivals. If they *could not* have gone to the early
+# events, all their evenings fall on the few late ones, and meeting there is less
+# surprising than it seemed. A late arrival and a woman who was free to attend
+# everything can become more surprising. The hosts' attendance stops counting as
+# evidence. The constraints change the question that is tested, so they must come from
+# knowledge of how the data was produced, never from the data itself.
 #
 # Contradictory constraints
 # ^^^^^^^^^^^^^^^^^^^^^^^^^

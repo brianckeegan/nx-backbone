@@ -2,8 +2,10 @@
 Comparing, validating, and reporting backbones
 ==============================================
 
-If you have run several backbone methods and they disagree, use the checks on
-this page to decide which backbone to trust, and to report it so that a reader
+Run the disparity filter on *Les Misérables* at 0.05, and you keep 9 of its 254 edges.
+Run the marginal likelihood filter at the same level, and you keep 126.  Both are
+published methods, both report a p-value, and you have to write about one backbone.  Use
+the checks on this page to decide which one to trust, and to report it so that a reader
 can judge it too.
 
 The :doc:`Start here </auto_examples/start_here/plot_hairball_to_backbone>`
@@ -25,9 +27,9 @@ what each of those checks can and cannot show:
 8. :ref:`reporting: the methods paragraph, the citations and a checklist
    <cv-report>`.
 
-It assumes you know the score-then-filter workflow and what a p-value and a
-multiple-testing correction are; "Start here" introduces both. Every number
-and figure below is computed when the documentation is built.
+It assumes that you can score and filter a network, and that you know what a p-value and
+a multiple-testing correction are; "Start here" introduces both. Every number and figure
+below is computed when the documentation is built.
 
 .. admonition:: In short
 
@@ -89,10 +91,11 @@ figures = TutorialFigures("validation")
 # A network with a known answer
 # -----------------------------
 #
-# To check whether a backbone is *right*, you need a network in which you know
-# which edges are real. With real data you do not know that, so this page
-# simulates a network and **plants** the structure in it. The planted edges are
-# the **ground truth**: the answer a perfect method would return.
+# To check whether a backbone is *right*, you need a network in which you know which
+# edges are real. Nobody can tell you that about real data. So this page works like a
+# teacher who writes the exam and has the answer key: it simulates a network and
+# **plants** the structure in it. The planted edges are the **ground truth**, the
+# answer that a perfect method would return.
 #
 # The simulation mimics interaction counts, such as messages, joint papers
 # or co-appearances:
@@ -159,16 +162,17 @@ print(
 )
 
 # %%
-# Dozens of noise edges are heavier than the typical planted edge, and the
-# heaviest noise edge outweighs every planted one. A method that keeps the
-# heaviest edges will keep noise.
+# Dozens of noise edges are heavier than the typical planted edge, and the heaviest
+# noise edge outweighs every planted one. Two people who write to everybody also write
+# to each other often, without being close. A method that keeps the heaviest edges
+# will keep that noise.
 #
 # The background noise is close to the null model of the **marginal likelihood
-# filter** (Dianati, 2016), in which each unit of weight picks its two
-# endpoints in proportion to their strengths. A planted experiment favors the
-# methods whose null model matches the way the data were simulated, so
-# simulate something that resembles *your* data before trusting a ranking from
-# it.
+# filter** (Dianati, 2016), in which each unit of weight picks its two endpoints in
+# proportion to their strengths. This gives that filter an advantage here. Every
+# planted experiment favors the methods whose null model matches the way the data were
+# simulated, so simulate something that resembles *your* data before you trust a
+# ranking from it.
 #
 # Six backbones
 # ~~~~~~~~~~~~~
@@ -236,15 +240,15 @@ for name, row in table.items():
     print(f"{name:<20}" + "".join(f"{v:>8.2f}" for v in row.values()))
 
 # %%
-# The table compares each backbone *with the original network*, one row at a
-# time. It describes each backbone (how sparse, how heavy, how connected), but
-# it does not compare two backbones with each other, and it does not show
-# which edges are real.
+# The table compares each backbone *with the original network*, one row at a time. It
+# describes each backbone (how sparse, how heavy, how connected). It does not compare
+# two backbones with each other, and it does not show which edges are real.
 #
-# To check whether two methods keep the *same* edges, measure their
-# **agreement**. The usual measure is the **Jaccard similarity** of their
-# edge sets: the number of edges both keep divided by the number either
-# keeps, from 0 (nothing shared) to 1 (identical).
+# To check whether two methods keep the *same* edges, measure their **agreement**. The
+# usual measure is the **Jaccard similarity** of their edge sets: the number of edges
+# that both keep divided by the number that at least one keeps. If two backbones have
+# 100 edges each and share 50, they have 150 edges between them, and their similarity
+# is 50/150 = 0.33. It runs from 0 (nothing shared) to 1 (identical).
 
 
 def jaccard(a, b):
@@ -354,8 +358,9 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Some methods agree closely. That would be evidence that they are right only if
-# they could not agree for any other reason, and here they could:
+# Some methods agree closely. It is tempting to take that as evidence, as if two
+# witnesses had told the same story. But two witnesses count for more than one only if
+# they did not get the story from the same source, and some of these methods did:
 #
 # - The most similar pair, **LANS** and the **spanning tree**, share a rule.
 #   Both keep, for every node, one of its heaviest edges: LANS gives each
@@ -387,6 +392,12 @@ for _v in P:
 #
 # - **precision**, the share of the backbone's edges that are planted;
 # - **recall**, the share of the planted edges that the backbone keeps.
+#
+# The marginal likelihood filter, for example, keeps 209 edges, and 206 of them are
+# planted. Its precision is 206/209 = 0.99. The network has 265 planted edges, so its
+# recall is 206/265 = 0.78. The two pull against each other: a backbone that keeps
+# every edge has perfect recall and poor precision, and one that keeps only the surest
+# edge the reverse.
 #
 # One minus the precision is the **false discovery proportion**, the share
 # of kept edges that are noise. Both measures take ``(original, backbone)``
@@ -432,6 +443,9 @@ assert max(_ml_row) < agreement[pairs[1]] < agreement[pairs[0]]
 assert max(_p, key=_p.get) == "Marginal likelihood"
 assert 1 - _p["Marginal likelihood"] < 0.05
 assert _r["Marginal likelihood"] > 0.7
+# The calculation of precision and recall by hand.
+_kept = edge_set(backbones["Marginal likelihood"])
+assert (len(_kept), len(_kept & TRUTH), len(TRUTH)) == (209, 206, 265)
 assert _r["Metric backbone"] == max(_r.values())
 assert _p["Metric backbone"] == min(_p.values())
 # The setup's claims about heavy noise.
@@ -528,10 +542,10 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Most of the missed edges drew only a few extra interactions. An edge seen
-# two or three times looks like chance, and no method can tell it from
-# noise using the weights alone without keeping much noise too. A method that
-# keeps little noise therefore loses some recall.
+# Most of the missed edges drew only a few extra interactions. An edge seen two or
+# three times looks like chance, and no method can tell it from noise by its weight
+# alone without letting in much noise too. The planted edges that are missing are
+# therefore not a fault of the filter: the data do not say enough about them.
 #
 # The drawing below shows each of the four groups as a ring of nodes, so
 # that planted edges are chords inside a ring. It compares the marginal
@@ -673,15 +687,17 @@ figures.show(
 # 3. Does the null fit the network?
 # ---------------------------------
 #
-# The marginal likelihood filter did well above because the noise was
-# simulated as its null model assumes, one independent interaction at a time.
-# Real interactions often come in **bursts**: a conversation is several
-# messages, and a meeting puts the same two names on several documents.  The
-# code below simulates the same network again with one change: the background
-# is 600 contacts of five interactions on average, instead of 3,000 single
-# ones.  The total weight, the activity of the nodes and the way edges are
-# planted stay the same.  Each network is also made a second time with no
-# planted edges, where every kept edge is false.
+# The marginal likelihood filter did well above because the noise was simulated as its
+# null model assumes, one independent interaction at a time. Real interactions often
+# come in **bursts**. Someone asks a question and gets an answer, and a follow-up, and
+# a thank-you: that is one conversation, and it counts as four messages. A meeting
+# puts the same two names on several documents.
+#
+# The code below simulates the same network again with one change: the background is
+# 600 contacts of five interactions on average, instead of 3,000 single ones. The
+# total weight, the activity of the nodes and the way edges are planted stay the same.
+# Each network is also made a second time with no planted edges, where every kept edge
+# is false.
 #
 # Because the p-values of this filter are probabilities over all pairs of
 # nodes, the correction counts every pair as a test, ``n_tests=``, the
@@ -727,10 +743,11 @@ assert (
 
 # %%
 # With single interactions, fewer than 5% of the edges that the filter keeps are
-# false.  With bursts, half of them are, and it keeps hundreds of edges from a
-# network with nothing in it.  The correction is not at fault: it takes the p-values
-# as given, and they come from a null model in which five interactions between
-# two quiet people are five separate coincidences.
+# false. With bursts, half of them are, and it keeps hundreds of edges from a network
+# with nothing in it. The correction is not at fault. It takes the p-values as given,
+# and they come from a null model in which five interactions between two quiet people
+# are five separate coincidences. Five coincidences in a row are very unlikely, so the
+# p-value is tiny. One conversation of five messages is not unlikely at all.
 #
 # With real data you do not know which edges are false, but you can check
 # whether the null model could have produced your network.
@@ -852,13 +869,12 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Both networks have fewer edges than their null model expects, and that alone
-# is no reason to reject it: a planted edge puts weight on one pair that the
-# null model would spread over many.  A null model is *meant* to differ from
-# the data where the data have structure.  To check whether the kept edges
-# account for the difference, remove the backbone and compare what is left with
-# the null model; it should now look like noise.  Les Misérables is included as a
-# real example:
+# Both networks have fewer edges than their null model expects, and that alone is no
+# reason to reject it. A planted edge puts weight on one pair that the null model
+# would spread over many, so a network with structure *should* differ from its null
+# model. What you want to know is whether the kept edges account for the difference.
+# Remove the backbone, and compare what is left with the null model: it should now
+# look like noise. *Les Misérables* is included as a real example:
 
 EXAMPLES = {
     "single interactions": P,
@@ -883,12 +899,12 @@ assert missing["Les Misérables"] < -0.25
 # sphinx_gallery_end_ignore
 
 # %%
-# With single interactions, what is left is close to the null model.  With
-# bursts, half of the expected edges are still missing: the weight is
-# concentrated on few pairs *everywhere*, not only on the planted edges.  Les
-# Misérables fails in the same way, because characters appear together
-# scene after scene.  Read its marginal likelihood backbone as a ranking of
-# pairs, not as a list with a 5% error rate.
+# With single interactions, what is left is close to the null model. With bursts, half
+# of the expected edges are still missing: the weight is concentrated on few pairs
+# *everywhere*, not only on the planted edges. *Les Misérables* fails in the same way,
+# because characters who appear together do so scene after scene. You can still read
+# its marginal likelihood backbone as a ranking of pairs. Do not read it as a list
+# with a 5% error rate.
 #
 # (:doc:`/tutorials/validating_backbones` checks two null models on this
 # network with every statistic.)
@@ -1050,9 +1066,11 @@ figures.show(
 # %%
 # Each correction controls a different error:
 #
-# - **No correction** controls nothing about the backbone as a whole. At
-#   the usual levels, the share of noise among the kept edges is larger
-#   than :math:`\alpha`, and it grows as :math:`\alpha` does.
+# - **No correction** controls nothing about the backbone as a whole. At a level
+#   of 0.05, up to one noise edge in twenty can pass, and there are about 1,800 of them.
+#   At the usual levels, the share of noise among the kept edges is larger than
+#   :math:`\alpha`, and it grows as :math:`\alpha` does.
+#
 # - **Bonferroni** controls the chance of keeping even one noise edge. Here
 #   it keeps no noise edge at any level in the table, and finds less than
 #   half of the planted edges.
@@ -1084,8 +1102,9 @@ figures.show(
 #   their contribution to a community partition, and whose community
 #   detection visits nodes in graph order even with a fixed ``seed``.
 #
-# Ties are common in count data. The Les Misérables co-appearance network
-# that ships with NetworkX has small integer weights:
+# Ties are common in count data, because there are more edges than different counts.
+# In the *Les Misérables* co-appearance network that ships with NetworkX, for example,
+# many edges have the smallest possible weight:
 
 L = nx.les_miserables_graph()
 weight_counts = Counter(w for _, _, w in L.edges(data="weight"))
@@ -1432,13 +1451,13 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Votes sort edges well: an edge that one method alone keeps is usually
-# noise, and an edge that all six keep is almost always planted. But
-# requiring more votes raises precision at the cost of recall, and the consensus
-# of all six is only about as precise as the best single method while finding far
-# fewer planted edges. Votes are also worth less when the methods are not
-# independent: three of the six here prefer heavy edges, so their
-# votes count the same evidence three times.
+# Votes sort edges well. An edge that one method alone keeps is usually noise, and an
+# edge that all six keep is almost always planted. But every vote you require raises
+# precision and costs recall. The consensus of all six is only about as precise as the
+# best single method, and finds far fewer planted edges, because an edge now has to
+# satisfy the least suitable method too. Votes are also worth less when the methods
+# are not independent: three of the six here prefer heavy edges, so their votes count
+# the same evidence three times.
 #
 # Use votes to *grade* edges, for example to draw the stable core more
 # boldly, or to report how many conclusions rest on edges every method
