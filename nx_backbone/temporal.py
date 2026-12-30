@@ -3593,6 +3593,11 @@ def edge_persistence_hmm(
     compare the edges' ``hmm_n_active`` with their observed counts
     (:func:`observation_fraction`) and runs (:func:`persistence`).
 
+    **Uneven times.**  A step is a step, however much time lies between two
+    snapshots: a gap of one day and one of a year give an edge the same chance
+    to switch.  :func:`kalman_backbone` takes the length of a gap into
+    account.  For events or spans, pass *freq* to get even steps.
+
     What counts as "active" is a modeling choice.  If you know the
     measurement process, for example that an active tie is recorded in
     nearly every step, fix the miss rate (``params={"beta": 0.05}``, say)

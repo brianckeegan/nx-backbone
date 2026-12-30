@@ -1508,12 +1508,12 @@ _COMPLEXITY = {
         "space": "O(n)",
     },
     "edge_fraction": {
-        "time": "O(1)",
-        "space": "O(1)",
+        "time": "O(m)",
+        "space": "O(m)",
     },
     "weight_fraction": {
         "time": "O(m)",
-        "space": "O(1)",
+        "space": "O(m)",
     },
     "reachability": {
         "time": "O(n (n + m))",
