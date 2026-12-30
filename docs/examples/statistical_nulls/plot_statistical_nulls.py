@@ -4,12 +4,14 @@
 Statistical null models side by side
 ====================================
 
-Every statistical backbone method tests whether an edge is heavier than chance
-would make it.  The result depends on what "chance" means.  A **null model**
-defines it: it describes how the weights would be spread if nothing
+Two friends look at the same network and test whether an edge is heavier than chance would
+make it.  One says yes, the other says no, and both calculated correctly.  This happens
+because "chance" can mean several things.
+
+A **null model** defines it: it describes how the weights would be spread if nothing
 interesting were going on.  An edge whose weight would be very unlikely under
 the null model gets a small **p-value** and is kept in the **backbone**, the
-sparse subgraph of edges that survive.
+sparse subgraph of edges that survive.  Choose another null model, and other edges survive.
 
 nx-backbone has several null models.  This tutorial runs those that need
 nothing but the network on the same graph, and compares the results:
@@ -298,11 +300,11 @@ figures.show(
 # P-value against weight
 # ----------------------
 #
-# The simplest backbone is a global weight threshold: keep every edge
-# heavier than some cut-off.  A statistical method is worth its extra
-# assumptions only if it does something else, for example keeping a light
-# edge of a node that has little weight to give, or dropping a heavy edge
-# between two hubs that would be heavy anyway.
+# If a method keeps the same edges as a simple cutoff, you do not need the method. A
+# global weight threshold keeps every edge heavier than some cut-off.  A statistical
+# method is worth its extra assumptions only if it does something else, for example
+# keeping a light edge of a node that has little weight to give, or dropping a heavy
+# edge between two hubs that would be heavy anyway.
 #
 # To check this, plot each edge's p-value against its weight, and summarize
 # the relation with **Spearman's rank correlation** (rho), which is -1 when
@@ -613,12 +615,13 @@ assert backbones["ECM"].number_of_nodes() < backbones["MLF"].number_of_nodes()
 # Sparse networks: most edges look significant
 # --------------------------------------------
 #
-# Every backbone so far used p < 0.05.  For four of these null models that
-# is not a strict test, and in a sparse network most edges pass it.
-# Simulate a network in which there is nothing to find: 150 people, some
-# more active than others, make 150 calls, and each call picks its two ends
-# at random in proportion to their activity.  This is the null model of the
-# marginal likelihood filter.
+# Every backbone so far used p < 0.05.  For four of these null models that is not a
+# strict test, and in a sparse network most edges pass it.
+#
+# To see this, simulate a network in which there is nothing to find: 150 people, some
+# more active than others, make 150 calls, and each call picks its two ends at random
+# in proportion to their activity.  This is the null model of the marginal likelihood
+# filter, so a good test should keep almost nothing.
 
 
 def random_calls(calls, n=150, seed=0, planted=0, extra=8):
@@ -662,14 +665,17 @@ assert weight_one > 0.95 * quiet.number_of_edges()
 # sphinx_gallery_end_ignore
 
 # %%
-# Nearly every edge is a single call, yet the noise-corrected, marginal
-# likelihood, hypergeometric and ECM filters give most of them p < 0.05.  The
-# p-values are not wrong.  They are probabilities over **all pairs of
-# nodes**: each says how often *this pair* would have at least one call,
-# which is rare for almost any two people.  But the network lists only the
-# pairs that did have a call, and out of thousands of pairs, some always do.
-# In the same way, each winner of a lottery looks suspiciously lucky if you
-# look only at the winners.
+# Nearly every edge is a single call, yet the noise-corrected, marginal likelihood,
+# hypergeometric and ECM filters give most of them p < 0.05.  The p-values are not
+# wrong, but they answer a question that you did not ask.
+#
+# Think of a lottery.  The probability that your neighbor wins is tiny.  But if you
+# visit only the winners, each of them had a tiny probability, and none of them is
+# special, because somebody always wins.  Here the "winners" are the pairs with a
+# call.  The p-values are probabilities over **all pairs of nodes**: each says how
+# often *this pair* would have at least one call, which is rare for almost any two
+# people.  But the network lists only the pairs that did have a call, and out of
+# thousands of pairs, some always do.
 #
 # The disparity, Pólya and GloSS filters take the edges as given and test
 # only whether a weight is large *for an edge that exists*, and they keep
@@ -874,12 +880,13 @@ assert all(0 < corrected[n] < backbones[n].number_of_edges() / 4 for n in JOINT)
 # Significantly weak edges
 # ------------------------
 #
-# The tests so far are one-sided: they test only whether an edge is
-# *stronger* than expected.  With ``signed=True``, most of the scorers run a
-# two-sided test, and an edge can also be **significantly weak**: two
-# characters who appear together less often than their prominence predicts.
-# Each scored edge gets a ``sign`` attribute, +1 for strong and -1 for weak.
-# (The Pólya and GloSS filters define only the one-sided test.)
+# Two leading characters who hardly ever meet are as interesting as two who always do.
+# The tests so far cannot find them, because they are one-sided: they test only
+# whether an edge is *stronger* than expected.  With ``signed=True``, most of the
+# scorers run a two-sided test, and an edge can also be **significantly weak**: two
+# characters who appear together less often than their prominence predicts. Each
+# scored edge gets a ``sign`` attribute, +1 for strong and -1 for weak. (The Pólya and
+# GloSS filters define only the one-sided test.)
 
 SIGNED = ["Disparity", "Noise-corrected", "MLF", "Hypergeometric", "ECM", "LANS"]
 signed = {name: METHODS[name][0](G, signed=True) for name in SIGNED}

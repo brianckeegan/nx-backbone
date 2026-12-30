@@ -4,11 +4,11 @@
 What your weights mean: transforms, units, and nulls
 ====================================================
 
-Every weighted method reads an edge's **weight**, the number attached to the
-edge, in a particular way: as a count of events, as a strength
-whose size only matters relative to its neighbors, or as a distance.  If you
-pass weights of the wrong kind, the method still returns a backbone, with no
-error, but the backbone answers a different question.
+The number 5 on an edge can mean five emails, a similarity of 5 on some scale, or five hours
+of travel.  Emails and similarities say that two nodes are close, and travel time says that
+they are far apart.  A method cannot know which of these you have.  It reads every
+**weight** in its own way, and if yours means something else, it still returns a backbone, with
+no error.  The backbone then answers a different question than yours.
 
 How you read and transform the weights often changes a backbone more than the
 choice of method does.  This tutorial takes one network and shows:
@@ -132,8 +132,9 @@ print(f"{G.number_of_nodes()} characters, {G.number_of_edges()} edges")
 #
 # To find the kind of your weights, ask three questions.  Are the weights whole
 # numbers that count something?  Would observing for twice as long roughly double
-# them?  Does a larger weight mean closer or farther?  A profile of the
-# weights helps with the first:
+# them?  Does a larger weight mean closer or farther?  Emails give yes, yes, and
+# closer, so they are counts.  Correlations give no, no, and closer: a strength.  A
+# profile of the weights helps with the first question:
 
 
 def weight_profile(H, weight="weight"):
@@ -178,13 +179,13 @@ assert all(float(x).is_integer() for x in _w) and min(_w) >= 1
 #   edge is a short one.  The ultrametric backbone does too, but uses only the
 #   order of those distances.
 #
-# A distance does the most damage in the last group.  Suppose the same network
-# arrived as distances, say "chapters apart per shared chapter",
-# :math:`d = 1/w`, and you passed them to :func:`~nx_backbone.metric_backbone` as
-# they are.  The **metric backbone** (Simas et al., 2021) keeps an edge when no
-# indirect path between its endpoints is shorter than the edge itself.
-# Reading :math:`d` as a proximity, the method takes :math:`1/d = w` as the
-# distance, so the closest pairs become the farthest.
+# Passing distances does the most damage in the last group.  Suppose the same network
+# arrived as distances, :math:`d = 1/w`, and you passed them to
+# :func:`~nx_backbone.metric_backbone` as they are.  The **metric backbone** (Simas et
+# al., 2021) keeps an edge when no indirect path between its endpoints is shorter than
+# the edge itself. It expects proximities and turns them into distances with one over
+# the weight.  From your :math:`d` it gets :math:`1/d = w`, so the closest pairs
+# become the farthest.
 
 
 def metric_edges(H):
@@ -268,15 +269,16 @@ figures.show(
 # Transforms: one network, many backbones
 # ---------------------------------------
 #
-# Even with the direction right, the *scale* of a strength is a choice.  An
-# edge with 16 shared chapters could count as twice as close as one with 8, four
-# times, or only a little closer.  A **transform** sets this by replacing each
-# weight :math:`w` with :math:`f(w)`.  The power family :math:`w^\lambda`
-# covers the usual choices: :math:`\lambda = 1` leaves the weights alone,
-# :math:`\lambda = 1/2` (a square root) compresses large weights, small
-# :math:`\lambda` behaves like a logarithm, and :math:`\lambda > 1`
-# stretches them.  Every positive :math:`\lambda` keeps the order of the
-# weights.
+# Even with the direction right, the *scale* of a strength is a choice.  An edge with
+# 16 shared chapters could count as twice as close as one with 8, four times, or only
+# a little closer.  A **transform** sets this by replacing each weight :math:`w` with
+# :math:`f(w)`.
+#
+# The usual choices are powers, :math:`w^\lambda`.  With :math:`\lambda = 1` nothing
+# changes. With :math:`\lambda = 1/2`, a square root, 16 and 8 become 4 and 2.8, so
+# the difference shrinks.  With :math:`\lambda = 2` they become 256 and 64, so it
+# grows.  A small :math:`\lambda` behaves like a logarithm.  Every positive
+# :math:`\lambda` keeps the order of the weights.
 #
 # The code below transforms the weights with each :math:`\lambda` and extracts
 # three backbones that read weights in three different ways: the metric backbone
@@ -483,12 +485,15 @@ figures.show(
 # Units: what is one event?
 # -------------------------
 #
-# The count-based null models test whether an edge has more events than its
-# endpoints' activity predicts.  The result depends on how many events there
-# are: a share that could be chance over 3 events is convincing over 300.  So
-# these methods need to know what *one* event is.  You set it with the ``unit=``
-# argument, and the model uses ``weight / unit`` events.  The default,
-# ``unit=1``, takes the weights themselves as counts.
+# Two of three coin flips came up heads.  That proves nothing.  If it is 200 of 300,
+# the coin is almost certainly unfair, although the share is the same.  The number of
+# events decides how much evidence there is, and the count-based null models work in
+# the same way: they test whether an edge has more events than its endpoints' activity
+# predicts.
+#
+# So these methods need to know what *one* event is.  You set it with the ``unit=``
+# argument, and the model uses ``weight / unit`` events.  The default, ``unit=1``,
+# takes the weights themselves as counts.
 #
 # Suppose that the co-appearances of Les Misérables were logged as time on the
 # page instead: each shared chapter as a quarter of an hour, so the weights
@@ -642,14 +647,15 @@ figures.show(
 # ----------------------------------------------------------
 #
 # The disparity filter (Serrano et al., 2009) needs no unit, but it makes an
-# assumption about the *shape* of the weights.  Its null model splits a
-# node's strength at random points, which is what you would see if the
-# node's weights were independent draws from an exponential distribution.
-# Real weights may be more uneven than that (a few very heavy edges) or more
-# even, and then the uniform null is wrong.  With uneven weights, edges look
-# significant because the weights are heavy-tailed in general, not because
-# those edges stand out; with even weights, the test misses edges that do stand
-# out.
+# assumption about the *shape* of the weights.  Its null model splits a node's
+# strength at random points, like a stick that is broken in random places.  This is
+# what you would see if the node's weights were independent draws from an exponential
+# distribution.
+#
+# Real weights may be more uneven than that (a few very heavy edges) or more even, and
+# then the uniform null is wrong.  With uneven weights, edges look significant because
+# heavy edges are common everywhere in the network, not because those edges stand out.
+# With even weights, the test misses edges that do stand out.
 #
 # ``disparity_filter(G, a=...)`` generalizes the null to weights drawn from
 # a Gamma distribution with shape :math:`1/a`: ``a=1`` is the original
@@ -872,9 +878,10 @@ assert 0.065 < np.mean(or_rates) < 0.095
 # Checking calibration on data with no structure
 # ----------------------------------------------
 #
-# The same experiment works for any test.  A test is **calibrated**
-# when, on data drawn from its own null model, its p-values are uniform: a
-# share *t* of them fall below *t*, for every *t*.  To check this:
+# A bathroom scale that shows two pounds with nobody on it is not calibrated, and you
+# notice it only when you try it empty.  You can try a test empty too.  A test is
+# **calibrated** when, on data drawn from its own null model, its p-values are
+# uniform: a share *t* of them fall below *t*, for every *t*.  To check this:
 #
 # 1. simulate data from the method's null model, with no structure in it;
 # 2. run the method as you would on real data;

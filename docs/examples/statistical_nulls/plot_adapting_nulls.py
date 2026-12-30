@@ -4,11 +4,13 @@
 Telling a null model what you know
 ==================================
 
-A backbone method keeps the edges that its **null model** does not explain.
-If you already know why some edges are heavy, a null model without that
-knowledge leads to a backbone of edges that you expected: people in the same
-department talk more, and towns that are close trade more.  To find anything
-else, put what you know into the null model.
+You analyze the emails in a company, extract a backbone, and find that people in the same
+department write to each other a lot.  You knew that before.  The result is correct, but it is
+nothing new, because the **null model** did not know about departments and so could not
+expect it.
+
+A backbone method keeps the edges that its null model does not explain.  To find what
+you do *not* know yet, put what you know into the null model.
 
 This page continues :ref:`tutorial-statistical-nulls`, which compares the null
 models as they are, and shows how to change them:
@@ -418,13 +420,13 @@ figures.show(
 # What is one event?
 # ------------------
 #
-# The marginal likelihood, hypergeometric, noise-corrected, covariate and ECM
-# filters treat a weight as a number of events.  More events is more
-# evidence: a share that could be a fluke over 3 events is convincing over
-# 300.  So their p-values depend on the unit the weights are counted in, and
-# the ``unit=`` argument sets it: the models use ``weight / unit`` events.  If
-# each co-appearance were really several events (several scenes, say), the
-# unit would be smaller than 1.
+# The marginal likelihood, hypergeometric, noise-corrected, covariate and ECM filters
+# treat a weight as a number of events.  More events are more evidence: a share that
+# could be a fluke over 3 events is convincing over 300.  So their p-values depend on
+# the unit in which the weights are counted.  The ``unit=`` argument sets it: the
+# models use ``weight / unit`` events.  If your weights are minutes and a call takes
+# about ten of them, ``unit=10`` turns 60 minutes into 6 calls.  If each co-appearance
+# were really several events (several scenes, say), the unit would be smaller than 1.
 #
 # This and the next two sections use the co-appearance network of Les
 # Misérables, whose weights are counts, and p < 0.05 without a correction,
