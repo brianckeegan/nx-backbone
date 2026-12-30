@@ -185,6 +185,7 @@ __all__ = [
     "reconstruction_coarsening",
     "kron_reduction",
     "matching_coarsening",
+    "spectral_coarsening",
     "uncoarsen",
     # Equivalence
     "automorphic_equivalence",

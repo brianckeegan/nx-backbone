@@ -1451,6 +1451,12 @@ METHODS = {
         "edge matching)",
         ("karypis1998", "chen2022"), COARSENING,
     ),
+    "spectral_coarsening": Method(
+        "merging neighbors by local variation",
+        "in repeated passes that started with the pairs whose merger changes the "
+        "eigenvectors of the smallest eigenvalues of the Laplacian least",
+        ("loukas2019",), COARSENING,
+    ),
     # --- equivalence ---------------------------------------------------------
     "automorphic_equivalence": Method(
         "merging automorphically equivalent nodes",

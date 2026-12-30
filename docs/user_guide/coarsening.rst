@@ -116,6 +116,36 @@ Two things to remember:
   ``score="algebraic_distance"`` looks at the wider neighborhood of both nodes, and draws random
   numbers, so set ``seed=``. The measures in *What got lost* below help to compare them.
 
+If slow processes should stay the same
+--------------------------------------
+
+News spreads fast among people who all know each other, and slowly between parts of a network with few
+edges between them. :func:`~nx_backbone.spectral_coarsening` also merges neighbors, but it chooses
+them such that these slow differences change least. The measure for that is the error of the
+smallest eigenvalues:
+
+.. code-block:: python
+
+    for method in (nb.matching_coarsening, nb.spectral_coarsening):
+        coarse = method(G, 39)
+        error = nb.coarsening_quality(G, coarse)["eigenvalue_error"]
+        sizes = sorted((n for _, n in coarse.nodes(data="n_members")), reverse=True)
+        print(f"{method.__name__}: error {error:.4f}, largest groups {sizes[:6]}")
+
+.. code-block:: none
+
+    matching_coarsening: error 0.0764, largest groups [4, 4, 4, 4, 4, 4]
+    spectral_coarsening: error 0.0007, largest groups [12, 11, 7, 6, 4, 2]
+
+Both results have 39 nodes instead of 77. The price for the lower error is less even groups: a few
+large ones, and 31 single nodes.
+
+- **Use it for calculations, not for a table of groups.** It suits diffusion, or spectral clustering
+  on a network that is too large otherwise. For a drawing, the even groups of
+  :func:`~nx_backbone.matching_coarsening` are often better.
+- **Single nodes at the edge of the network stay alone on purpose.** A node with one weak edge takes
+  long to adjust to the others, so it matters for the slow differences.
+
 Nodes in the same position
 --------------------------
 

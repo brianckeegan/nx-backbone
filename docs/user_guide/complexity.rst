@@ -640,6 +640,10 @@ Coarsening
      - ``O(L m log m)``
      - ``O(n + m)``
      - L is the number of passes, about log2(n / n_nodes), and more with large hubs.
+   * - ``spectral_coarsening``
+     - ``O(L (k^2 n + k m + m log m)), and k eigenvectors``
+     - ``O(k n + k m)``
+     - L is the number of levels, about 20 ln(n / n_nodes). k is the argument.
    * - ``uncoarsen``
      - ``O(n)``
      - ``O(n)``
