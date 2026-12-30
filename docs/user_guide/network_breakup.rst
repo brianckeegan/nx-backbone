@@ -23,7 +23,7 @@ Main results
   :func:`~nx_backbone.lans_filter` is next with 21%, but it does worse on networks in
   many pieces: 45% in ``drug_classes`` and 96% in ``social_networks_journal``, where shortest
   paths need 12% and 21%.
-- **Many methods break a network sooner than chance does.** Edges in random order need 28%
+- **Many methods break a network sooner than chance does.** Edges in random order need 30%
   for the same, the disparity filter 49%, the largest weights 63%, and shared neighbors 87%
   or more. Random edges fall everywhere, but these methods prefer some parts of the network.
   That is a fault only if you need the network in one piece.
@@ -147,7 +147,7 @@ largest component never shrinks.
      - 19%
      - 0.75
    * - random order
-     - 28%
+     - 30%
      - 9%
      - 0.87
 

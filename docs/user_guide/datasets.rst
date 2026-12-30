@@ -363,13 +363,15 @@ these networks and want it changed or removed, please `open an issue
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 300 neurons and the muscles and other organs that they control. Each cell has a
-``type``. Directed, and the weights count sections, so a large synapse weighs more
-than a small one.
+``type``. An edge leads from the cell that sends a signal to the cell that receives it,
+so the muscles have no outgoing edges. The weights count sections, so a large synapse
+weighs more than a small one.
 
-Up to version 0.5.0, this was the map of White et al. (1986), with 297 neurons.
+Up to version 0.5.0, this was the map of White et al. (1986), with 297 neurons. In versions
+0.6.0 and 1.0.0, all edges were the wrong way round.
 
-- Weight: number of electron microscope sections in which one cell connects to the
-  other.
+- Weight: number of electron microscope sections in which the source cell has a synapse
+  onto the target cell.
 - License: none stated
 - Citation: Cook, S. J., Jarrell, T. A., Brittin, C. A., Wang, Y., Bloniarz, A. E.,
   Yakovlev, M. A., et al. (2019). Whole-animal connectomes of both Caenorhabditis
@@ -377,8 +379,8 @@ Up to version 0.5.0, this was the map of White et al. (1986), with 297 neurons.
 - DOI: `10.1038/s41586-019-1352-7 <https://doi.org/10.1038/s41586-019-1352-7>`__
 - Source: https://wormwiring.org/pages/adjacency.html
 - Changes: Chemical synapses, as corrected by the authors in July 2020. Read from
-  https://networks.skewed.de/net/celegans_2019. Connections of a cell to itself and
-  cells without any connection are left out.
+  https://networks.skewed.de/net/celegans_2019, whose edges are the other way round.
+  Connections of a cell to itself and cells without any connection are left out.
 
 .. _dataset-florida_bay:
 

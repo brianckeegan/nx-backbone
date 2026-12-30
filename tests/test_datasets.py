@@ -85,6 +85,10 @@ def test_known_values():
     pharynx = {n for n, kind in G.nodes(data="type") if kind == "pharynx"}
     outside = {n for edge in nx.edge_boundary(G.to_undirected(), pharynx) for n in edge}
     assert len(pharynx) == 50 and outside - pharynx == {"RIPL", "RIPR"}
+    # Neurons send signals to muscles, and touch at the nose (ASH) starts a retreat (AVA).
+    muscles = [n for n, kind in G.nodes(data="type") if kind == "bodywall muscles"]
+    assert len(muscles) == 95 and not any(G.out_degree(n) for n in muscles)
+    assert G.has_edge("ASHL", "AVAL") and not G.has_edge("AVAL", "ASHL")
     B = nb.load_dataset("social_networks_journal")
     side = nx.get_node_attributes(B, "bipartite")
     papers = nb.simple_projection(B, [n for n in B if side[n] == 0])

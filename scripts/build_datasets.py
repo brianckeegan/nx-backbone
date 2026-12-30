@@ -176,7 +176,11 @@ def total_weights(edges, weight, directed, label=int):
 def c_elegans(folder):
     version = "hermaphrodite_chemical_corrected"
     nodes, edges = netzschleuder(folder, "celegans_2019", version)
-    weights = total_weights(edges, "connectivity", True)
+    # The source has every edge the wrong way round: from the cell that receives a
+    # signal to the cell that sends it, so that muscles send and never receive.
+    weights = {
+        (v, u): w for (u, v), w in total_weights(edges, "connectivity", True).items()
+    }
     linked = {i for pair in weights for i in pair}
     nodes = [n for n in nodes if int(n["index"]) in linked]
     ids = {int(n["index"]): i for i, n in enumerate(nodes)}

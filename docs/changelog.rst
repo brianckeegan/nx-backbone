@@ -285,6 +285,10 @@ Fixed
 
 **Wrong results**
 
+- The edges of the example network ``c_elegans`` lead from the cell that sends a signal to the
+  cell that receives it (#488). They were the other way round in versions 0.6.0 and 1.0.0, as in
+  the file that they come from, so muscles sent signals to neurons. *What to do:* if you used
+  the direction, run the analysis again, or turn the edges around with ``G.reverse()``.
 - :func:`~nx_backbone.fraction_filter` with ``ascending=False`` kept the wrong edges for
   scores stored as text, and failed for unsigned integers such as ``numpy.uint8`` (#399).
 - :func:`~nx_backbone.multigraph_to_weighted` with ``aggregate="max"`` or ``"min"`` compared

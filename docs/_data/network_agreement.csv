@@ -10,7 +10,7 @@ c_elegans,disparity_filter,neighborhood_overlap,0.1195
 c_elegans,lans_filter,noise_corrected_filter,0.4504
 c_elegans,lans_filter,marginal_likelihood_filter,0.4504
 c_elegans,lans_filter,global_threshold_filter,0.3605
-c_elegans,lans_filter,high_salience_skeleton,0.4305
+c_elegans,lans_filter,high_salience_skeleton,0.4281
 c_elegans,lans_filter,jaccard_backbone,0.0817
 c_elegans,lans_filter,adamic_adar_index,0.0557
 c_elegans,lans_filter,neighborhood_overlap,0.0651
@@ -26,8 +26,8 @@ c_elegans,marginal_likelihood_filter,jaccard_backbone,0.1165
 c_elegans,marginal_likelihood_filter,adamic_adar_index,0.0720
 c_elegans,marginal_likelihood_filter,neighborhood_overlap,0.0720
 c_elegans,global_threshold_filter,high_salience_skeleton,0.3280
-c_elegans,global_threshold_filter,jaccard_backbone,0.1150
-c_elegans,global_threshold_filter,adamic_adar_index,0.1210
+c_elegans,global_threshold_filter,jaccard_backbone,0.1165
+c_elegans,global_threshold_filter,adamic_adar_index,0.1225
 c_elegans,global_threshold_filter,neighborhood_overlap,0.1270
 c_elegans,high_salience_skeleton,jaccard_backbone,0.0651
 c_elegans,high_salience_skeleton,adamic_adar_index,0.0477
