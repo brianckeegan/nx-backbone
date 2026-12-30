@@ -11,6 +11,9 @@ communities from another function.  :func:`~nx_backbone.uncoarsen` goes back, an
 original node the value that its group has in the small network.  :func:`~nx_backbone.coarsening_quality`
 measures what got lost.
 
+:func:`~nx_backbone.kron_reduction` makes a network smaller in another way.  It merges nothing:
+it keeps the nodes that you choose, and replaces the paths through all others with edges.
+
 :func:`~nx_backbone.reconstruction_coarsening` finds the groups itself: nodes with similar edges.
 """
 
@@ -20,6 +23,7 @@ import math
 import warnings
 from collections import Counter
 from collections.abc import Hashable, Iterable, Mapping
+from itertools import pairwise
 from numbers import Integral, Real
 from typing import TYPE_CHECKING, Any
 
@@ -37,6 +41,7 @@ if TYPE_CHECKING:
 __all__ = [
     "coarsen_graph",
     "coarsening_quality",
+    "kron_reduction",
     "reconstruction_coarsening",
     "uncoarsen",
 ]
@@ -52,6 +57,14 @@ _COMPLEXITY = {
         "notes": (
             "For the eigenvalues of up to 1,000 nodes; larger networks use a sparse solver. "
             "Everything else takes O(n + m)."
+        ),
+    },
+    "kron_reduction": {
+        "time": "O(r^3 + r^2 k + r k^2)",
+        "space": "O(r^2 + k^2)",
+        "notes": (
+            "For r connected removed nodes with k kept neighbors. A sparse factorization is "
+            "much faster for sparse networks. k^2 is the size of a complete result."
         ),
     },
     "reconstruction_coarsening": {
@@ -565,6 +578,252 @@ def coarsening_quality(
         "eigenvalue_error": eigenvalue_error,
         "spectral_error": spectral_error,
     }
+
+
+def _path_weights(A, kept, removed):
+    """Weights that the paths through *removed* nodes add between the *kept* ones.
+
+    Returns ``(i, j, w)``, arrays with positions in *kept*.  Removed nodes that are connected
+    to each other are eliminated together, one such group after the other.  Every weight is
+    a sum of positive products, so none of them cancels to 0.
+    """
+    import numpy as np
+    from scipy import sparse
+    from scipy.sparse.csgraph import connected_components
+    from scipy.sparse.linalg import splu
+
+    _, label = connected_components(A[removed][:, removed], directed=False)
+    removed = removed[np.argsort(label, kind="stable")]
+    M = A[removed][:, np.r_[removed, kept]].tocsr()
+    starts = np.r_[0, np.cumsum(np.bincount(label))].tolist()
+    found = [(np.zeros(0, np.int64), np.zeros(0, np.int64), np.zeros(0))]
+    for a, b in pairwise(starts):
+        size, part = b - a, slice(M.indptr[a], M.indptr[b])
+        cols, w = M.indices[part], M.data[part]
+        rows = np.repeat(np.arange(size), np.diff(M.indptr[a : b + 1]))
+        out = cols >= len(removed)
+        ends, end = np.unique(cols[out] - len(removed), return_inverse=True)
+        if len(ends) < 2:  # no paths between two kept nodes
+            continue
+        strength = np.bincount(rows, weights=w, minlength=size)
+        L = sparse.csc_array(
+            (
+                np.r_[strength, -w[~out]],
+                (
+                    np.r_[np.arange(size), rows[~out]],
+                    np.r_[np.arange(size), cols[~out] - a],
+                ),
+            ),
+            shape=(size, size),
+        )
+        F = sparse.csr_array((w[out], (rows[out], end)), shape=(size, len(ends)))
+        leaving = F.sum(axis=1)
+        # With the Laplacian L of the group, the rows of inv(L) @ F add up to 1.  Dividing by
+        # what they add up to removes the largest error of a group with weak edges to the rest.
+        try:
+            if size <= 500 or L.nnz > 0.02 * size * size:
+                X = np.linalg.solve(L.toarray(), np.c_[F.toarray(), leaving])
+                total, X = X[:, -1], X[:, :-1]
+                C = F.T @ (X / total[:, None])
+            else:
+                factor = splu(
+                    L,
+                    permc_spec="MMD_AT_PLUS_A",
+                    diag_pivot_thresh=0.0,
+                    options={"SymmetricMode": True},
+                )
+                total = factor.solve(leaving)
+                C = np.empty((len(ends), len(ends)))
+                step = 1 + 2**24 // size  # columns at a time, at most 128 MB
+                for i in range(0, len(ends), step):
+                    X = factor.solve(F[:, i : i + step].toarray())
+                    C[:, i : i + step] = F.T @ (X / total[:, None])
+        except (np.linalg.LinAlgError, RuntimeError):  # exactly singular
+            total = np.zeros(1)
+        if not np.abs(total - 1).max() <= 1e-6:
+            raise nx.NetworkXError(
+                "kron_reduction: the weights span too many orders of magnitude for "
+                "double precision; raise the smallest or lower the largest weights"
+            )
+        i, j = np.triu_indices(len(ends), 1)
+        found.append((ends[i], ends[j], C[i, j]))
+    i, j, w = (np.concatenate(x) for x in zip(*found, strict=True))
+    return i, j, w
+
+
+@not_implemented_for("directed")
+@not_implemented_for("multigraph")
+def kron_reduction(
+    G: nx.Graph, nodes: Iterable[Hashable], weight: str | None = "weight"
+) -> nx.Graph:
+    """Keep the nodes you choose, and turn the paths through all others into edges.
+
+    Answers how the chosen nodes are connected, directly and through the rest of the network.
+    Kron reduction [1]_ reads the network as an electrical one, with the weights as
+    conductances, and removes the other nodes such that the effective resistance between the
+    chosen nodes stays exactly the same.
+
+    Parameters
+    ----------
+    G : graph
+        An undirected NetworkX graph.
+    nodes : collection of nodes
+        The nodes to keep.
+    weight : string or None, optional (default="weight")
+        Edge attribute key used as the weight: larger means closer.  Weights must not be
+        negative, and an edge of weight 0 counts as no edge.  ``None`` counts every edge as
+        1, and the result has its weights in ``"weight"``.
+
+    Returns
+    -------
+    H : graph
+        A new graph with the chosen nodes and their attributes, in the order of *G*.  Two nodes
+        have an edge if they have one in *G*, or if a path through removed nodes joins them.
+        Edges have two attributes, and those of *G* are left out:
+
+        - *weight*: the weight of the direct edge plus that of the paths through removed nodes;
+        - ``"direct_weight"``: the weight of the edge in *G*, 0 if there is none.
+
+    Raises
+    ------
+    ValueError
+        If *nodes* is empty or has a node that is not in *G*.
+    TypeError
+        If *nodes* is not a collection of nodes.
+    NetworkXError
+        If an edge has no *weight* attribute, or one that is negative or not a finite number,
+        or if the weights span too many orders of magnitude for double precision.
+    NetworkXNotImplemented
+        If *G* is directed or a multigraph.
+
+    See Also
+    --------
+    coarsen_graph : Merge groups of nodes, which keeps all weight.
+    disparity_filter : A backbone of the result, which often has an edge for every pair.
+    effective_resistance_sparsifier : Drop edges and keep the resistances approximately.
+
+    Notes
+    -----
+    **When not to use it.**  Nodes are removed, not merged, so *H* says nothing about groups,
+    and :func:`~nx_backbone.uncoarsen` and :func:`~nx_backbone.coarsening_quality` do not
+    apply.  The new weights are not counts, so tests for counts, such as
+    :func:`~nx_backbone.noise_corrected_filter`, do not fit them.
+
+    **The rule.**  With the Laplacian *L* of *G* split into kept nodes *a* and removed nodes
+    *b*, the Laplacian of *H* is the Schur complement
+    ``L[a, a] - L[a, b] @ inv(L[b, b]) @ L[b, a]``.  The same result comes from removing one
+    node after the other: every two neighbors *i* and *j* of the removed node *v* get
+    ``w[i, v] * w[v, j] / strength[v]`` added to the weight between them.  Two edges in a row
+    with weights 1 and 1 therefore become one edge with weight 1/2.
+
+    **The result is dense.**  Removed nodes that are connected to each other join all kept
+    nodes next to them, so in most networks nearly every pair gets an edge.  Many of these edges
+    are weak.  Use a backbone method afterwards, as in the second example.
+
+    A component of *G* without a chosen node vanishes, and two chosen nodes without a path
+    between them have no edge in *H*.  Self-loops are ignored, because they do not change the
+    resistance between two nodes.  In [1]_, they stand for connections to the ground.
+
+    **Precision.**  No cutoff decides which edges exist: all terms are positive, so an edge
+    has weight 0 only if there is no path.  Compared with exact fractions, on 40 random networks
+    with 14 nodes, the largest relative error of a weight was 4e-15 if the weights spanned 4
+    orders of magnitude, and 2e-12 if they spanned 8 to 12.
+
+    **Cost.**  Removed nodes are eliminated with a sparse factorization if there are many and
+    they have few edges, and with a dense one otherwise.  Keeping 1,000 of 10,000 nodes in a
+    network with 50,000 edges took 5 seconds and gave all 499,500 edges.  Keeping 701 of the
+    7,017 nodes of the ``power_grid`` dataset took 0.2 seconds and gave 8,549 edges.  The
+    result needs the most memory, about 0.5 GB for 1 million edges.
+
+    References
+    ----------
+    .. [1] Dörfler, F., & Bullo, F. (2013). Kron reduction of graphs with applications to
+       electrical networks. *IEEE Transactions on Circuits and Systems I: Regular Papers*,
+       60(1), 150-163. https://doi.org/10.1109/TCSI.2012.2215780
+
+    Examples
+    --------
+    The center of a star is removed.  Its three neighbors get edges, and the resistance between
+    two of them is 2, as before:
+
+    >>> import networkx as nx
+    >>> import nx_backbone as nb
+    >>> H = nb.kron_reduction(nx.star_graph(3), [1, 2, 3], weight=None)
+    >>> [(u, v, round(w, 3)) for u, v, w in H.edges(data="weight")]
+    [(1, 2, 0.333), (1, 3, 0.333), (2, 3, 0.333)]
+    >>> round(nx.resistance_distance(H, 1, 2, weight="weight", invert_weight=False), 3)
+    2.0
+
+    The 50 airports with the most edges, of 500.  All pairs get an edge, and the backbone keeps
+    those that stand out:
+
+    >>> G = nb.load_dataset("us_airports")
+    >>> hubs = sorted(G, key=G.degree, reverse=True)[:50]
+    >>> H = nb.kron_reduction(G, hubs)
+    >>> H.number_of_edges() == 50 * 49 / 2
+    True
+    >>> scored = nb.disparity_filter(H)
+    >>> nb.threshold_filter(scored, "disparity_pvalue", 0.05).number_of_edges()
+    134
+    """
+    import numpy as np
+    from scipy import sparse
+
+    from nx_backbone.structural import _check_weights, _exponent
+
+    if isinstance(nodes, str | bytes) or not isinstance(nodes, Iterable):
+        raise TypeError(f"nodes must be a collection of nodes, got {nodes!r}.")
+    keep = set(nodes)
+    for v in keep:
+        if v not in G:
+            raise ValueError(f"nodes has {v!r}, which is not a node of G.")
+    if not keep and len(G):
+        raise ValueError("nodes is empty; choose the nodes to keep.")
+    if weight is not None:
+        _check_weights(G, weight, "kron_reduction", sign="nonnegative")
+
+    index = {v: i for i, v in enumerate(G)}
+    edges = [
+        (index[u], index[v], 1.0 if weight is None else float(d[weight]))
+        for u, v, d in G.edges(data=True)
+        if u != v
+    ]
+    # A power of two as the unit, so that sums stay within the range of a float.
+    unit = _exponent([w for *_, w in edges])
+    i = np.fromiter((i for i, _, _ in edges), dtype=np.int64, count=len(edges))
+    j = np.fromiter((j for _, j, _ in edges), dtype=np.int64, count=len(edges))
+    w = np.ldexp(np.array([w for *_, w in edges], dtype=float), -unit)
+    A = sparse.csr_array((np.r_[w, w], (np.r_[i, j], np.r_[j, i])), shape=(len(G),) * 2)
+    A.eliminate_zeros()
+
+    kept = np.fromiter((i for v, i in index.items() if v in keep), dtype=np.int64)
+    removed = np.fromiter(
+        (i for v, i in index.items() if v not in keep), dtype=np.int64
+    )
+    direct = sparse.triu(A[kept][:, kept]).tocoo()
+    i, j, w = _path_weights(A, kept, removed)
+    k = len(kept)
+    pairs, pair = np.unique(
+        np.r_[direct.row.astype(np.int64) * k + direct.col, i * k + j],
+        return_inverse=True,
+    )
+    total = np.bincount(pair, np.r_[direct.data, w], len(pairs))
+    direct = np.bincount(pair, np.r_[direct.data, np.zeros(len(w))], len(pairs))
+
+    H = G.__class__()
+    H.graph.update(G.graph)
+    H.add_nodes_from((v, dict(d)) for v, d in G.nodes(data=True) if v in keep)
+    names, key = list(H), "weight" if weight is None else weight
+    for p, w_total, w_direct in zip(
+        pairs.tolist(),
+        np.ldexp(total, unit).tolist(),
+        np.ldexp(direct, unit).tolist(),
+        strict=True,
+    ):
+        if w_total > 0:
+            u, v = names[p // k], names[p % k]
+            H.add_edge(u, v, **{key: w_total, "direct_weight": w_direct})
+    return H
 
 
 def _reconstruction_groups(A, n_groups):

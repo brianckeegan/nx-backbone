@@ -18,5 +18,6 @@ chance.
 .. autofunction:: coarsening_quality
 
 .. autofunction:: reconstruction_coarsening
+.. autofunction:: kron_reduction
 
 .. autofunction:: uncoarsen

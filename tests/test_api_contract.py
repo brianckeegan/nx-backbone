@@ -749,6 +749,9 @@ SEEDED = {
     "kalman_backbone": lambda s: _edge_data(
         nb.kalman_backbone(_snapshots(), "disparity_filter", q=0.5, n_sim=99, seed=s)
     ),
+    "structural_equivalence": lambda s: str(
+        nb.structural_equivalence(nx.les_miserables_graph(), 20, seed=s)
+    ),
 }
 
 SEED_KINDS = {

@@ -80,6 +80,49 @@ Three things to remember when you read a coarse network:
 - **The result can only be as good as the groups.** A coarse network of poorly chosen groups looks
   just as tidy as one of good groups.
 
+Nodes in the same position
+--------------------------
+
+You can also merge nodes because they have the same *position*, whether they know each other or not.
+:func:`~nx_backbone.structural_equivalence` finds nodes with the same edges to the same other nodes.
+Merging them loses nothing. *Les Misérables* has 77 characters, but only 52 classes if you ignore
+the weights:
+
+.. code-block:: python
+
+    classes = nb.structural_equivalence(G, weight=None)
+    small = nb.coarsen_graph(G, classes, weight=None)
+    print(small.number_of_nodes(), nb.coarsening_quality(G, small, weight=None)["r_squared"])
+
+.. code-block:: none
+
+    52 1.0
+
+Few classes are exactly equal in most networks. Pass ``n_groups=`` to put nodes with *similar* edges
+together. Here are five such groups, next to the five communities from above. ``"r_squared"`` says how
+well the groups predict who has an edge with whom:
+
+.. code-block:: python
+
+    positions = nb.structural_equivalence(G, n_groups=5, weight=None, seed=1)
+    for label, groups in {"communities": communities, "positions": positions}.items():
+        small = nb.coarsen_graph(G, groups, weight=None)
+        q = nb.coarsening_quality(G, small, weight=None)
+        print(f"{label}: R² {q['r_squared']:.2f}, {q['internal_weight']:.0%} of edges inside groups")
+
+.. code-block:: none
+
+    communities: R² 0.27, 83% of edges inside groups
+    positions: R² 0.51, 68% of edges inside groups
+
+One of the five positions is Valjean alone, because nobody else has edges to so many different
+characters. The largest group holds 46 characters with few edges.
+
+- **Equal weights are rare.** With the weights, *Les Misérables* has 63 classes. Pass ``weight=None`` if
+  only the edges matter.
+- **Tell the function about two kinds of nodes.** With ``within="bipartite"``, similar nodes of
+  different kinds stay in different groups.
+
 What got lost
 -------------
 
@@ -190,3 +233,53 @@ node the value of its group:
 .. code-block:: none
 
     17
+
+Chosen nodes, without the others
+--------------------------------
+
+Sometimes only a few nodes matter, such as the main characters or the largest airports. If you drop
+all other nodes, you also lose the paths through them. :func:`~nx_backbone.kron_reduction` keeps the
+nodes that you choose and turns those paths into edges. It reads weights as conductances in an
+electrical network, and the resistance between the chosen nodes stays the same.
+
+This example keeps the eight characters with the largest strength:
+
+.. code-block:: python
+
+    strength = dict(G.degree(weight="weight"))
+    main = sorted(G, key=strength.get, reverse=True)[:8]
+    K = nb.kron_reduction(G, main)
+    print(G.subgraph(main).number_of_edges(), "edges between them,", K.number_of_edges(), "now")
+    for u, v in [("Valjean", "Thenardier"), ("Valjean", "Marius"), ("Thenardier", "Enjolras")]:
+        d = K.edges[u, v]
+        print(f"{u} - {v}: {d['direct_weight']:.0f} directly, {d['weight']:.1f} in total")
+
+.. code-block:: none
+
+    18 edges between them, 28 now
+    Valjean - Thenardier: 12 directly, 23.7 in total
+    Valjean - Marius: 19 directly, 23.0 in total
+    Thenardier - Enjolras: 0 directly, 2.6 in total
+
+Valjean and Thénardier have a lighter edge than Valjean and Marius, but a heavier one once the paths
+through minor characters count. Thénardier and Enjolras never appear together, and still get an
+edge.
+
+Two things to remember:
+
+- **Nearly every pair gets an edge,** and many of these edges are weak. Continue with a backbone
+  method. Here, the disparity filter keeps 6 of the 28 edges:
+
+  .. code-block:: python
+
+      scored = nb.disparity_filter(K)
+      backbone = nb.threshold_filter(scored, "disparity_pvalue", 0.1)
+      print(backbone.number_of_edges())
+
+  .. code-block:: none
+
+      6
+
+- **The new weights are not counts.** Use methods for any kind of weight, such as the disparity
+  filter, and not tests for counts. The measures of :func:`~nx_backbone.coarsening_quality` do not
+  apply either, because no nodes were merged.

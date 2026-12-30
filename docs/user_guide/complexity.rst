@@ -625,10 +625,30 @@ Coarsening
      - ``O(n^3)``
      - ``O(n^2)``
      - Faster if groups have edges to few others.
+   * - ``kron_reduction``
+     - ``O(r^3 + r^2 k + r k^2)``
+     - ``O(r^2 + k^2)``
+     - For r connected removed nodes with k kept neighbors. A sparse factorization is much faster for sparse networks. k^2 is the size of a complete result.
    * - ``uncoarsen``
      - ``O(n)``
      - ``O(n)``
      -
+
+Equivalence
+-----------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 32 24 24 20
+
+   * - Function
+     - Time
+     - Space
+     - Notes
+   * - ``structural_equivalence``
+     - ``O(n + m log m)``
+     - ``O(n + m)``
+     - With n_groups = k: O((n + m) k) for each round of k-means and O(n k) space; the other two methods take O(n^2 + n m) time and O(n^2) space.
 
 Convert
 -------

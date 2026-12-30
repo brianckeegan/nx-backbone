@@ -61,6 +61,12 @@ Added
 - :func:`~nx_backbone.reconstruction_coarsening` merges nodes with similar edges until a given
   number of nodes is left. It finds roles, such as suppliers and customers, whose nodes need no
   edges to each other (#468).
+- :func:`~nx_backbone.kron_reduction` keeps the nodes that you choose and removes the rest. The
+  paths through removed nodes become edges, so that the effective resistance between the chosen
+  nodes stays the same (#465).
+- :func:`~nx_backbone.structural_equivalence` finds nodes with the same edges to the same other
+  nodes. Merging them loses nothing. With ``n_groups=``, it also puts nodes with similar edges
+  together, by k-means or by correlations or distances (#471).
 - :func:`~nx_backbone.coarsen_graph` makes a smaller network by merging groups of nodes: a node
   attribute, communities, or any other grouping. The weight between two groups is the sum of the
   weights between their nodes. :func:`~nx_backbone.uncoarsen` gives results for the groups back
