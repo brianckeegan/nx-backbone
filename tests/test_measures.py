@@ -759,3 +759,13 @@ def test_missing_weights_raise_and_none_means_unweighted():
     B[0][1]["weight"] = 0
     assert nb.weight_fraction(G, B) == 0.0
     assert nb.weight_fraction(nx.empty_graph(3), nx.empty_graph(3)) == 0.0
+
+
+def test_two_measures_with_one_name_are_refused():
+    G = nx.path_graph(3)
+    with pytest.raises(ValueError, match="Two measures are named '<lambda>'"):
+        nb.compare_backbones(
+            G, {"all": G}, measures=[lambda G, B: 1.0, lambda G, B: 2.0]
+        )
+    same = nb.compare_backbones(G, {"all": G}, measures=[nb.edge_fraction] * 2)
+    assert same == {"all": {"edge_fraction": 1.0}}

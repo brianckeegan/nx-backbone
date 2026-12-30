@@ -1929,7 +1929,8 @@ def fastball(
     Raises
     ------
     ValueError
-        If *matrix* is not two-dimensional or *n_swaps* is negative.
+        If *matrix* is not a two-dimensional dense array or *n_swaps* is
+        negative.
 
     Warns
     -----
@@ -1957,6 +1958,10 @@ def fastball(
     """
     import numpy as np
 
+    if hasattr(matrix, "toarray"):
+        raise ValueError(
+            "fastball needs a dense array; pass matrix.toarray() for a sparse matrix"
+        )
     M = np.asarray(matrix)
     if M.ndim != 2:
         raise ValueError("matrix must be two-dimensional")

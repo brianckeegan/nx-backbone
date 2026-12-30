@@ -2216,7 +2216,8 @@ def covariate_filter(
         ``"covariate_pvalue"``, and ``"covariate_expected"``, the expected
         weight.  ``H.graph["covariate_coefficients"]`` holds
         :math:`\beta_k` by name and ``H.graph["covariate_dispersion"]`` holds
-        :math:`\phi` (0 for Poisson).  With ``missing_as_zero=True`` it also
+        :math:`\phi` (0 for Poisson); all are 0 if *G* has no edges.  With
+        ``missing_as_zero=True`` it also
         has the tested weight-0 edges.
 
     Raises
@@ -2393,7 +2394,9 @@ def covariate_filter(
     first = _first_side(G, sides, "covariate_filter")
     if G.number_of_edges() == 0:
         # Errors do not wait for the first edge.
-        _covariate_tables(G, covariates, first)
+        tables = _covariate_tables(G, covariates, first)
+        H.graph["covariate_coefficients"] = dict.fromkeys(tables, 0.0)
+        H.graph["covariate_dispersion"] = 0.0
         if missing_as_zero:
             name, key = "covariate_filter", "covariate_pvalue"
             extra = {"covariate_expected": 0.0}

@@ -259,7 +259,8 @@ def to_graph(
         of lists.
     nodelist : sequence or None, optional (default=None)
         Node labels for the rows and columns of an adjacency matrix (default
-        ``0, 1, ..., n - 1``).  Isolated nodes are kept.
+        ``0, 1, ..., n - 1``).  Isolated nodes are kept.  Ignored with a
+        warning for a list of edges.
     directed : bool, optional (default=False)
         Build a :class:`~networkx.DiGraph`, with ``A[i, j]`` (or a row) the
         edge from ``i`` (``source``) to ``j`` (``target``).  If ``False`` a
@@ -338,9 +339,19 @@ def to_graph(
     """
     if isinstance(data, nx.Graph):
         return data
+    from_edges = _is_dataframe(data) or (
+        isinstance(data, list) and _is_edge_tuples(data)
+    )
+    if from_edges and nodelist is not None:
+        warnings.warn(
+            "to_graph: nodelist= names the rows of a matrix; it is ignored for a "
+            "list of edges. Add nodes without edges with G.add_nodes_from(nodelist).",
+            UserWarning,
+            stacklevel=2,
+        )
     if _is_dataframe(data):
         return _from_edgelist(data, source, target, directed, weight)
-    if isinstance(data, list) and _is_edge_tuples(data):
+    if from_edges:
         return _from_edge_tuples(data, directed, weight)
     if (
         _is_sparse(data)

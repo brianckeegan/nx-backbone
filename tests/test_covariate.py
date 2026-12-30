@@ -388,3 +388,9 @@ def test_description():
     text = nb.describe_backbone("covariate_filter", covariates={}, family="poisson")
     assert "Poisson distributed" in text
     assert "The model had" not in text
+
+
+def test_graph_without_edges_has_the_documented_attributes():
+    H = nb.covariate_filter(nx.empty_graph(3), {"distance": lambda u, v: abs(u - v)})
+    assert H.graph["covariate_coefficients"] == {"distance": 0.0}
+    assert H.graph["covariate_dispersion"] == 0.0
