@@ -2074,11 +2074,10 @@ def test_shortest_path_backbones_match_networkx(case):
         G.add_edges_from([(0, 0)] if len(G) else [])
         for *_, data in G.edges(data=True):
             data["weight"] = _LENGTH_CASES[case](rng)
-        with np.errstate(over="ignore"):
-            salience = high_salience_skeleton(G)
-            metric = metric_backbone(G)
-            for *_, data in G.edges(data=True):
-                data["length"] = 1.0 / data["weight"]
+        salience = high_salience_skeleton(G)
+        metric = metric_backbone(G)
+        for *_, data in G.edges(data=True):
+            data["length"] = 1.0 / float(data["weight"])
         shares = dict.fromkeys(map(frozenset, G.edges()), 0.0)
         for root in G:
             pred, dist = nx.dijkstra_predecessor_and_distance(G, root, weight="length")
@@ -2096,6 +2095,28 @@ def test_shortest_path_backbones_match_networkx(case):
                 assert metric[root][v]["metric_keep"] == kept
         for u, v, x in salience.edges(data="salience"):
             assert x == pytest.approx(shares[frozenset((u, v))] / len(G), abs=1e-12)
+
+
+def test_path_methods_do_not_depend_on_the_type_of_the_weights():
+    # 1 / weight in lower precision would break the ties between paths.
+    rng = random.Random(1)
+    G = nx.gnp_random_graph(40, 0.3, seed=1)
+    for *_, data in G.edges(data=True):
+        data["weight"] = float(rng.choice([1, 2, 3, 5, 6, 7, 10, 14, 30]))
+    H = G.copy()
+    for *_, data in H.edges(data=True):
+        data["weight"] = np.float32(data["weight"])
+    for func, attr in {
+        edge_betweenness_filter: "edge_betweenness",
+        glab_filter: "glab_pvalue",
+        high_salience_skeleton: "salience",
+        metric_backbone: "metric_keep",
+        orthogonal_mst_backbone: "omst_keep",
+        spanner_backbone: "spanner_keep",
+        ultrametric_backbone: "ultrametric_keep",
+    }.items():
+        expected = nx.get_edge_attributes(func(G), attr)
+        assert nx.get_edge_attributes(func(H), attr) == expected, func.__name__
 
 
 def test_searches_in_blocks_give_the_same_result(monkeypatch):

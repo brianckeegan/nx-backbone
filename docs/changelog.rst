@@ -19,6 +19,12 @@ Unreleased
   ``"triangles"`` warn for the same graphs, because every edge then gets the same score (#360).
   Results do not change. *What to do:* pass ``sides="bipartite"``, or score a projection onto
   one kind of node. For :func:`~nx_backbone.sparsify`, use ``escore="quadrangles"``.
+- :func:`~nx_backbone.high_salience_skeleton`, :func:`~nx_backbone.metric_backbone` and
+  :func:`~nx_backbone.ultrametric_backbone` compute lengths in double precision even if the
+  weights are stored as ``numpy.float32`` or ``float16`` (#388). Rounding broke ties between
+  equally short paths, so whole numbers stored that way could get another salience than the
+  same numbers as ``float``. *What to do:* nothing, unless you need the earlier scores of such
+  weights; other weights give the same results as before.
 
 **New**
 

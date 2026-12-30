@@ -20,7 +20,7 @@ import networkx as nx
 from nx_backbone._dispatch import _dispatchable
 from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._typing import not_implemented_for
-from nx_backbone._weights import python_number
+from nx_backbone._weights import edge_length
 from nx_backbone.statistical import _validate_weights
 
 __all__ = ["glab_filter"]
@@ -158,7 +158,7 @@ def glab_filter(G: nx.Graph, weight: str | None = "weight", c: float = 0.5) -> n
         _validate_weights(G, weight)
 
         def length(u, v, data):
-            return 1.0 / python_number(data[weight])
+            return edge_length(data[weight])
 
     else:
         length = None  # type: ignore[assignment]

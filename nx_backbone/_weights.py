@@ -32,6 +32,15 @@ def python_number(w):
     return item() if callable(item) else w
 
 
+def edge_length(w):
+    """The length of an edge of weight *w* in every method that uses paths: ``1 / w``.
+
+    Strong edges are short.  The length is a double whatever the type of *w*: in
+    lower precision, paths of equal length would get different sums.
+    """
+    return 1.0 / float(w)
+
+
 def strengths(G, weight):
     """Node strengths ``(s_out, s_in)`` of a simple graph, summed safely.
 
