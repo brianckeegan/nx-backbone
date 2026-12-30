@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 import nx_backbone as nb
+from nx_backbone import structural
 
 
 def _weighted(G, seed=0):
@@ -259,3 +260,19 @@ def test_the_order_of_a_set_does_not_matter():
     for seed in range(3):
         random.Random(seed).shuffle(nodes)
         assert _adapted_flow(G, nodes, *args) == expected
+
+
+@pytest.mark.parametrize("gamma", [1, 0.5])
+def test_dense_graphs_stay_connected(gamma, monkeypatch):
+    """The flow through a dense graph has many ways, so that no edge carries much.
+
+    With the real floor this takes more than 1,400 nodes; all edges used to wither.
+    """
+    monkeypatch.setattr(structural, "_FLOW_FLOOR", 0.05)
+    G = nx.complete_graph(40)
+    nx.set_edge_attributes(G, 1.0, "weight")
+    if gamma == 1:  # the start is optimal, and all edges are alike
+        assert len(_solution(G)[1]) == G.number_of_edges()
+    G.add_edge(0, 40, weight=1.0)  # one edge that carries much
+    for H in (G, _weighted(G.copy())):
+        assert nx.is_connected(nx.Graph(list(_solution(H, gamma=gamma)[1])))

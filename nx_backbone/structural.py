@@ -2568,8 +2568,21 @@ def _effective_resistances(G, weight, func_name):
 
 
 # An edge withers if its sum of squared currents falls below this share of that
-# of an edge that leads to a single node.
+# of an edge that leads to a single node (or see _weakest_needed).
 _FLOW_FLOOR = 1e-6
+
+
+def _weakest_needed(n, i, j, power):
+    """The largest *x* so that the edges with ``power >= x`` connect all *n* nodes."""
+    import numpy as np
+    from scipy.sparse import csr_array
+    from scipy.sparse.csgraph import minimum_spanning_tree
+
+    order = np.argsort(-power, kind="stable")
+    rank = np.arange(1.0, len(order) + 1)
+    ends = i[order].astype(np.intc), j[order].astype(np.intc)  # SciPy 1.15: intc
+    tree = minimum_spanning_tree(csr_array((rank, ends), shape=(n, n)))
+    return power[order[int(tree.data.max()) - 1]]
 
 
 @not_implemented_for("directed")
@@ -2713,8 +2726,10 @@ def adaptive_flow_backbone(
     of an edge.
 
     **Which edges.**  An edge survives if its root mean squared current is more
-    than a thousandth of what a node with a single edge receives.  At the
-    default *tol*, an edge close to this border can fall on either side.  Each
+    than a thousandth of what a node with a single edge receives.  In a dense
+    graph with more than about 1,000 nodes, where the flow has very many ways to
+    go, the border is lower if the edges above it would not connect the nodes.  At
+    the default *tol*, an edge close to the border can fall on either side.  Each
     connected component keeps its nodes connected.  Bridges are always kept, so
     trees are returned whole.  Self-loops carry no flow and are never kept.
     Components do not exchange flow; one with more nodes carries more, since
@@ -2855,7 +2870,11 @@ def _adapted_flow(G, nodes, gamma, weight, tol, max_iter):
         power, slope, energy = flow(D)
         stretch = 1.0
         for _ in range(max_iter):
-            kept = power > _FLOW_FLOOR * (n - 1)
+            # In a large dense graph, no edge may carry that much: the flow has
+            # very many ways to go.
+            floor = _FLOW_FLOOR * (n - 1)
+            if not (kept := power > floor).all():
+                kept = power > min(floor, _FLOW_FLOOR * _weakest_needed(n, i, j, power))
             N = scaled(power ** (1 / (1 + gamma)))
             if gamma == 1:
                 # The energy is convex in D, and thickening an edge saves
