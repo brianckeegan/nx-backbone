@@ -76,6 +76,7 @@ def test_references_exist_and_are_used():
     used |= {"opsahl2013"}  # transitivity_filter, only with statistic="closure"
     # structural_equivalence, one with each method= if n_groups= is given
     used |= {"riondato2017", "breiger1975", "burt1976"}
+    used |= {"valejo2020"}  # bipartite_coarsening, only with label propagation
     used |= {"holtgrewe2010", "ron2011"}  # matching_coarsening, with other scores
     used |= {"kayali2022"}  # automorphic_equivalence, only with n_groups=
     used |= {"borgatti1993"}  # regular_equivalence, only with n_groups=

@@ -18,6 +18,13 @@ it keeps the nodes that you choose, and replaces the paths through all others wi
 
 :func:`~nx_backbone.matching_coarsening` finds the groups itself: it merges neighbors, pair by pair,
 until the network has the number of nodes that you ask for.
+
+:func:`~nx_backbone.reconstruction_coarsening` finds the groups itself: nodes with similar edges.
+In networks with two kinds of nodes, :func:`~nx_backbone.bipartite_coarsening` does so for each
+kind on its own.
+
+:func:`~nx_backbone.matching_coarsening` finds the groups itself: it merges neighbors, pair by pair,
+until the network has the number of nodes that you ask for.
 :func:`~nx_backbone.spectral_coarsening` does the same, but chooses the pairs such that the slowest
 processes on the network, such as diffusion between its parts, change least.
 """
@@ -28,14 +35,14 @@ import math
 import warnings
 from collections import Counter
 from collections.abc import Hashable, Iterable, Mapping
-from itertools import pairwise
+from itertools import count, pairwise
 from numbers import Integral, Real
 from typing import TYPE_CHECKING, Any, Literal
 
 import networkx as nx
 
 from nx_backbone._docstrings import append_complexity_docstrings
-from nx_backbone._typing import not_implemented_for
+from nx_backbone._typing import as_generator, not_implemented_for
 from nx_backbone._weights import python_number
 
 if TYPE_CHECKING:
@@ -46,6 +53,7 @@ if TYPE_CHECKING:
     type Groups = str | Mapping[Hashable, Hashable] | Iterable[Collection[Hashable]]
 
 __all__ = [
+    "bipartite_coarsening",
     "coarsen_graph",
     "coarsening_quality",
     "kron_reduction",
@@ -85,6 +93,14 @@ _COMPLEXITY = {
         "time": "O(L m log m)",
         "space": "O(n + m)",
         "notes": "L is the number of passes, about log2(n / n_nodes), and more with large hubs.",
+    },
+    "bipartite_coarsening": {
+        "time": "O(sum(d^2))",
+        "space": "O(sum(d^2))",
+        "notes": (
+            "For each round, over the degrees *d* of the other kind of node, whose neighbors are "
+            "compared in pairs."
+        ),
     },
     "spectral_coarsening": {
         "time": "O(L (k^2 n + k m + m log m)), and k eigenvectors",
@@ -401,55 +417,6 @@ def _smallest_eigenpairs(L, k):
     values, vectors = eigsh(L.tocsc(), k=k, sigma=shift, which="LM", v0=start)
     order = np.argsort(values)
     return values[order], vectors[:, order]
-
-
-def _eigenpairs_without_factors(L, k):
-    """:func:`_smallest_eigenpairs` by conjugate gradients, or None if they do not converge.
-
-    The eigenvectors for 0 are known: they are constant in every component.  Without them, *L*
-    has an inverse.
-    """
-    import numpy as np
-    from scipy.sparse.csgraph import connected_components
-    from scipy.sparse.linalg import LinearOperator, cg, eigsh
-
-    n = L.shape[0]
-    zeros, label = connected_components(L, directed=False)
-    members, first = np.bincount(label), min(zeros, k)
-    constant = np.zeros((n, first))
-    inside = np.flatnonzero(label < first)
-    constant[inside, label[inside]] = 1 / np.sqrt(members[label[inside]])
-    if k == first:
-        return np.zeros(k), constant
-    diagonal = L.diagonal()
-    scale = 1 / np.where(diagonal > 0, diagonal, 1)
-
-    def center(x):
-        return x - (np.bincount(label, x) / members)[label]
-
-    failed = []
-
-    def solve(b):
-        if failed:
-            return b
-        x, info = cg(L, center(b), rtol=1e-12, maxiter=n, M=precondition)
-        if info:
-            failed.append(info)
-        return center(x)
-
-    precondition = LinearOperator(
-        L.shape, lambda x: center(scale * x.ravel()), dtype=float
-    )
-    inverse = LinearOperator(L.shape, lambda x: solve(x.ravel()), dtype=float)
-    start = center(np.random.default_rng(0).standard_normal(n))
-    values, vectors = eigsh(inverse, k=k - first, which="LA", v0=start)
-    if failed or values.min() <= 0:
-        return None
-    order = np.argsort(-values)
-    return (
-        np.r_[np.zeros(first), 1 / values[order]],
-        np.c_[constant, vectors[:, order]],
-    )
 
 
 def _spectral_loss(A, group, sizes, k):
@@ -1082,7 +1049,7 @@ def reconstruction_coarsening(
       directed graphs need about one and a half times as much.
 
     A network with two kinds of nodes, such as people and events, can get groups that mix
-    both kinds.
+    both kinds.  :func:`~nx_backbone.bipartite_coarsening` keeps them apart.
 
     References
     ----------
@@ -1151,24 +1118,6 @@ def _merge_edges(i, j, w, n):
         np.minimum(i, j) * n + np.maximum(i, j), return_inverse=True
     )
     return pairs // n, pairs % n, np.bincount(position, w, len(pairs))
-
-
-def _undirected_edges(G, weight):
-    """:func:`_merge_edges` of the edges of *G* with a weight above 0."""
-    import numpy as np
-
-    from nx_backbone.structural import _number
-
-    index = {v: k for k, v in enumerate(G)}
-    m = G.number_of_edges()
-    i = np.fromiter((index[u] for u, _ in G.edges()), dtype=np.int64, count=m)
-    j = np.fromiter((index[v] for _, v in G.edges()), dtype=np.int64, count=m)
-    if weight is None:
-        w = np.ones(m)
-    else:
-        w = np.array([float(_number(d[weight])) for *_, d in G.edges(data=True)])
-    positive = w > 0
-    return _merge_edges(i[positive], j[positive], w[positive], len(G))
 
 
 def _pair_scores(i, j, w, strength, score, rng):
@@ -1434,6 +1383,454 @@ def matching_coarsening(
         strength = np.bincount(merged, strength, count)
         i, j, w = _merge_edges(merged[i], merged[j], w, count)
     return coarsen_graph(G, dict(zip(G, group.tolist(), strict=True)), weight=weight)
+
+
+def _similar_pairs(X, similarity):
+    """``(i, j, score)`` for all pairs of rows ``i < j`` of *X* that share a column."""
+    import numpy as np
+    from scipy import sparse
+
+    if similarity == "cosine":
+        lengths = np.sqrt(np.asarray((X * X).sum(axis=1)).ravel())
+        X = sparse.diags_array(1 / np.where(lengths > 0, lengths, 1)) @ X
+    else:
+        X = (X != 0).astype(float)
+    S = sparse.triu(X @ X.T, k=1).tocoo()
+    i, j, score = S.row.astype(np.int64), S.col.astype(np.int64), S.data
+    if similarity == "jaccard":
+        degree = np.asarray(X.sum(axis=1)).ravel()
+        score = score / (degree[i] + degree[j] - score)
+    # Rounding errors must not decide between equal scores.
+    score = np.round(score, 12)
+    order = np.lexsort((j, i))
+    order = order[score[order] > 0]
+    return i[order], j[order], score[order]
+
+
+def _match_similar(i, j, score, size, target, limit):
+    """One round of pairs, most similar first; the new group of every old one.
+
+    A round merges at most a fifth of the groups, because the scores are out of date once
+    many groups have merged.
+    """
+    import numpy as np
+
+    n = left = len(size)
+    stop = max(target, int(0.8 * n))
+    group, free = np.arange(n), np.ones(n, dtype=bool)
+    order = np.argsort(-score, kind="stable")
+    order = order[size[i[order]] + size[j[order]] <= limit]
+    for start in range(0, len(order), 100_000):
+        pairs = order[start : start + 100_000]
+        pairs = pairs[free[i[pairs]] & free[j[pairs]]]
+        for a, b in zip(i[pairs].tolist(), j[pairs].tolist(), strict=True):
+            if free[a] and free[b]:
+                free[a] = free[b] = False
+                group[b] = a
+                left -= 1
+                if left == stop:
+                    return group
+    return group
+
+
+def _spread_labels(i, j, score, size, target, limit, rng):
+    """Label propagation until nothing changes; the label of every group.
+
+    Each group in turn takes the label with the largest sum of scores around it.  Ends early
+    if *target* labels are left.
+    """
+    import numpy as np
+    from scipy import sparse
+
+    n = left = len(size)
+    S = sparse.csr_array(
+        (np.r_[score, score], (np.r_[i, j], np.r_[j, i])), shape=(n, n)
+    )
+    label, weight, members = np.arange(n), size.copy(), np.ones(n, dtype=np.int64)
+    for _ in range(100):
+        changed = False
+        for v in rng.permutation(n).tolist():
+            near = slice(S.indptr[v], S.indptr[v + 1])
+            if near.start == near.stop:
+                continue
+            labels, where = np.unique(label[S.indices[near]], return_inverse=True)
+            total = np.bincount(where, weights=S.data[near])
+            old = label[v]
+            fits = (weight[labels] + size[v] <= limit) | (labels == old)
+            if not fits.any():
+                continue
+            total[~fits] = -1
+            best = labels[total >= total.max() * (1 - 1e-12)]
+            if old in best:
+                continue
+            new = best[0] if len(best) == 1 else rng.choice(best)
+            label[v], changed = new, True
+            weight[old] -= size[v]
+            weight[new] += size[v]
+            members[old] -= 1
+            members[new] += 1
+            if members[old] == 0:
+                left -= 1
+                if left == target:
+                    return label
+        if not changed:
+            break
+    return label
+
+
+def _coarsen_rows(X, target, limit, method, similarity, rng):
+    """The group of every row of *X*, numbered 0, 1, ...; rows are alike by their columns."""
+    import numpy as np
+    from scipy import sparse
+
+    group = np.arange(X.shape[0])
+    while target is None or X.shape[0] > target:
+        size = np.bincount(group, minlength=X.shape[0])
+        pairs = _similar_pairs(X, similarity)
+        if method == "matching":
+            merged = _match_similar(*pairs, size, target, limit)
+        else:
+            merged = _spread_labels(*pairs, size, target, limit, rng)
+        labels, merged = np.unique(merged, return_inverse=True)
+        if len(labels) == X.shape[0]:
+            break
+        Q = sparse.csr_array(
+            (np.ones(len(merged)), (merged, np.arange(len(merged)))),
+            shape=(len(labels), len(merged)),
+        )
+        X, group = (Q @ X).tocsr(), merged[group]
+        if target is None:
+            break
+    return group
+
+
+@not_implemented_for("directed")
+@not_implemented_for("multigraph")
+def bipartite_coarsening(
+    G: nx.Graph,
+    n_nodes: Mapping[Hashable, int | None],
+    method: str = "matching",
+    similarity: str = "cosine",
+    balance: float | None = 3.0,
+    weight: str | None = "weight",
+    sides: str = "bipartite",
+    seed: Seed = None,
+) -> nx.Graph:
+    """Merge nodes of the same kind in a network with two kinds of nodes.
+
+    For networks such as people and events, or editors and articles, with edges only between the
+    two kinds.  People who went to the same events become one node, and events with the same
+    people can become one node too.  The result is again a network with two kinds of nodes.  It
+    needs no projection, in which every event would become edges among all its visitors.
+
+    Parameters
+    ----------
+    G : graph
+        An undirected NetworkX graph whose edges only join nodes of different kinds.
+    n_nodes : dict
+        The number of nodes to keep for each kind that should get smaller, such as
+        ``{0: 10}`` or ``{0: 10, 1: 5}``.  The keys are values of the node attribute *sides*.
+        A kind that is not in *n_nodes* stays as it is.  With label propagation, the number can
+        be ``None``: then the method finds the number itself.
+    method : {"matching", "label_propagation"}, optional (default="matching")
+        - ``"matching"``: merge the most similar pairs, then compare again, until the
+          number is reached [1]_.
+        - ``"label_propagation"``: every node starts with its own label and takes over the
+          label that is most common among similar nodes; nodes with the same label merge [2]_.
+          It works well only if groups are clear; see Notes.
+    similarity : {"cosine", "jaccard", "shared"}, optional (default="cosine")
+        How to compare two nodes of the same kind.
+
+        - ``"cosine"``: the cosine of the angle between their weights.
+        - ``"jaccard"``: the number of shared neighbors, divided by the number of neighbors
+          that at least one of them has.
+        - ``"shared"``: the number of shared neighbors.
+
+        The last two ignore weights.
+    balance : float or None, optional (default=3.0)
+        Largest size of a group, as a multiple of the average size that *n_nodes* asks for;
+        at least 2.  ``None`` sets no limit, and there is none if the method finds the number.
+    weight : string or None, optional (default="weight")
+        Edge attribute key used as the weight.  Weights must not be negative.  ``None`` counts
+        every edge as 1.
+    sides : string, optional (default="bipartite")
+        Node attribute that tells the two kinds of nodes apart.
+    seed : int, random state or None, optional (default=None)
+        Seed for the random order of nodes in label propagation.  Matching has no random part.
+
+    Returns
+    -------
+    H : graph
+        The coarse graph from :func:`~nx_backbone.coarsen_graph`.  Its nodes have the attribute
+        *sides* of their members, so methods with ``sides="bipartite"`` work on *H*.  Merged
+        kinds are numbered 0, 1, ..., without numbers that are nodes of the other kind.  A
+        kind that stays as it is keeps its names.
+
+    Raises
+    ------
+    NetworkXError
+        If a node has no attribute *sides*, if an edge joins two nodes of the same kind, or if
+        an edge has no *weight* attribute, or one that is negative or not a finite number.
+    NetworkXNotImplemented
+        If *G* is directed or a multigraph.
+    TypeError
+        If *n_nodes* is not a mapping with whole numbers, or *sides* is not a string.
+    ValueError
+        If *n_nodes* has a kind that no node has, or a number below 1 or above the number of
+        nodes; if a number is ``None`` with matching; or if another argument is unknown.
+
+    Warns
+    -----
+    UserWarning
+        If more nodes are left than *n_nodes* asks for.  Nodes merge only if they share a
+        neighbor, so nodes in different components never do, and *balance* can also stop a
+        merger.
+
+    See Also
+    --------
+    coarsen_graph : Merge groups that you already have.
+    reconstruction_coarsening : Merge nodes with similar edges, in networks of one kind of node.
+    structural_equivalence : With ``within="bipartite"``, find nodes with the same neighbors.
+    sdsm : Backbone of a projection onto one kind of node.
+
+    Notes
+    -----
+    Both kinds are compared in the original network, so the result for one kind does not
+    depend on what happens to the other.
+
+    **The score matters more than the method.**  We planted 10 equal groups in networks of
+    200 x 200 nodes and moved a share of the edges to random places.  The table has the
+    agreement with the planted groups for 10 nodes, the mean of 20 networks (normalized mutual
+    information; 1 is perfect):
+
+    ============  =================  ================  ===============  ==============
+    Random edges  Matching, cosine   Matching, shared  Labels, cosine   Labels, shared
+    ============  =================  ================  ===============  ==============
+    10%           0.98               0.51              0.99             0.99
+    30%           0.90               0.26              0.89             0.76
+    50%           0.53               0.15              0.33             0.17
+    ============  =================  ================  ===============  ==============
+
+    Counting shared neighbors favors nodes with many edges, which share neighbors with almost
+    everyone.  That is why the cosine is the default, although most examples in [3]_ use shared
+    neighbors.
+
+    **When each fails.**  Matching returns as many groups as you ask for, also if the network
+    has none.  If label propagation finds the number itself, one label can take
+    over.  It found exactly 10 groups in all of the 20 networks with 10% random edges and in
+    half of those with 30%, but with 50% it put all nodes into one group every time.  With a
+    number in *n_nodes* it stops before that, but with so much noise it does no better than
+    matching.  Use it to learn how many groups there are, if groups are clear.
+
+    Without *balance*, matching can also end in one large group: for 24 groups of the 236
+    articles in ``wikipedia_editors``, the largest had 158 articles, and 30 with the default.
+    If you expect groups of very different size, try a larger *balance*.
+
+    **P-values on the result are too small.**  The groups were chosen because their edges go to
+    the same nodes, so a test on the same edges finds more than chance would explain.
+
+    **Relation to the papers.**  Both methods follow the short description of the algorithms GMb
+    [1]_ and MLPb [2]_ in [3]_, an open paper by some of the same authors.  We did not have
+    access to the original papers, so details can differ.  Here, a round of matching merges at
+    most a fifth of the nodes before it compares again, and *balance* limits the size of groups.
+    A review of such methods is [4]_.
+
+    The time depends on the number of pairs with a shared neighbor.  Both kinds of
+    ``wikipedia_editors`` (6,627 nodes) took 1 second at a tenth of the nodes, and one kind of
+    a random network with 40,000 nodes and 200,000 edges took 5 seconds, on one core.  Many
+    edges at one node make it slow: 5,000 nodes with a common neighbor are 12 million pairs,
+    which took 7 seconds and 1 GB of memory.
+
+    References
+    ----------
+    .. [1] Valejo, A., Ferreira de Oliveira, M. C., Filho, G. P. R., & Lopes, A. A. (2018).
+       Multilevel approach for combinatorial optimization in bipartite network.
+       *Knowledge-Based Systems*, 151, 45-61. https://doi.org/10.1016/j.knosys.2018.03.021
+    .. [2] Valejo, A., Faleiros, T., Oliveira, M. C. F., & Lopes, A. A. (2020). A coarsening
+       method for bipartite networks via weight-constrained label propagation.
+       *Knowledge-Based Systems*, 195, 105678. https://doi.org/10.1016/j.knosys.2020.105678
+    .. [3] Cintra, D. S., Valejo, A., Lopes, A. A., & Oliveira, M. C. F. (2020). Visualization
+       to assist interpretation of the multilevel paradigm in bipartite graphs. *Proceedings of
+       the 15th International Joint Conference on Computer Vision, Imaging and Computer
+       Graphics Theory and Applications (VISIGRAPP)*, 3, 133-140.
+       https://doi.org/10.5220/0008903501330140
+    .. [4] Valejo, A. D. B., de Oliveira dos Santos, W., Naldi, M. C., & Zhao, L. (2021). A
+       review and comparative analysis of coarsening algorithms on bipartite networks.
+       *European Physical Journal Special Topics*, 230, 2801-2811.
+       https://doi.org/10.1140/epjs/s11734-021-00159-0
+
+    Examples
+    --------
+    Three groups of the 18 women who went to 14 events in the 1930s.  The events stay as they
+    are:
+
+    >>> import nx_backbone as nb
+    >>> G = nb.load_dataset("southern_women")
+    >>> H = nb.bipartite_coarsening(G, {0: 3})
+    >>> [d["n_members"] for _, d in H.nodes(data=True) if d["bipartite"] == 0]
+    [8, 8, 2]
+    >>> H.edges[0, "E8"]["weight"]  # visits of the first group to event 8
+    7
+
+    Methods with ``sides=`` work on the result.  These are the events with the most visits from
+    each group:
+
+    >>> scored = nb.strongest_n_ties(H, only=0)
+    >>> sorted(nb.boolean_filter(scored, "strongest_n_ties_keep").edges())
+    [(0, 'E5'), (1, 'E8'), (1, 'E9'), (2, 'E11'), (2, 'E9')]
+    """
+    from scipy import sparse
+
+    from nx_backbone.statistical import _external_stacklevel, _first_side
+    from nx_backbone.structural import _check_weights, _number
+
+    name = "bipartite_coarsening"
+    if method not in ("matching", "label_propagation"):
+        raise ValueError(
+            f"method must be 'matching' or 'label_propagation', got {method!r}."
+        )
+    if similarity not in ("cosine", "jaccard", "shared"):
+        raise ValueError(
+            f"similarity must be 'cosine', 'jaccard' or 'shared', got {similarity!r}."
+        )
+    if balance is not None and not balance >= 2:
+        raise ValueError(f"balance must be at least 2, or None, got {balance!r}.")
+    if not isinstance(sides, str):
+        raise TypeError("sides must be the name of a node attribute.")
+    if not isinstance(n_nodes, Mapping):
+        raise TypeError(
+            "n_nodes must be a mapping from a kind of node to a number, such as "
+            f"{{0: 10}}, got {n_nodes!r}."
+        )
+    if weight is not None:
+        _check_weights(G, weight, name, sign="nonnegative")
+    _first_side(G, sides, name)
+    kind_of: dict[Hashable, Any] = dict(G.nodes(data=sides))
+    kinds: dict[Hashable, list] = {}
+    for v in G:
+        kinds.setdefault(kind_of[v], []).append(v)
+    for kind, target in n_nodes.items():
+        if kind not in kinds:
+            known = " and ".join(map(repr, kinds)) or "missing"
+            raise ValueError(
+                f"No node has {sides!r} = {kind!r}; the values are {known}."
+            )
+        if target is None:
+            if method == "matching":
+                raise ValueError(
+                    "Only method='label_propagation' can choose the number of nodes itself."
+                )
+        elif isinstance(target, bool) or not isinstance(target, Integral):
+            raise TypeError(f"n_nodes must have whole numbers, got {target!r}.")
+        elif not 1 <= target <= len(kinds[kind]):
+            raise ValueError(
+                f"The number for {kind!r} must be between 1 and its number of nodes "
+                f"({len(kinds[kind])}), got {target}."
+            )
+
+    rng = as_generator(seed)
+    index = {v: i for nodes in kinds.values() for i, v in enumerate(nodes)}
+    label = {v: v for v in G}
+    taken = {v for kind, nodes in kinds.items() if kind not in n_nodes for v in nodes}
+    numbers = (i for i in count() if i not in taken)
+    for kind, nodes in kinds.items():
+        if kind not in n_nodes:
+            continue
+        ends = [
+            (index[u], index[v], d) if kind_of[u] == kind else (index[v], index[u], d)
+            for u, v, d in G.edges(data=True)
+        ]
+        w = [1.0 if weight is None else float(_number(d[weight])) for _, _, d in ends]
+        X = sparse.csr_array(
+            (w, ([u for u, _, _ in ends], [v for _, v, _ in ends])),
+            shape=(len(nodes), max(len(G) - len(nodes), 1)),
+        )
+        X.eliminate_zeros()
+        target = n_nodes[kind]
+        limit = (
+            math.inf
+            if balance is None or target is None
+            else math.ceil(balance * len(nodes) / target)
+        )
+        group = _coarsen_rows(X, target, limit, method, similarity, rng)
+        names = {g: next(numbers) for g in dict.fromkeys(group.tolist())}
+        label |= {v: names[g] for v, g in zip(nodes, group.tolist(), strict=True)}
+        if target is not None and len(names) > target:
+            warnings.warn(
+                f"{name}: {len(names)} nodes with {sides!r} = {kind!r} are left, not {target}, "
+                "because the rest share no neighbors, or are in groups that balance= "
+                "keeps from merging.",
+                UserWarning,
+                stacklevel=_external_stacklevel(),
+            )
+    return coarsen_graph(G, label, weight=weight)
+
+
+def _eigenpairs_without_factors(L, k):
+    """:func:`_smallest_eigenpairs` by conjugate gradients, or None if they do not converge.
+
+    The eigenvectors for 0 are known: they are constant in every component.  Without them, *L*
+    has an inverse.
+    """
+    import numpy as np
+    from scipy.sparse.csgraph import connected_components
+    from scipy.sparse.linalg import LinearOperator, cg, eigsh
+
+    n = L.shape[0]
+    zeros, label = connected_components(L, directed=False)
+    members, first = np.bincount(label), min(zeros, k)
+    constant = np.zeros((n, first))
+    inside = np.flatnonzero(label < first)
+    constant[inside, label[inside]] = 1 / np.sqrt(members[label[inside]])
+    if k == first:
+        return np.zeros(k), constant
+    diagonal = L.diagonal()
+    scale = 1 / np.where(diagonal > 0, diagonal, 1)
+
+    def center(x):
+        return x - (np.bincount(label, x) / members)[label]
+
+    failed = []
+
+    def solve(b):
+        if failed:
+            return b
+        x, info = cg(L, center(b), rtol=1e-12, maxiter=n, M=precondition)
+        if info:
+            failed.append(info)
+        return center(x)
+
+    precondition = LinearOperator(
+        L.shape, lambda x: center(scale * x.ravel()), dtype=float
+    )
+    inverse = LinearOperator(L.shape, lambda x: solve(x.ravel()), dtype=float)
+    start = center(np.random.default_rng(0).standard_normal(n))
+    values, vectors = eigsh(inverse, k=k - first, which="LA", v0=start)
+    if failed or values.min() <= 0:
+        return None
+    order = np.argsort(-values)
+    return (
+        np.r_[np.zeros(first), 1 / values[order]],
+        np.c_[constant, vectors[:, order]],
+    )
+
+
+def _undirected_edges(G, weight):
+    """:func:`_merge_edges` of the edges of *G* with a weight above 0."""
+    import numpy as np
+
+    from nx_backbone.structural import _number
+
+    index = {v: k for k, v in enumerate(G)}
+    m = G.number_of_edges()
+    i = np.fromiter((index[u] for u, _ in G.edges()), dtype=np.int64, count=m)
+    j = np.fromiter((index[v] for _, v in G.edges()), dtype=np.int64, count=m)
+    if weight is None:
+        w = np.ones(m)
+    else:
+        w = np.array([float(_number(d[weight])) for *_, d in G.edges(data=True)])
+    positive = w > 0
+    return _merge_edges(i[positive], j[positive], w[positive], len(G))
 
 
 def _slowest_vectors(i, j, w, n, k):

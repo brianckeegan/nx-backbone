@@ -58,6 +58,9 @@ Unreleased
 Added
 ~~~~~
 
+- :func:`~nx_backbone.bipartite_coarsening` makes a network with two kinds of nodes smaller, such
+  as people and events. It merges nodes of the same kind with similar neighbors, and needs no
+  projection (#466).
 - :func:`~nx_backbone.spectral_sparsifier` chooses a few edges and gives them new weights, so that
   every cut stays within a known factor. It needs far fewer edges than the random draws of
   :func:`~nx_backbone.effective_resistance_sparsifier`, but is slow: 42 seconds for 500 nodes

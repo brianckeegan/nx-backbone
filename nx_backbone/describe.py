@@ -846,6 +846,30 @@ REFERENCES = _refs(
         doi="10.1007/s10618-016-0468-8",
     ),
     Reference(
+        "valejo2018", "article",
+        ("Valejo, A.", "Ferreira de Oliveira, M. C.", "Filho, G. P. R.", "Lopes, A. A."),
+        2018,
+        "Multilevel approach for combinatorial optimization in bipartite network",
+        "Knowledge-Based Systems", "151", pages="45--61",
+        doi="10.1016/j.knosys.2018.03.021",
+    ),
+    Reference(
+        "valejo2020", "article",
+        ("Valejo, A.", "Faleiros, T.", "Oliveira, M. C. F.", "Lopes, A. A."), 2020,
+        "A coarsening method for bipartite networks via weight-constrained label "
+        "propagation",
+        "Knowledge-Based Systems", "195", pages="105678",
+        doi="10.1016/j.knosys.2020.105678",
+    ),
+    Reference(
+        "valejo2021", "article",
+        ("Valejo, A. D. B.", "de Oliveira dos Santos, W.", "Naldi, M. C.", "Zhao, L."),
+        2021,
+        "A review and comparative analysis of coarsening algorithms on bipartite networks",
+        "European Physical Journal Special Topics", "230", "14-15", "2801--2811",
+        doi="10.1140/epjs/s11734-021-00159-0",
+    ),
+    Reference(
         "everett1988", "article", ("Everett, M. G.", "Borgatti, S. P."), 1988,
         "Calculating role similarities: An algorithm that helps determine the orbits "
         "of a graph",
@@ -1444,6 +1468,11 @@ METHODS = {
         "with weighted edges, so that the effective resistance between the kept "
         "nodes does not change",
         ("dorfler2013",), COARSENING,
+    ),
+    "bipartite_coarsening": Method(
+        "merging similar nodes of the same kind",
+        "which merges nodes with similar neighbors and never nodes of different kinds",
+        ("valejo2018", "valejo2021"), COARSENING,
     ),
     "matching_coarsening": Method(
         "merging neighbors pair by pair",
@@ -2120,6 +2149,23 @@ def _model_sentences(name, params, backbone, md):
             sentences.append(
                 f"The groups were given by the node attribute {code(repr(groups))}."
             )
+    if name == "bipartite_coarsening":
+        if params.pop("method", "matching") == "label_propagation":
+            keys.append("valejo2020")
+            sentences.append(
+                "The groups were found by label propagation, in which each node takes "
+                "over the label that is most common among similar nodes "
+                f"({REFERENCES['valejo2020'].cite()})."
+            )
+        else:
+            sentences.append("The most similar pairs were merged first, in rounds.")
+        how = params.pop("similarity", "cosine")
+        measure = {
+            "cosine": "the cosine of their edge weights",
+            "jaccard": "the Jaccard index of their neighbors",
+            "shared": "the number of shared neighbors",
+        }[how]
+        sentences.append(f"The similarity of two nodes was {measure}.")
     if name == "structural_equivalence":
         n_groups, how = params.pop("n_groups", None), params.pop("method", "kmeans")
         if n_groups is not None:

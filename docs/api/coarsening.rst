@@ -13,6 +13,8 @@ chance.
 
 .. currentmodule:: nx_backbone
 
+.. autofunction:: bipartite_coarsening
+
 .. autofunction:: coarsen_graph
 
 .. autofunction:: coarsening_quality
