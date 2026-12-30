@@ -14,7 +14,6 @@ on:
       - "nx_backbone/data/**"
       - "benchmarks/benchmarks/**"
       - "scripts/generate_visualizations.py"
-      - "scripts/roadmap_figures.py"
       - "docs/**"
       - "pyproject.toml"
       - ".github/workflows/generate-visualizations.yml"

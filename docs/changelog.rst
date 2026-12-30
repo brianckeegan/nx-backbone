@@ -1,8 +1,116 @@
 Changelog
 =========
 
+This page lists what changed in each version, and what is planned. It follows `Keep a Changelog
+<https://keepachangelog.com/en/1.1.0/>`_: the newest version comes first, and the entries are
+sorted into *Added*, *Changed*, *Deprecated*, *Removed*, *Fixed* and *Security*. Version numbers
+follow `Semantic Versioning <https://semver.org/spec/v2.0.0.html>`_, as :ref:`compatibility`
+explains. If you update the package, read the entries under *Changes that can affect existing
+code* first; each says what to do.
+
+.. _roadmap:
+
+Planned
+-------
+
+What is likely to come next. The `open issues
+<https://github.com/brianckeegan/nx-backbone/issues>`_ are the complete list, and
+contributions are welcome. Please comment on an issue before you start one of the larger items.
+
+- **Graph coarsening** (`#459 <https://github.com/brianckeegan/nx-backbone/issues/459>`_): make a network smaller by merging nodes instead
+  of dropping edges, with measures of what gets lost.
+- **A faster exact test** (`#448 <https://github.com/brianckeegan/nx-backbone/issues/448>`_), for
+  :func:`~nx_backbone.statistically_validated_hypergraph` on large data.
+- **Extreme settings** (`#449 <https://github.com/brianckeegan/nx-backbone/issues/449>`_): :func:`~nx_backbone.mdl_hypergraph_backbone` with
+  weights at ``gamma=1`` and at very small ``gamma``.
+
+One idea waits for a solution: ``poisson_lift_filter`` (`#75 <https://github.com/brianckeegan/nx-backbone/issues/75>`_), a filter for counts
+over time. It ranks bursts better than any function in the package, but its p-values fail when
+a node's heavy edge stops, or when counts vary more than a Poisson distribution allows.
+
+Tried and dropped
+~~~~~~~~~~~~~~~~~
+
+These ideas did not pass the tests. The issues have the measurements.
+
+- A null model for continuous weights (`#177 <https://github.com/brianckeegan/nx-backbone/issues/177>`_). On sparse networks it either kept noise
+  or found nothing; ``disparity_filter`` did better.
+- A backbone of the most persistent holes, the *homological scaffold* (`#182 <https://github.com/brianckeegan/nx-backbone/issues/182>`_). Its scores
+  depend on the software that computes them, and the stable version is slow.
+  ``edge_collapse_backbone`` keeps the holes instead.
+- *b*-matching, which gives every node the same number of edges (`#210 <https://github.com/brianckeegan/nx-backbone/issues/210>`_). On real contact
+  networks it found no more true ties than mutual strongest ties at 5 edges per node,
+  and it has no good rule for tied weights.
+- A cutoff from decoy edges (`#204 <https://github.com/brianckeegan/nx-backbone/issues/204>`_). It missed its target of 10% false edges in at least
+  half of the simulated settings, and few real networks come close to the null that
+  it needs.
+- Weighted trusses (`#212 <https://github.com/brianckeegan/nx-backbone/issues/212>`_). They ranked edges no better than ``jaccard_backbone``, and
+  for dense cores NetworkX's ``k_truss`` did better.
+- Wavelet shrinkage of edge weights over time (`#74 <https://github.com/brianckeegan/nx-backbone/issues/74>`_). In six conditions it gained at
+  most 0.01 in average precision over ``kalman_backbone`` and ``edge_persistence_hmm``, and
+  lost up to 0.25.
+
 Unreleased
 ----------
+
+`Every commit since 1.0.0 <https://github.com/brianckeegan/nx-backbone/compare/v1.0.0...main>`__
+
+Added
+~~~~~
+
+- :func:`~nx_backbone.coarsen_graph` makes a smaller network by merging groups of nodes: a node
+  attribute, communities, or any other grouping. The weight between two groups is the sum of the
+  weights between their nodes. :func:`~nx_backbone.uncoarsen` gives results for the groups back
+  to the original nodes (#462).
+- :func:`~nx_backbone.coarsening_quality` measures what a coarse network has lost: weight inside
+  groups, how well the groups predict single weights, and the change of the smallest eigenvalues
+  (#464).
+- ``references.bib`` in the repository has every paper behind the package, checked against
+  OpenAlex, Semantic Scholar and Crossref. It replaces the list in the README, which now says how
+  to cite the package. :func:`~nx_backbone.describe_backbone` gives 22 more DOIs, and the year
+  of Neal & Neal (2024) is corrected; it was 2023 (#370).
+- :func:`~nx_backbone.describe_backbone` cites the package with the year 2026, as the README
+  does, instead of "n.d."
+- ``sides=`` in :func:`~nx_backbone.marginal_likelihood_filter`,
+  :func:`~nx_backbone.noise_corrected_filter`, :func:`~nx_backbone.ecm_filter` and
+  :func:`~nx_backbone.covariate_filter`, for undirected graphs with two kinds of
+  nodes: the null joins only nodes of different kinds.
+  :ref:`two-mode-without-projection` explains how to keep both kinds of nodes (#355, #360).
+- ``only=`` in :func:`~nx_backbone.strongest_n_ties`, :func:`~nx_backbone.disparity_filter` and
+  :func:`~nx_backbone.node_degree_filter`: in a network with two kinds of nodes, the rule then
+  applies to one kind, as in "the three main editors of each article" (#360).
+- ``sides=`` in :func:`~nx_backbone.modularity_backbone`, for undirected graphs with two kinds
+  of nodes: the modularity of Barber (2007), which expects edges only between the kinds
+  (#360).
+- ``sides=`` in :func:`~nx_backbone.jaccard_backbone`, the other eight scores that count
+  shared neighbors, and :func:`~nx_backbone.lspar`: in a network with two kinds of nodes, each
+  end of an edge is compared with the other neighbors of the other end (Zhang et al., 2008).
+  :ref:`two-mode-neighbor-scores` has an example (#355).
+- ``weight=`` in :func:`~nx_backbone.dice_backbone` and :func:`~nx_backbone.cosine_backbone`:
+  compare the weights to the neighbors, not only the neighbors (after Opsahl & Panzarasa,
+  2009). It helps if the weights are larger inside groups, and hurts if they are not (#372).
+- ``weight=`` in :func:`~nx_backbone.sparsify`: rank each node's edges by their weight, or by the
+  score of any other function, instead of one of the five built-in scores (#386).
+- ``weight_exponent=`` in :func:`~nx_backbone.s_core_backbone`: cores in which the number of edges
+  counts as well as their weight (Opsahl et al., 2010), so that one very heavy edge does not
+  make a core of its own (#371).
+- ``statistic="closure"`` in :func:`~nx_backbone.transitivity_filter`: keep the nodes whose
+  partners also meet each other elsewhere (Opsahl, 2013), instead of those who meet the same
+  partners repeatedly (#355).
+- :func:`~nx_backbone.transitivity_filter` (Ramirez et al., 2026), a backbone of a two-mode
+  network that is not a projection. It keeps the nodes of one kind whose neighbors have more
+  in common than chance explains, together with their edges (#355).
+- :func:`~nx_backbone.hierarchical_backbone` (Jo et al., 2020), which finds a hierarchy among
+  the nodes of one kind in a two-mode network: directed edges from general to specific nodes
+  (#355).
+- A fifteenth example network, ``karate_club``: the 34 members of Zachary's (1977) karate club,
+  with the weights of NetworkX. It is small enough to compare methods with and without weights.
+- A fourteenth example network, ``southern_women``: the 18 women and 14 social events of Davis
+  et al. (1941), as in NetworkX. The :doc:`benchmarks <user_guide/network_benchmark>` and
+  :doc:`drawings <user_guide/network_drawings>` include it.
+
+Changed
+~~~~~~~
 
 **Changes that can affect existing code**
 
@@ -91,98 +199,11 @@ Unreleased
   :func:`~nx_backbone.spans_from_events` replaces attributes called ``start`` or ``end``
   (#442); and if :func:`~nx_backbone.to_graph` ignores ``nodelist=`` for a list of edges (#445).
 
-**New**
-
-- :func:`~nx_backbone.coarsen_graph` makes a smaller network by merging groups of nodes: a node
-  attribute, communities, or any other grouping. The weight between two groups is the sum of the
-  weights between their nodes. :func:`~nx_backbone.uncoarsen` gives results for the groups back
-  to the original nodes (#462).
-- :func:`~nx_backbone.coarsening_quality` measures what a coarse network has lost: weight inside
-  groups, how well the groups predict single weights, and the change of the smallest eigenvalues
-  (#464).
-- ``references.bib`` in the repository has every paper behind the package, checked against
-  OpenAlex, Semantic Scholar and Crossref. It replaces the list in the README, which now says how
-  to cite the package. :func:`~nx_backbone.describe_backbone` gives 22 more DOIs, and the year
-  of Neal & Neal (2024) is corrected; it was 2023 (#370).
-- :func:`~nx_backbone.describe_backbone` cites the package with the year 2026, as the README
-  does, instead of "n.d."
-- ``sides=`` in :func:`~nx_backbone.marginal_likelihood_filter`,
-  :func:`~nx_backbone.noise_corrected_filter`, :func:`~nx_backbone.ecm_filter` and
-  :func:`~nx_backbone.covariate_filter`, for undirected graphs with two kinds of
-  nodes: the null joins only nodes of different kinds.
-  :ref:`two-mode-without-projection` explains how to keep both kinds of nodes (#355, #360).
-- ``only=`` in :func:`~nx_backbone.strongest_n_ties`, :func:`~nx_backbone.disparity_filter` and
-  :func:`~nx_backbone.node_degree_filter`: in a network with two kinds of nodes, the rule then
-  applies to one kind, as in "the three main editors of each article" (#360).
-- ``sides=`` in :func:`~nx_backbone.modularity_backbone`, for undirected graphs with two kinds
-  of nodes: the modularity of Barber (2007), which expects edges only between the kinds
-  (#360).
-- ``sides=`` in :func:`~nx_backbone.jaccard_backbone`, the other eight scores that count
-  shared neighbors, and :func:`~nx_backbone.lspar`: in a network with two kinds of nodes, each
-  end of an edge is compared with the other neighbors of the other end (Zhang et al., 2008).
-  :ref:`two-mode-neighbor-scores` has an example (#355).
-- ``weight=`` in :func:`~nx_backbone.dice_backbone` and :func:`~nx_backbone.cosine_backbone`:
-  compare the weights to the neighbors, not only the neighbors (after Opsahl & Panzarasa,
-  2009). It helps if the weights are larger inside groups, and hurts if they are not (#372).
-- ``weight=`` in :func:`~nx_backbone.sparsify`: rank each node's edges by their weight, or by the
-  score of any other function, instead of one of the five built-in scores (#386).
-- ``weight_exponent=`` in :func:`~nx_backbone.s_core_backbone`: cores in which the number of edges
-  counts as well as their weight (Opsahl et al., 2010), so that one very heavy edge does not
-  make a core of its own (#371).
-- ``statistic="closure"`` in :func:`~nx_backbone.transitivity_filter`: keep the nodes whose
-  partners also meet each other elsewhere (Opsahl, 2013), instead of those who meet the same
-  partners repeatedly (#355).
-- :func:`~nx_backbone.transitivity_filter` (Ramirez et al., 2026), a backbone of a two-mode
-  network that is not a projection. It keeps the nodes of one kind whose neighbors have more
-  in common than chance explains, together with their edges (#355).
-- :func:`~nx_backbone.hierarchical_backbone` (Jo et al., 2020), which finds a hierarchy among
-  the nodes of one kind in a two-mode network: directed edges from general to specific nodes
-  (#355).
-- A fifteenth example network, ``karate_club``: the 34 members of Zachary's (1977) karate club,
-  with the weights of NetworkX. It is small enough to compare methods with and without weights.
-- A fourteenth example network, ``southern_women``: the 18 women and 14 social events of Davis
-  et al. (1941), as in NetworkX. The :doc:`benchmarks <user_guide/network_benchmark>` and
-  :doc:`drawings <user_guide/network_drawings>` include it.
-
-**Fixed: wrong results**
-
-- :func:`~nx_backbone.fraction_filter` with ``ascending=False`` kept the wrong edges for
-  scores stored as text, and failed for unsigned integers such as ``numpy.uint8`` (#399).
-- :func:`~nx_backbone.multigraph_to_weighted` with ``aggregate="max"`` or ``"min"`` compared
-  weights stored as text letter by letter (#401). If some weights of a temporal network were
-  text, the scores counted every weight as 1; now only the text does (#412).
-- With ``weight="edge_count"``, :func:`~nx_backbone.flatten_temporal` and the scores for
-  temporal networks gave a wrong ``n_obs`` and lost the weight (#402).
-- :func:`~nx_backbone.h_backbone` dropped edges whose weight was below the h-strength only by
-  rounding (#396).
-- :func:`~nx_backbone.describe_backbone` made wrong statements about
-  :func:`~nx_backbone.hyper_projection`, :func:`~nx_backbone.weight_trend` and
-  :func:`~nx_backbone.kalman_backbone` (#420). For a function with an option called
-  ``method``, pass a ``functools.partial`` (#416).
-
-**Fixed: crashes and errors**
-
-- :func:`~nx_backbone.polya_filter` needs little memory for very large weights (#405), and
-  :func:`~nx_backbone.local_mdl_hypergraph_backbone` optimizes each neighborhood once: 0.26
-  instead of 4.9 seconds in one example (#407).
-- Weights near the limits of floating-point numbers give an error that says what to do (#415).
-- :func:`~nx_backbone.ricci_curvature_backbone` accepts weights stored as text (#394),
-  :func:`~nx_backbone.convert_temporal` accepts ``time=None`` and ``start=None`` (#404), and
-  :func:`~nx_backbone.spans_from_snapshots` accepts steps such as 0.1 (#403).
-- :func:`~nx_backbone.write_hif` leaves no half-written file after an error (#408).
-- There is no false warning about counts for amounts such as 1234567.89 with ``unit=0.01``
-  (#410).
-- The errors for a wrong ``method`` or option of the ``backbone_from_*`` functions name the
-  function that you called (#414).
-- :func:`~nx_backbone.save_graph_comparison` works for axes in a subfigure, and
-  :func:`~nx_backbone.transform_weights` accepts ``Decimal`` weights.
-  :func:`~nx_backbone.covariate_filter` sets its graph attributes for a network without edges
-  too, and :func:`~nx_backbone.fastball` says that it needs a dense array (#445).
-- Clear messages for spans without an end and ``freq=``, and for the options ``n_init`` and
-  ``params={"a": ...}`` of :func:`~nx_backbone.edge_persistence_hmm` (#444).
-
 **Documentation**
 
+- This page includes the roadmap, and sorts the changes as `Keep a Changelog
+  <https://keepachangelog.com/en/1.1.0/>`_ recommends. The old address of the roadmap
+  leads here.
 - The lines that spell the name in the logo are wider and have more contrast.
 - The user guide, the tutorials, the concepts page and the entry pages are written for advanced
   undergraduates and master's students. They start from a concrete case, work the central
@@ -217,15 +238,72 @@ Unreleased
   :func:`~nx_backbone.sparsify`, :func:`~nx_backbone.edge_persistence_hmm` and
   :func:`~nx_backbone.spanner_backbone` say more about edge order, uneven times and size (#446).
 
-Version 1.0.0 (2026-12-28)
---------------------------
+Fixed
+~~~~~
+
+**Wrong results**
+
+- :func:`~nx_backbone.fraction_filter` with ``ascending=False`` kept the wrong edges for
+  scores stored as text, and failed for unsigned integers such as ``numpy.uint8`` (#399).
+- :func:`~nx_backbone.multigraph_to_weighted` with ``aggregate="max"`` or ``"min"`` compared
+  weights stored as text letter by letter (#401). If some weights of a temporal network were
+  text, the scores counted every weight as 1; now only the text does (#412).
+- With ``weight="edge_count"``, :func:`~nx_backbone.flatten_temporal` and the scores for
+  temporal networks gave a wrong ``n_obs`` and lost the weight (#402).
+- :func:`~nx_backbone.h_backbone` dropped edges whose weight was below the h-strength only by
+  rounding (#396).
+- :func:`~nx_backbone.describe_backbone` made wrong statements about
+  :func:`~nx_backbone.hyper_projection`, :func:`~nx_backbone.weight_trend` and
+  :func:`~nx_backbone.kalman_backbone` (#420). For a function with an option called
+  ``method``, pass a ``functools.partial`` (#416).
+
+**Crashes and errors**
+
+- :func:`~nx_backbone.polya_filter` needs little memory for very large weights (#405), and
+  :func:`~nx_backbone.local_mdl_hypergraph_backbone` optimizes each neighborhood once: 0.26
+  instead of 4.9 seconds in one example (#407).
+- Weights near the limits of floating-point numbers give an error that says what to do (#415).
+- :func:`~nx_backbone.ricci_curvature_backbone` accepts weights stored as text (#394),
+  :func:`~nx_backbone.convert_temporal` accepts ``time=None`` and ``start=None`` (#404), and
+  :func:`~nx_backbone.spans_from_snapshots` accepts steps such as 0.1 (#403).
+- :func:`~nx_backbone.write_hif` leaves no half-written file after an error (#408).
+- There is no false warning about counts for amounts such as 1234567.89 with ``unit=0.01``
+  (#410).
+- The errors for a wrong ``method`` or option of the ``backbone_from_*`` functions name the
+  function that you called (#414).
+- :func:`~nx_backbone.save_graph_comparison` works for axes in a subfigure, and
+  :func:`~nx_backbone.transform_weights` accepts ``Decimal`` weights.
+  :func:`~nx_backbone.covariate_filter` sets its graph attributes for a network without edges
+  too, and :func:`~nx_backbone.fastball` says that it needs a dense array (#445).
+- Clear messages for spans without an end and ``freq=``, and for the options ``n_init`` and
+  ``params={"a": ...}`` of :func:`~nx_backbone.edge_persistence_hmm` (#444).
+
+.. _version-1-0-0-2026-12-28:
+
+1.0.0 - 2026-12-28
+------------------
+
+`Every commit since 0.6.0 <https://github.com/brianckeegan/nx-backbone/compare/v0.6.0...v1.0.0>`__
 
 From this version on, function names and arguments stay until 2.0; :ref:`compatibility` says
 what can still change. No function or argument was removed or renamed since 0.6.0.
 
 The other changes are corrections from a review of the whole package, and documentation. For
-ordinary weights and options, most results stay the same; the first six entries say where
-they do not.
+ordinary weights and options, most results stay the same; the first six entries under
+*Changed* say where they do not.
+
+Added
+~~~~~
+
+- :func:`~nx_backbone.to_graph`, the ``backbone_from_*`` functions for weighted and
+  unweighted networks, and :func:`~nx_backbone.backbone` accept a list of ``(source,
+  target, weight)`` tuples (#337).
+- ``pvalue_method="exact"`` in :func:`~nx_backbone.statistically_validated_cores` uses the
+  exact test instead of the binomial approximation (#342). It can find groups that the
+  approximation misses, and is slower. The default is unchanged.
+
+Changed
+~~~~~~~
 
 **Changes that can affect existing code**
 
@@ -271,53 +349,6 @@ they do not.
   effect on the null models (#294), and :func:`~nx_backbone.fastball` reads entries other
   than 0 and 1 as 0 or 1 (#301).
 
-**New**
-
-- :func:`~nx_backbone.to_graph`, the ``backbone_from_*`` functions for weighted and
-  unweighted networks, and :func:`~nx_backbone.backbone` accept a list of ``(source,
-  target, weight)`` tuples (#337).
-- ``pvalue_method="exact"`` in :func:`~nx_backbone.statistically_validated_cores` uses the
-  exact test instead of the binomial approximation (#342). It can find groups that the
-  approximation misses, and is slower. The default is unchanged.
-
-**Fixed: wrong results**
-
-- :func:`~nx_backbone.ricci_curvature_backbone` could return impossible scores for whole
-  weights in the millions (#280).
-- :func:`~nx_backbone.strongest_n_ties`, :func:`~nx_backbone.global_sparsification` and
-  :func:`~nx_backbone.primary_linkage_analysis` compared weights stored as text letter by
-  letter, so that ``"2"`` beat ``"10"`` (#281).
-- :func:`~nx_backbone.doubly_stochastic_filter` and
-  :func:`~nx_backbone.triangulated_maximally_filtered_graph` were wrong for weights near
-  the largest float. They and three other functions now handle very large and very small
-  weights (#309).
-- :func:`~nx_backbone.fraction_filter` could keep an edge whose score was a 32-bit ``NaN``
-  (#288).
-- With ``missing_as_zero=True``, four filters returned no pairs for a network without
-  edges, and :func:`~nx_backbone.fixedfill`, :func:`~nx_backbone.fixedrow` and
-  :func:`~nx_backbone.fixedcol` returned none for data without artifacts. Every pair now
-  gets the p-value 1 (#299, #300).
-- :func:`~nx_backbone.describe_backbone` made wrong statements about
-  :func:`~nx_backbone.statistically_validated_cores`,
-  :func:`~nx_backbone.kalman_backbone` and :func:`~nx_backbone.sdsm` (#306).
-
-**Fixed: crashes and errors**
-
-- :func:`~nx_backbone.polya_filter` failed for a small ``a`` and for very unequal weights
-  (#284), :func:`~nx_backbone.gloss_filter` ran out of memory for a few very different
-  whole weights (#285), and the validated hypergraphs failed for groups of about 1,000
-  members (#286).
-- Eight methods accept ``Decimal`` weights, which used to give a ``TypeError`` (#310).
-  :func:`~nx_backbone.global_threshold_filter`,
-  :func:`~nx_backbone.maximum_spanning_tree_backbone` and
-  :func:`~nx_backbone.modularity_backbone` accept numbers stored as text (#341).
-- The temporal scores ignore weights that they do not use, also if they are text (#304).
-- :func:`~nx_backbone.backbone_from_weighted` passes on ``backend=`` (#295).
-- :func:`~nx_backbone.edge_persistence_hmm` accepts NumPy integers (#296), and
-  :func:`~nx_backbone.read_hif` any mapping (#302).
-- Whole weights beyond the range of a float give an error that names the edge (#303).
-- Building the package from source needs setuptools 77 or later (#305).
-
 **Documentation**
 
 - Statements in seven docstrings were corrected (#308), and the complexity of each
@@ -360,11 +391,70 @@ they do not.
   bursts in the counts, ``covariate_filter(G, {})`` keeps neither the noise nor the
   planted edges.
 
-Version 0.6.0 (2026-12-28)
---------------------------
+Fixed
+~~~~~
+
+**Wrong results**
+
+- :func:`~nx_backbone.ricci_curvature_backbone` could return impossible scores for whole
+  weights in the millions (#280).
+- :func:`~nx_backbone.strongest_n_ties`, :func:`~nx_backbone.global_sparsification` and
+  :func:`~nx_backbone.primary_linkage_analysis` compared weights stored as text letter by
+  letter, so that ``"2"`` beat ``"10"`` (#281).
+- :func:`~nx_backbone.doubly_stochastic_filter` and
+  :func:`~nx_backbone.triangulated_maximally_filtered_graph` were wrong for weights near
+  the largest float. They and three other functions now handle very large and very small
+  weights (#309).
+- :func:`~nx_backbone.fraction_filter` could keep an edge whose score was a 32-bit ``NaN``
+  (#288).
+- With ``missing_as_zero=True``, four filters returned no pairs for a network without
+  edges, and :func:`~nx_backbone.fixedfill`, :func:`~nx_backbone.fixedrow` and
+  :func:`~nx_backbone.fixedcol` returned none for data without artifacts. Every pair now
+  gets the p-value 1 (#299, #300).
+- :func:`~nx_backbone.describe_backbone` made wrong statements about
+  :func:`~nx_backbone.statistically_validated_cores`,
+  :func:`~nx_backbone.kalman_backbone` and :func:`~nx_backbone.sdsm` (#306).
+
+**Crashes and errors**
+
+- :func:`~nx_backbone.polya_filter` failed for a small ``a`` and for very unequal weights
+  (#284), :func:`~nx_backbone.gloss_filter` ran out of memory for a few very different
+  whole weights (#285), and the validated hypergraphs failed for groups of about 1,000
+  members (#286).
+- Eight methods accept ``Decimal`` weights, which used to give a ``TypeError`` (#310).
+  :func:`~nx_backbone.global_threshold_filter`,
+  :func:`~nx_backbone.maximum_spanning_tree_backbone` and
+  :func:`~nx_backbone.modularity_backbone` accept numbers stored as text (#341).
+- The temporal scores ignore weights that they do not use, also if they are text (#304).
+- :func:`~nx_backbone.backbone_from_weighted` passes on ``backend=`` (#295).
+- :func:`~nx_backbone.edge_persistence_hmm` accepts NumPy integers (#296), and
+  :func:`~nx_backbone.read_hif` any mapping (#302).
+- Whole weights beyond the range of a float give an error that names the edge (#303).
+- Building the package from source needs setuptools 77 or later (#305).
+
+.. _version-0-6-0-2026-12-28:
+
+0.6.0 - 2026-12-28
+------------------
+
+`Every commit since 0.5.0 <https://github.com/brianckeegan/nx-backbone/compare/v0.5.0...v0.6.0>`__
 
 Example networks with recent data, a first one with the time of each event, and eight
 methods that are at least 5 times as fast on large networks. There was no version 0.5.1.
+
+Added
+~~~~~
+
+- The new function :func:`~nx_backbone.load_events` gives the date of each edit in
+  ``wikipedia_editors``, for the temporal functions (#276). The :ref:`temporal guide
+  <temporal-wikipedia>` finds the articles that share editors year after year.
+- The new example network ``shakespeare_sonnets`` has the similarity of each pair of
+  Shakespeare's 154 sonnets, from text embeddings (#272). It is the only one in which
+  every pair of nodes is linked, and the first with more than 10,000 edges.
+- ``nx_backbone.__version__`` gives the installed version (#248).
+
+Changed
+~~~~~~~
 
 **Changes that can affect existing code**
 
@@ -428,16 +518,6 @@ These have the same names, but other data:
   expect slightly different results. To keep the old network, stay on version 0.5.0 or
   read it from https://networks.skewed.de/net/pypsa_eur_grid.
 
-**New**
-
-- The new function :func:`~nx_backbone.load_events` gives the date of each edit in
-  ``wikipedia_editors``, for the temporal functions (#276). The :ref:`temporal guide
-  <temporal-wikipedia>` finds the articles that share editors year after year.
-- The new example network ``shakespeare_sonnets`` has the similarity of each pair of
-  Shakespeare's 154 sonnets, from text embeddings (#272). It is the only one in which
-  every pair of nodes is linked, and the first with more than 10,000 edges.
-- ``nx_backbone.__version__`` gives the installed version (#248).
-
 **Faster**
 
 - :func:`~nx_backbone.doubly_stochastic_filter` works on the edges instead of a full
@@ -462,79 +542,20 @@ These have the same names, but other data:
 - :func:`~nx_backbone.marginal_likelihood_filter` computes all p-values together, about 15
   times as fast, with the same results (#258).
 
-Version 0.5.0 (2026-12-27)
---------------------------
+.. _version-0-5-0-2026-12-27:
+
+0.5.0 - 2026-12-27
+------------------
+
+`Every commit since 0.4.0 <https://github.com/brianckeegan/nx-backbone/compare/v0.4.0...v0.5.0>`__
 
 New methods for questions that the package could not answer before, checks of a
 backbone, and one way for all functions to treat names, weights and seeds. Each
 function's documentation gives the reference, what we measured, and when not to use it;
 :doc:`user_guide/choosing_method` says which method to try first.
 
-**Changes that can affect existing code**
-
-Version 0.4.0 gave no warning of the new errors. Calls that none of these points describe
-give the same results as before.
-
-- NumPy (2.2 or later) and SciPy (1.15 or later) are now required, and installed with
-  the package (#239). They were optional, and many functions failed without them.
-  *What to do:* usually nothing; ``pip install "nx-backbone[full]"`` still works. An
-  environment that pins older versions of them has to move to newer ones.
-- :func:`~nx_backbone.threshold_filter`, :func:`~nx_backbone.fraction_filter`
-  and :func:`~nx_backbone.boolean_filter` raise
-  :class:`~networkx.NetworkXError` if the graph has edges (or nodes, with
-  ``filter_on="nodes"``) and none of them has the score. A misspelled name
-  returned an empty backbone before (#202). *What to do:* use one of the names
-  that the message lists.
-- Seven functions raise :class:`~networkx.NetworkXError` if an edge has no
-  weight, as the other weighted methods do (#202): ``global_threshold_filter``,
-  ``strongest_n_ties``, ``global_sparsification`` and
-  ``primary_linkage_analysis``, which counted it as 0, and
-  ``maximum_spanning_tree_backbone``, ``modularity_backbone`` and
-  ``edge_betweenness_filter``, which counted it as 1. *What to do:* pass the
-  name of your weight attribute as ``weight``. For an unweighted graph, pass
-  ``weight=None``, or set the weights with
-  ``nx.set_edge_attributes(G, 1, "weight")``. If only some weights are missing,
-  that call would overwrite the others; to get the results of version 0.4, use
-  ``for *_, d in G.edges(data=True): d.setdefault("weight", 0)`` (or 1).
-- :func:`~nx_backbone.weight_fraction` and :func:`~nx_backbone.ks_weight` raise
-  :class:`~networkx.NetworkXError` too if an edge has no weight, which they
-  counted as 0 (#202). So does :func:`~nx_backbone.compare_backbones` with its
-  default measures. *What to do:* pass the name of your weight attribute, or
-  ``weight=None`` for an unweighted graph, which now counts every edge as 1.
-- Impossible values raise a :class:`ValueError` instead of giving an empty,
-  complete or unconverged result (#202): ``alpha`` outside [0, 1] or NaN,
-  ``max_iter`` below 1, a negative or NaN ``tol``, and a negative exponent ``s``
-  in ``lspar``, ``local_degree`` and ``sparsify(filter="degree")``. *What to
-  do:* correct the value. If you passed an ``alpha`` above 1 to ``fixedfill``,
-  ``fixedrow``, ``fixedcol`` or ``backbone_from_projection`` to get every pair
-  with its p-value, pass ``alpha=None``, which gives the same result and also
-  works in version 0.4.
-- Parameters without effect give a :class:`DeprecationWarning` when they are
-  set (#202): ``alpha`` in ``sdsm`` and ``fdsm``, ``weight`` in ``sdsm``,
-  ``max_iter`` and ``tol`` in ``ycn_projection`` and ``bipartite_projection``,
-  and ``projection_max_iter`` and ``projection_tol`` in the projection models
-  and ``backbone_from_projection``. *What to do:* leave them out. To cut the
-  scores of ``sdsm`` or ``fdsm``, use ``threshold_filter`` or
-  ``backbone_from_projection``, whose ``alpha`` does have an effect.
-
-**Smaller changes in behavior**
-
-- ``None`` and ``"none"`` both mean no correction wherever there is an ``mtc``,
-  and as the ``method`` of :func:`~nx_backbone.adjust_pvalues` (#202). ``None``
-  raised ``AttributeError`` in some functions.
-- The statistical methods and ``glab_filter`` raise
-  :class:`~networkx.NetworkXError` for a weight that is not a number, as the
-  other methods do (#202). It is also a ``TypeError``, which they raised before.
-- :func:`~nx_backbone.to_graph`, and every function that takes a matrix,
-  accept a matrix whose two halves differ only by floating-point rounding, and
-  average them (#237). Correlation matrices from ``numpy.corrcoef`` were refused
-  as "not symmetric".
-- :func:`~nx_backbone.backbone_from_projection` with ``alpha=None`` and a
-  correction raises a ``ValueError`` that says why (#202).
-- The short names ``disparity``, ``mlf`` and ``lans`` are now the same functions
-  as ``disparity_filter``, ``marginal_likelihood_filter`` and ``lans_filter``,
-  as ``svh`` and ``svc`` already were, so ``help()`` shows their parameters
-  (#202).
+Added
+~~~~~
 
 **New tests of significance**
 
@@ -616,6 +637,68 @@ give the same results as before.
   each network stays in one piece as a method gets stricter (#244).
 - The test suite runs every scoring function on these networks too (#243).
 
+Changed
+~~~~~~~
+
+**Changes that can affect existing code**
+
+Version 0.4.0 gave no warning of the new errors. Calls that none of these points describe
+give the same results as before.
+
+- NumPy (2.2 or later) and SciPy (1.15 or later) are now required, and installed with
+  the package (#239). They were optional, and many functions failed without them.
+  *What to do:* usually nothing; ``pip install "nx-backbone[full]"`` still works. An
+  environment that pins older versions of them has to move to newer ones.
+- :func:`~nx_backbone.threshold_filter`, :func:`~nx_backbone.fraction_filter`
+  and :func:`~nx_backbone.boolean_filter` raise
+  :class:`~networkx.NetworkXError` if the graph has edges (or nodes, with
+  ``filter_on="nodes"``) and none of them has the score. A misspelled name
+  returned an empty backbone before (#202). *What to do:* use one of the names
+  that the message lists.
+- Seven functions raise :class:`~networkx.NetworkXError` if an edge has no
+  weight, as the other weighted methods do (#202): ``global_threshold_filter``,
+  ``strongest_n_ties``, ``global_sparsification`` and
+  ``primary_linkage_analysis``, which counted it as 0, and
+  ``maximum_spanning_tree_backbone``, ``modularity_backbone`` and
+  ``edge_betweenness_filter``, which counted it as 1. *What to do:* pass the
+  name of your weight attribute as ``weight``. For an unweighted graph, pass
+  ``weight=None``, or set the weights with
+  ``nx.set_edge_attributes(G, 1, "weight")``. If only some weights are missing,
+  that call would overwrite the others; to get the results of version 0.4, use
+  ``for *_, d in G.edges(data=True): d.setdefault("weight", 0)`` (or 1).
+- :func:`~nx_backbone.weight_fraction` and :func:`~nx_backbone.ks_weight` raise
+  :class:`~networkx.NetworkXError` too if an edge has no weight, which they
+  counted as 0 (#202). So does :func:`~nx_backbone.compare_backbones` with its
+  default measures. *What to do:* pass the name of your weight attribute, or
+  ``weight=None`` for an unweighted graph, which now counts every edge as 1.
+- Impossible values raise a :class:`ValueError` instead of giving an empty,
+  complete or unconverged result (#202): ``alpha`` outside [0, 1] or NaN,
+  ``max_iter`` below 1, a negative or NaN ``tol``, and a negative exponent ``s``
+  in ``lspar``, ``local_degree`` and ``sparsify(filter="degree")``. *What to
+  do:* correct the value. If you passed an ``alpha`` above 1 to ``fixedfill``,
+  ``fixedrow``, ``fixedcol`` or ``backbone_from_projection`` to get every pair
+  with its p-value, pass ``alpha=None``, which gives the same result and also
+  works in version 0.4.
+
+**Smaller changes in behavior**
+
+- ``None`` and ``"none"`` both mean no correction wherever there is an ``mtc``,
+  and as the ``method`` of :func:`~nx_backbone.adjust_pvalues` (#202). ``None``
+  raised ``AttributeError`` in some functions.
+- The statistical methods and ``glab_filter`` raise
+  :class:`~networkx.NetworkXError` for a weight that is not a number, as the
+  other methods do (#202). It is also a ``TypeError``, which they raised before.
+- :func:`~nx_backbone.to_graph`, and every function that takes a matrix,
+  accept a matrix whose two halves differ only by floating-point rounding, and
+  average them (#237). Correlation matrices from ``numpy.corrcoef`` were refused
+  as "not symmetric".
+- :func:`~nx_backbone.backbone_from_projection` with ``alpha=None`` and a
+  correction raises a ``ValueError`` that says why (#202).
+- The short names ``disparity``, ``mlf`` and ``lans`` are now the same functions
+  as ``disparity_filter``, ``marginal_likelihood_filter`` and ``lans_filter``,
+  as ``svh`` and ``svc`` already were, so ``help()`` shows their parameters
+  (#202).
+
 **One way to do things**
 
 - :func:`~nx_backbone.backbone_from_weighted` and :func:`~nx_backbone.backbone` take
@@ -673,18 +756,149 @@ give the same results as before.
   there, so the 0.4.0 release run stopped before building. The build half of
   the workflow now also runs on pull requests that change it or the recipe.
 
-Version 0.4.0 (2026-12-25)
---------------------------
+Deprecated
+~~~~~~~~~~
+
+- Parameters without effect give a :class:`DeprecationWarning` when they are
+  set (#202): ``alpha`` in ``sdsm`` and ``fdsm``, ``weight`` in ``sdsm``,
+  ``max_iter`` and ``tol`` in ``ycn_projection`` and ``bipartite_projection``,
+  and ``projection_max_iter`` and ``projection_tol`` in the projection models
+  and ``backbone_from_projection``. *What to do:* leave them out. To cut the
+  scores of ``sdsm`` or ``fdsm``, use ``threshold_filter`` or
+  ``backbone_from_projection``, whose ``alpha`` does have an effect.
+
+.. _version-0-4-0-2026-12-25:
+
+0.4.0 - 2026-12-25
+------------------
+
+`Every commit since 0.3.0 <https://github.com/brianckeegan/nx-backbone/compare/v0.3.0...v0.4.0>`__
 
 Fixes from a full review of 0.3.0, new temporal features (significance tests,
 latent edge classes, and adapters for three temporal network libraries), Monte
 Carlo resolution diagnostics and splitting refinement for ``fdsm``, a working
 conda workflow, and the second round of documentation (figures on every how-to
 and user guide page and three new narrative tutorials). **Several methods
-return different results or raise where they returned a wrong one**; see the
-next two sections. There is no 0.3.1 release: its changes are part of this one.
+return different results or raise where they returned a wrong one**; see
+*Changed* and *Fixed*. There is no 0.3.1 release: its changes are part of this one.
 
-**Changes in behavior**
+Added
+~~~~~
+
+*Temporal networks*
+
+- New adapters in ``nx_backbone.temporal_io`` convert snapshots, events, and
+  spans to and from three temporal network libraries (#70):
+  :func:`~nx_backbone.from_dynetx` and :func:`~nx_backbone.to_dynetx`
+  (DyNetX 0.3.2), :func:`~nx_backbone.from_teneto` and
+  :func:`~nx_backbone.to_teneto` (teneto 0.5.3), and
+  :func:`~nx_backbone.from_pathpy` and :func:`~nx_backbone.to_pathpy`
+  (pathpy 2.2). Node labels, times, and weights survive a round trip, and so
+  do ends with DyNetX; input a library cannot hold raises an error instead of
+  losing data. The libraries are optional and imported lazily, with extras
+  ``[dynetx]``, ``[teneto]``, and ``[pathpy]``, or all three with
+  ``[temporal-interop]``. The "Interop" workflow tests them in a job of their
+  own. See :ref:`temporal-interop` for versions, limits, and pathpy's AGPL
+  license.
+- Significance tests for two temporal scores, on request (#71). Without
+  ``null=`` nothing changes.
+
+  - ``observation_fraction(T, null="configuration")`` adds ``obs_pvalue``: is
+    an edge observed in more steps than its endpoints' activity explains?
+    Every step is an independent draw from the binary configuration model with
+    that step's degrees, so ``n_obs`` is Poisson-binomial and its tail is
+    exact. The p-value is conditional on the edge being observed at all,
+    because only observed edges are listed: on 10 random networks of 1,000
+    nodes and 250 edges, the unconditional tail with ``mtc="bh"`` keeps more
+    than 90% of the edges, and ``obs_pvalue`` keeps none. Needs numpy.
+  - ``persistence(T, null="permutation")`` adds ``persistence_pvalue``: do an
+    edge's observations cluster in time? An exact one-sided runs test given
+    ``n_obs`` and ``n_eligible``. Works with NetworkX alone.
+
+  Both p-values work with ``threshold_filter(mtc=...)``, and
+  :func:`~nx_backbone.describe_backbone` reports the null model. The
+  docstrings give the assumptions and simulated error rates, including where
+  the tests fail: contacts that last several steps make ``obs_pvalue``
+  anti-conservative, and nodes active in bursts give their edges small
+  ``persistence_pvalue``\ s. See :ref:`temporal-null-tests`.
+- :func:`~nx_backbone.edge_persistence_hmm` has ``n_classes=`` (#112). With
+  more than one class the model is a mixture over the edges: each edge belongs
+  to one latent class, each class has its own switching rates, and the
+  emission rates are shared. Persistent and flickering edges then need not
+  share one chain. Edges get ``hmm_class``, ``hmm_class_posterior`` and
+  ``hmm_max_run`` (their longest decoded active run), and
+  ``H.graph["temporal"]["hmm"]`` the parameters of each class, ``bic``, and
+  the log-likelihood and BIC of the one-class model on the same data.
+
+  In simulations (10 networks per setting, 20 persistent and 20 flickering
+  edges, flicker rate 0.5, 20 steps, 5% misses), 97% of the 20 edges with the
+  longest active run were persistent ones with two classes, against 42% with
+  one. ``hmm_n_active`` does **not** separate the two kinds even with classes
+  (45%). The model-free :func:`~nx_backbone.persistence` score did as well at
+  5% misses (96%), worse at 15% (84% against 93%) and 25% (75% against 84%),
+  and better with 10 steps (87% against 81%). The Notes list the cases in
+  which two classes fail.
+
+  :func:`~nx_backbone.describe_backbone` reports the classes, and now cites
+  Rabiner (1989) for the hidden Markov model.
+
+  The default, ``n_classes=1``, fits the same model as before (its fitted
+  values change through the fix of #163 below). Classes
+  given by an edge attribute were tried and not added: a coarse attribute did
+  not help, and groups known in advance can be fitted separately already.
+
+*Bipartite methods*
+
+- :func:`~nx_backbone.fdsm` reports its Monte Carlo resolution (#76). Each
+  pair also gets ``fdsm_pvalue_se``, the p-value's Monte Carlo standard
+  error, and ``fdsm_pvalue_upper``, a one-sided 95% Clopper-Pearson upper
+  bound on the exact FDSM p-value; the graph records ``fdsm_trials`` and
+  ``fdsm_pvalue_floor``, the smallest possible p-value ``1/(trials + 1)``
+  (``2/(trials + 1)`` with ``signed=True``).
+  :func:`~nx_backbone.backbone_from_projection` and
+  :func:`~nx_backbone.backbone` with ``method="fdsm"``, and
+  :func:`~nx_backbone.threshold_filter` on a scored ``fdsm`` graph, emit a
+  ``RuntimeWarning`` that gives the number of trials needed when the floor
+  makes significance unreachable at ``alpha`` and ``mtc`` (Bonferroni,
+  Holm, BH, Hochberg, BY or none), and stay silent when it is reachable.
+  On the bipartite tutorial's 48-agent planted-block matrix (1,128 pairs),
+  Holm at alpha = 0.05 needs at least 22,560 trials. The ``fdsm`` Notes and
+  the bipartite how-to page explain the trade-off and the trials to use.
+  P-values, kept edges and signs are unchanged.
+- ``fdsm(refine="splitting")`` resolves p-values below the Monte Carlo floor
+  (#77). Every co-occurring pair with at most ``refine_max_count`` (default
+  2) of the ``trials`` samples at or above its observed co-occurrence is
+  re-estimated by adaptive multilevel splitting: ``refine_particles``
+  (default 1,000) particles follow the curveball chain through increasing
+  co-occurrence levels, each holding about ``refine_level_frac`` (default
+  0.1) of them, moving by curveball trades conditioned on the level, with a
+  standard error from the particles' genealogy. The probability of the next
+  level is averaged over one trade of every particle, so levels far rarer
+  than one in ``refine_particles`` are reached too (#152): on 40 agents of
+  degree 3, two of them with the same three artifacts, the exact p-value is
+  1.2e-10 and eight seeds give 5.5e-11 to 2.0e-10. Refined pairs get
+  ``fdsm_refined=True``, the estimate as ``fdsm_pvalue``, and its standard
+  error and a one-sided 95% upper bound as ``fdsm_pvalue_se`` and
+  ``fdsm_pvalue_upper``; the graph records ``fdsm_refine`` and
+  ``fdsm_refined_pairs`` instead of ``fdsm_pvalue_floor``, and the floor
+  warning does not fire. A pair that no particle could reach (possible with
+  very few particles) keeps its Monte Carlo p-value with
+  ``fdsm_refined=False``; the graph then keeps its floor, and a
+  ``RuntimeWarning`` counts such pairs (#152). On seven small matrices with
+  exact p-values from 7e-3 to 1e-9 (100 runs each), the mean estimate was
+  within -1% to +3% of the exact p-value, the relative standard error 0.07 to
+  0.19, the upper bound covered the exact p-value in 89% to 97% of runs, and
+  no run was unresolved. On the
+  bipartite tutorial's planted-block matrix (640 trials), the 28 pairs of
+  the planted block are refined from the floor 1.6e-3 to p-values between
+  8e-13 and 2e-4, and Holm at alpha = 0.05 keeps 27 of them instead of
+  none.
+  ``refine`` needs ``signed=False``; without it, results are unchanged.
+
+Changed
+~~~~~~~
+
+**Changes that can affect existing code**
 
 - ``ecm_filter`` raises :class:`~networkx.ExceededMaxIterations` when its fit
   does not reproduce the degrees and strengths to within ``tol``, instead of
@@ -734,7 +948,159 @@ next two sections. There is no 0.3.1 release: its changes are part of this one.
   no correction repairs that. Use :func:`~nx_backbone.backbone_stability` to
   follow LANS over time.
 
-**Changes in results (bug fixes)**
+**Other changes**
+
+*Documentation*
+
+- :doc:`tutorials/bipartite_backbone` said that ``sdsm`` approximates its
+  tail by a normal distribution; it is exact by default. The complexity notes
+  give the right block size (2^20 agent pairs, not 2^22), and
+  :func:`~nx_backbone.backbone` says that the weighted and unweighted methods
+  read a ``DataFrame`` as an edge list only. The BiCM convergence warning now
+  points at the caller's line (#152).
+- One way to put light and dark figures on every kind of docs page (#126).
+  The executed tutorials use a shared figure helper
+  (``docs/_figures/tutorial.py``) that links the two image files lazily,
+  with computed alt text and captions and a gallery thumbnail; all eight
+  tutorials now use it instead of four different mechanisms, with no change
+  to their narrative. Plain reST pages get build-time figures from a registry
+  with one module per page (``docs/_figures/pages/``) and the new
+  ``page-figure`` directive, which can also reuse a method-gallery figure;
+  the first one is on :doc:`user_guide/workflow`. A new test requires a
+  figure on every how-to and user-guide page, with the pages still to do
+  listed explicitly. :ref:`contributing` explains how to write figures.
+- Figures on six how-to tutorials (#121): the disparity p-value distribution
+  and the eight statistical backbones' sizes
+  (:doc:`tutorials/statistical_backbone`), the structural backbones' edges,
+  nodes and connectivity (:doc:`tutorials/structural_methods`), proximity
+  scores against endpoint degrees (:doc:`tutorials/proximity_scoring`), edges
+  kept as ``s`` varies (:doc:`tutorials/unweighted_sparsification`), an
+  agreement matrix and the consensus backbone
+  (:doc:`tutorials/comparing_methods`), and the benchmark table as a chart
+  (:doc:`tutorials/les_miserables_benchmark`). The statistical, comparing and
+  benchmark pages now link their narrative tutorials, and the comparing page
+  shows how to measure two backbones' agreement.
+- A narrative tutorial on comparing, validating, and reporting backbones
+  (#123): what :func:`~nx_backbone.compare_backbones` measures and why
+  agreement between methods is not correctness; precision and recall
+  against a planted ground truth; robustness to alpha, the correction and
+  input order; consensus and vote counts; the Les Misérables benchmark
+  explained; and a methods-section checklist built around
+  :func:`~nx_backbone.describe_backbone`.
+- Every user guide page now has a figure, drawn at build time in light and
+  dark (#122): the method decision diagram on :doc:`user_guide/choosing_method`,
+  out- and in-tests on :doc:`user_guide/directed_graphs`, weight shares and
+  backbone sizes under transforms and ``unit=`` on
+  :doc:`user_guide/weight_transforms`, the three temporal forms and binning on
+  :doc:`user_guide/temporal`, every evaluation measure on one backbone on
+  :doc:`user_guide/evaluation`, what the cost classes predict on
+  :doc:`user_guide/complexity`, and the measured nx-parallel speed-ups (read
+  from the page's table) on :doc:`user_guide/backends`. The figures check the
+  pages' numbers and claims as they are drawn. :doc:`user_guide/directed_graphs`
+  now lists all eight statistical and six structural methods that accept
+  directed graphs, and says which test both endpoints;
+  :doc:`user_guide/backends` gives the date of its timings.
+- Figures on five how-to tutorials (#121): the Davis incidence matrix
+  beside its projection (:doc:`tutorials/bipartite_backbone`), hyperedges and
+  their MDL backbones beside the pairwise projection
+  (:doc:`tutorials/hypergraph_backbone`), edge activity over the time steps
+  with observation fraction and persistence
+  (:doc:`tutorials/temporal_backbones`), edges kept against alpha for each
+  multiple-testing correction and the consensus vote counts
+  (:doc:`tutorials/validating_backbones`), and an overview of one backbone
+  per API module (:doc:`tutorials/graph_gallery`), plus method-gallery
+  figures where they fit. The temporal and validating pages now link their
+  narrative tutorials.
+- A narrative tutorial, :ref:`tutorial-weight-meaning` (#125): telling counts,
+  strengths and distances apart and which methods assume which; how the
+  metric backbone, the disparity filter and LANS move under power transforms
+  of the weights; ``unit=`` for weights recorded in hours or minutes; when the
+  disparity filter's uniform null is wrong; and checking a test's calibration
+  on data with no structure, with the 0.3.0 noise-corrected and SDSM fixes as
+  examples. Six figures.
+- New narrative tutorial, *Directed and signed backbones* (#124): on a
+  seeded directed network with planted asymmetries, what the source and the
+  target tests of ``disparity_filter`` and ``lans_filter`` each see, the
+  upper and lower tails and what "significantly weak" means under a local
+  and a joint null, a signed backbone read edge by edge, and how each scorer
+  signs an edge, with exact ties signed -1 and the signed LANS lower tail.
+  Linked from :doc:`user_guide/directed_graphs`.
+- Corrections (#153): :doc:`user_guide/workflow` lists the scores of
+  ``polya_filter`` and ``gloss_filter``; ``transform_weights`` no longer says
+  that ``polya_filter`` takes ``unit=``; the netbone comparison of
+  ``multiple_linkage_analysis`` cites the right paper; and a marginal
+  likelihood count below 0.5 is said to get an *upper-tail* p-value of 1.
+- Two numbers on the how-to pages were wrong and are fixed (#137):
+  :doc:`tutorials/validating_backbones` said a signed test keeps 106 strong
+  edges where the one-tailed test keeps 126 (it keeps 105; the 106th is the
+  weak edge), and :doc:`user_guide/choosing_method` counted 65 functions,
+  which no longer holds and is no longer stated. The simulated share of
+  ``nc_pvalue < 0.05`` in the Notes of
+  :func:`~nx_backbone.noise_corrected_filter` was computed without
+  self-loops; with them, as in the model, it is 0.336 (was 0.342) and
+  0.050 (was 0.051) on directed graphs, 0.242 and 0.043 (were 0.243 and
+  0.047) on undirected ones, and 0.767 (was 0.790) with the ``"delta"``
+  rule on the sparse graphs (0.080, was 0.081, over all pairs). The
+  library's results do not change.
+- A design note (``docs/design/temporal-feasibility.md``) studies two proposed
+  temporal methods by simulation: wavelet denoising (#74, closed) and a
+  Gamma-Poisson lift filter (#75, kept as an idea).
+- The README links the method gallery instead of a missing image and lists
+  ``edge_persistence_hmm``, which shipped in 0.3.0, instead of calling it
+  planned.
+- :doc:`user_guide/complexity` again matches the docstrings it summarizes, and
+  now lists the hypergraph functions, ``polya_filter``, ``gloss_filter`` and
+  ``transform_weights``; a test compares the two. The examples on
+  :doc:`user_guide/evaluation` and :doc:`tutorials/comparing_methods` wrap
+  ``reachability``, which takes one graph; as written they raised
+  ``TypeError`` (#154).
+
+*Testing*
+
+- A new test, ``tests/test_docs_numbers.py``, recomputes the numbers and
+  comparisons stated in the prose of the how-to and user guide pages
+  (Les Misérables counts, fitted parameters, hypergraph backbones, the
+  doctested pages' summaries, and the method counts on
+  :doc:`user_guide/directed_graphs`) and fails with the page, the text it
+  found and the value the library now gives (#137).
+- The noise-corrected calibration test now simulates the model's null with
+  its self-loops: a unit interaction can join a node to itself, and the
+  margins count those interactions. Dropping them, as before, inflated a
+  busy pair beyond what the margins predict (p = 4e-6 in one of its four
+  graphs); the test now also checks that no edge survives a Bonferroni
+  correction on pure noise (#137).
+- The interop test compares xgi hypergraphs by their members, since from
+  xgi 1.0 a bare ``H.edges.members()`` lists edge IDs (#141). The library
+  reads ``members(dtype=dict)`` and is unaffected.
+
+*Infrastructure*
+
+- The conda workflow works again (#16). The 0.3.0 release run failed before
+  building, because it installed ``conda-verify``, an optional conda-build
+  linter with no build for Python 3.12 or later. ``publish-to-conda.yml`` now
+  installs only ``conda-build`` and ``anaconda-client``, from conda-forge
+  alone with strict channel priority on Miniforge. It no longer installs the
+  package into the environment that runs ``conda-build``; the recipe's own
+  test section runs the test suite against the built package. A manual run
+  takes an optional ``tag`` input that builds, tests and uploads an existing
+  release tag, after checking its setuptools-scm version, so a failed release
+  run can be finished from a fixed workflow (a re-run uses the workflow file
+  as it was at the tag). A manual run without ``tag`` stays a dry run.
+  :ref:`contributing` explains how.
+- The old documentation address, ``/networkx_backbone/``, redirects to the
+  same pages under ``/nx-backbone/`` after the rename in 0.3.0, keeping the
+  query and the anchor (#138).
+- :ref:`contributing` explains the ``v*`` tag rule that the ``github-pages``
+  environment needs so a release run can deploy the docs (#120); without it
+  the 0.3.0 docs deploy was refused and was run by hand.
+- The workflows pin every GitHub Action to a commit, with Dependabot to update
+  the pins, and run with the least permissions they need: the docs build no
+  longer holds the Pages and OIDC permissions that only its deploy job uses,
+  and checkouts do not keep the repository token. A new ``SECURITY.md`` says
+  how to report a vulnerability.
+
+Fixed
+~~~~~
 
 - ``ecm_filter`` converges on graphs with a heavy hub (#135). A node's own
   out- and in-multipliers can have :math:`y_i y_j > 1` at the optimum, since
@@ -921,271 +1287,12 @@ next two sections. There is no 0.3.1 release: its changes are part of this one.
   as UTF-8, as JSON requires, instead of in the platform's default encoding.
   On Windows, labels such as "Müller" in files from other tools were misread.
 
-**New features**
+.. _version-0-3-0-2026-11-02:
 
-*Temporal networks*
+0.3.0 - 2026-11-02
+------------------
 
-- New adapters in ``nx_backbone.temporal_io`` convert snapshots, events, and
-  spans to and from three temporal network libraries (#70):
-  :func:`~nx_backbone.from_dynetx` and :func:`~nx_backbone.to_dynetx`
-  (DyNetX 0.3.2), :func:`~nx_backbone.from_teneto` and
-  :func:`~nx_backbone.to_teneto` (teneto 0.5.3), and
-  :func:`~nx_backbone.from_pathpy` and :func:`~nx_backbone.to_pathpy`
-  (pathpy 2.2). Node labels, times, and weights survive a round trip, and so
-  do ends with DyNetX; input a library cannot hold raises an error instead of
-  losing data. The libraries are optional and imported lazily, with extras
-  ``[dynetx]``, ``[teneto]``, and ``[pathpy]``, or all three with
-  ``[temporal-interop]``. The "Interop" workflow tests them in a job of their
-  own. See :ref:`temporal-interop` for versions, limits, and pathpy's AGPL
-  license.
-- Significance tests for two temporal scores, on request (#71). Without
-  ``null=`` nothing changes.
-
-  - ``observation_fraction(T, null="configuration")`` adds ``obs_pvalue``: is
-    an edge observed in more steps than its endpoints' activity explains?
-    Every step is an independent draw from the binary configuration model with
-    that step's degrees, so ``n_obs`` is Poisson-binomial and its tail is
-    exact. The p-value is conditional on the edge being observed at all,
-    because only observed edges are listed: on 10 random networks of 1,000
-    nodes and 250 edges, the unconditional tail with ``mtc="bh"`` keeps more
-    than 90% of the edges, and ``obs_pvalue`` keeps none. Needs numpy.
-  - ``persistence(T, null="permutation")`` adds ``persistence_pvalue``: do an
-    edge's observations cluster in time? An exact one-sided runs test given
-    ``n_obs`` and ``n_eligible``. Works with NetworkX alone.
-
-  Both p-values work with ``threshold_filter(mtc=...)``, and
-  :func:`~nx_backbone.describe_backbone` reports the null model. The
-  docstrings give the assumptions and simulated error rates, including where
-  the tests fail: contacts that last several steps make ``obs_pvalue``
-  anti-conservative, and nodes active in bursts give their edges small
-  ``persistence_pvalue``\ s. See :ref:`temporal-null-tests`.
-- :func:`~nx_backbone.edge_persistence_hmm` has ``n_classes=`` (#112). With
-  more than one class the model is a mixture over the edges: each edge belongs
-  to one latent class, each class has its own switching rates, and the
-  emission rates are shared. Persistent and flickering edges then need not
-  share one chain. Edges get ``hmm_class``, ``hmm_class_posterior`` and
-  ``hmm_max_run`` (their longest decoded active run), and
-  ``H.graph["temporal"]["hmm"]`` the parameters of each class, ``bic``, and
-  the log-likelihood and BIC of the one-class model on the same data.
-
-  In simulations (10 networks per setting, 20 persistent and 20 flickering
-  edges, flicker rate 0.5, 20 steps, 5% misses), 97% of the 20 edges with the
-  longest active run were persistent ones with two classes, against 42% with
-  one. ``hmm_n_active`` does **not** separate the two kinds even with classes
-  (45%). The model-free :func:`~nx_backbone.persistence` score did as well at
-  5% misses (96%), worse at 15% (84% against 93%) and 25% (75% against 84%),
-  and better with 10 steps (87% against 81%). The Notes list the cases in
-  which two classes fail.
-
-  :func:`~nx_backbone.describe_backbone` reports the classes, and now cites
-  Rabiner (1989) for the hidden Markov model.
-
-  The default, ``n_classes=1``, fits the same model as before (its fitted
-  values change through the fix of #163 below). Classes
-  given by an edge attribute were tried and not added: a coarse attribute did
-  not help, and groups known in advance can be fitted separately already.
-
-*Bipartite methods*
-
-- :func:`~nx_backbone.fdsm` reports its Monte Carlo resolution (#76). Each
-  pair also gets ``fdsm_pvalue_se``, the p-value's Monte Carlo standard
-  error, and ``fdsm_pvalue_upper``, a one-sided 95% Clopper-Pearson upper
-  bound on the exact FDSM p-value; the graph records ``fdsm_trials`` and
-  ``fdsm_pvalue_floor``, the smallest possible p-value ``1/(trials + 1)``
-  (``2/(trials + 1)`` with ``signed=True``).
-  :func:`~nx_backbone.backbone_from_projection` and
-  :func:`~nx_backbone.backbone` with ``method="fdsm"``, and
-  :func:`~nx_backbone.threshold_filter` on a scored ``fdsm`` graph, emit a
-  ``RuntimeWarning`` that gives the number of trials needed when the floor
-  makes significance unreachable at ``alpha`` and ``mtc`` (Bonferroni,
-  Holm, BH, Hochberg, BY or none), and stay silent when it is reachable.
-  On the bipartite tutorial's 48-agent planted-block matrix (1,128 pairs),
-  Holm at alpha = 0.05 needs at least 22,560 trials. The ``fdsm`` Notes and
-  the bipartite how-to page explain the trade-off and the trials to use.
-  P-values, kept edges and signs are unchanged.
-- ``fdsm(refine="splitting")`` resolves p-values below the Monte Carlo floor
-  (#77). Every co-occurring pair with at most ``refine_max_count`` (default
-  2) of the ``trials`` samples at or above its observed co-occurrence is
-  re-estimated by adaptive multilevel splitting: ``refine_particles``
-  (default 1,000) particles follow the curveball chain through increasing
-  co-occurrence levels, each holding about ``refine_level_frac`` (default
-  0.1) of them, moving by curveball trades conditioned on the level, with a
-  standard error from the particles' genealogy. The probability of the next
-  level is averaged over one trade of every particle, so levels far rarer
-  than one in ``refine_particles`` are reached too (#152): on 40 agents of
-  degree 3, two of them with the same three artifacts, the exact p-value is
-  1.2e-10 and eight seeds give 5.5e-11 to 2.0e-10. Refined pairs get
-  ``fdsm_refined=True``, the estimate as ``fdsm_pvalue``, and its standard
-  error and a one-sided 95% upper bound as ``fdsm_pvalue_se`` and
-  ``fdsm_pvalue_upper``; the graph records ``fdsm_refine`` and
-  ``fdsm_refined_pairs`` instead of ``fdsm_pvalue_floor``, and the floor
-  warning does not fire. A pair that no particle could reach (possible with
-  very few particles) keeps its Monte Carlo p-value with
-  ``fdsm_refined=False``; the graph then keeps its floor, and a
-  ``RuntimeWarning`` counts such pairs (#152). On seven small matrices with
-  exact p-values from 7e-3 to 1e-9 (100 runs each), the mean estimate was
-  within -1% to +3% of the exact p-value, the relative standard error 0.07 to
-  0.19, the upper bound covered the exact p-value in 89% to 97% of runs, and
-  no run was unresolved. On the
-  bipartite tutorial's planted-block matrix (640 trials), the 28 pairs of
-  the planted block are refined from the floor 1.6e-3 to p-values between
-  8e-13 and 2e-4, and Holm at alpha = 0.05 keeps 27 of them instead of
-  none.
-  ``refine`` needs ``signed=False``; without it, results are unchanged.
-
-**Other changes**
-
-*Documentation*
-
-- :doc:`tutorials/bipartite_backbone` said that ``sdsm`` approximates its
-  tail by a normal distribution; it is exact by default. The complexity notes
-  give the right block size (2^20 agent pairs, not 2^22), and
-  :func:`~nx_backbone.backbone` says that the weighted and unweighted methods
-  read a ``DataFrame`` as an edge list only. The BiCM convergence warning now
-  points at the caller's line (#152).
-- One way to put light and dark figures on every kind of docs page (#126).
-  The executed tutorials use a shared figure helper
-  (``docs/_figures/tutorial.py``) that links the two image files lazily,
-  with computed alt text and captions and a gallery thumbnail; all eight
-  tutorials now use it instead of four different mechanisms, with no change
-  to their narrative. Plain reST pages get build-time figures from a registry
-  with one module per page (``docs/_figures/pages/``) and the new
-  ``page-figure`` directive, which can also reuse a method-gallery figure;
-  the first one is on :doc:`user_guide/workflow`. A new test requires a
-  figure on every how-to and user-guide page, with the pages still to do
-  listed explicitly. :ref:`contributing` explains how to write figures.
-- Figures on six how-to tutorials (#121): the disparity p-value distribution
-  and the eight statistical backbones' sizes
-  (:doc:`tutorials/statistical_backbone`), the structural backbones' edges,
-  nodes and connectivity (:doc:`tutorials/structural_methods`), proximity
-  scores against endpoint degrees (:doc:`tutorials/proximity_scoring`), edges
-  kept as ``s`` varies (:doc:`tutorials/unweighted_sparsification`), an
-  agreement matrix and the consensus backbone
-  (:doc:`tutorials/comparing_methods`), and the benchmark table as a chart
-  (:doc:`tutorials/les_miserables_benchmark`). The statistical, comparing and
-  benchmark pages now link their narrative tutorials, and the comparing page
-  shows how to measure two backbones' agreement.
-- A narrative tutorial on comparing, validating, and reporting backbones
-  (#123): what :func:`~nx_backbone.compare_backbones` measures and why
-  agreement between methods is not correctness; precision and recall
-  against a planted ground truth; robustness to alpha, the correction and
-  input order; consensus and vote counts; the Les Misérables benchmark
-  explained; and a methods-section checklist built around
-  :func:`~nx_backbone.describe_backbone`.
-- Every user guide page now has a figure, drawn at build time in light and
-  dark (#122): the method decision diagram on :doc:`user_guide/choosing_method`,
-  out- and in-tests on :doc:`user_guide/directed_graphs`, weight shares and
-  backbone sizes under transforms and ``unit=`` on
-  :doc:`user_guide/weight_transforms`, the three temporal forms and binning on
-  :doc:`user_guide/temporal`, every evaluation measure on one backbone on
-  :doc:`user_guide/evaluation`, what the cost classes predict on
-  :doc:`user_guide/complexity`, and the measured nx-parallel speed-ups (read
-  from the page's table) on :doc:`user_guide/backends`. The figures check the
-  pages' numbers and claims as they are drawn. :doc:`user_guide/directed_graphs`
-  now lists all eight statistical and six structural methods that accept
-  directed graphs, and says which test both endpoints;
-  :doc:`user_guide/backends` gives the date of its timings.
-- Figures on five how-to tutorials (#121): the Davis incidence matrix
-  beside its projection (:doc:`tutorials/bipartite_backbone`), hyperedges and
-  their MDL backbones beside the pairwise projection
-  (:doc:`tutorials/hypergraph_backbone`), edge activity over the time steps
-  with observation fraction and persistence
-  (:doc:`tutorials/temporal_backbones`), edges kept against alpha for each
-  multiple-testing correction and the consensus vote counts
-  (:doc:`tutorials/validating_backbones`), and an overview of one backbone
-  per API module (:doc:`tutorials/graph_gallery`), plus method-gallery
-  figures where they fit. The temporal and validating pages now link their
-  narrative tutorials.
-- A narrative tutorial, :ref:`tutorial-weight-meaning` (#125): telling counts,
-  strengths and distances apart and which methods assume which; how the
-  metric backbone, the disparity filter and LANS move under power transforms
-  of the weights; ``unit=`` for weights recorded in hours or minutes; when the
-  disparity filter's uniform null is wrong; and checking a test's calibration
-  on data with no structure, with the 0.3.0 noise-corrected and SDSM fixes as
-  examples. Six figures.
-- New narrative tutorial, *Directed and signed backbones* (#124): on a
-  seeded directed network with planted asymmetries, what the source and the
-  target tests of ``disparity_filter`` and ``lans_filter`` each see, the
-  upper and lower tails and what "significantly weak" means under a local
-  and a joint null, a signed backbone read edge by edge, and how each scorer
-  signs an edge, with exact ties signed -1 and the signed LANS lower tail.
-  Linked from :doc:`user_guide/directed_graphs`.
-- Corrections (#153): :doc:`user_guide/workflow` lists the scores of
-  ``polya_filter`` and ``gloss_filter``; ``transform_weights`` no longer says
-  that ``polya_filter`` takes ``unit=``; the netbone comparison of
-  ``multiple_linkage_analysis`` cites the right paper; and a marginal
-  likelihood count below 0.5 is said to get an *upper-tail* p-value of 1.
-- Two numbers on the how-to pages were wrong and are fixed (#137):
-  :doc:`tutorials/validating_backbones` said a signed test keeps 106 strong
-  edges where the one-tailed test keeps 126 (it keeps 105; the 106th is the
-  weak edge), and :doc:`user_guide/choosing_method` counted 65 functions,
-  which no longer holds and is no longer stated. The simulated share of
-  ``nc_pvalue < 0.05`` in the Notes of
-  :func:`~nx_backbone.noise_corrected_filter` was computed without
-  self-loops; with them, as in the model, it is 0.336 (was 0.342) and
-  0.050 (was 0.051) on directed graphs, 0.242 and 0.043 (were 0.243 and
-  0.047) on undirected ones, and 0.767 (was 0.790) with the ``"delta"``
-  rule on the sparse graphs (0.080, was 0.081, over all pairs). The
-  library's results do not change.
-- A design note (``docs/design/temporal-feasibility.md``) studies two proposed
-  temporal methods by simulation: wavelet denoising (#74, closed) and a
-  Gamma-Poisson lift filter (#75, kept as an idea).
-- The README links the method gallery instead of a missing image and lists
-  ``edge_persistence_hmm``, which shipped in 0.3.0, instead of calling it
-  planned.
-- :doc:`user_guide/complexity` again matches the docstrings it summarizes, and
-  now lists the hypergraph functions, ``polya_filter``, ``gloss_filter`` and
-  ``transform_weights``; a test compares the two. The examples on
-  :doc:`user_guide/evaluation` and :doc:`tutorials/comparing_methods` wrap
-  ``reachability``, which takes one graph; as written they raised
-  ``TypeError`` (#154).
-
-*Testing*
-
-- A new test, ``tests/test_docs_numbers.py``, recomputes the numbers and
-  comparisons stated in the prose of the how-to and user guide pages
-  (Les Misérables counts, fitted parameters, hypergraph backbones, the
-  doctested pages' summaries, and the method counts on
-  :doc:`user_guide/directed_graphs`) and fails with the page, the text it
-  found and the value the library now gives (#137).
-- The noise-corrected calibration test now simulates the model's null with
-  its self-loops: a unit interaction can join a node to itself, and the
-  margins count those interactions. Dropping them, as before, inflated a
-  busy pair beyond what the margins predict (p = 4e-6 in one of its four
-  graphs); the test now also checks that no edge survives a Bonferroni
-  correction on pure noise (#137).
-- The interop test compares xgi hypergraphs by their members, since from
-  xgi 1.0 a bare ``H.edges.members()`` lists edge IDs (#141). The library
-  reads ``members(dtype=dict)`` and is unaffected.
-
-*Infrastructure*
-
-- The conda workflow works again (#16). The 0.3.0 release run failed before
-  building, because it installed ``conda-verify``, an optional conda-build
-  linter with no build for Python 3.12 or later. ``publish-to-conda.yml`` now
-  installs only ``conda-build`` and ``anaconda-client``, from conda-forge
-  alone with strict channel priority on Miniforge. It no longer installs the
-  package into the environment that runs ``conda-build``; the recipe's own
-  test section runs the test suite against the built package. A manual run
-  takes an optional ``tag`` input that builds, tests and uploads an existing
-  release tag, after checking its setuptools-scm version, so a failed release
-  run can be finished from a fixed workflow (a re-run uses the workflow file
-  as it was at the tag). A manual run without ``tag`` stays a dry run.
-  :ref:`contributing` explains how.
-- The old documentation address, ``/networkx_backbone/``, redirects to the
-  same pages under ``/nx-backbone/`` after the rename in 0.3.0, keeping the
-  query and the anchor (#138).
-- :ref:`contributing` explains the ``v*`` tag rule that the ``github-pages``
-  environment needs so a release run can deploy the docs (#120); without it
-  the 0.3.0 docs deploy was refused and was run by hand.
-- The workflows pin every GitHub Action to a commit, with Dependabot to update
-  the pins, and run with the least permissions they need: the docs build no
-  longer holds the Pages and OIDC permissions that only its deploy job uses,
-  and checkouts do not keep the repository token. A new ``SECURITY.md`` says
-  how to report a vulnerability.
-
-Version 0.3.0 (2026-11-02)
---------------------------
+`Every commit since 0.2.0 <https://github.com/brianckeegan/nx-backbone/compare/v0.2.0...v0.3.0>`__
 
 This release adds hypergraph backbones, the remaining Backbone 3.0 features,
 the Pólya and GloSS filters, generalized null models and weight transforms,
@@ -1196,39 +1303,10 @@ NetworkX backends. It also fixes many correctness problems found in a full
 code review that checked every method against its paper, and checks p-values
 and backbones against R ``backbone`` 3.0.4 and netbone, which they now match
 (signed backbones included) except where the documented conventions differ.
-**Several methods now return different results**; see *Changes in results*
-below. Open work is tracked in the :ref:`roadmap` and in GitHub issues.
+**Several methods now return different results**; see *Fixed* below.
 
-**Renamed (breaking)**
-
-- The package is now **nx-backbone**: install it with
-  ``pip install nx-backbone`` and import it as ``import nx_backbone``. The
-  repository moved to `brianckeegan/nx-backbone
-  <https://github.com/brianckeegan/nx-backbone>`_, and the documentation to
-  https://www.brianckeegan.com/nx-backbone/. This is a clean break: there is
-  no ``networkx_backbone`` alias, so ``import networkx_backbone`` fails once
-  the old package is uninstalled. The old ``networkx-backbone`` project on
-  PyPI is not updated.
-- To migrate, replace the distribution and the imports::
-
-      pip uninstall networkx-backbone
-      pip install nx-backbone
-      # then, in your code:
-      #   import networkx_backbone as nb  ->  import nx_backbone as nb
-      #   from networkx_backbone import ...  ->  from nx_backbone import ...
-
-  Function names, arguments and edge attributes are unchanged by the rename.
-  The BibTeX key that :func:`~nx_backbone.describe_backbone` writes is now
-  ``keegan_nx_backbone``.
-
-**Supported versions (breaking)**
-
-- Requires **Python 3.12 or newer** and **NetworkX 3.4 or newer**, matching
-  NetworkX's own support window. The optional dependency minimums now match
-  NetworkX's too: NumPy 2.2, SciPy 1.15, Matplotlib 3.10. A CI job tests
-  these minimums exactly.
-
-**New features**
+Added
+~~~~~
 
 *Statistical and structural methods*
 
@@ -1526,163 +1604,37 @@ below. Open work is tracked in the :ref:`roadmap` and in GitHub issues.
   with ``smoothing=`` (#91).
 - Added ``CITATION.cff``.
 
-**Changes in results (bug fixes)**
+Changed
+~~~~~~~
 
-The Les Misérables counts below are edges kept at the documented threshold.
-Davis counts are significant woman-woman pairs at alpha = 0.05.
+**Renamed (breaking)**
 
-- ``doubly_stochastic_filter``: when Sinkhorn-Knopp does not converge,
-  ``ds_weight`` depended on the orientation in which each edge was stored,
-  and so on node insertion order (by up to 0.86 on Les Misérables). It is now
-  the symmetric scaling :math:`\sqrt{D_{uv} D_{vu}}`, which equals the doubly
-  stochastic limit whenever the iteration converges. On Les Misérables (no
-  convergence) ``ds_keep`` now keeps 187 of 254 edges instead of 220 (#54).
-- ``strongest_n_ties`` keeps ties together: each node selects every edge
-  whose weight is at least its *n*-th largest weight, so a node can select
-  more than *n* edges. Before, ties at the cutoff were broken by adjacency
-  order, so ``G`` and ``G.copy()`` could give different backbones (on Les
-  Misérables at ``n=2`` they differed in 23 edges). The result now depends only
-  on the weights, as for ``lspar``/``local_degree``; on an unweighted graph
-  every edge is kept. Les Misérables: 69 -> 108 edges (``n=1``), 113 -> 146
-  (``n=2``), 146 -> 165 (``n=3``) (#60).
-- ``global_sparsification`` and ``edge_betweenness_filter`` break ties by the
-  sorted string form of an undirected edge's endpoints, so the result no
-  longer depends on how each edge is stored (which follows node insertion
-  order). Edge counts are unchanged; on Les Misérables at ``s=0.5``, 5
-  (global sparsification) and 6 (edge betweenness) of the 127 kept edges
-  swap for other edges tied with them (#60).
-- ``noise_corrected_filter`` now implements the published Bayesian
-  noise-corrected backbone (Coscia & Neffke, 2017). Its scores and standard
-  deviations match the authors' reference code exactly. ``nc_score`` is the
-  transformed lift, in (-1, 1), with new ``nc_sdev`` and ``nc_pvalue``
-  attributes. Keep edges with ``nc_score > 1.64 * nc_sdev`` or
-  ``nc_pvalue < 0.05``; thresholding ``nc_score`` at 2.0 now keeps nothing.
-  The old z-score is available as ``method="zscore"``. Les Misérables: 98 ->
-  195 edges (#9); see the next entry for the p-value.
-- ``noise_corrected_filter``: ``nc_pvalue`` is now, by default, the exact
-  binomial tail :math:`P(X \geq n_{ij})` of the method's null model,
-  :math:`X \sim B(n_{..}, n_{i.} n_{.j} / n_{..}^2)` (the p-value of the
-  paper's footnote 2), computed with the regularized incomplete beta
-  function so that non-integer counts are not rounded. The previous
-  ``nc_pvalue``, the normal tail of ``nc_score / nc_sdev`` (the paper's
-  ``delta`` rule read as a z-test), is ``pvalue_method="delta"``. The
-  ``delta`` rule divides the score by a standard deviation evaluated at the
-  observed weight through a transform that flattens as the lift grows, so
-  the ratio has no bound: on ``gnm_random_graph(30, 40, seed=1)`` with unit
-  weights all 40 edges had p ≈ 1e-65 (median) and 4 are now below 0.05
-  (median 0.12). On simulated graphs from the model's own null (2,000 unit
-  interactions among 50 nodes, 20 seeds), the share of ``nc_pvalue < 0.05``
-  was 0.24 (undirected) and 0.34 (directed) before and is 0.047 and 0.051
-  now. ``nc_score`` and ``nc_sdev`` are unchanged. On a directed graph with
-  integer weights the default p-values equal ``marginal_likelihood_filter``'s;
-  on Les Misérables and the karate club the two keep the same edges.
-  ``kalman_backbone`` now treats the default noise-corrected p-values as
-  discrete (``discrete="raw"`` is needed). Les Misérables: 195 -> 126 edges
-  (``unit=0.1``: 222 -> 215); karate club: 68 -> 39 (#105).
-- ``multiple_linkage_analysis`` now fits each node's sorted weights to ideal
-  dominance distributions by default (``method="dominance"``; Van Nuffel,
-  2007, after Weaver, 1954) and adds ``mla_rank``. The previous LANS
-  threshold is ``method="lans"``. The fit is the
-  coefficient of determination over the zero-padded profile, as restated by
-  Van Nuffel, Derudder & Witlox (2010), whose Table 1 the tests reproduce; a
-  new ``deviation=`` keyword also offers ``"profile"`` (whole-profile squared
-  deviation, the measure used earlier in this development cycle) and
-  ``"weaver"`` (Weaver's variance over the candidate links). Les Misérables:
-  109 -> 205 edges (``"profile"``: 223, ``"weaver"``: 253) (#10).
-- ``sparsify(umst=True)`` now adds the union of all minimum spanning trees
-  (Hamann et al., 2016) instead of one arbitrary spanning forest, so tied
-  scores no longer make the result depend on node order (#32). The union is
-  added whenever ``umst=True``, not only when filtering split a component.
-- ``ecm_filter``: the solver never converged and every p-value was about 0,
-  so every edge was kept (254 of 254). It now fits the ECM by maximum
-  likelihood and uses the correct geometric tail; it keeps 72 edges and warns
-  if the fit does not converge.
-- ``marginal_likelihood_filter``: now uses Dianati's null,
-  :math:`B(T, s_is_j/2T^2)`. The old formula depended on the order nodes were
-  added. Les Misérables: 70 -> 126 edges.
-- ``glab_filter``: now uses per-node shortest-path involvement and
-  :math:`(1-I_{ij})^{(k_i-1)^c}` (Zhang et al., 2014) instead of global edge
-  betweenness. Les Misérables: 5 -> 56 edges.
-- ``disparity_filter``: the p-value is now :math:`(1 - p_{ij})^{k_i - 1}`
-  (Serrano et al., 2009). Versions 0.1.0 and 0.2.0 computed
-  :math:`1 - (k_i - 1)(1 - p_{ij})^{k_i - 2}`, the integrand of the paper's
-  formula in place of its integral, so almost every edge looked significant.
-  Les Misérables: 247 -> 9 edges. On directed graphs it also tests the
-  target's incoming links.
-- ``lans_filter`` on directed graphs also tests the target's incoming links
-  (#11, contributed by @bfs2021 in #34).
-- ``lans_filter(signed=True)``: the lower tail is now ``#{weights < w} / k``,
-  the mirror image of the upper tail ``#{weights > w} / k``, as in R
-  ``backbone`` 3.0.4. It was the empirical CDF ``#{weights <= w} / k``, which
-  counts the link itself and is never below ``1 / k``, so a link could be
-  significantly weak only at a node of degree above 40 (at alpha = 0.05). The
-  two-sided p-values now equal R's. The one-tailed ``lans_pvalue`` is
-  unchanged. Les Misérables signed backbone at alpha = 0.05: 108 positive / 0
-  negative -> 108 positive / 86 negative (R: 68 / 126, the difference being
-  40 ties, whose sign the next entry matches); karate: 45 / 0 -> 45 / 25
-  (#58).
-- Signed backbones sign an edge whose upper and lower tail p-values are
-  exactly equal ``-1``, as R ``backbone`` 3.0.4 does (its ``.retain`` takes
-  ``upper < lower`` as positive, in both its weighted and bipartite models);
-  it was ``+1``. The rule is the same for every signed scorer
-  (``disparity_filter``, ``marginal_likelihood_filter``, ``lans_filter``,
-  ``ecm_filter``, ``noise_corrected_filter``, ``sdsm``, ``fdsm``,
-  ``fixedfill``, ``fixedrow``, ``fixedcol`` and the ``backbone_from_*``
-  wrappers). Two-sided p-values do not change. Only LANS ties are
-  significant on the reference data, so only LANS backbones change, and its
-  signed backbones now equal R's for every ``mtc``: Les Misérables at
-  alpha = 0.05, 108 positive / 86 negative -> 68 / 126; karate, 45 / 25 ->
-  30 / 40. In every other model a tie needs both tails of at least 0.5
-  (two-sided p-value 1), so only the ``sign`` attribute of untestable or
-  non-significant edges changes, for example ECM self-loops and, under the
-  disparity filter, edges between two degree-1 nodes. Ties are now equal by
-  construction rather than by floating-point rounding:
-  ``noise_corrected_filter`` signs by the statistic, so only a score of
-  exactly 0 is a tie, and ``fixedrow`` makes the two tails of a symmetric
-  hypergeometric null observed at its mean exactly equal and no longer
-  depends on the order of the two agents. Davis ``fixedrow``: all 7 such
-  pairs are now ``-1`` (6 were ``+1``) (#59).
-- ``bicm``/``sdsm``: the BiCM is now actually fitted rather than
-  approximated with Chung-Lu, and p-values use exact Poisson-binomial tails
-  (or RNA). SDSM-EC refits on the free cells. Davis: 3 -> 0 pairs.
-- ``sdsm`` (and ``backbone_from_projection(method="sdsm")``):
-  ``pvalue_method="auto"`` now computes exact Poisson-binomial tails whenever
-  that is affordable, instead of switching to the refined normal
-  approximation (RNA) above 200 artifacts. The RNA's far upper tail is
-  anti-conservative when a pair's expected co-occurrence is small, as on
-  sparse data. On a 2000 x 500 pure-noise matrix of density 0.01, the
-  smallest p-value goes from 5.7e-37 to 3.9e-05 and Benjamini-Hochberg at
-  0.05 keeps 1,498 -> 0 pairs. Under SDSM's own null (600 x 300, density
-  0.01) the share of p-values below 1e-4 goes from 7.2e-04 to 1.1e-06. When
-  exact tails would be too costly, ``"auto"`` keeps them for the pairs of
-  degree classes with the smallest expected co-occurrence, uses the RNA for
-  the rest and warns. ``pvalue_method="rna"`` is unchanged and still matches
-  R ``backbone``. Davis and other inputs with at most 200 artifacts were
-  already exact; their p-values change only in the last bits (#108).
-- ``fdsm``: the null now preserves degrees (a curveball chain; previously
-  197 of 200 samples broke the margins), and p-values are
-  ``(count + 1) / (trials + 1)``. Davis: about 10 -> 5 pairs.
-- ``fixedfill`` and ``fixedcol`` use their exact null distributions.
-- ``backbone_from_projection`` and ``backbone()`` now threshold ``sdsm`` and
-  ``fdsm`` at ``alpha``, as they already did for the other models.
-- ``lspar``/``sparsify`` and ``local_degree``: each node ranks its own edges
-  (Satuluri et al., 2011; Lindner et al., 2015), and ties are kept together.
-  Les Misérables: 136 -> 174 (LSpar) and 135 -> 91 (local degree).
-- ``h_backbone`` follows Zhang et al. (2018): unweighted betweenness on the
-  full graph, normalized by N. When h = 0 no edges are kept. Les Misérables:
-  22 -> 18.
-- ``high_salience_skeleton`` splits credit among tied shortest paths, so
-  saliences sum to n - 1.
-- ``metric_backbone`` uses a relative tolerance; ``ultrametric_backbone`` no
-  longer crashes on self-loops.
-- Proximity indices exclude self-loops from neighborhoods and use out-degree
-  for directed graphs.
-- ``doubly_stochastic_filter`` warns when Sinkhorn-Knopp does not converge and
-  no longer accepts a loose convergence check.
-- ``reachability`` counts directed reachability correctly;
-  ``compare_backbones`` forwards ``weight`` to every measure that accepts it.
-- ``adjust_pvalues`` keeps NaN as NaN and excludes it from the number of tests
-  (as R's ``p.adjust`` does), instead of making it significant.
+- The package is now **nx-backbone**: install it with
+  ``pip install nx-backbone`` and import it as ``import nx_backbone``. The
+  repository moved to `brianckeegan/nx-backbone
+  <https://github.com/brianckeegan/nx-backbone>`_, and the documentation to
+  https://www.brianckeegan.com/nx-backbone/. This is a clean break: there is
+  no ``networkx_backbone`` alias, so ``import networkx_backbone`` fails once
+  the old package is uninstalled. The old ``networkx-backbone`` project on
+  PyPI is not updated.
+- To migrate, replace the distribution and the imports::
+
+      pip uninstall networkx-backbone
+      pip install nx-backbone
+      # then, in your code:
+      #   import networkx_backbone as nb  ->  import nx_backbone as nb
+      #   from networkx_backbone import ...  ->  from nx_backbone import ...
+
+  Function names, arguments and edge attributes are unchanged by the rename.
+  The BibTeX key that :func:`~nx_backbone.describe_backbone` writes is now
+  ``keegan_nx_backbone``.
+
+**Supported versions (breaking)**
+
+- Requires **Python 3.12 or newer** and **NetworkX 3.4 or newer**, matching
+  NetworkX's own support window. The optional dependency minimums now match
+  NetworkX's too: NumPy 2.2, SciPy 1.15, Matplotlib 3.10. A CI job tests
+  these minimums exactly.
 
 **API conventions (NetworkX compatibility)**
 
@@ -1924,14 +1876,177 @@ Davis counts are significant woman-woman pairs at alpha = 0.05.
   al., 2009; Lindner et al., 2015); the docs version is taken from the package
   metadata.
 
+Fixed
+~~~~~
 
-Version 0.2.0 (2026-02-14)
---------------------------
+The Les Misérables counts below are edges kept at the documented threshold.
+Davis counts are significant woman-woman pairs at alpha = 0.05.
+
+- ``doubly_stochastic_filter``: when Sinkhorn-Knopp does not converge,
+  ``ds_weight`` depended on the orientation in which each edge was stored,
+  and so on node insertion order (by up to 0.86 on Les Misérables). It is now
+  the symmetric scaling :math:`\sqrt{D_{uv} D_{vu}}`, which equals the doubly
+  stochastic limit whenever the iteration converges. On Les Misérables (no
+  convergence) ``ds_keep`` now keeps 187 of 254 edges instead of 220 (#54).
+- ``strongest_n_ties`` keeps ties together: each node selects every edge
+  whose weight is at least its *n*-th largest weight, so a node can select
+  more than *n* edges. Before, ties at the cutoff were broken by adjacency
+  order, so ``G`` and ``G.copy()`` could give different backbones (on Les
+  Misérables at ``n=2`` they differed in 23 edges). The result now depends only
+  on the weights, as for ``lspar``/``local_degree``; on an unweighted graph
+  every edge is kept. Les Misérables: 69 -> 108 edges (``n=1``), 113 -> 146
+  (``n=2``), 146 -> 165 (``n=3``) (#60).
+- ``global_sparsification`` and ``edge_betweenness_filter`` break ties by the
+  sorted string form of an undirected edge's endpoints, so the result no
+  longer depends on how each edge is stored (which follows node insertion
+  order). Edge counts are unchanged; on Les Misérables at ``s=0.5``, 5
+  (global sparsification) and 6 (edge betweenness) of the 127 kept edges
+  swap for other edges tied with them (#60).
+- ``noise_corrected_filter`` now implements the published Bayesian
+  noise-corrected backbone (Coscia & Neffke, 2017). Its scores and standard
+  deviations match the authors' reference code exactly. ``nc_score`` is the
+  transformed lift, in (-1, 1), with new ``nc_sdev`` and ``nc_pvalue``
+  attributes. Keep edges with ``nc_score > 1.64 * nc_sdev`` or
+  ``nc_pvalue < 0.05``; thresholding ``nc_score`` at 2.0 now keeps nothing.
+  The old z-score is available as ``method="zscore"``. Les Misérables: 98 ->
+  195 edges (#9); see the next entry for the p-value.
+- ``noise_corrected_filter``: ``nc_pvalue`` is now, by default, the exact
+  binomial tail :math:`P(X \geq n_{ij})` of the method's null model,
+  :math:`X \sim B(n_{..}, n_{i.} n_{.j} / n_{..}^2)` (the p-value of the
+  paper's footnote 2), computed with the regularized incomplete beta
+  function so that non-integer counts are not rounded. The previous
+  ``nc_pvalue``, the normal tail of ``nc_score / nc_sdev`` (the paper's
+  ``delta`` rule read as a z-test), is ``pvalue_method="delta"``. The
+  ``delta`` rule divides the score by a standard deviation evaluated at the
+  observed weight through a transform that flattens as the lift grows, so
+  the ratio has no bound: on ``gnm_random_graph(30, 40, seed=1)`` with unit
+  weights all 40 edges had p ≈ 1e-65 (median) and 4 are now below 0.05
+  (median 0.12). On simulated graphs from the model's own null (2,000 unit
+  interactions among 50 nodes, 20 seeds), the share of ``nc_pvalue < 0.05``
+  was 0.24 (undirected) and 0.34 (directed) before and is 0.047 and 0.051
+  now. ``nc_score`` and ``nc_sdev`` are unchanged. On a directed graph with
+  integer weights the default p-values equal ``marginal_likelihood_filter``'s;
+  on Les Misérables and the karate club the two keep the same edges.
+  ``kalman_backbone`` now treats the default noise-corrected p-values as
+  discrete (``discrete="raw"`` is needed). Les Misérables: 195 -> 126 edges
+  (``unit=0.1``: 222 -> 215); karate club: 68 -> 39 (#105).
+- ``multiple_linkage_analysis`` now fits each node's sorted weights to ideal
+  dominance distributions by default (``method="dominance"``; Van Nuffel,
+  2007, after Weaver, 1954) and adds ``mla_rank``. The previous LANS
+  threshold is ``method="lans"``. The fit is the
+  coefficient of determination over the zero-padded profile, as restated by
+  Van Nuffel, Derudder & Witlox (2010), whose Table 1 the tests reproduce; a
+  new ``deviation=`` keyword also offers ``"profile"`` (whole-profile squared
+  deviation, the measure used earlier in this development cycle) and
+  ``"weaver"`` (Weaver's variance over the candidate links). Les Misérables:
+  109 -> 205 edges (``"profile"``: 223, ``"weaver"``: 253) (#10).
+- ``sparsify(umst=True)`` now adds the union of all minimum spanning trees
+  (Hamann et al., 2016) instead of one arbitrary spanning forest, so tied
+  scores no longer make the result depend on node order (#32). The union is
+  added whenever ``umst=True``, not only when filtering split a component.
+- ``ecm_filter``: the solver never converged and every p-value was about 0,
+  so every edge was kept (254 of 254). It now fits the ECM by maximum
+  likelihood and uses the correct geometric tail; it keeps 72 edges and warns
+  if the fit does not converge.
+- ``marginal_likelihood_filter``: now uses Dianati's null,
+  :math:`B(T, s_is_j/2T^2)`. The old formula depended on the order nodes were
+  added. Les Misérables: 70 -> 126 edges.
+- ``glab_filter``: now uses per-node shortest-path involvement and
+  :math:`(1-I_{ij})^{(k_i-1)^c}` (Zhang et al., 2014) instead of global edge
+  betweenness. Les Misérables: 5 -> 56 edges.
+- ``disparity_filter``: the p-value is now :math:`(1 - p_{ij})^{k_i - 1}`
+  (Serrano et al., 2009). Versions 0.1.0 and 0.2.0 computed
+  :math:`1 - (k_i - 1)(1 - p_{ij})^{k_i - 2}`, the integrand of the paper's
+  formula in place of its integral, so almost every edge looked significant.
+  Les Misérables: 247 -> 9 edges. On directed graphs it also tests the
+  target's incoming links.
+- ``lans_filter`` on directed graphs also tests the target's incoming links
+  (#11, contributed by @bfs2021 in #34).
+- ``lans_filter(signed=True)``: the lower tail is now ``#{weights < w} / k``,
+  the mirror image of the upper tail ``#{weights > w} / k``, as in R
+  ``backbone`` 3.0.4. It was the empirical CDF ``#{weights <= w} / k``, which
+  counts the link itself and is never below ``1 / k``, so a link could be
+  significantly weak only at a node of degree above 40 (at alpha = 0.05). The
+  two-sided p-values now equal R's. The one-tailed ``lans_pvalue`` is
+  unchanged. Les Misérables signed backbone at alpha = 0.05: 108 positive / 0
+  negative -> 108 positive / 86 negative (R: 68 / 126, the difference being
+  40 ties, whose sign the next entry matches); karate: 45 / 0 -> 45 / 25
+  (#58).
+- Signed backbones sign an edge whose upper and lower tail p-values are
+  exactly equal ``-1``, as R ``backbone`` 3.0.4 does (its ``.retain`` takes
+  ``upper < lower`` as positive, in both its weighted and bipartite models);
+  it was ``+1``. The rule is the same for every signed scorer
+  (``disparity_filter``, ``marginal_likelihood_filter``, ``lans_filter``,
+  ``ecm_filter``, ``noise_corrected_filter``, ``sdsm``, ``fdsm``,
+  ``fixedfill``, ``fixedrow``, ``fixedcol`` and the ``backbone_from_*``
+  wrappers). Two-sided p-values do not change. Only LANS ties are
+  significant on the reference data, so only LANS backbones change, and its
+  signed backbones now equal R's for every ``mtc``: Les Misérables at
+  alpha = 0.05, 108 positive / 86 negative -> 68 / 126; karate, 45 / 25 ->
+  30 / 40. In every other model a tie needs both tails of at least 0.5
+  (two-sided p-value 1), so only the ``sign`` attribute of untestable or
+  non-significant edges changes, for example ECM self-loops and, under the
+  disparity filter, edges between two degree-1 nodes. Ties are now equal by
+  construction rather than by floating-point rounding:
+  ``noise_corrected_filter`` signs by the statistic, so only a score of
+  exactly 0 is a tie, and ``fixedrow`` makes the two tails of a symmetric
+  hypergeometric null observed at its mean exactly equal and no longer
+  depends on the order of the two agents. Davis ``fixedrow``: all 7 such
+  pairs are now ``-1`` (6 were ``+1``) (#59).
+- ``bicm``/``sdsm``: the BiCM is now actually fitted rather than
+  approximated with Chung-Lu, and p-values use exact Poisson-binomial tails
+  (or RNA). SDSM-EC refits on the free cells. Davis: 3 -> 0 pairs.
+- ``sdsm`` (and ``backbone_from_projection(method="sdsm")``):
+  ``pvalue_method="auto"`` now computes exact Poisson-binomial tails whenever
+  that is affordable, instead of switching to the refined normal
+  approximation (RNA) above 200 artifacts. The RNA's far upper tail is
+  anti-conservative when a pair's expected co-occurrence is small, as on
+  sparse data. On a 2000 x 500 pure-noise matrix of density 0.01, the
+  smallest p-value goes from 5.7e-37 to 3.9e-05 and Benjamini-Hochberg at
+  0.05 keeps 1,498 -> 0 pairs. Under SDSM's own null (600 x 300, density
+  0.01) the share of p-values below 1e-4 goes from 7.2e-04 to 1.1e-06. When
+  exact tails would be too costly, ``"auto"`` keeps them for the pairs of
+  degree classes with the smallest expected co-occurrence, uses the RNA for
+  the rest and warns. ``pvalue_method="rna"`` is unchanged and still matches
+  R ``backbone``. Davis and other inputs with at most 200 artifacts were
+  already exact; their p-values change only in the last bits (#108).
+- ``fdsm``: the null now preserves degrees (a curveball chain; previously
+  197 of 200 samples broke the margins), and p-values are
+  ``(count + 1) / (trials + 1)``. Davis: about 10 -> 5 pairs.
+- ``fixedfill`` and ``fixedcol`` use their exact null distributions.
+- ``backbone_from_projection`` and ``backbone()`` now threshold ``sdsm`` and
+  ``fdsm`` at ``alpha``, as they already did for the other models.
+- ``lspar``/``sparsify`` and ``local_degree``: each node ranks its own edges
+  (Satuluri et al., 2011; Lindner et al., 2015), and ties are kept together.
+  Les Misérables: 136 -> 174 (LSpar) and 135 -> 91 (local degree).
+- ``h_backbone`` follows Zhang et al. (2018): unweighted betweenness on the
+  full graph, normalized by N. When h = 0 no edges are kept. Les Misérables:
+  22 -> 18.
+- ``high_salience_skeleton`` splits credit among tied shortest paths, so
+  saliences sum to n - 1.
+- ``metric_backbone`` uses a relative tolerance; ``ultrametric_backbone`` no
+  longer crashes on self-loops.
+- Proximity indices exclude self-loops from neighborhoods and use out-degree
+  for directed graphs.
+- ``doubly_stochastic_filter`` warns when Sinkhorn-Knopp does not converge and
+  no longer accepts a loose convergence check.
+- ``reachability`` counts directed reachability correctly;
+  ``compare_backbones`` forwards ``weight`` to every measure that accepts it.
+- ``adjust_pvalues`` keeps NaN as NaN and excludes it from the number of tests
+  (as R's ``p.adjust`` does), instead of making it significant.
+
+.. _version-0-2-0-2026-02-14:
+
+0.2.0 - 2026-02-14
+------------------
 
 Tagged ``v0.2.0`` in git. PyPI has 0.1.0 and a development build
 (``0.2.0.post1.dev9``), but no 0.2.0 release: ``pyproject.toml`` at the tag
 still set ``version = "0.1.0"``, so the release workflow built 0.1.0 again,
 and the development build came from a later manual run on ``main``.
+
+Added
+~~~~~
 
 - New :mod:`~nx_backbone.visualization` module:
   :func:`~nx_backbone.graph_difference`,
@@ -1941,12 +2056,15 @@ and the development build came from a later manual run on ``main``.
 - A Sphinx-Gallery visual comparison gallery and score-then-filter examples
   in the documentation.
 
-Version 0.1.0 (Initial Release)
---------------------------------
+.. _version-0-1-0-initial-release:
+
+0.1.0
+-----
 
 First public release of ``networkx-backbone``.
 
-**Features:**
+Added
+~~~~~
 
 - 47 backbone extraction functions across 8 modules
 - Statistical methods: disparity filter, noise-corrected filter, marginal

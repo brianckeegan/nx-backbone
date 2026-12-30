@@ -12,8 +12,7 @@ figure, its caption and alt text, both carrying the counts, and
 ``manifest.json``, which lets a reST page reuse a figure with
 ``.. page-figure:: gallery:<module>/<name>`` (``docs/_ext/page_figures.py``).
 
-``docs/conf.py`` calls :func:`build` on every Sphinx build (like
-``scripts/roadmap_figures.py``), writing into the gitignored
+``docs/conf.py`` calls :func:`build` on every Sphinx build, writing into the gitignored
 ``docs/_gallery/``, so the figures always show what the code does now.
 Nothing generated is committed.  Run ``python scripts/generate_visualizations.py``
 to render them by hand.
