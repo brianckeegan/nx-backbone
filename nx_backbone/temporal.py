@@ -1944,9 +1944,40 @@ class _Steps:
         return [set(G) for G in self.graphs]
 
 
-def _steps(T, *, freq, origin, time, start, end, weight, aggregate):
-    """Normalize snapshots, events or spans into a :class:`_Steps`."""
+def _is_number(x):
+    try:
+        float(x)
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
+def _other_weights_as_1(T, weight):
+    """*T* with every weight that is no number, such as "strong" or None, set to 1."""
+
+    def clean(G):
+        if all(_is_number(x) for *_, x in G.edges(data=weight, default=1)):
+            return G
+        G = G.copy()
+        for *_, d in G.edges(data=True):
+            if not _is_number(d.get(weight, 1)):
+                d[weight] = 1
+        return G
+
+    if isinstance(T, nx.Graph):
+        return clean(T)
+    return {t: clean(G) for t, G in _snapshots(T)[0]}
+
+
+def _steps(T, *, freq, origin, time, start, end, weight, aggregate, unused=False):
+    """Normalize snapshots, events or spans into a :class:`_Steps`.
+
+    *unused* says that the method does not read the weights.  Weights that are no
+    numbers then count as 1, as missing ones do, instead of raising an error.
+    """
     form = temporal_form(T, time=time, start=start, end=end)
+    if unused:
+        T = _other_weights_as_1(T, weight)
     if form == "snapshots":
         if freq is not None or origin is not None:
             raise ValueError(
@@ -2092,26 +2123,16 @@ def _runs(table, mask, skip):
     return n_runs.tolist(), max_run.tolist(), share.tolist()
 
 
-def _scored_graph(table, keep, attrs, method, parameters, weight, *, unused=False):
+def _scored_graph(table, keep, attrs, method, parameters, weight):
     """The union of the edges *keep*, with their score attributes.
 
     The union comes from :func:`flatten_temporal` of the steps, so nodes,
     node and graph attributes, and each edge's summed *weight*, ``n_obs``,
     ``first`` and ``last`` follow its conventions; edge *j* (``keep[j]``
     true) then gets ``attrs[j]``, and the other edges are removed.
-
-    *unused* says that the method did not read the weights: then weights that
-    are text count as 1, as missing ones do.
     """
     steps = table.steps
-    text = unused and any(
-        isinstance(w, str) for G in steps.graphs for *_, w in G.edges(data=weight)
-    )
-    H = flatten_temporal(
-        dict(zip(steps.times, steps.graphs)),
-        weight=weight,
-        aggregate="count" if text else "sum",
-    )
+    H = flatten_temporal(dict(zip(steps.times, steps.graphs)), weight=weight)
     for j, (u, v) in enumerate(table.ends):
         if keep[j]:
             H.edges[u, v].update(attrs[j])
@@ -2357,6 +2378,7 @@ def observation_fraction(
         end=end,
         weight=weight or "weight",
         aggregate=aggregate,
+        unused=weight is None,
     )
     if null is not None:
         import numpy as np
@@ -2395,7 +2417,6 @@ def observation_fraction(
         "observation_fraction",
         parameters,
         weight or "weight",
-        unused=weight is None,
     )
 
 
@@ -2601,6 +2622,7 @@ def persistence(
         end=end,
         weight=weight or "weight",
         aggregate=aggregate,
+        unused=weight is None,
     )
     table = _Table(steps, weight)
     observed = table.present if weight is None else table.above(min_weight)
@@ -2630,7 +2652,6 @@ def persistence(
         "persistence",
         parameters,
         weight or "weight",
-        unused=weight is None,
     )
 
 
@@ -2941,7 +2962,8 @@ def backbone_stability(
     flag, cut, side = _cut_settings(key, threshold, mode, mtc, sign)
     bound = _bound_kwargs(method, method_kwargs)
     _refuse_covariate_arrays(name, bound)
-    weight = bound.get("weight", "weight")
+    unused = bound.get("weight", "weight") is None
+    weight = bound.get("weight") or "weight"
     steps = _steps(
         T,
         freq=freq,
@@ -2951,6 +2973,7 @@ def backbone_stability(
         end=end,
         weight=weight,
         aggregate=aggregate,
+        unused=unused,
     )
     table = _Table(steps)
     kept_at = _kept_at(
@@ -3601,7 +3624,8 @@ def edge_persistence_hmm(
         parameters.update(method_kwargs)
         bound = _bound_kwargs(method, method_kwargs)
         _refuse_covariate_arrays(name, bound)
-        bin_weight = bound.get("weight", "weight")
+        weight = bound.get("weight", "weight")
+        bin_weight = weight or "weight"
     steps = _steps(
         T,
         freq=freq,
@@ -3611,6 +3635,7 @@ def edge_persistence_hmm(
         end=end,
         weight=bin_weight,
         aggregate=aggregate,
+        unused=weight is None,
     )
     table = _Table(steps, weight if observe == "presence" else None)
     observation = "binary"
@@ -3702,7 +3727,6 @@ def edge_persistence_hmm(
         "edge_persistence_hmm",
         parameters,
         bin_weight,
-        unused=observe == "presence" and weight is None,
     )
     # Diagnostic (#112): how much of the decoded activity was never seen.
     active = (fit["path"] == 1) & elig
@@ -4225,7 +4249,8 @@ def kalman_backbone(
         raise ValueError(f"n_sim must be a positive integer; got {n_sim!r}.")
     n_sim = int(n_sim)
 
-    weight = bound.get("weight", "weight")
+    unused = bound.get("weight", "weight") is None
+    weight = bound.get("weight") or "weight"
     steps = _steps(
         T,
         freq=freq,
@@ -4235,6 +4260,7 @@ def kalman_backbone(
         end=end,
         weight=weight,
         aggregate=aggregate,
+        unused=unused,
     )
     table = _Table(steps)
     kwargs = dict(method_kwargs)
