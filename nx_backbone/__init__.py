@@ -182,6 +182,7 @@ __all__ = [
     "coarsen_graph",
     "coarsening_quality",
     "kron_reduction",
+    "matching_coarsening",
     "uncoarsen",
     # Equivalence
     "structural_equivalence",

@@ -780,6 +780,30 @@ REFERENCES = _refs(
         "IEEE Transactions on Circuits and Systems I: Regular Papers",
         "60", "1", "150--163", doi="10.1109/TCSI.2012.2215780",
     ),
+    Reference(
+        "karypis1998", "article", ("Karypis, G.", "Kumar, V."), 1998,
+        "A fast and high quality multilevel scheme for partitioning irregular graphs",
+        "SIAM Journal on Scientific Computing", "20", "1", "359--392",
+        doi="10.1137/S1064827595287997",
+    ),
+    Reference(
+        "chen2022", "article", ("Chen, J.", "Saad, Y.", "Zhang, Z."), 2022,
+        "Graph coarsening: From scientific computing to machine learning",
+        "SeMA Journal", "79", "1", "187--223", doi="10.1007/s40324-021-00282-x",
+    ),
+    Reference(
+        "holtgrewe2010", "inproceedings",
+        ("Holtgrewe, M.", "Sanders, P.", "Schulz, C."), 2010,
+        "Engineering a scalable high quality graph partitioner",
+        "2010 IEEE International Symposium on Parallel & Distributed Processing (IPDPS)",
+        pages="1--12", doi="10.1109/IPDPS.2010.5470485",
+    ),
+    Reference(
+        "ron2011", "article", ("Ron, D.", "Safro, I.", "Brandt, A."), 2011,
+        "Relaxation-based coarsening and multiscale graph organization",
+        "Multiscale Modeling & Simulation", "9", "1", "407--423",
+        doi="10.1137/100791142",
+    ),
     # --- equivalence ---------------------------------------------------------
     Reference(
         "lorrain1971", "article", ("Lorrain, F.", "White, H. C."), 1971,
@@ -1344,6 +1368,12 @@ METHODS = {
         "nodes does not change",
         ("dorfler2013",), COARSENING,
     ),
+    "matching_coarsening": Method(
+        "merging neighbors pair by pair",
+        "in repeated passes that started with the pairs of the largest weight divided "
+        "by the strengths of both nodes",
+        ("karypis1998", "chen2022", "holtgrewe2010"), COARSENING,
+    ),
     # --- equivalence ---------------------------------------------------------
     "structural_equivalence": Method(
         "merging structurally equivalent nodes",
@@ -1763,6 +1793,21 @@ def _entry_for(name, entry, params):
         return replace(
             entry, summary=entry.summary + ", which was tested for no trend", test=True
         )
+    if name == "matching_coarsening" and params.get("score") == "weight":
+        return replace(
+            entry,
+            summary="in repeated passes that started with the pairs of the largest "
+            "weight (heavy edge matching)",
+            refs=("karypis1998", "chen2022"),
+        )
+    if name == "matching_coarsening" and params.get("score") == "algebraic_distance":
+        return replace(
+            entry,
+            summary="in repeated passes that started with the pairs of the smallest "
+            "algebraic distance: nodes whose values are most similar after random "
+            "starting values were averaged over neighbors several times",
+            refs=("karypis1998", "chen2022", "ron2011"),
+        )
     if name == "lspar" and params.get("convention") == "r":
         return replace(
             entry,
@@ -1982,6 +2027,10 @@ def _model_sentences(name, params, backbone, md):
             )
         elif within is not None:
             sentences.append("Nodes from different given groups were never merged.")
+    if name == "matching_coarsening":
+        params.pop("score", None)  # in the summary
+        if (most := params.pop("max_members", None)) is not None:
+            sentences.append(f"A group could have at most {most} members.")
     if name == "hypergeometric_filter" and "groups" in params:
         groups = params.pop("groups")
         if groups is not None:

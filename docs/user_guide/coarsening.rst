@@ -80,6 +80,42 @@ Three things to remember when you read a coarse network:
 - **The result can only be as good as the groups.** A coarse network of poorly chosen groups looks
   just as tidy as one of good groups.
 
+A network of a given size
+-------------------------
+
+If you have no groups, but need a smaller network, to draw it or for a slow method,
+:func:`~nx_backbone.matching_coarsening` merges neighbors, pair by pair, until the number of nodes
+that you ask for is left:
+
+.. code-block:: python
+
+    small = nb.matching_coarsening(G, 20)
+    print(small)
+    for _, d in sorted(small.nodes(data=True), key=lambda x: -x[1]["n_members"])[:3]:
+        print(", ".join(d["members"]))
+
+.. code-block:: none
+
+    Graph with 20 nodes and 41 edges
+    MmeThenardier, Thenardier, Boulatruelle, Gueulemer, Babet, Claquesous, Montparnasse, Brujon
+    Marguerite, Fantine, Javert, Perpetue, Simplice, Woman1, Woman2
+    Listolier, Tholomyes, Fameuil, Blacheville, Favourite, Dahlia, Zephine
+
+The three largest groups make sense in the novel: the first has the Thénardiers and their gang, and
+the last a circle of friends in Paris.
+
+Two things to remember:
+
+- **These groups are a means to a size, not a finding.** Their size is limited: a
+  group has at most four times the average number of members, unless the network leaves no other
+  choice. ``max_members`` sets another limit. To find communities, use a function made for
+  that, and merge them with :func:`~nx_backbone.coarsen_graph`.
+- **The score decides which neighbors merge first.** The default divides the weight of an edge by the
+  strengths of both nodes, so nodes with few edges find a partner early. ``score="weight"`` starts
+  with the largest weights and hides more of the total weight inside groups.
+  ``score="algebraic_distance"`` looks at the wider neighborhood of both nodes, and draws random
+  numbers, so set ``seed=``. The measures in *What got lost* below help to compare them.
+
 Nodes in the same position
 --------------------------
 

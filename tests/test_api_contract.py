@@ -734,6 +734,11 @@ SEEDED = {
             nx.les_miserables_graph(), "disparity_filter", n_resamples=10, seed=s
         )
     ),
+    "matching_coarsening": lambda s: _edge_data(
+        nb.matching_coarsening(
+            nx.les_miserables_graph(), 20, score="algebraic_distance", seed=s
+        )
+    ),
     "check_null": lambda s: str(
         nb.check_null(
             nx.les_miserables_graph(), n_simulations=3, statistics=["edges"], seed=s
