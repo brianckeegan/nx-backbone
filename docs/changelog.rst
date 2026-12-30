@@ -176,6 +176,7 @@ Unreleased
 
 **Documentation**
 
+- The lines that spell the name in the logo are wider and have more contrast.
 - The user guide, the tutorials, the concepts page and the entry pages are written for advanced
   undergraduates and master's students. They start from a concrete case, work the central
   numbers out by hand, and explain terms where they first appear (#430 to #438).
