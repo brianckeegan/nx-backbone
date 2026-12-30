@@ -1,28 +1,33 @@
 Quick Start
 ===========
 
-A backbone is a network with fewer edges that keeps the ones that matter for your
-question. This page extracts one in a few lines.
+Draw the characters of *Les Misérables* and join everyone who appears together, and you get
+254 edges in one tangle. A backbone is a smaller version of a network, with only the edges
+that matter for your question. This page extracts one in a few lines and shows what the
+result does and does not tell you.
 
 Your first backbone
 -------------------
 
-Most methods start from a weighted network. Here it is the characters of *Les
-Misérables*, linked by the number of chapters in which they appear together::
+Most methods start from a weighted network. In this one, the weight of an edge is the number
+of chapters in which two characters appear together::
 
     import networkx as nx
     import nx_backbone as nb
 
     G = nx.les_miserables_graph()
 
-**1. Score every edge.** The disparity filter tests whether an edge takes an unusually
-large share of a character's appearances. It returns a copy of the graph with a
-:term:`p-value` on each edge: how often a share this large would come up if each
-character's appearances were divided at random::
+**1. Score every edge.** Five chapters together are a lot for a character with six
+appearances, and little for one with a hundred. The disparity filter therefore looks at
+shares: it tests whether an edge takes an unusually large share of a character's
+appearances. It returns a copy of the graph with a :term:`p-value` on each edge, which says
+how often a share this large would come up if each character's appearances were divided at
+random::
 
     scored = nb.disparity_filter(G)
 
-**2. Keep the edges that pass.** For a p-value, small is good::
+**2. Keep the edges that pass.** A small p-value means that chance is a poor explanation, so
+keep the edges below a cutoff, here the usual 0.05::
 
     backbone = nb.threshold_filter(scored, "disparity_pvalue", 0.05)
 
@@ -38,15 +43,16 @@ character's appearances were divided at random::
     Edges kept: 3.5%
     Nodes kept: 13.0%
 
-The other nodes are still in the graph, but have no edge anymore.
+The other nodes are still in the graph, but they have no edge anymore.
 
 Is it significant?
 ------------------
 
-Not yet, because each of the 254 edges got its own test. At 0.05, at least one test
-in twenty passes on average even if there is nothing to find, so 9 edges can be chance. ``mtc``
-(multiple-testing correction) makes the cutoff stricter. With ``"bh"``, the method of
-Benjamini and Hochberg, on average at most 5% of the edges you keep are there by chance::
+Not yet. A test at 0.05 passes one time in twenty when there is nothing to find, and here
+every edge got its own test. One in twenty of 254 edges is about 13, and you kept 9, so all
+of them can be chance. The argument ``mtc`` (multiple-testing correction) makes the cutoff
+stricter. With ``"bh"``, the method of Benjamini and Hochberg, on average at most 5% of the
+edges you keep are there by chance::
 
     corrected = nb.threshold_filter(scored, "disparity_pvalue", 0.05, mtc="bh")
     print(corrected.number_of_edges())
@@ -75,9 +81,10 @@ never meet, so set ``n_tests`` to the number of all pairs::
 
     24
 
-The test assumes that the events are independent. Characters who appear together do so
-chapter after chapter, so read these 24 edges as the strongest candidates, and see
-:doc:`user_guide/choosing_method` before you use the test on your own data.
+The test assumes that the events are independent, like separate coin flips. Characters who
+appear together do so chapter after chapter, so read these 24 edges as the strongest
+candidates and not as proven, and see :doc:`user_guide/choosing_method` before you use the
+test on your own data.
 
 .. _own-network:
 

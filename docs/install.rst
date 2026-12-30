@@ -11,7 +11,13 @@ From PyPI
 
     pip install nx-backbone
 
-This is enough for every method. Add ``[viz]`` for the plotting functions::
+Type this in a terminal, not in Python. It is enough for every method. To check that it
+worked, print the version::
+
+    python -c "import nx_backbone; print(nx_backbone.__version__)"
+
+Some functions need another library. The name in square brackets, called an *extra*, installs
+it too. For the plotting functions, that is Matplotlib::
 
     pip install "nx-backbone[viz]"
 

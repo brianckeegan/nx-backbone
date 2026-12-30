@@ -13,12 +13,16 @@ nx-backbone
 
 **Backbone extraction algorithms for complex networks, built on NetworkX.**
 
-Many networks have too many edges to see or to study. A *backbone* keeps the edges that
-matter for a question and drops the rest. ``nx-backbone`` has methods for weighted,
-unweighted, directed, bipartite, temporal and higher-order (hypergraph) networks. Almost
-all work the same way: a method scores every edge of a NetworkX graph, and a filter keeps
-the edges that pass. The hypergraph methods take a list of groups and return the ones to
-keep.
+A network of a few thousand people can have hundreds of thousands of edges, too many to draw
+and too many to think about. A *backbone* is a smaller version of it, with only the edges
+that matter for your question. ``nx-backbone`` finds it in two steps. First, a
+method gives every edge of a NetworkX graph a score, such as how
+often chance alone would give it so large a weight. Then a filter keeps the edges that pass. There are methods for
+weighted, unweighted, directed, bipartite and temporal networks, and for hypergraphs, where
+a method takes a list of groups and returns the ones to keep.
+
+These pages assume some Python, the basics of networks (nodes, edges, degree), and for the
+statistical methods a first course in statistics. They explain the rest as it comes up.
 
 **New here?** Read these in order:
 
