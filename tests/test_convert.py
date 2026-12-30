@@ -436,3 +436,9 @@ def test_the_quickstart_with_a_file(tmp_path, monkeypatch):
     table = pd.read_csv("backbone.csv")
     assert sorted(table.columns) == ["disparity_pvalue", "source", "target", "weight"]
     assert len(table) == result["backbone"].number_of_edges() == 9
+
+
+def test_to_graph_says_that_a_list_of_edges_has_no_nodelist():
+    with pytest.warns(UserWarning, match="ignored for a list of edges"):
+        G = nb.to_graph([("a", "b", 1)], nodelist=["a", "b", "c"])
+    assert sorted(G) == ["a", "b"]

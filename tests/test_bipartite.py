@@ -2554,3 +2554,8 @@ class TestNodesWithoutEdges:
         B, women = self._graph({"bipartite": 1})  # events that nobody attended
         assert "Ada" not in nb.fixedrow(B, women)
         assert "Ada" not in nb.fixedrow(B)
+
+
+def test_fastball_asks_for_a_dense_array():
+    with pytest.raises(ValueError, match="needs a dense array"):
+        nb.fastball(sp.csr_array(np.eye(3, dtype=int)))

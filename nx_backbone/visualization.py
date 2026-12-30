@@ -432,6 +432,8 @@ def save_graph_comparison(
     owns_figure = kwargs.get("ax") is None
     result = compare_graphs(original, backbone, pos=pos, **kwargs)
     fig = result[0]
+    while not hasattr(fig, "savefig"):  # axes in a subfigure
+        fig = fig.figure if fig.figure is not fig else fig.get_figure(root=True)
     try:
         fig.savefig(output_path, dpi=dpi, bbox_inches=bbox_inches)
     finally:
