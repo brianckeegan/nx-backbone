@@ -287,12 +287,12 @@ all nodes, so hardly any connections are left, whatever the method.
      - 56%
      - 28%
      - 16%
-     - 16%
+     - 18%
    * - ``lans_filter``
      - 85%
      - 23%
      - 21%
-     - 21%
+     - 23%
    * - ``noise_corrected_filter``
      - 72%
      - 21%
