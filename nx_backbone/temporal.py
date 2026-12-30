@@ -121,8 +121,8 @@ from bisect import bisect_left, bisect_right
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from functools import partial
-from itertools import pairwise
-from numbers import Real
+from itertools import chain, pairwise
+from numbers import Integral, Real
 from typing import TYPE_CHECKING, Any, Literal, cast
 
 import networkx as nx
@@ -155,6 +155,7 @@ __all__ = [
     "persistence",
     "backbone_stability",
     "weight_trend",
+    "increase_filter",
     "edge_persistence_hmm",
     "kalman_backbone",
     "kalman_snapshots",
@@ -3346,6 +3347,391 @@ def weight_trend(
     return _scored_graph(table, keep, attrs, "weight_trend", parameters, weight)
 
 
+def _fit_growth(X, k, n, a):
+    """The growths of the ends for *k* of *n* counts, by Newton's method from *a*.
+
+    Minimizes the binomial loss of ``logit(q) = X @ a`` plus a small penalty
+    on the distance from the growth of the whole network.  The loss is convex,
+    and a step is halved while it does not lower the loss.
+    """
+    import numpy as np
+    from scipy import sparse
+    from scipy.sparse.linalg import cg
+    from scipy.special import expit
+
+    mean = np.log((k.sum() + 0.5) / (n.sum() - k.sum() + 0.5)) / 2
+    a = np.full(X.shape[1], mean) if a is None else a
+
+    def loss(a):
+        x = X @ a
+        fit = (n * np.logaddexp(0, x) - k * x).sum()
+        return fit + _GROWTH_PENALTY / 2 * ((a - mean) ** 2).sum()
+
+    value = loss(a)
+    for _ in range(100):
+        q = expit(X @ a)
+        gradient = X.T @ (k - n * q) - _GROWTH_PENALTY * (a - mean)
+        W = sparse.diags_array(n * q * (1 - q))
+        H = X.T @ W @ X + _GROWTH_PENALTY * sparse.eye_array(len(a))
+        step, _ = cg(H, gradient, rtol=1e-10, M=sparse.diags_array(1 / H.diagonal()))
+        size = 1.0
+        while (new := loss(a + size * step)) > value and size > 1e-6:
+            size /= 2
+        a, value = a + size * step, min(new, value)
+        if np.abs(step).max() * size < 1e-9:
+            break
+    return a
+
+
+def _growth_shares(i, j, now, total, n_ends):
+    """Share of each pair's count that its two ends' growth puts in the current step.
+
+    Pair *e* joins the ends ``i[e]`` and ``j[e]`` (of *n_ends*), with *total*
+    counts, *now* of them in the current step.  The model is ``now ~
+    Binomial(total, q)`` with ``logit(q) = a[i] + a[j]``.
+
+    One pair with an unusual change must not look like growth of its ends.  So
+    in the first fit no pair counts for more than the median pair of either
+    end.  Pairs that the fit puts in either 0.5% tail are then left out and *a*
+    is fitted again with the full counts, until the same pairs stay.  An end
+    keeps all its pairs if it would lose more than half of them.
+    """
+    import numpy as np
+    from scipy import sparse
+    from scipy.special import expit
+    from scipy.stats import binom
+
+    m = len(now)
+    ends = np.concatenate([i, j])
+    X = sparse.csr_array(
+        (np.ones(2 * m), (np.tile(np.arange(m), 2), ends)), shape=(m, n_ends)
+    )
+    # The median total of each end's pairs, from the pairs sorted by end and total.
+    degree = np.bincount(ends, minlength=n_ends)
+    totals = np.tile(total, 2)
+    by_end = totals[np.lexsort((totals, ends))]
+    median = by_end[np.cumsum(degree) - degree + (degree - 1) // 2]
+    use = np.minimum(1, np.minimum(median[i], median[j]) / np.maximum(total, 1))
+    a = None
+    for _ in range(_GROWTH_ROUNDS):
+        a = _fit_growth(X, now * use, total * use, a)
+        q = expit(X @ a)
+        tail = np.minimum(binom.cdf(now, total, q), binom.sf(now - 1, total, q))
+        kept = tail > _GROWTH_TAIL
+        short = X.T @ kept.astype(float) * 2 < degree
+        kept |= short[i] | short[j]
+        if (kept == use).all():
+            break
+        use = kept
+    return q
+
+
+#: Settings of :func:`_growth_shares`, fixed in the simulations of #490.
+_GROWTH_ROUNDS = 12
+_GROWTH_PENALTY = 0.05
+_GROWTH_TAIL = 0.005
+#: Dispersion above which :func:`increase_filter` warns.  Independent counts stayed
+#: below 1.45 in 95% of the simulated networks.
+_MAX_DISPERSION = 1.5
+
+
+def _dispersion(i, j, now, total, q):
+    """How much more the counts vary than the binomial model allows; 1 if they fit.
+
+    The upper quartile of the squared Pearson residuals over that of the
+    chi-square distribution with 1 degree of freedom, with a correction for the
+    fitted ends.  A quartile, because the heavy tail may be real increases.
+    Only pairs with a variance of at least 1 count; ``None`` with fewer than
+    two of them per end, too few to tell.
+    """
+    import numpy as np
+
+    variance = total * q * (1 - q)
+    s = variance >= 1
+    pairs, ends = int(s.sum()), len(np.unique(np.concatenate([i[s], j[s]])))
+    if pairs < max(2 * ends, 50):
+        return None
+    squares = (now[s] - total[s] * q[s]) ** 2 / variance[s]
+    return float(np.quantile(squares, 0.75) / 1.3233 * pairs / (pairs - ends))
+
+
+def increase_filter(
+    T: TemporalNetwork,
+    *,
+    baseline: int = 2,
+    at: Any = None,
+    weight: str = "weight",
+    unit: float = 1,
+    freq: Frequency | None = None,
+    origin: Any = None,
+    time: str = "time",
+    start: str = "start",
+    end: str = "end",
+    aggregate: str = "sum",
+) -> nx.Graph:
+    r"""Test which edges became stronger than the growth of their nodes explains.
+
+    Compares the count of every pair in one step with its counts in the steps
+    before.  If a node becomes more active or popular, all its edges grow.
+    That is not news about any single edge, so every node gets its own growth
+    and only an edge that grew more than its two nodes gets a small p-value.
+
+    Let :math:`k_{ij}` be the count of the pair in the tested step, and
+    :math:`K_{ij}` its total over that step and the *baseline* steps before
+    it.  Under the null model
+
+    .. math::
+
+        k_{ij} \sim B(K_{ij}, q_{ij}), \qquad
+        \log \frac{q_{ij}}{1 - q_{ij}} = a_i + a_j,
+
+    where :math:`a_i` is the growth of node *i*.  The growths are fitted to all
+    pairs.  The p-value is the upper tail :math:`P(X \geq k_{ij})`.  With all
+    :math:`a_i` equal, it is the classical conditional test of two Poisson
+    counts [1]_.
+
+    Parameters
+    ----------
+    T : dict, list, MultiGraph or MultiDiGraph
+        A temporal network: snapshots (a dict ``{time: graph}`` or a list of
+        graphs), or a multigraph of events or spans (see
+        :mod:`nx_backbone.temporal`).  The weights must count independent
+        things; see Notes.
+    baseline : int, optional (default=2)
+        How many steps before the tested one to add up for the comparison.
+    at : time or None, optional (default=None)
+        The time of the tested step: a key of the snapshots, or the start of
+        a bin.  ``None`` tests the last step.
+    weight : str, optional (default="weight")
+        Edge attribute with the count; a missing one counts as 1.
+    unit : float, optional (default=1)
+        Weight of one count: the model is applied to the counts
+        ``round(weight / unit)``.
+    freq : number, timedelta, str or None, optional (default=None)
+        Step width for binning events or spans into snapshots, as in
+        :func:`snapshots_from_events`: a number for numeric times, a
+        :class:`datetime.timedelta` or a pandas frequency string such as
+        ``"1D"`` (pandas only) for datetimes.  ``None`` makes one step per
+        distinct time.  Snapshots are already steps, so *freq* must be
+        ``None`` for them.
+    origin : time or None, optional (default=None)
+        Start of the first bin (default: the earliest time); with *freq*
+        only.
+    time : str, optional (default="time")
+        Edge attribute holding an event's time.
+    start, end : str, optional (default="start", "end")
+        Edge attributes holding a span's start and end.
+    aggregate : {"sum", "count", "max", "min", "mean"}, optional (default="sum")
+        How the weights of a node pair's events or spans in one bin combine
+        (see :func:`~nx_backbone.multigraph_to_weighted`).
+
+    Returns
+    -------
+    H : Graph or DiGraph
+        The union of the edges in the tested step and its baseline, with the
+        attributes :func:`flatten_temporal` gives them over these steps (the
+        summed *weight*, ``n_obs``, ``first``, ``last``, and the attributes
+        all their observations share), plus
+
+        - ``increase_weight``: the weight in the tested step, 0 if the edge
+          is absent;
+        - ``increase_expected``: the weight expected there,
+          :math:`K_{ij} q_{ij}` in the units of *weight*;
+        - ``increase_pvalue``: small if the edge grew more than its nodes. It
+          is 1 if the edge is absent from the tested step.
+
+        ``H.graph["temporal"]`` is as in :func:`observation_fraction`, for
+        these steps only.  Its entry ``"dispersion"`` says how much more the
+        counts vary than the model allows: about 1 if the model fits, and
+        ``None`` if too few pairs have large enough counts to tell.
+
+    Raises
+    ------
+    NetworkXError
+        If a weight is not numeric, NaN or negative, or *T* is not a temporal
+        network.
+    NetworkXNotImplemented
+        If a snapshot is a multigraph.
+    TypeError
+        If *baseline* is not an integer.
+    ValueError
+        If *baseline* is below 1, *at* is not a step, fewer than *baseline*
+        steps come before it, *unit* is not a finite number greater than 0,
+        or *freq* or *origin* is given with snapshots.
+
+    Warns
+    -----
+    UserWarning
+        If a count ``weight / unit`` is not an integer, so that rounding
+        changes it.
+    UserWarning
+        If the counts vary much more than the model allows (a dispersion above
+        1.5).  The p-values are then too small.
+
+    See Also
+    --------
+    weight_trend : The slope of each edge's weight over all steps.
+    kalman_backbone : Find edges that are significant for a longer time.
+    direction_filter : The same idea for the two directions of an edge.
+
+    Notes
+    -----
+    **Counts of independent things.**  Suitable counts are the people two
+    groups share, or the votes two people cast alike.  In this case at most
+    3.2% of the pairs had p < 0.05 in simulations without a new relationship
+    (issue #490): when nodes grew, when everyone became more active, and when
+    a node's heaviest edge began or ended.  Messages between two people come
+    in bursts.  There, 8% to 19% of the pairs had p < 0.05, and the function
+    warns.  Count days with a message instead of messages, or read the
+    p-values as a ranking.
+
+    **What it misses.**  The test is cautious, above all if the same people
+    are counted in every step.  An increase that comes with growth of the whole
+    node counts as growth.  In simulated networks, 15% of one group joining
+    another was found in 17% to 42% of the cases, and 30% in 80% to 87%, with
+    ``mtc="bh"``.  This is within 3 percentage points of the same test with the true
+    growths.
+
+    **How the growths are fitted.**  One edge with a sudden change must not look
+    like growth of its nodes.  In a first fit, no pair counts for more than
+    the median pair of either node.  Pairs in either 0.5% tail are then left
+    out and the fit is repeated until the same pairs stay.  A small penalty
+    keeps the growth of a node finite if it has no counts before or after.
+
+    **Absent nodes.**  A pair counts 0 in a step in which one of its nodes is
+    absent.  A new node therefore only grows: its edges get large p-values,
+    because nothing shows which of them grew most.
+
+    In a directed network, what a node sends and what it receives grow
+    separately.  To follow a two-mode network, project every step first, for
+    example with :func:`~nx_backbone.simple_projection`.
+
+    The idea of testing an edge against its own past comes from a `blog post
+    on communities that share users
+    <https://dmarx.github.io/attic/posts/2017-01-09-binomial-edge-significance--binomial-graph-anomaly-detection>`_,
+    which compares proportions and has no growth.  Heard et al. [2]_ flag pairs
+    whose counts change with a Bayesian model of each pair.
+
+    References
+    ----------
+    .. [1] Przyborowski, J., & Wilenski, H. (1940). Homogeneity of results in
+       testing samples from Poisson series. *Biometrika* 31(3-4), 313-323.
+       https://doi.org/10.1093/biomet/31.3-4.313
+    .. [2] Heard, N. A., Weston, D. J., Platanioti, K., & Hand, D. J. (2010).
+       Bayesian anomaly detection methods for social networks. *The Annals of
+       Applied Statistics* 4(2), 645-662. https://doi.org/10.1214/10-AOAS329
+
+    Examples
+    --------
+    Six clubs share 10 members with each other.  Then club A becomes twice as
+    popular, and many members of C join D:
+
+    >>> from itertools import combinations
+    >>> import networkx as nx
+    >>> import nx_backbone as nb
+    >>> months = [nx.Graph(), nx.Graph(), nx.Graph()]
+    >>> for u, v in combinations("ABCDEF", 2):
+    ...     months[0].add_edge(u, v, weight=10)
+    ...     months[1].add_edge(u, v, weight=10)
+    ...     months[2].add_edge(u, v, weight=20 if u == "A" else 10)
+    >>> months[2].edges["C", "D"]["weight"] = 40
+    >>> H = nb.increase_filter(months)
+    >>> for u, v in [("A", "B"), ("C", "D")]:
+    ...     d = H.edges[u, v]
+    ...     print(u, v, d["increase_weight"], round(d["increase_pvalue"], 4))
+    A B 20.0 0.5619
+    C D 40.0 0.0
+    >>> B = nb.threshold_filter(H, "increase_pvalue", 0.05, mtc="bh")
+    >>> list(B.edges)
+    [('C', 'D')]
+    """
+    import numpy as np
+    from scipy.stats import binom
+
+    from nx_backbone.statistical import _external_stacklevel, _validate_unit
+
+    if isinstance(baseline, bool) or not isinstance(baseline, Integral):
+        raise TypeError(f"baseline must be an integer, got {baseline!r}")
+    if baseline < 1:
+        raise ValueError(f"baseline must be at least 1, got {baseline!r}")
+    _validate_unit(unit)
+    steps = _steps(
+        T,
+        freq=freq,
+        origin=origin,
+        time=time,
+        start=start,
+        end=end,
+        weight=weight,
+        aggregate=aggregate,
+    )
+    times = list(steps.times)
+    if at is None:
+        k = len(times) - 1
+    elif at in times:
+        k = times.index(at)
+    else:
+        raise ValueError(f"at={at!r} is not one of the {len(times)} steps")
+    if k < baseline:
+        raise ValueError(
+            f"baseline={baseline} needs {baseline} steps before the tested one, "
+            f"but step {times[k]!r} has {k}"
+        )
+    window = slice(k - baseline, k + 1)
+    steps = _Steps(
+        steps.form, times[window], steps.graphs[window], steps.directed, steps.freq,
+        steps.origin,
+    )  # fmt: skip
+    table = _Table(steps, weight)
+    if (table.weights < 0).any():
+        raise nx.NetworkXError("increase_filter needs weights of at least 0")
+    raw = table.weights if unit == 1 else table.weights / unit
+    counts = np.rint(raw)
+    bad = np.abs(raw - counts) > np.maximum(1e-9, 1e-15 * np.abs(raw))
+    if bad.any():
+        warnings.warn(
+            f"increase_filter: {int(bad.sum())} of {int(table.present.sum())} "
+            f"weights are not integer counts in units of unit={unit!r}; they are "
+            "rounded. Set unit= to the weight of one count.",
+            UserWarning,
+            stacklevel=_external_stacklevel(),
+        )
+    now, total = counts[:, -1], counts.sum(axis=1)
+    m = len(table.ends)
+    if m:
+        index = {v: x for x, v in enumerate(dict.fromkeys(chain(*table.ends)))}
+        i = np.array([index[u] for u, _ in table.ends])
+        j = np.array([index[v] for _, v in table.ends])
+        if steps.directed:  # what a node sends and receives can grow differently
+            j = j + len(index)
+        q = _growth_shares(i, j, now, total, len(index) * (1 + steps.directed))
+        p = np.where(now > 0, binom.sf(now - 1, total, q), 1.0)
+        expected = total * q * unit
+        dispersion = _dispersion(i, j, now, total, q)
+    else:
+        p = expected = np.zeros(0)
+        dispersion = None
+    if dispersion is not None and dispersion > _MAX_DISPERSION:
+        warnings.warn(
+            f"increase_filter: the counts vary {dispersion:.1f} times as much as "
+            "counts of independent things do, as when events come in bursts. The "
+            "p-values are then too small. Count something independent, such as "
+            "people instead of messages, or read the p-values as a ranking.",
+            UserWarning,
+            stacklevel=_external_stacklevel(),
+        )
+    attrs = [
+        {"increase_weight": w, "increase_expected": e, "increase_pvalue": x}
+        for w, e, x in zip(table.weights[:, -1].tolist(), expected.tolist(), p.tolist())
+    ]
+    parameters = {
+        "baseline": baseline, "weight": weight, "unit": unit, "aggregate": aggregate,
+    }  # fmt: skip
+    H = _scored_graph(table, [True] * m, attrs, "increase_filter", parameters, weight)
+    H.graph[RECORD]["dispersion"] = dispersion
+    return H
+
+
 _OBSERVE = ("presence", "keep", "pvalue")
 
 
@@ -4717,6 +5103,13 @@ _COMPLEXITY = {
         "time": "O(n_S + m_S + m T)",
         "space": "O(n T + m T)",
         "notes": "T steps, m distinct edges; plus binning for events and spans.",
+    },
+    "increase_filter": {
+        "time": "O(n_S + m_S + R I C (n + m))",
+        "space": "O(n b + m b)",
+        "notes": "b = baseline + 1 steps with m distinct edges; R <= 12 fits of I "
+        "Newton steps, each with C conjugate gradient steps; plus binning for "
+        "events and spans.",
     },
     "edge_persistence_hmm": {
         "time": "O(n_S + m_S + n_init I m T) plus T runs of the method",

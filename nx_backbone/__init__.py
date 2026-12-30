@@ -243,6 +243,7 @@ __all__ = [
     "persistence",
     "backbone_stability",
     "weight_trend",
+    "increase_filter",
     "edge_persistence_hmm",
     "kalman_backbone",
     "kalman_snapshots",

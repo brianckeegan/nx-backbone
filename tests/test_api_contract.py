@@ -289,6 +289,8 @@ REGISTRY = [
          kwargs={"method": "disparity_filter"}),
     Spec(nb.weight_trend, TM, {"weight_mean": NONNEG, "weight_std": NONNEG,
                                "weight_cv": NONNEG, "weight_slope": ANY}),
+    Spec(nb.increase_filter, TM, {"increase_pvalue": P, "increase_weight": NONNEG,
+                                  "increase_expected": NONNEG}, kwargs={"baseline": 1}),
     Spec(nb.edge_persistence_hmm, TM, {"hmm_score": P, "hmm_active_fraction": P,
                                        "hmm_n_active": NONNEG}, keep=("hmm_keep",)),
     Spec(nb.kalman_backbone, TM, {"kalman_pvalue": P, "kalman_score": ANY},

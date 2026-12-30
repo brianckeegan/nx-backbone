@@ -141,7 +141,7 @@ question to one method, and says when not to use it.
 | [Who shares more events, papers or votes than expected?](https://www.brianckeegan.com/nx-backbone/tutorials/bipartite_backbone.html) | `sdsm`, `fdsm` |
 | [How do I keep both kinds of nodes, such as people and events, or find a hierarchy?](https://www.brianckeegan.com/nx-backbone/tutorials/bipartite_backbone.html) | `transitivity_filter`, `hierarchical_backbone` |
 | [Which groups of any size matter?](https://www.brianckeegan.com/nx-backbone/tutorials/hypergraph_backbone.html) | `mdl_hypergraph_backbone`, `statistically_validated_hypergraph` |
-| [What lasts in a network over time?](https://www.brianckeegan.com/nx-backbone/tutorials/temporal_backbones.html) | `flatten_temporal`, `persistence` |
+| [What lasts in a network over time, and what is new?](https://www.brianckeegan.com/nx-backbone/tutorials/temporal_backbones.html) | `flatten_temporal`, `persistence`, `increase_filter` |
 | [How do I get fewer nodes instead of fewer edges?](https://www.brianckeegan.com/nx-backbone/user_guide/coarsening.html) | `coarsen_graph`, `matching_coarsening`, `structural_equivalence` |
 
 The [API reference](https://www.brianckeegan.com/nx-backbone/api/index.html) lists every function. The methods of

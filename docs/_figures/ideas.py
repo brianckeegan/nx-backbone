@@ -225,6 +225,8 @@ IDEAS: dict[str, Idea] = {
             "the share of steps in which it has the edge.",
             "weight_trend": "The scores describe how heavy an edge is over time, how "
             "much that varies, and whether it rises or falls.",
+            "increase_filter": "One step is compared with the steps before. An edge stays if it "
+            "grew more than the growth of its two nodes explains.",
             "edge_persistence_hmm": "An edge is on or off, and what you see can be wrong. "
             "Short gaps are filled, and single appearances count less.",
             "kalman_backbone": "Each edge is tested in every step, and the results are "

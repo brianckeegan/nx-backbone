@@ -768,6 +768,13 @@ REFERENCES = _refs(
         "The Annals of Mathematical Statistics", "11", "2", "147--162",
         doi="10.1214/aoms/1177731909",
     ),
+    Reference(
+        "przyborowski1940", "article", ("Przyborowski, J.", "Wilenski, H."), 1940,
+        "Homogeneity of results in testing samples from Poisson series: With an "
+        "application to testing clover seed for dodder",
+        "Biometrika", "31", "3-4", "313--323",
+        doi="10.1093/biomet/31.3-4.313",
+    ),
     # --- coarsening ----------------------------------------------------------
     Reference(
         "loukas2019", "article", ("Loukas, A.",), 2019,
@@ -1545,6 +1552,13 @@ METHODS = {
         "deviation, coefficient of variation and least-squares slope",
         kind=TEMPORAL,
     ),
+    "increase_filter": Method(
+        "the increase filter",
+        "which tests whether an edge became stronger than in the steps before, "
+        "given its total count, against a binomial null model whose odds are the "
+        "fitted growths of its two nodes",
+        ("przyborowski1940",), TEMPORAL, test=True,
+    ),
     "edge_persistence_hmm": Method(
         "a two-state hidden Markov model of edge activity",
         "in which each edge switches between an inactive and an active state "
@@ -2294,6 +2308,16 @@ def _temporal_sentences(name, params, original, backbone, md):
         sentences.append(
             "An absent edge was treated as unknown, also in the steps in which "
             "both of its endpoints were present."
+        )
+    elif name == "increase_filter":
+        baseline = params.get("baseline", meta.get("parameters", {}).get("baseline", 2))
+        before = "step" if baseline == 1 else f"{baseline} steps"
+        sentences.append(
+            f"The last of these steps was compared with the {before} before it, and an "
+            "absent edge counted as 0."
+            if "n_steps" in meta
+            else f"One step was compared with the {before} before it, and an absent "
+            "edge counted as 0."
         )
     else:
         sentences.append(
