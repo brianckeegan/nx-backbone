@@ -1,7 +1,7 @@
 """Every scorer on the empirical networks that ship with the package.
 
 ``test_api_contract.py`` checks the scorers on Les Misérables (77 nodes, small
-counts).  Here the same registry runs on fourteen networks with up to 11,781
+counts).  Here the same registry runs on fifteen networks with up to 11,781
 edges, whose weights are fractions, capacities, or differ by ten orders of
 magnitude, and some of which are in hundreds of pieces.
 """

@@ -175,3 +175,14 @@ southern_women,neighborhood_overlap,0.000433
 southern_women,sdsm,0.00399
 southern_women,fixedrow,0.00119
 southern_women,fixedcol,0.00128
+karate_club,disparity_filter,0.000264
+karate_club,lans_filter,0.000253
+karate_club,noise_corrected_filter,0.000653
+karate_club,marginal_likelihood_filter,0.00047
+karate_club,global_threshold_filter,0.00017
+karate_club,high_salience_skeleton,0.00094
+karate_club,metric_backbone,0.000659
+karate_club,maximum_spanning_tree_backbone,0.000373
+karate_club,jaccard_backbone,0.000234
+karate_club,adamic_adar_index,0.000289
+karate_club,neighborhood_overlap,0.000251
