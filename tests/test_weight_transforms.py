@@ -11,6 +11,7 @@ the table says the same.
 import math
 import warnings
 from dataclasses import dataclass, field
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -454,3 +455,10 @@ class TestTransformWeights:
         H = nb.transform_weights(G, math.sqrt, out="w")
         md = nb.describe_backbone("lans_filter", original=H, style="markdown")
         assert "transformed with `math.sqrt` into the attribute 'w'" in md
+
+
+def test_decimal_weights():
+    G = nx.Graph()
+    G.add_edge(0, 1, weight=Decimal("2.5"))
+    H = nb.transform_weights(G, lambda w: 2 * w)
+    assert H[0][1]["weight"] == 5.0

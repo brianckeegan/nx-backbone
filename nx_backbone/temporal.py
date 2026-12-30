@@ -1432,6 +1432,12 @@ def spans_from_events(
     ImportError
         If *duration* or *gap* is a string and pandas is not installed.
 
+    Warns
+    -----
+    UserWarning
+        If an event already has an attribute *start* or *end*, which the times
+        of its span replace.
+
     See Also
     --------
     events_from_spans, snapshots_from_events, convert_temporal
@@ -1486,6 +1492,17 @@ def spans_from_events(
         if current is not None:
             groups.append(current)
     attrs = _aggregate([g[2] for g in groups], {time, start, end}, weight, aggregate)
+    replaced = [a for a in (start, end) if any(a in d for *_, d in M.edges(data=True))]
+    if replaced:
+        from nx_backbone.statistical import _external_stacklevel
+
+        names = " and ".join(map(repr, replaced))
+        warnings.warn(
+            f"spans_from_events: the times of the spans replace the edge attribute "
+            f"{names}. Pass start= and end= other names to keep it.",
+            UserWarning,
+            stacklevel=_external_stacklevel(),
+        )
     H = _multigraph_like(M)
     for (u, v, _, s, e), a in zip(groups, attrs):
         _add_edge(H, u, v, a, {start: s, end: e})

@@ -152,3 +152,16 @@ def test_graph_difference_partially_ordered_labels():
     diff = graph_difference(G, nx.Graph([(b, a)]))
     assert {frozenset(e) for e in diff["kept_edges"]} == {frozenset((a, b))}
     assert {frozenset(e) for e in diff["removed_edges"]} == {frozenset((b, c))}
+
+
+def test_save_from_axes_in_a_subfigure(tmp_path):
+    G = nx.cycle_graph(4)
+    plt = pytest.importorskip("matplotlib.pyplot")
+    figure = plt.figure()
+    outer, _ = figure.subfigures(1, 2)
+    inner = outer.subfigures(2, 1)[0]
+    for i, part in enumerate((outer, inner)):
+        path = tmp_path / f"{i}.png"
+        save_graph_comparison(G, G, path, ax=part.subplots())
+        assert path.stat().st_size > 0
+    plt.close(figure)

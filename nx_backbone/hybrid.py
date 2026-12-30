@@ -25,6 +25,10 @@ from nx_backbone.statistical import _validate_weights
 
 __all__ = ["glab_filter"]
 
+# How much longer a path can be and still count as tied with the shortest one.  Only
+# rounding may be covered: with weights far apart, real differences get tiny too.
+_REL_TOL = 1e-14
+
 
 @not_implemented_for("multigraph")
 @_dispatchable(edge_attrs="weight")
@@ -111,9 +115,9 @@ def glab_filter(G: nx.Graph, weight: str | None = "weight", c: float = 0.5) -> n
     have degree 1 (an isolated dyad) has no null distribution and gets a
     p-value of 1.
 
-    Two paths are equally short when their lengths differ by at most a
-    relative ``1e-9``, so that rounding in the sums of ``1 / weight`` does not
-    break ties.  A self-loop is on no shortest path: it is left out of the
+    Two paths are equally short when their lengths differ by at most one part
+    in :math:`10^{14}`, which is what rounding in the sums of ``1 / weight``
+    can do.  A self-loop is on no shortest path: it is left out of the
     node's degree and gets a p-value of 1.
 
     In a directed graph, :math:`I^{(out)}` is computed by a shortest-path
@@ -229,7 +233,7 @@ def _involvements(G, sources, length):
     tails, heads, lengths = _paths.length_arrays(G, edges)
     found = {i: dict.fromkeys(G[i], 0.0) for i in sources}
     for root, edge, share in _paths.path_dependencies(
-        len(G), tails, heads, lengths, [index[i] for i in sources], rel_tol=1e-9
+        len(G), tails, heads, lengths, [index[i] for i in sources], rel_tol=_REL_TOL
     ):
         leaves = tails[edge] == root
         for i, j, x in zip(
@@ -270,7 +274,9 @@ def _involvement(G, source, length):
                 p
                 for p, data in links[v].items()
                 if rank.get(p, len(rank)) < rank[v]
-                and math.isclose(dist[p] + length(p, v, data), dist[v], rel_tol=1e-9)
+                and math.isclose(
+                    dist[p] + length(p, v, data), dist[v], rel_tol=_REL_TOL
+                )
             ]
             for v in order
         }

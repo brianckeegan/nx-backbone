@@ -426,6 +426,8 @@ def compare_backbones(
     NetworkXError
         If a measure needs weights, as :func:`weight_fraction` among the
         defaults does, and an edge has no *weight* attribute.
+    ValueError
+        If two different *measures* have the same name.
 
     See Also
     --------
@@ -451,6 +453,14 @@ def compare_backbones(
     if measures is None:
         measures = [node_fraction, edge_fraction, weight_fraction]
     measures = list(measures)  # it is iterated once per backbone
+    named: dict[str, Any] = {}
+    for m in measures:
+        name = getattr(m, "__name__", repr(m))
+        if named.setdefault(name, m) is not m:
+            raise ValueError(
+                f"Two measures are named {name!r}, but the result has one entry per "
+                "name. Define them as functions with different names."
+            )
 
     takes_weight = {m: _accepts_weight(m) for m in measures}
     results: dict[Hashable, dict[str, float]] = {}

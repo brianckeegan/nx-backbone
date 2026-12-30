@@ -5,6 +5,9 @@ multigraph rejection, empty graphs, no input mutation) is covered by
 ``test_api_contract.py``.
 """
 
+from fractions import Fraction
+from itertools import pairwise
+
 import networkx as nx
 import pytest
 
@@ -95,8 +98,6 @@ class TestGLABPaperEquations:
     def test_karate_matches_rational_lengths(self):
         # Path lengths as fractions have exact ties (5 of the 78 p-values
         # were off, by up to 0.034).
-        from fractions import Fraction
-
         from nx_backbone.hybrid import _node_importance
 
         G = nx.karate_club_graph()
@@ -107,6 +108,34 @@ class TestGLABPaperEquations:
             exact = min(si[e] for e in ((u, v), (v, u)) if e in si)
             assert p == pytest.approx(exact, abs=1e-12), (u, v)
         assert glab_filter(G)[1][19]["glab_pvalue"] == pytest.approx(0.4752, abs=5e-5)
+
+    @pytest.mark.parametrize("light", [1e-8, 1e-10])
+    def test_paths_over_light_edges_are_not_tied(self, light):
+        # #440: the paths over a light edge are long, so they differ by a small share.
+        G = nx.Graph()
+        G.add_weighted_edges_from([(0, 1, 1), (1, 2, 2), (0, 2, 3)])
+        G.add_weighted_edges_from([(3, 4, 1), (4, 5, 2), (3, 5, 3)])
+        G.add_weighted_edges_from([(0, 3, light), (1, 4, light)])
+
+        def involvement(i, j):
+            """By definition: every path between two nodes, with exact lengths."""
+            shares = []
+            for target in set(G) - {i}:
+                paths = list(nx.all_simple_paths(G, i, target))
+                lengths = [
+                    sum(1 / Fraction(G[a][b]["weight"]) for a, b in pairwise(path))
+                    for path in paths
+                ]
+                first = [p[1] for p, x in zip(paths, lengths) if x == min(lengths)]
+                shares.append(first.count(j) / len(first))
+            return sum(shares) / len(shares)
+
+        for u, v, p in glab_filter(G).edges(data="glab_pvalue"):
+            exact = min(
+                (1 - involvement(a, b)) ** ((G.degree(a) - 1) ** 0.5)
+                for a, b in ((u, v), (v, u))
+            )
+            assert p == pytest.approx(exact, abs=1e-12), (u, v)
 
     def test_extreme_weight_ratio(self):
         # 1 + 1e-17 == 1: b is no farther from s than a, through which it is

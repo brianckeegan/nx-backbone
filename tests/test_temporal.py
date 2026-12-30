@@ -921,3 +921,16 @@ def test_open_spans_cannot_be_binned():
     assert len(nb.snapshots_from_spans(M)) == 2
     with pytest.raises(ValueError, match="starts or ends at infinity"):
         nb.snapshots_from_spans(M, freq=1)
+
+
+def test_spans_from_events_warns_before_it_replaces_attributes():
+    M = nx.MultiGraph()
+    M.add_edge("a", "b", time=0, start="Paris", end="Rome")
+    with pytest.warns(UserWarning, match=r"'start' and 'end'\. Pass start= and end="):
+        S = nb.spans_from_events(M, duration=2)
+    assert [(d["start"], d["end"]) for *_, d in S.edges(data=True)] == [(0, 2)]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        S = nb.spans_from_events(M, duration=2, start="t0", end="t1")
+    ((*_, d),) = S.edges(data=True)
+    assert (d["t0"], d["t1"], d["start"], d["end"]) == (0, 2, "Paris", "Rome")

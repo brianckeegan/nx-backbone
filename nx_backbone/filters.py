@@ -11,6 +11,7 @@ import math
 import numbers
 import operator
 import warnings
+from decimal import Decimal
 from typing import TYPE_CHECKING, cast
 
 import networkx as nx
@@ -425,6 +426,8 @@ def transform_weights(
     ws = []
     for u, v, data in edges:
         w = data.get(weight)
+        if isinstance(w, Decimal):
+            w = float(w)
         if (
             isinstance(w, bool)
             or not isinstance(w, numbers.Real)

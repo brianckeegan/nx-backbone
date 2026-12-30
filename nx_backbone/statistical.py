@@ -559,7 +559,8 @@ def disparity_filter(
     asked, and its p-value is used as it is, without taking the smaller of two.
     ``a="ml"`` is then fitted to the nodes of this kind.  An edge of a node of
     this kind with no other edge has a p-value of 1.  With
-    ``missing_as_zero=True``, only pairs of different kinds are tested.
+    ``missing_as_zero=True``, only pairs of different kinds are tested, also
+    if the node of the other kind has no links.
 
     **Comparison with R backbone.**  The one-tailed p-values equal R
     ``backbone::disparity`` and netbone ``disparity``.  For ``signed=True`` R
@@ -673,6 +674,8 @@ def disparity_filter(
             data["disparity_pvalue"] = p_hi
 
     def zero_tails(u, v):
+        if chosen is not None:
+            u = v = u if u in chosen else v
         if k_out[u] == 0 or k_in[v] == 0:
             return None  # 0/0 normalized weight: not testable
         return (*tails(u, v, 0.0), {})
@@ -1713,7 +1716,8 @@ def hypergeometric_filter(
     H : graph
         A copy of *G* (same type) with ``"hypergeometric_pvalue"`` edge
         attribute.  With ``missing_as_zero=True`` it also has the tested
-        weight-0 edges.
+        weight-0 edges; a pair of groups without any weight between them
+        cannot be tested.
 
     Raises
     ------
@@ -1904,12 +1908,18 @@ def hypergeometric_filter(
         else:
             data["hypergeometric_pvalue"] = p_hi
 
+    def zero_tails(u, v):
+        # Nothing is drawn between these groups: the count is 0 for certain.
+        if not drawn.get((label[u], label[v])):
+            return None
+        return (*tails(u, v, 0), {})
+
     if missing_as_zero:
         _add_zero_edges(
             H,
             _absent_dyads(G, "hypergeometric_filter"),
             weight,
-            lambda u, v: (*tails(u, v, 0), {}),
+            zero_tails,
             "hypergeometric_pvalue",
             signed,
         )
@@ -2216,7 +2226,8 @@ def covariate_filter(
         ``"covariate_pvalue"``, and ``"covariate_expected"``, the expected
         weight.  ``H.graph["covariate_coefficients"]`` holds
         :math:`\beta_k` by name and ``H.graph["covariate_dispersion"]`` holds
-        :math:`\phi` (0 for Poisson).  With ``missing_as_zero=True`` it also
+        :math:`\phi` (0 for Poisson); all are 0 if *G* has no edges.  With
+        ``missing_as_zero=True`` it also
         has the tested weight-0 edges.
 
     Raises
@@ -2393,7 +2404,9 @@ def covariate_filter(
     first = _first_side(G, sides, "covariate_filter")
     if G.number_of_edges() == 0:
         # Errors do not wait for the first edge.
-        _covariate_tables(G, covariates, first)
+        tables = _covariate_tables(G, covariates, first)
+        H.graph["covariate_coefficients"] = dict.fromkeys(tables, 0.0)
+        H.graph["covariate_dispersion"] = 0.0
         if missing_as_zero:
             name, key = "covariate_filter", "covariate_pvalue"
             extra = {"covariate_expected": 0.0}
