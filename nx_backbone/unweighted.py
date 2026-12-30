@@ -126,8 +126,8 @@ def sparsify(
     ------
     ValueError
         If *escore*, *normalize* or *filter* is not one of the documented
-        values, *s* is negative with ``filter="degree"``, or *weight* is used
-        together with an *escore*.
+        values, *s* is NaN or, with ``filter="degree"``, negative, or *weight*
+        is used together with an *escore* other than the default.
     NetworkXError
         If an edge has no *weight* attribute or one that is not a finite
         number.
@@ -484,6 +484,8 @@ def _sparsify(G, escore, normalize, filter, s, umst, seed, rounding, views=None)
         raise ValueError(f"Unknown filter: {filter!r}; expected one of {_FILTERS}")
     if filter == "degree":
         check_exponent(s)
+    elif s != s:  # NaN
+        raise ValueError("s must be a number, got nan")
 
     if views is None:
         nbrs = {u: set(G[u]) - {u} for u in G}

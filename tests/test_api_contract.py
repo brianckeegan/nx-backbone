@@ -1109,3 +1109,21 @@ def test_seed_record_is_plain():
     assert records["None"] is None
     assert type(records["int"]) is type(records["NumPy integer"]) is int
     assert all(isinstance(r, str) for k, r in records.items() if k[0] in "rRG")
+
+
+def test_no_cutoff_takes_nan():
+    """Every comparison with NaN is false, so that nothing would be kept."""
+    G = nb.disparity_filter(nx.les_miserables_graph())
+    calls = {
+        "threshold": (
+            lambda: nb.threshold_filter(G, "disparity_pvalue", math.nan),
+            lambda: nb.threshold_filter(G, "weight", math.nan, mode="above"),
+            lambda: nb.global_threshold_filter(G, math.nan),
+        ),
+        "s must": (lambda: nb.sparsify(G, filter="threshold", s=math.nan),),
+        "c must": (lambda: nb.glab_filter(G, c=math.nan),),
+    }
+    for name, functions in calls.items():
+        for call in functions:
+            with pytest.raises(ValueError, match=name):
+                call()

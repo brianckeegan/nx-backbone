@@ -682,8 +682,8 @@ def threshold_filter(
     Raises
     ------
     ValueError
-        If *mode* is not ``"below"`` or ``"above"``, if *filter_on* is
-        not ``"edges"`` or ``"nodes"``, if *mtc* is used with
+        If *threshold* is NaN, if *mode* is not ``"below"`` or ``"above"``,
+        if *filter_on* is not ``"edges"`` or ``"nodes"``, if *mtc* is used with
         ``mode="above"``, or if *n_tests* is used without *mtc* or is smaller
         than the number of scored elements.
     NetworkXError
@@ -719,6 +719,8 @@ def threshold_filter(
     """
     if mode not in ("below", "above"):
         raise ValueError(f"mode must be 'below' or 'above', got {mode!r}")
+    if threshold != threshold:  # NaN
+        raise ValueError("threshold must be a number, got nan")
     if mtc is None:
         mtc = "none"
     if mtc != "none" and mode != "below":

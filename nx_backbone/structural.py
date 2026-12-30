@@ -283,6 +283,8 @@ def global_threshold_filter(
 
     Raises
     ------
+    ValueError
+        If *threshold* is NaN.
     NetworkXError
         If an edge has no *weight* attribute or a weight that is not a
         finite number.
@@ -313,6 +315,8 @@ def global_threshold_filter(
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
     """
+    if threshold != threshold:  # NaN
+        raise ValueError("threshold must be a number, got nan")
     if weight is not None:
         _check_weights(G, weight, "global_threshold_filter")
     H = G.copy()
