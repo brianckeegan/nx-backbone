@@ -759,6 +759,14 @@ SEEDED = {
     "structural_equivalence": lambda s: str(
         nb.structural_equivalence(nx.les_miserables_graph(), 20, seed=s)
     ),
+    "bipartite_coarsening": lambda s: str(
+        nb.bipartite_coarsening(
+            nb.load_dataset("southern_women"),
+            {0: 5},
+            method="label_propagation",
+            seed=s,
+        ).nodes(data="members")
+    ),
 }
 
 SEED_KINDS = {

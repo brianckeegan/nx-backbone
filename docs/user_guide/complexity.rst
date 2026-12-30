@@ -620,6 +620,10 @@ Coarsening
      - Time
      - Space
      - Notes
+   * - ``bipartite_coarsening``
+     - ``O(sum(d^2))``
+     - ``O(sum(d^2))``
+     - For each round, over the degrees *d* of the other kind of node, whose neighbors are compared in pairs.
    * - ``coarsen_graph``
      - ``O(n + m)``
      - ``O(n + m)``
