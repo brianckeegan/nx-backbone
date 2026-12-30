@@ -46,6 +46,8 @@ Unreleased
 - ``weight=`` in :func:`~nx_backbone.dice_backbone` and :func:`~nx_backbone.cosine_backbone`:
   compare the weights to the neighbors, not only the neighbors (after Opsahl & Panzarasa,
   2009). It helps if the weights are larger inside groups, and hurts if they are not (#372).
+- ``weight=`` in :func:`~nx_backbone.sparsify`: rank each node's edges by their weight, or by the
+  score of any other function, instead of one of the five built-in scores (#386).
 - ``weight_exponent=`` in :func:`~nx_backbone.s_core_backbone`: cores in which the number of edges
   counts as well as their weight (Opsahl et al., 2010), so that one very heavy edge does not
   make a core of its own (#371).

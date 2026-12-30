@@ -28,6 +28,7 @@ from nx_backbone._docstrings import append_complexity_docstrings
 from nx_backbone._params import check_exponent
 from nx_backbone._typing import not_implemented_for, py_random_state
 from nx_backbone.statistical import _warn_no_shared_neighbors
+from nx_backbone.structural import _check_weights, _number
 
 if TYPE_CHECKING:
     import networkx as nx
@@ -44,7 +45,7 @@ _FILTERS = ("degree", "threshold")
 @not_implemented_for("directed")
 @not_implemented_for("multigraph")
 @py_random_state("seed")
-@_dispatchable
+@_dispatchable(edge_attrs="weight")
 def sparsify(
     G: nx.Graph,
     escore: str = "jaccard",
@@ -53,15 +54,17 @@ def sparsify(
     s: float = 0.5,
     umst: bool = False,
     seed: Seed = None,
+    weight: str | None = None,
 ) -> nx.Graph:
-    r"""Sparsify an unweighted graph using a score-normalize-filter pipeline.
+    r"""Sparsify a graph using a score-normalize-filter pipeline.
 
     Follows the four-step pipeline from Neal (2022) [1]_:
 
     1. **Score**: every node *u* scores each of its incident edges
        ``(u, v)``.  Some scores are symmetric (Jaccard, triangles,
        quadrangles, random); ``"degree"`` is asymmetric: *u* scores the
-       edge by the degree of the *neighbor* *v*.
+       edge by the degree of the *neighbor* *v*.  With *weight*, the score
+       is an attribute of the edge instead.
     2. **Normalize**: optionally rank-transform the scores within each
        node's neighborhood.
     3. **Filter**: retain the top ``max(1, ceil(d_u**s))`` edges of every
@@ -75,7 +78,8 @@ def sparsify(
     Parameters
     ----------
     G : graph
-        An undirected NetworkX graph.  Edge attributes are ignored.
+        An undirected NetworkX graph.  Edge attributes are ignored, except
+        for *weight*.
     escore : string, optional (default="jaccard")
         Edge scoring method.  One of ``"jaccard"`` (Jaccard similarity of
         the endpoint neighborhoods), ``"degree"`` (degree of the
@@ -106,6 +110,11 @@ def sparsify(
         that needs one: an integer, a :class:`random.Random`, or a NumPy
         ``RandomState`` or ``Generator``.  See
         :ref:`Randomness<networkx:randomness>`.
+    weight : string or None, optional (default=None)
+        Edge attribute to rank the edges by, instead of *escore*: the
+        weights, or a score from another function.  Every edge needs a
+        finite number, and larger means more important, so a p-value must be
+        turned around first (see Examples).  ``None`` uses *escore*.
 
     Returns
     -------
@@ -117,7 +126,11 @@ def sparsify(
     ------
     ValueError
         If *escore*, *normalize* or *filter* is not one of the documented
-        values, or *s* is negative with ``filter="degree"``.
+        values, *s* is negative with ``filter="degree"``, or *weight* is used
+        together with an *escore*.
+    NetworkXError
+        If an edge has no *weight* attribute or one that is not a finite
+        number.
     NetworkXNotImplemented
         If *G* is directed or a multigraph.  Collapse a multigraph first
         with :func:`~nx_backbone.multigraph_to_weighted`.
@@ -134,6 +147,7 @@ def sparsify(
     lspar : The Jaccard variant with one parameter.
     local_degree : The degree variant with one parameter.
     ricci_curvature_backbone : Score edges as inside a group or between groups.
+    strongest_n_ties : Keep the same number of edges for every node.
 
     Notes
     -----
@@ -193,10 +207,38 @@ def sparsify(
     >>> backbone = boolean_filter(H, "sparsify_keep")
     >>> backbone.number_of_edges() <= H.number_of_edges()
     True
+
+    Rank the edges by their weight, so that a node with *d* neighbors keeps its
+    ``ceil(d**0.5)`` heaviest edges:
+
+    >>> H = sparsify(G_weighted, weight="weight")
+    >>> boolean_filter(H, "sparsify_keep").number_of_edges()
+    168
+
+    Or by a p-value, where small means important, so its sign is changed:
+
+    >>> from nx_backbone import disparity_filter
+    >>> scored = disparity_filter(G_weighted)
+    >>> for u, v, data in scored.edges(data=True):
+    ...     data["strength"] = -data["disparity_pvalue"]
+    >>> H = sparsify(scored, weight="strength")
+    >>> boolean_filter(H, "sparsify_keep").number_of_edges()
+    160
     """
-    if escore in ("jaccard", "triangles"):
+    views: dict | None = None
+    if weight is not None:
+        if escore != "jaccard":
+            raise ValueError("sparsify: escore= and weight= do not work together")
+        _check_weights(G, weight, "sparsify")
+        views = {u: {} for u in G}
+        for u, v, data in G.edges(data=True):
+            if u != v:
+                views[u][v] = views[v][u] = _number(data[weight])
+    elif escore in ("jaccard", "triangles"):
         _warn_no_shared_neighbors(G, "sparsify")
-    return _sparsify(G, escore, normalize, filter, s, umst, seed, rounding="ceil")
+    return _sparsify(
+        G, escore, normalize, filter, s, umst, seed, rounding="ceil", views=views
+    )
 
 
 @not_implemented_for("directed")

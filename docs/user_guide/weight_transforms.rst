@@ -55,6 +55,11 @@ use shares or ratios, and the last ones depend on the unit. A test checks every 
      - yes
      - yes
      - Keeps each node's heaviest edges.
+   * - :func:`~nx_backbone.sparsify` (``weight=...``)
+     - yes
+     - yes
+     - Ranks each node's edges by weight. With ``filter="threshold"`` and
+       ``normalize=None``, the weights themselves count.
    * - :func:`~nx_backbone.global_sparsification`
      - yes
      - yes
@@ -217,7 +222,7 @@ use shares or ratios, and the last ones depend on the unit. A test checks every 
 Methods that ignore weights, such as
 :func:`~nx_backbone.node_degree_filter`, the proximity indices without
 ``weight=``, :func:`~nx_backbone.link_reliability`,
-:func:`~nx_backbone.sparsify`,
+:func:`~nx_backbone.sparsify` without ``weight=``,
 :func:`~nx_backbone.lspar`, and :func:`~nx_backbone.local_degree`,
 are unaffected by any transform.
 :func:`~nx_backbone.global_threshold_filter` changes with the weights

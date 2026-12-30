@@ -495,7 +495,7 @@ the argument ``sides=`` there. :ref:`two-mode-which-methods` goes through all of
    :func:`~nx_backbone.link_reliability`, "edges that a model of groups explains", none, no, no
    :func:`~nx_backbone.lspar`, "each node's edges with the most shared neighbors", none, no, no
    :func:`~nx_backbone.local_degree`, "each node's edges to hubs", none, no, no
-   :func:`~nx_backbone.sparsify`, "the framework behind these two; ``umst=True`` keeps it connected", none, no, no
+   :func:`~nx_backbone.sparsify`, "the framework behind these two; ``umst=True`` keeps it connected, ``weight=`` ranks by weight", none or order, no, no
 
 .. csv-table:: Two-mode networks and hypergraphs
    :header: Method, Keeps
