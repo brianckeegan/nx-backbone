@@ -1059,6 +1059,54 @@ def test_comparison_table_says_which_methods_keep_a_network_connected():
         assert nx.is_connected(nb.boolean_filter(H, flag)), name
 
 
+def test_concepts_page_quotes_les_miserables():
+    if not DOCS.exists():
+        pytest.skip("docs not available")
+    text = " ".join((DOCS / "concepts.rst").read_text(encoding="utf-8").split())
+    G = nx.les_miserables_graph()
+    n, m = G.number_of_nodes(), G.number_of_edges()
+    single = sum(w == 1 for *_, w in G.edges(data="weight"))
+    assert f"{n} characters" in text and f"It has {m} edges" in text
+    assert f"{single} of its edges record a single shared chapter" in text
+
+    scored = nb.disparity_filter(G)
+    kept = nb.threshold_filter(scored, "disparity_pvalue", 0.05)
+    metric = nb.boolean_filter(nb.metric_backbone(G), "metric_keep")
+    groups = nb.jaccard_backbone(G)
+    groups = nb.fraction_filter(groups, "jaccard", 0.2, ascending=False)
+    assert f"disparity filter keeps {kept.number_of_edges()}." in text
+    assert f"metric backbone keeps {metric.number_of_edges()}." in text
+    assert f"That is {groups.number_of_edges()} edges." in text
+    assert not _edge_set(kept) & _edge_set(groups)
+    corrected = nb.threshold_filter(scored, "disparity_pvalue", 0.05, mtc="bh")
+    assert corrected.number_of_edges() == 0
+    assert f"about {m * 0.05:.0f} edges or more" in text
+
+    def side(u, v):  # the weight, the total and the number of edges of u, and p
+        w, s, k = G[u][v]["weight"], G.degree(u, weight="weight"), G.degree(u)
+        return w, s, k, (1 - w / s) ** (k - 1)
+
+    w, s, k, p = side("Valjean", "Cosette")
+    assert f"has {k} edges with a total weight of {s}" in text
+    assert f"a share of {w}/{s} = {w / s:.3f}" in text
+    assert f"p = (1 - {w / s:.3f})^{{{k - 1}}} = {p:.4f}`" in text
+    assert p == pytest.approx(scored["Valjean"]["Cosette"]["disparity_pvalue"])
+    w, s, k, p = side("Cosette", "Valjean")
+    assert f"has {k} edges and a total of {s}" in text
+    assert f"p = (1 - {w}/{s})^{{{k - 1}}} = {p:.3f}`" in text
+    for u, v, end in (
+        ("Enjolras", "Courfeyrac", "removed"),
+        ("Eponine", "Marius", "kept"),
+    ):
+        w, s, k, p = side(u, v)
+        assert p == pytest.approx(scored[u][v]["disparity_pvalue"])
+        assert (p < 0.05) == (end == "kept")
+        row = f"{u} and {v} - {w} - {w} of {s}, among {k} edges - {p:.3f} - {end}"
+        assert row in text
+    p = nb.marginal_likelihood_filter(G)["Enjolras"]["Courfeyrac"]["ml_pvalue"]
+    assert f"its p-value is {p:.7f}." in text
+
+
 def test_every_public_function_is_on_a_page_beyond_the_api():
     if not DOCS.exists():
         pytest.skip("docs not available")

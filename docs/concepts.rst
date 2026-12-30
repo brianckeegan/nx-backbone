@@ -3,236 +3,370 @@
 Concepts and Glossary
 =====================
 
-What a backbone is, how and why the methods differ, and what a p-value of an edge does
-and does not say. The :ref:`glossary` at the end has the words in one or two sentences
-each. To pick a method, go to :doc:`user_guide/choosing_method`.
+This page explains the ideas behind the package: what a backbone is, why there are so many
+methods for finding one, and how to read the p-value of an edge. It assumes that you have
+met networks and p-values in a course before, and nothing beyond that. Words that
+link to the :ref:`glossary` at the end, such as :term:`degree`, are defined there.
+
+If you already know which question you want to ask of your network, go to
+:doc:`user_guide/choosing_method`.
 
 What is backbone extraction?
 ----------------------------
 
-Real networks are often too dense to read and too noisy to trust edge by edge. A
-backbone is a sparser network that keeps the edges that matter for a purpose. Choose
-the purpose first: the edges that are heavier than chance, the edges that keep
-distances short, and the edges inside groups are three different sets.
+Suppose you have a network of 77 characters in *Les Misérables*, where the weight of an edge
+is the number of chapters in which two characters appear together. It has 254 edges. Drawn
+on a page, it is a tangle, and 97 of its edges record a single shared chapter.
+
+A *backbone* is a smaller network: the same nodes, with only the edges that matter for a
+purpose. The purpose has to come first, because different purposes keep different edges.
+Here are three questions about the characters, and what each one keeps:
+
+- Which edges are heavier than chance would make them? The disparity filter keeps 9.
+- Which edges do you need so that every distance stays the same? The metric backbone keeps
+  163.
+- Which edges lie inside a close group? Take the fifth of the edges whose two characters
+  share the most neighbors, by the Jaccard index. That is 50 edges.
+
+None of the 9 edges in the first answer is among the 50 in the third. Neither answer is
+wrong. The 9 edges mostly run between main characters such as Valjean, Cosette and Marius, who
+meet people from many parts of the story and so share few of their neighbors. The 50 edges lie
+inside groups that appear together, such as the students at the barricade or the witnesses at
+a trial. So a network has a different backbone for each question.
 
 .. _score-then-filter:
 
 Score, then filter
 ------------------
 
-Almost every method works in two steps:
+Almost every method in the package works in two steps, and once you know them you can use
+any of the methods.
 
-1. **Score.** The method returns a copy of the graph in which every edge has a new
-   attribute: a p-value, a similarity, or a flag that says whether to keep it.
-2. **Filter.** A function from :mod:`~nx_backbone.filters` keeps the edges that pass.
+1. **Score.** The method looks at every edge and gives it a number, for example a p-value or
+   a similarity. You get back a copy of your graph in which each edge has that number as a
+   new attribute. No edge is gone yet.
+2. **Filter.** You decide which numbers are good enough. A function from
+   :mod:`~nx_backbone.filters` then keeps the edges that pass.
 
-::
+In code::
 
-    H = nb.disparity_filter(G)                                  # adds "disparity_pvalue"
-    backbone = nb.threshold_filter(H, "disparity_pvalue", 0.05)
+    scored = nb.disparity_filter(G)  # adds "disparity_pvalue"
+    backbone = nb.threshold_filter(scored, "disparity_pvalue", 0.05)
 
-    H = nb.metric_backbone(G)                                   # adds "metric_keep"
-    backbone = nb.boolean_filter(H, "metric_keep")
+    scored = nb.metric_backbone(G)  # adds "metric_keep"
+    backbone = nb.boolean_filter(scored, "metric_keep")
 
-Because the scores stay on the graph, you can try another cutoff without computing
-them again, and see how close a call each edge was. :doc:`user_guide/workflow` lists
-the attribute of every method.
+The second method gives each edge a yes or no instead of a number, so its filter needs no
+cutoff.
+
+Why two steps? Scoring can be slow, and filtering is fast. With the scores stored on the
+graph, you can try a stricter cutoff without computing anything again. You can also see how
+close each decision was: an edge with a p-value of 0.049 and one with 0.0005 both pass at
+0.05, but you should not trust them equally. :doc:`user_guide/workflow` lists the attribute
+that each method adds.
 
 .. _reading-pvalues:
 
 Reading the p-value of an edge
 ------------------------------
 
-**It depends on the null model.** A :term:`null model` is a random
-version of the network that keeps some of its features. The p-value says how often this
-randomness alone gives a weight at least as large. An edge can be significant under one
-null and not under another without contradiction.
+A p-value needs something to compare with. In a course on statistics, that is usually a
+null hypothesis such as "the two groups have the same mean". For an edge, it is a
+:term:`null model`: a random version of the network that keeps some of its features and
+leaves the rest to chance. The p-value of an edge is the probability that this random
+version gives it a weight at least as large as the one you observed.
 
-**Hundreds of edges mean hundreds of tests.** At 0.05, one edge in twenty can pass by
-chance. Correct with the ``mtc`` argument of :func:`~nx_backbone.threshold_filter` or
-with :func:`~nx_backbone.adjust_pvalues`.
+An example by hand
+^^^^^^^^^^^^^^^^^^
 
-**In a sparse network, some p-values are small because the edge exists.** Most real
-networks are :term:`sparse <sparse network>`. Tests that spread weight over all pairs of
-nodes, such as the marginal likelihood filter, then need a stricter correction;
-:ref:`choosing-sparse` says which tests, why, and how. The disparity filter looks only at
-the edges that exist and does not need it.
+The disparity filter asks about one node at a time. It keeps the node's number of edges and
+its total weight, and splits that total among the edges at random. If a node has :math:`k`
+edges, the probability that a given edge gets at least a share :math:`x` of the total is
 
-**The null may not fit.** Many tests treat weights as counts of
-independent events. Counts that come in bursts vary more, and then noise passes the
-test (:ref:`choosing-null-fits`). :func:`~nx_backbone.check_null` compares the network
-with simulations of the null.
+.. math::
 
-**For counts, the unit changes the result.** The count models give different results for
-hours and for minutes, or for trips and for passengers. Set the weight of one event with
-``unit=``. The disparity filter depends only on shares.
-:doc:`user_guide/weight_transforms` lists what rescaling and transforming weights does to
-each method.
+   p = (1 - x)^{k - 1}
 
-**Weak edges can be findings too.** With ``signed=True``, most of the tests also find edges
-that are weaker than expected:
+Valjean, the main character, has 36 edges with a total weight of 158. His edge to Cosette
+has a weight of 31, a share of 31/158 = 0.196. So :math:`p = (1 - 0.196)^{35} = 0.0005`. If
+Valjean's 158 shared appearances were divided at random, an edge this heavy would come up about once
+in two thousand tries. Cosette has 11 edges and a total of 68, and from her side the same
+edge gives :math:`p = (1 - 31/68)^{10} = 0.002`. The filter keeps the smaller of the two.
+
+Now compare two other edges:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 28 12 32 15 13
+
+   * - Edge
+     - Weight
+     - Largest share of a character's total
+     - p-value
+     - At 0.05
+   * - Enjolras and Courfeyrac
+     - 17
+     - 17 of 91, among 15 edges
+     - 0.055
+     - removed
+   * - Eponine and Marius
+     - 5
+     - 5 of 19, among 11 edges
+     - 0.047
+     - kept
+
+The weaker edge stays and the stronger one goes. Enjolras has several heavy edges, and this
+one does not stand out among them. Eponine appears less often, and 5 of her 19 shared
+appearances are with Marius. That is what the test is for: it measures an edge
+against its own nodes, so characters who appear rarely can have significant edges too.
+
+What a p-value does not tell you
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+**It is not the probability that the edge is real.** It is a statement about the null model.
+Another null model keeps other features, and can give another answer for the same edge. The
+marginal likelihood filter, for example, asks whether two characters meet more often than two
+characters this active would by chance. For Enjolras and Courfeyrac its p-value is 0.0000075.
+The two tests do not contradict each other, because they ask different questions. When you
+report a p-value, say which null model it comes from.
+
+**One small p-value among hundreds means little.** Each of the 254 edges gets its own test. At
+a cutoff of 0.05, at least one test in twenty passes on average even if nothing is there, which makes about 13
+edges or more. The fix is a :term:`correction for multiple tests`. Pass ``mtc="bh"`` to
+:func:`~nx_backbone.threshold_filter`, or use :func:`~nx_backbone.adjust_pvalues`. In this
+network, none of the 9 edges of the disparity filter survives the correction.
+
+**In a sparse network, a small p-value may only mean that the edge exists.** Most real networks
+are :term:`sparse <sparse network>`: most pairs of nodes have no edge. Some tests, such as the
+marginal likelihood filter, spread the weight over all pairs. Each pair then expects so
+little that almost any edge looks surprising. These tests need a stricter correction, one that
+counts every pair as a test, and :ref:`choosing-sparse` shows how. The disparity filter looks
+only at edges that exist, so it does not need this.
+
+**The null model may not fit your data.** Many tests assume that weights count independent
+events. Real events often come in bursts: ten emails in one afternoon are one conversation,
+not ten independent decisions to write. A test that treats them as ten will call noise
+significant (:ref:`choosing-null-fits`). :func:`~nx_backbone.check_null` simulates the null
+model and compares it with your network, so you can check this before you trust the result.
+
+**The unit matters for counts.** Ten hours and 600 minutes are the same amount of time, but a
+test for counts sees 10 events in one case and 600 in the other, and 600 events are much
+stronger evidence. Tell the test what one event is with ``unit=``. The disparity filter uses
+only shares, so units do not change it. :doc:`user_guide/weight_transforms` says what
+rescaling does to each method.
+
+**A cutoff from elsewhere is not a significance level.** You can also choose the share of edges
+to keep, or let :func:`~nx_backbone.select_threshold` find the cutoff at which the network
+stays connected. Both are reasonable ways to choose a size. But neither says anything about
+error rates, even if you apply it to p-values.
+
+Most tests can also look in the other direction. With ``signed=True`` they find edges that
+are *weaker* than expected, such as two active characters who hardly ever meet. See
 :doc:`/auto_examples/directed_signed/plot_directed_signed`.
-
-**A cutoff that comes from somewhere else is not a level.** A share of edges to keep, or
-the cutoff that :func:`~nx_backbone.select_threshold` finds from connectivity, says
-nothing about error rates, even when it is applied to p-values.
 
 The kinds of methods
 --------------------
 
+The package has dozens of methods, but they answer only a few kinds of questions. Each
+module holds one kind, so the first choice you make is between modules.
+
 Is this weight more than chance?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.statistical` methods compare each weight with a
-null model. An edge with a small p-value is hard to explain by the features that the null
-keeps, so these features decide what the p-value means:
+The :mod:`~nx_backbone.statistical` methods test each weight against a null model, as
+described above. What the null model keeps decides what "more than chance" means, so that is
+the difference to look for between them.
 
-- **How one node divides its weight**, edge by edge.
-  :func:`~nx_backbone.disparity_filter` (Serrano et al., 2009) assumes a random
-  division, :func:`~nx_backbone.polya_filter` (Marcaccioli & Livan, 2019) one in
-  which weight attracts weight, and :func:`~nx_backbone.lans_filter` (Foti et al.,
-  2011) compares each edge with the node's other edges.
-- **How active the two nodes are.** In
-  :func:`~nx_backbone.marginal_likelihood_filter` (Dianati, 2016) and
-  :func:`~nx_backbone.noise_corrected_filter` (Coscia & Neffke, 2017), events pick
-  their nodes at random, in proportion to their :term:`strengths <strength>`.
-  :func:`~nx_backbone.ecm_filter` (Gemmetto et al., 2017) also keeps the :term:`degrees <degree>`.
-- **What else you know about the pair**: its groups, in
-  :func:`~nx_backbone.hypergeometric_filter` (Casiraghi et al., 2017), or facts such
-  as distance, in :func:`~nx_backbone.covariate_filter`, whose null is a construction
-  of this package.
-- **All edges and all weights**, in :func:`~nx_backbone.gloss_filter` (Radicchi et
-  al., 2011), which keeps the edges and draws each weight from all the weights.
-- **The total of a pair**, in :func:`~nx_backbone.direction_filter`, which tests how it
-  is split between the two directions.
+*How one node divides its weight.* Think of one person who writes 100 emails to ten friends.
+Is the friend who gets 40 of them special, or could that happen at random?
+:func:`~nx_backbone.disparity_filter` (Serrano et al., 2009) compares with a random
+division. In :func:`~nx_backbone.polya_filter` (Marcaccioli & Livan, 2019), weight attracts
+weight: each email to a friend makes the next one more likely, so it takes a larger share to
+stand out. :func:`~nx_backbone.lans_filter` (Foti et al., 2011) assumes no distribution and
+compares the edge with the node's other edges.
 
-:func:`~nx_backbone.glab_filter` (Zhang et al., 2014), in
-:mod:`~nx_backbone.hybrid`, tests an edge's share of the shortest paths instead of its
-share of the weight.
+*How active both nodes are.* Two people who each send thousands of emails will write to each
+other sometimes, whether or not they are close. In
+:func:`~nx_backbone.marginal_likelihood_filter` (Dianati, 2016) and
+:func:`~nx_backbone.noise_corrected_filter` (Coscia & Neffke, 2017), every event picks its two
+nodes at random, in proportion to their :term:`strengths <strength>`.
+:func:`~nx_backbone.ecm_filter` (Gemmetto et al., 2017) also keeps their
+:term:`degrees <degree>`.
 
-Two methods in the module are not tests. They choose which edges of a node to keep
-from its weights alone, without a significance level:
-:func:`~nx_backbone.multiple_linkage_analysis` (Van Nuffel, 2007) compares them with
-ideal profiles such as "two equal edges", and :func:`~nx_backbone.mdl_backbone`
-(Kirkley, 2025) looks for the split into strong and weak edges that takes the fewest
-bits to describe.
+*What else you know about the pair.* Perhaps two people write to each other because they work
+in the same department. :func:`~nx_backbone.hypergeometric_filter` (Casiraghi et al., 2017)
+takes such groups into account. :func:`~nx_backbone.covariate_filter` does the same for facts
+such as the distance between two cities; its null model was made for this package and is not
+from a published paper.
+
+*Other comparisons.* :func:`~nx_backbone.gloss_filter` (Radicchi et al., 2011) keeps the
+edges where they are and draws each weight from all the weights in the network.
+:func:`~nx_backbone.direction_filter` looks at a pair with edges both ways and tests how the
+total is split between the two directions. :func:`~nx_backbone.glab_filter` (Zhang et al.,
+2014), in :mod:`~nx_backbone.hybrid`, tests an edge's share of the shortest paths instead of
+its share of the weight.
+
+Two methods in this module are not tests, and have no significance level. They only decide
+which of a node's edges count as strong. :func:`~nx_backbone.multiple_linkage_analysis`
+(Van Nuffel, 2007) compares the weights with ideal patterns such as "two equal edges and
+nothing else". :func:`~nx_backbone.mdl_backbone` (Kirkley, 2025) borrows an idea from data
+compression: it looks for the split into strong and weak edges that takes the fewest bits to
+write down.
 
 What must the smaller network preserve?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.structural` methods use no null model. Each keeps a property
-of the network, whatever the noise in it:
+A road map leaves out most roads, but you can still get from any town to any other. The
+:mod:`~nx_backbone.structural` methods work in this spirit. They have no null model and no
+p-value. Each one keeps a property of the network and drops the edges that this property does
+not need.
 
-- the strongest edges, of the network or of each node
-  (:func:`~nx_backbone.global_threshold_filter`,
-  :func:`~nx_backbone.global_sparsification`, :func:`~nx_backbone.strongest_n_ties`,
-  :func:`~nx_backbone.primary_linkage_analysis`), or edges that are strong on the
-  scale of their nodes (:func:`~nx_backbone.local_scaling_backbone`,
-  :func:`~nx_backbone.doubly_stochastic_filter`);
-- distances, exactly or up to a factor (:func:`~nx_backbone.metric_backbone`,
-  :func:`~nx_backbone.spanner_backbone`), or the edges that short paths use most
-  (:func:`~nx_backbone.high_salience_skeleton`,
-  :func:`~nx_backbone.edge_betweenness_filter`);
-- connections (:func:`~nx_backbone.maximum_spanning_tree_backbone`,
-  :func:`~nx_backbone.ultrametric_backbone`,
-  :func:`~nx_backbone.orthogonal_mst_backbone`), if wanted in a planar graph
-  (:func:`~nx_backbone.planar_maximally_filtered_graph`,
-  :func:`~nx_backbone.triangulated_maximally_filtered_graph`);
-- diffusion (:func:`~nx_backbone.adaptive_flow_backbone`) or
-  :term:`cuts <cut>` (:func:`~nx_backbone.effective_resistance_sparsifier`, which gives the kept edges
-  new weights);
-- components and holes (:func:`~nx_backbone.edge_collapse_backbone`);
-- important nodes and the edges among them (:func:`~nx_backbone.s_core_backbone`,
-  :func:`~nx_backbone.node_degree_filter`,
-  :func:`~nx_backbone.modularity_backbone`), or heavy edges and bridges
-  (:func:`~nx_backbone.h_backbone`);
-- the hierarchy or the circulation in a directed flow
-  (:func:`~nx_backbone.hodge_decomposition`).
+.. list-table::
+   :header-rows: 1
+   :widths: 34 66
+
+   * - To preserve
+     - Look at
+   * - the strongest edges of the network
+     - :func:`~nx_backbone.global_threshold_filter`,
+       :func:`~nx_backbone.global_sparsification`
+   * - the strongest edges of each node
+     - :func:`~nx_backbone.strongest_n_ties`,
+       :func:`~nx_backbone.primary_linkage_analysis`; or, measured on the scale of the two
+       nodes, :func:`~nx_backbone.local_scaling_backbone` and
+       :func:`~nx_backbone.doubly_stochastic_filter`
+   * - distances
+     - :func:`~nx_backbone.metric_backbone` exactly, and
+       :func:`~nx_backbone.spanner_backbone` up to a factor that you set
+   * - the edges that short paths use most
+     - :func:`~nx_backbone.high_salience_skeleton`,
+       :func:`~nx_backbone.edge_betweenness_filter`
+   * - connections, so that nothing falls apart
+     - :func:`~nx_backbone.maximum_spanning_tree_backbone`,
+       :func:`~nx_backbone.ultrametric_backbone`,
+       :func:`~nx_backbone.orthogonal_mst_backbone`
+   * - connections, in a graph that can be drawn without crossings
+     - :func:`~nx_backbone.planar_maximally_filtered_graph`,
+       :func:`~nx_backbone.triangulated_maximally_filtered_graph`
+   * - how something spreads, or the total weight between any two parts (a :term:`cut`)
+     - :func:`~nx_backbone.adaptive_flow_backbone` for spreading,
+       :func:`~nx_backbone.effective_resistance_sparsifier` for cuts, which gives the kept
+       edges new weights
+   * - components and holes
+     - :func:`~nx_backbone.edge_collapse_backbone`
+   * - important nodes and the edges among them
+     - :func:`~nx_backbone.s_core_backbone`, :func:`~nx_backbone.node_degree_filter`,
+       :func:`~nx_backbone.modularity_backbone`, or, with heavy edges and bridges,
+       :func:`~nx_backbone.h_backbone`
+   * - the hierarchy or the circulation in a directed flow
+     - :func:`~nx_backbone.hodge_decomposition`
+
+A structural backbone says nothing about noise. If an edge is on the shortest route between
+two towns, it stays, even if its weight is an error in the data.
 
 Does the network around an edge support it?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The :mod:`~nx_backbone.proximity` methods look at edges and, by default, not at weights. Most, such as
-:func:`~nx_backbone.jaccard_backbone` and :func:`~nx_backbone.adamic_adar_index`, count
-the neighbors that two linked nodes share: many inside a group, few on a :term:`bridge`.
-:func:`~nx_backbone.ricci_curvature_backbone` also uses neighbors that are linked to
-each other. :func:`~nx_backbone.link_reliability` (Guimerà & Sales-Pardo, 2009) estimates
-how likely the edge is under models that divide the whole network into groups, so it also
-works where linked nodes share no neighbors, as in two-mode networks.
+If two people have many friends in common, their own friendship probably lies inside a
+group. If they have none, it may be a :term:`bridge` between two groups. The
+:mod:`~nx_backbone.proximity` methods turn this idea into a score. By default they look at who is
+linked to whom, not at weights.
 
-For networks without weights, :mod:`~nx_backbone.unweighted` turns such scores into
-backbones node by node: :func:`~nx_backbone.lspar` (Satuluri et al., 2011) favors edges
-with many shared neighbors, :func:`~nx_backbone.local_degree` (Hamann et al., 2016)
-edges to hubs, and :func:`~nx_backbone.sparsify` is the framework behind both.
+Most of them, such as :func:`~nx_backbone.jaccard_backbone` and
+:func:`~nx_backbone.adamic_adar_index`, count shared neighbors.
+:func:`~nx_backbone.ricci_curvature_backbone` also gives credit when the neighbors of one node
+are linked to those of the other. :func:`~nx_backbone.link_reliability` (Guimerà &
+Sales-Pardo, 2009) goes further: it divides the whole network into groups in many plausible
+ways and estimates how likely the edge is under them. It therefore also works where linked
+nodes can never share a neighbor, as in a two-mode network.
+
+If your network has no weights at all, start with :mod:`~nx_backbone.unweighted`, which turns
+such scores into a backbone node by node. :func:`~nx_backbone.lspar` (Satuluri et al., 2011)
+prefers edges with many shared neighbors, and :func:`~nx_backbone.local_degree` (Hamann et
+al., 2016) prefers edges to hubs. Both are special cases of :func:`~nx_backbone.sparsify`.
 
 Networks of people and events, and of groups
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-In a :term:`two-mode network`, people attend events or authors write papers. Projecting
-it onto the people links everyone who shared an event, which makes a dense network
-in which active people are linked to nearly all. The :mod:`~nx_backbone.bipartite`
-methods test each pair against random two-mode networks.
-:func:`~nx_backbone.sdsm` (Neal, 2014) keeps both sets of degrees on average and
-needs no simulation; :func:`~nx_backbone.fdsm` (Neal et al., 2021) keeps them
-exactly, by simulation; :func:`~nx_backbone.fixedrow`,
-:func:`~nx_backbone.fixedcol` and :func:`~nx_backbone.fixedfill` keep less.
+Much data on people is about what they take part in: authors write papers, senators sit on
+committees, editors work on articles. This is a :term:`two-mode network`. It has two kinds of
+nodes, and edges only between the kinds.
 
-:func:`~nx_backbone.transitivity_filter` (Ramirez et al., 2026) needs no projection. It
-tests one kind of node: do the neighbors of a node have more in common than in random
-two-mode networks with the same degrees? The nodes that pass stay, with their edges, and
-the result still has both kinds. With ``statistic="closure"`` the question is whether two
-partners of a node also meet without it, in another place (Opsahl, 2013).
+A common way to study it is a :term:`projection`, which links two people if they share an
+event. This creates a problem. A person who goes to every event is linked to everyone, and one
+event with 100 guests makes 4,950 edges on its own. Most of these edges say only that someone
+is active or that an event was large.
+
+The :mod:`~nx_backbone.bipartite` methods ask whether two people share more events than they
+would if everyone chose events at random. They differ in what "at random" keeps.
+:func:`~nx_backbone.sdsm` (Neal, 2014) keeps how active each person is and how large each
+event is, on average, and it is the usual place to start because it needs no simulation.
+:func:`~nx_backbone.fdsm` (Neal et al., 2021) keeps both exactly, by simulation, and takes
+longer. :func:`~nx_backbone.fixedrow`, :func:`~nx_backbone.fixedcol` and
+:func:`~nx_backbone.fixedfill` keep less: only the activity of the people, only the size of
+the events, or only the total number of edges.
+
+You do not have to project. :func:`~nx_backbone.transitivity_filter` (Ramirez et al., 2026)
+tests the nodes of one kind in the original network. For each event it asks whether its
+guests have more in common than in random two-mode networks with the same degrees. The events
+that pass stay, with their edges, and the result still has both kinds of nodes. With
+``statistic="closure"`` it asks whether two guests of an event also meet somewhere else
+(Opsahl, 2013).
 
 :func:`~nx_backbone.hierarchical_backbone` (Jo et al., 2020) finds an order. If nearly every
-paper on optics is also on physics, but not the reverse, it draws an edge from physics to
-optics. The result is a directed graph on one kind of node.
+paper on optics is also on physics, but not the other way around, it draws an edge from
+physics to optics. The result is a directed graph on one kind of node.
 
-A **hypergraph** keeps the groups themselves instead of turning them into pairs. The
-:mod:`~nx_backbone.hypergraph` methods return some of the groups:
+A **hypergraph** keeps each group whole instead of splitting it into pairs. This matters when
+"three people wrote a paper together" is not the same as "each two of them wrote one". The
+:mod:`~nx_backbone.hypergraph` methods choose among the groups themselves:
 
-- those from which the others can be described
-  (:func:`~nx_backbone.mdl_hypergraph_backbone`, and node by node
-  :func:`~nx_backbone.local_mdl_hypergraph_backbone`; Kirkley et al., 2026);
-- those that repeat more often than chance
-  (:func:`~nx_backbone.statistically_validated_hypergraph`,
-  :func:`~nx_backbone.statistically_validated_cores`; Musciotto et al., 2021);
-- a reweighted sample that preserves cuts
-  (:func:`~nx_backbone.hypergraph_resistance_sparsifier`; Lee, 2023).
+- :func:`~nx_backbone.mdl_hypergraph_backbone`, and node by node
+  :func:`~nx_backbone.local_mdl_hypergraph_backbone` (Kirkley et al., 2026), keep the groups
+  from which the others can be described, and drop those that mostly repeat them;
+- :func:`~nx_backbone.statistically_validated_hypergraph` and
+  :func:`~nx_backbone.statistically_validated_cores` (Musciotto et al., 2021) keep the groups
+  that meet more often than chance;
+- :func:`~nx_backbone.hypergraph_resistance_sparsifier` (Lee, 2023) draws a random sample of
+  groups and gives them new weights, so that cuts stay about the same.
 
-Their result is an object with the kept groups, not a graph, so the filters above do
-not apply to it. :mod:`~nx_backbone.hypergraph_io` exchanges hypergraphs with other
-libraries.
+These methods return an object with the kept groups, not a graph, so there is no second step
+with a filter. :mod:`~nx_backbone.hypergraph_io` exchanges hypergraphs with other libraries.
 
 Networks over time
 ------------------
 
-The :mod:`~nx_backbone.temporal` module takes snapshots, timestamped events, or spans with
-a start and an end; :doc:`user_guide/temporal` shows each form and how to convert them.
+If you know *when* each edge was seen, you can ask whether it lasts. The
+:mod:`~nx_backbone.temporal` module takes three kinds of data: snapshots (one graph per day or
+year), events (one edge at one moment), and spans (an edge with a start and an end).
+:doc:`user_guide/temporal` shows each form and how to convert between them.
 
 .. _temporal-eligibility:
 
 Presence and eligible steps
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The temporal backbone scores (:func:`~nx_backbone.observation_fraction`,
-:func:`~nx_backbone.persistence`,
-:func:`~nx_backbone.backbone_stability`,
-:func:`~nx_backbone.weight_trend`,
-:func:`~nx_backbone.edge_persistence_hmm` and
-:func:`~nx_backbone.kalman_backbone`) work on steps: the snapshots, or the
-bins of width ``freq`` that events and spans fall into. A node is **present**
-in a step if it is in that snapshot (isolated or not); after binning, only if
-it has an event or span in that step. An edge that is missing from a step
-means one of two things:
+Suppose two students are friends in the third and the fourth year of a study, but one of them
+only joined the school in the third year. Should their friendship count as seen in two years
+of four, or in two of two? The package says two of two, because in the first two years
+nobody could have seen it.
 
-- both endpoints are present, so the edge could have been seen and was not:
-  an **observed zero** (weight 0);
-- an endpoint is absent, so nothing is known about the edge in that step.
+To do so, it divides time into steps: the snapshots, or the bins of width ``freq`` that events
+and spans fall into. A node is **present** in a step if it is in that snapshot, even without
+edges. For events and spans, which have no list of nodes, it is present if it has an event or
+span in that step. If an edge is missing from a step, there are now two cases:
 
-An edge's **eligible steps** are the steps in which both of its endpoints are
-present. The scores count only those, so a node that joins late is not
-penalized for the steps before it existed. In this example ``"c"`` joins at
-step 2:
+- Both nodes are present. The edge could have been seen and was not, so this is an
+  **observed zero**: it counts as a weight of 0.
+- One of the nodes is absent. Nothing is known about the edge, and the step does not count.
+
+The steps in which both nodes are present are the **eligible steps** of the edge. All of these
+scores use only eligible steps: :func:`~nx_backbone.observation_fraction`,
+:func:`~nx_backbone.persistence`, :func:`~nx_backbone.backbone_stability`,
+:func:`~nx_backbone.weight_trend`, :func:`~nx_backbone.edge_persistence_hmm` and
+:func:`~nx_backbone.kalman_backbone`.
+
+In this example, ``"c"`` joins at step 2 (steps count from 0):
 
 .. code-block:: python
 
@@ -251,34 +385,37 @@ step 2:
     >>> H["b"]["c"]["obs_fraction"], H["b"]["c"]["n_eligible"]
     (1.0, 2)
 
-``("a", "b")`` is missing at step 2 while both endpoints are present, an
-observed zero, so it is seen in 3 of 4 eligible steps. ``("b", "c")`` is
-eligible only from step 2, when ``"c"`` joins, and is seen in both of those
-steps. Counting all four steps would give it 0.5 and treat the steps before
-``"c"`` existed as evidence against the edge. A node that leaves early is
-handled the same way: its edges are unknown, not zero, after it leaves.
+The edge ``("a", "b")`` is missing at step 2, although both nodes are there. That is an
+observed zero, so the edge was seen in 3 of its 4 eligible steps. The edge ``("b", "c")`` has
+only two eligible steps, 2 and 3, and was seen in both. If all four steps counted, it would get
+0.5, as if the time before ``"c"`` existed were evidence against the edge. The same holds for
+a node that leaves early: after it leaves, its edges are unknown, not zero.
 
-Each score returns one static graph, the union of the observed edges with
-score attributes (and ``H.graph["temporal"]``, which records the steps and
-parameters), so the score-then-filter pattern applies unchanged. See
-the :doc:`tutorials/temporal_backbones` tutorial.
+Each score returns a single graph with all the edges that were ever seen, so you filter it as
+before. ``H.graph["temporal"]`` records the steps and the settings. The tutorial
+:doc:`tutorials/temporal_backbones` works through each score.
 
 After the backbone
 ------------------
 
-:mod:`~nx_backbone.measures` answers questions about a result:
+A backbone is a result, and you should check it like any other. The module
+:mod:`~nx_backbone.measures` helps with four questions:
 
-- **What did it keep?** :func:`~nx_backbone.compare_backbones` puts the shares of nodes,
-  edges and weight side by side, along with any measure you add, such as
-  :func:`~nx_backbone.reachability` or the change in the degree distribution
-  (:func:`~nx_backbone.ks_degree`).
-- **Which edges hang on a few events?** :func:`~nx_backbone.bootstrap_support`.
-- **Does the null model resemble the network?** :func:`~nx_backbone.check_null`.
-- **Is the backbone related to another network?** :func:`~nx_backbone.qap_test`, for a
-  network measured independently, never for two backbones of the same graph.
+- **What did it keep?** :func:`~nx_backbone.compare_backbones` makes a table of the shares of
+  nodes, edges and weight that each backbone keeps. You can add other measures, such as
+  :func:`~nx_backbone.reachability` (how many pairs of nodes can still reach each other) or
+  :func:`~nx_backbone.ks_degree` (how much the distribution of degrees changed).
+- **Would it look the same with slightly different data?**
+  :func:`~nx_backbone.bootstrap_support` draws the events again many times and counts how often
+  each edge stays. Edges that hang on a few events show up at once.
+- **Does the null model resemble the network?** :func:`~nx_backbone.check_null` compares them.
+- **Is the backbone related to another network?** :func:`~nx_backbone.qap_test` tests this for a
+  network that was measured independently. Do not use it on two backbones of the same graph:
+  they are related because they come from the same data.
 
-:doc:`user_guide/evaluation` explains them, and
-:func:`~nx_backbone.describe_backbone` writes the methods paragraph.
+:doc:`user_guide/evaluation` explains these checks. When you write up your work,
+:func:`~nx_backbone.describe_backbone` writes a paragraph for your methods section, with the
+method, the settings and the references.
 
 .. _glossary:
 
