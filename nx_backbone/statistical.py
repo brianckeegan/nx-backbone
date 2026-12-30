@@ -36,6 +36,7 @@ gloss_filter
 from __future__ import annotations
 
 import math
+import sys
 import warnings
 from bisect import bisect_left, bisect_right
 from collections.abc import Collection, Mapping
@@ -118,11 +119,15 @@ def _as_count(w, unit):
 
 
 def _warn_non_integer_counts(G, weight, unit, func_name, consequence):
-    """Warn once if some ``weight / unit`` is not an integer (to within 1e-9)."""
+    """Warn once if some ``weight / unit`` is not an integer.
+
+    The quotient of two decimal numbers is rounded: 1234567.89 / 0.01 is off by
+    1.5e-8.  So the tolerance is 1e-9, or a few roundings of a larger count.
+    """
     bad = [
         n
         for n in (_as_count(d[weight], unit) for _, _, d in G.edges(data=True))
-        if abs(n - round(n)) > 1e-9
+        if abs(n - round(n)) > max(1e-9, 4 * sys.float_info.epsilon * abs(n))
     ]
     if bad:
         warnings.warn(

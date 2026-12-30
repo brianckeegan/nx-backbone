@@ -1680,6 +1680,16 @@ class TestCountUnit:
                 warnings.simplefilter("error")
                 scorer(count_graph, unit=0.2)
 
+    @pytest.mark.filterwarnings("error")
+    def test_amounts_in_cents_are_integer_counts(self, count_graph):
+        for w, unit in ((1234567.89, 0.01), (9876543.21, 0.01)):
+            count_graph["a"]["c"]["weight"] = w
+            assert w / unit != round(w / unit)  # 123456788.99999999
+            nb.noise_corrected_filter(count_graph, unit=unit)
+        count_graph["a"]["c"]["weight"] = 1234567.891
+        with pytest.warns(UserWarning, match="not integer counts"):
+            nb.noise_corrected_filter(count_graph, unit=0.01)
+
     def test_invalid_unit(self, count_graph):
         for scorer, _, kw in _COUNT_SCORERS:
             for unit in (0, -1.0, math.nan, math.inf, True, "1"):
