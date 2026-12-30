@@ -621,6 +621,10 @@ Coarsening
      - ``O(n^3)``
      - ``O(n^2)``
      - For the eigenvalues of up to 1,000 nodes; larger networks use a sparse solver. Everything else takes O(n + m).
+   * - ``reconstruction_coarsening``
+     - ``O(n^3)``
+     - ``O(n^2)``
+     - Faster if groups have edges to few others.
    * - ``kron_reduction``
      - ``O(r^3 + r^2 k + r k^2)``
      - ``O(r^2 + k^2)``
