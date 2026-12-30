@@ -50,7 +50,7 @@ Legend:
 
 | Scorer | Null / distributional assumption | Weights in | Scale | Monotone |
 |---|---|---|---|---|
-| `polya_filter` (Marcaccioli & Livan 2019) | Per endpoint, **beta-binomial**(s, 1/a, (k−1)/a). `a=0` gives Bin(s, 1/k); `a=1` is approximately disparity. `a=None` fits a by maximum likelihood (paper's Suppl. Note 5). Non-integer weights use the paper's large-strength approximation (Eq. 6). | Exact path needs integers and raises otherwise. | exact path: no; Eq. 6 path depends only on w/s, so yes | no |
+| `polya_filter` (Marcaccioli & Livan 2019) | Per endpoint, **beta-binomial**(s, 1/a, (k−1)/a). `a=0` gives Bin(s, 1/k); `a=1` is approximately disparity. `a=None` fits a by maximum likelihood (paper's Suppl. Note 5). Non-integer weights use the limit for large strengths, Beta(1/a, (k−1)/a). | Exact path needs integers and raises otherwise. | exact path: no; the limit depends only on w/s, so yes | no |
 | `gloss_filter` (Radicchi et al. 2011) | Topology fixed. Weights i.i.d. from the **empirical** P_obs(w), conditioned on both endpoints' strengths through convolutions. | Floats placed on a lattice (`resolution=`). | not run | no |
 
 ### 1c. Structural and hybrid scorers (`structural.py`, `hybrid.py`)
