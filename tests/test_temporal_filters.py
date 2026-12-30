@@ -551,3 +551,24 @@ def test_concepts_examples_run():
         optionflags=doctest.ELLIPSIS | doctest.NORMALIZE_WHITESPACE,
     )
     assert result.attempted > 0 and result.failed == 0
+
+
+def test_edge_count_can_be_the_weight():
+    """``snapshots_from_events`` writes it, so it is a natural weight."""
+    events = nx.MultiGraph([("a", "b", {"time": t}) for t in (0.1, 0.5, 1.5)])
+    S = nb.snapshots_from_events(events, freq=1, origin=0)
+    H = nb.flatten_temporal(S, weight="edge_count")
+    assert H["a"]["b"]["n_obs"] == 2  # it was 3, the sum of the counts
+    assert H["a"]["b"]["edge_count"] == 3  # it was lost
+    H = nb.flatten_temporal(S, weight="edge_count", aggregate="mean")
+    assert (H["a"]["b"]["n_obs"], H["a"]["b"]["edge_count"]) == (2, 1.5)
+    named = {t: G.copy() for t, G in S.items()}
+    for G in named.values():
+        G["a"]["b"]["other"] = G["a"]["b"]["edge_count"]
+    for score in (nb.weight_trend, nb.observation_fraction):
+        got, want = (
+            score(steps, weight=name)["a"]["b"]
+            for steps, name in ((S, "edge_count"), (named, "other"))
+        )
+        assert got["n_obs"] == want["n_obs"]
+        assert got["edge_count"] == want["other"]
