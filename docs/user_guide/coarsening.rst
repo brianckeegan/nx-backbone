@@ -96,13 +96,13 @@ that you ask for is left:
 
 .. code-block:: none
 
-    Graph with 20 nodes and 41 edges
-    MmeThenardier, Thenardier, Boulatruelle, Gueulemer, Babet, Claquesous, Montparnasse, Brujon
-    Marguerite, Fantine, Javert, Perpetue, Simplice, Woman1, Woman2
-    Listolier, Tholomyes, Fameuil, Blacheville, Favourite, Dahlia, Zephine
+    Graph with 20 nodes and 40 edges
+    Napoleon, Myriel, MlleBaptistine, MmeMagloire, CountessDeLo, Geborand, Champtercier, Cravatte, Count, OldMan
+    Valjean, Labarre, MmeDeR, Cosette, Woman1, Woman2, Gillenormand, Marius, BaronessT, Toussaint
+    MmeBurgon, Jondrette, Gavroche, Feuilly, Bahorel, Joly, Child1, Child2
 
-The three largest groups make sense in the novel: the first has the Thénardiers and their gang, and
-the last a circle of friends in Paris.
+The first group is Bishop Myriel with everyone who has an edge to him, except Valjean, the main
+character, who is in the second.
 
 Two things to remember:
 
@@ -110,9 +110,9 @@ Two things to remember:
   group has at most four times the average number of members, unless the network leaves no other
   choice. ``max_members`` sets another limit. To find communities, use a function made for
   that, and merge them with :func:`~nx_backbone.coarsen_graph`.
-- **The score decides which neighbors merge first.** The default divides the weight of an edge by the
-  strengths of both nodes, so nodes with few edges find a partner early. ``score="weight"`` starts
-  with the largest weights and hides more of the total weight inside groups.
+- **The score decides which neighbors merge first.** The default starts with the largest weights.
+  ``score="strength"`` divides each weight by the strengths of both nodes, so nodes with few edges
+  find a partner early. Try it if a few nodes have most of the weight.
   ``score="algebraic_distance"`` looks at the wider neighborhood of both nodes, and draws random
   numbers, so set ``seed=``. The measures in *What got lost* below help to compare them.
 

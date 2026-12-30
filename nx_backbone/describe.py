@@ -1370,9 +1370,9 @@ METHODS = {
     ),
     "matching_coarsening": Method(
         "merging neighbors pair by pair",
-        "in repeated passes that started with the pairs of the largest weight divided "
-        "by the strengths of both nodes",
-        ("karypis1998", "chen2022", "holtgrewe2010"), COARSENING,
+        "in repeated passes that started with the pairs of the largest weight (heavy "
+        "edge matching)",
+        ("karypis1998", "chen2022"), COARSENING,
     ),
     # --- equivalence ---------------------------------------------------------
     "structural_equivalence": Method(
@@ -1793,12 +1793,12 @@ def _entry_for(name, entry, params):
         return replace(
             entry, summary=entry.summary + ", which was tested for no trend", test=True
         )
-    if name == "matching_coarsening" and params.get("score") == "weight":
+    if name == "matching_coarsening" and params.get("score") == "strength":
         return replace(
             entry,
             summary="in repeated passes that started with the pairs of the largest "
-            "weight (heavy edge matching)",
-            refs=("karypis1998", "chen2022"),
+            "weight divided by the strengths of both nodes",
+            refs=("karypis1998", "chen2022", "holtgrewe2010"),
         )
     if name == "matching_coarsening" and params.get("score") == "algebraic_distance":
         return replace(

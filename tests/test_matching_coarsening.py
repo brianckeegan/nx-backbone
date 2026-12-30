@@ -9,7 +9,7 @@ import pytest
 
 import nx_backbone as nb
 
-SCORES = ("strength", "weight", "algebraic_distance")
+SCORES = ("weight", "strength", "algebraic_distance")
 
 
 def _members(H):
@@ -108,18 +108,19 @@ def test_slow_version_agrees_for_hubs_and_limits():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         H = nb.matching_coarsening(G, 5, max_members=3)
-    assert _members(H) == _slow(G, 5, "strength", max_members=3)
+    assert _members(H) == _slow(G, 5, "weight", max_members=3)
 
 
 def test_the_two_scores_by_hand():
     # Strengths 1, 11, 13, 3: the scores divided by both are 1/11, 10/143 and 3/39.
     G = nx.Graph()
     G.add_weighted_edges_from([("a", "b", 1), ("b", "c", 10), ("c", "d", 3)])
-    H = nb.matching_coarsening(G, 3)
+    H = nb.matching_coarsening(G, 3, score="strength")
     assert _members(H) == [["a", "b"], ["c"], ["d"]]
     assert H.edges[0, 1]["weight"] == 10
-    assert _members(nb.matching_coarsening(G, 2)) == [["a", "b"], ["c", "d"]]
-    H = nb.matching_coarsening(G, 3, score="weight")
+    H = nb.matching_coarsening(G, 2, score="strength")
+    assert _members(H) == [["a", "b"], ["c", "d"]]
+    H = nb.matching_coarsening(G, 3)  # the default is the weight
     assert _members(H) == [["a"], ["b", "c"], ["d"]]
     # The next pass adds up: a - bc has weight 1, bc - d weight 3.
     H = nb.matching_coarsening(G, 2, score="weight")
@@ -257,23 +258,73 @@ def test_errors():
     assert len(nb.matching_coarsening(G, np.int64(2), weight=None)) == 2
 
 
+def _undirected_component(name):
+    G = nb.load_dataset(name)
+    U = nx.Graph()
+    U.add_nodes_from(G)
+    for u, v, w in G.edges(data="weight", default=1):
+        U.add_edge(u, v, weight=w + (U[u][v]["weight"] if U.has_edge(u, v) else 0))
+    return U.subgraph(max(nx.connected_components(U), key=len)).copy()
+
+
 def test_comparison_of_the_scores_in_the_docstring():
-    between = {score: [] for score in SCORES}
-    error = {score: [] for score in SCORES}
-    for name in ("karate_club", "us_airports", "cs_faculty_hiring", "c_elegans"):
-        G = nb.load_dataset(name)
-        for score in SCORES:
-            H = nb.matching_coarsening(G, int(0.3 * len(G)), score=score, seed=1)
-            quality = nb.coarsening_quality(G, H)
-            between[score].append(round(100 - 100 * quality["internal_weight"]))
-            error[score].append(quality["eigenvalue_error"])
-    assert (min(between["strength"]), max(between["strength"])) == (64, 97)
-    assert (min(between["weight"]), max(between["weight"])) == (58, 90)
-    lower = {
-        score: sum(a < b for a, b in zip(error[score], error["strength"], strict=True))
-        for score in SCORES
-    }
-    assert lower == {"strength": 0, "weight": 3, "algebraic_distance": 4}
+    names = (
+        "karate_club", "us_airports", "cs_faculty_hiring", "c_elegans", "florida_bay",
+        "country_languages", "us_senators", "power_grid", "shakespeare_sonnets",
+    )  # fmt: skip
+    counts = dict.fromkeys(("eigen", "algebraic", "r_squared", "smaller", "larger"), 0)
+    for name in names:
+        G = _undirected_component(name)
+        for share in (0.3, 0.1):
+            quality, largest = {}, {}
+            for score in SCORES:
+                H = nb.matching_coarsening(G, int(share * len(G)), score=score, seed=1)
+                quality[score] = nb.coarsening_quality(G, H)
+                largest[score] = max(map(len, _members(H)))
+            error = {s: q["eigenvalue_error"] for s, q in quality.items()}
+            fit = {s: q["r_squared"] for s, q in quality.items()}
+            counts["eigen"] += error["weight"] < error["strength"]
+            counts["algebraic"] += error["algebraic_distance"] < error["strength"]
+            counts["r_squared"] += fit["strength"] > fit["weight"]
+            counts["smaller"] += largest["strength"] < largest["weight"]
+            counts["larger"] += largest["strength"] > largest["weight"]
+    assert counts == {
+        "eigen": 13, "algebraic": 13, "r_squared": 14, "smaller": 11, "larger": 0
+    }  # fmt: skip
+
+
+def test_planted_communities_in_the_docstring():
+    def found(G, score):
+        """The adjusted Rand index of the groups and the communities."""
+        H = nb.matching_coarsening(G, 10, score=score)
+        table = np.zeros((10, 10))
+        for g, nodes in enumerate(_members(H)):
+            for v in nodes:
+                table[g, v // 30] += 1
+
+        def pairs(x):
+            return (x * (x - 1) / 2).sum()
+
+        rows, columns = pairs(table.sum(axis=1)), pairs(table.sum(axis=0))
+        chance = rows * columns / pairs(table.sum())
+        return (pairs(table) - chance) / ((rows + columns) / 2 - chance)
+
+    gain = {"equal": 0.0, "inside": 0.0, "uneven": 0.0}
+    for seed in range(8):
+        G = nx.planted_partition_graph(10, 30, 0.3, 0.02, seed=seed)
+        G.remove_nodes_from(list(nx.isolates(G)))
+        rng = np.random.default_rng(seed)
+        activity = rng.lognormal(0, 1, 300)
+        for kind in gain:
+            for u, v, d in G.edges(data=True):
+                same = u // 30 == v // 30
+                d["weight"] = {
+                    "equal": 1.0,
+                    "inside": rng.exponential(3 if same else 1),
+                    "uneven": activity[u] * activity[v] * rng.exponential(1),
+                }[kind]
+            gain[kind] += found(G, "weight") - found(G, "strength")
+    assert gain["equal"] > 0 and gain["inside"] < 0 and gain["uneven"] < 0
 
 
 def test_description():
@@ -284,13 +335,14 @@ def test_description():
     )
     for part in (
         "We coarsened the network by merging neighbors pair by pair (",
-        "Holtgrewe et al., 2010",
-        "divided by the strengths of both nodes",
+        "(heavy edge matching)",
         "A group could have at most 5 members.",
         "10 nodes in place of 34",
     ):
         assert part in text
-    text = nb.describe_backbone("matching_coarsening", score="weight")
-    assert "heavy edge matching" in text and "Holtgrewe" not in text
+    assert "Holtgrewe" not in text and "Ron et al." not in text
+    text = nb.describe_backbone("matching_coarsening", score="strength")
+    assert "divided by the strengths of both nodes" in text
+    assert "Holtgrewe et al., 2010" in text and "heavy edge" not in text
     text = nb.describe_backbone("matching_coarsening", score="algebraic_distance")
     assert "Ron et al., 2011" in text and "Holtgrewe" not in text

@@ -907,7 +907,7 @@ def matching_coarsening(
     G: nx.Graph,
     n_nodes: int,
     weight: str | None = "weight",
-    score: Literal["strength", "weight", "algebraic_distance"] = "strength",
+    score: Literal["weight", "strength", "algebraic_distance"] = "weight",
     max_members: int | None = None,
     seed: Seed = None,
 ) -> nx.Graph:
@@ -925,12 +925,12 @@ def matching_coarsening(
         The number of nodes of the result.
     weight : string or None, optional (default="weight")
         Edge attribute key used as the weight.  ``None`` counts every edge as 1.
-    score : {"strength", "weight", "algebraic_distance"}, optional (default="strength")
+    score : {"weight", "strength", "algebraic_distance"}, optional (default="weight")
         Which neighbors to merge first:
 
+        - ``"weight"``: the largest weight, known as *heavy edge matching* [1]_.
         - ``"strength"``: the largest weight, divided by the strengths of both nodes [3]_.  The
           strength of a group is the sum of the strengths of its members.
-        - ``"weight"``: the largest weight, known as *heavy edge matching* [1]_.
         - ``"algebraic_distance"``: the nodes that get the most similar values if every node
           starts with a random value, and then moves halfway to the weighted mean of its
           neighbors, ten times [4]_.
@@ -980,18 +980,19 @@ def matching_coarsening(
     Every group is connected.  In a directed graph, the weights of both directions are added up to
     choose the groups; the result is directed.  Edges of weight 0 join no groups.
 
-    The scores lead to different groups.  With ``"strength"``, groups are more even in size and
-    more weight stays between them.  With ``"weight"``, more weight goes into groups.  Four
-    networks of the package (``karate_club``, ``us_airports``, ``cs_faculty_hiring`` and
-    ``c_elegans``) were reduced to 30% of their nodes:
+    The scores lead to different groups.  Nine networks of the package, made undirected, were
+    reduced to 30% and to 10% of the nodes of their largest component, which gives 18 comparisons
+    by :func:`~nx_backbone.coarsening_quality`:
 
-    - Between the groups were 64% to 97% of the weight with ``"strength"``, and 58% to 90% with
-      ``"weight"``.
-    - ``"algebraic_distance"`` had a lower ``"eigenvalue_error"`` than ``"strength"`` in all four, and
-      ``"weight"`` in three.  Try these scores if slow processes, such as diffusion, matter most.
+    - The default had a lower ``"eigenvalue_error"`` than ``"strength"`` in 13, and so did
+      ``"algebraic_distance"``.  Slow processes, such as diffusion, change less if it is low.
+    - ``"strength"`` had a higher ``"r_squared"`` than the default in 14, so the groups say more about
+      single weights.  Its largest group was never larger, and in 11 cases smaller.
 
-    No score is best for every network or measure, so compare them with
-    :func:`~nx_backbone.coarsening_quality`.
+    In random networks with planted communities, the default found these better than ``"strength"``
+    if all weights were equal, but not if weights were larger inside the communities, or if a
+    few nodes had most of the weight.  Try ``"strength"`` in such networks.  No score is best for
+    every network or measure, so compare them.
 
     Equal scores are common in networks without weights.  Then the pair with fewer members comes
     first, and after that the order of the nodes in *G* decides.
@@ -1001,7 +1002,7 @@ def matching_coarsening(
     remove less than 30% of the nodes, nodes without a partner join the group of a neighbor
     [2]_, again the best score first.
 
-    Reducing a network of 10,000 nodes and 50,000 edges to a tenth took 0.4 seconds, and one of
+    Reducing a network of 10,000 nodes and 50,000 edges to a tenth took 0.5 seconds, and one of
     100,000 nodes and 500,000 edges 7 seconds; ``"algebraic_distance"`` took up to 1.7 times as
     long.
 
@@ -1022,29 +1023,29 @@ def matching_coarsening(
 
     Examples
     --------
-    Reduce the 77 characters of *Les Misérables* to 20 groups.  One of them is a group of friends
-    who all know each other:
+    Reduce the 77 characters of *Les Misérables* to 20 groups.  One of them has the people of
+    a trial, who all have edges to each other:
 
     >>> import networkx as nx
     >>> import nx_backbone as nb
     >>> G = nx.les_miserables_graph()
     >>> H = nb.matching_coarsening(G, 20)
     >>> H.number_of_nodes(), H.number_of_edges()
-    (20, 41)
+    (20, 40)
     >>> group = nb.uncoarsen(H, {g: g for g in H})
-    >>> H.nodes[group["Fameuil"]]["members"]
-    ['Listolier', 'Tholomyes', 'Fameuil', 'Blacheville', 'Favourite', 'Dahlia', 'Zephine']
-    >>> H.nodes[group["Fameuil"]]["internal_density"]
+    >>> H.nodes[group["Judge"]]["members"]
+    ['Bamatabois', 'Judge', 'Champmathieu', 'Brevet', 'Chenildieu', 'Cochepaille']
+    >>> H.nodes[group["Judge"]]["internal_density"]
     1.0
 
     Compare two scores by the share of the weight that is hidden inside groups:
 
-    >>> for score in ("strength", "weight"):
+    >>> for score in ("weight", "strength"):
     ...     H = nb.matching_coarsening(nx.karate_club_graph(), 10, score=score)
     ...     quality = nb.coarsening_quality(nx.karate_club_graph(), H)
     ...     print(score, round(quality["internal_weight"], 2))
-    strength 0.36
     weight 0.42
+    strength 0.36
     """
     import numpy as np
 
@@ -1062,9 +1063,9 @@ def matching_coarsening(
             raise ValueError(f"{name} must be at least 1, got {value!r}.")
     if n_nodes > n:
         raise ValueError(f"n_nodes is {n_nodes}, but G has only {n} nodes.")
-    if score not in ("strength", "weight", "algebraic_distance"):
+    if score not in ("weight", "strength", "algebraic_distance"):
         raise ValueError(
-            "score must be 'strength', 'weight' or 'algebraic_distance', "
+            "score must be 'weight', 'strength' or 'algebraic_distance', "
             f"got {score!r}."
         )
     if weight is not None:
