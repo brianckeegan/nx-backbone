@@ -780,6 +780,34 @@ REFERENCES = _refs(
         "IEEE Transactions on Circuits and Systems I: Regular Papers",
         "60", "1", "150--163", doi="10.1109/TCSI.2012.2215780",
     ),
+    # --- equivalence ---------------------------------------------------------
+    Reference(
+        "lorrain1971", "article", ("Lorrain, F.", "White, H. C."), 1971,
+        "Structural equivalence of individuals in social networks",
+        "The Journal of Mathematical Sociology", "1", "1", "49--80",
+        doi="10.1080/0022250X.1971.9989788",
+    ),
+    Reference(
+        "burt1976", "article", ("Burt, R. S.",), 1976,
+        "Positions in networks",
+        "Social Forces", "55", "1", "93--122",
+        doi="10.2307/2577097",
+    ),
+    Reference(
+        "breiger1975", "article",
+        ("Breiger, R. L.", "Boorman, S. A.", "Arabie, P."), 1975,
+        "An algorithm for clustering relational data with applications to social "
+        "network analysis and comparison with multidimensional scaling",
+        "Journal of Mathematical Psychology", "12", "3", "328--383",
+        doi="10.1016/0022-2496(75)90028-0",
+    ),
+    Reference(
+        "riondato2017", "article",
+        ("Riondato, M.", "García-Soriano, D.", "Bonchi, F."), 2017,
+        "Graph summarization with quality guarantees",
+        "Data Mining and Knowledge Discovery", "31", "2", "314--349",
+        doi="10.1007/s10618-016-0468-8",
+    ),
 )  # fmt: skip
 
 
@@ -1315,6 +1343,12 @@ METHODS = {
         "with weighted edges, so that the effective resistance between the kept "
         "nodes does not change",
         ("dorfler2013",), COARSENING,
+    ),
+    # --- equivalence ---------------------------------------------------------
+    "structural_equivalence": Method(
+        "merging structurally equivalent nodes",
+        "which have the same edges to the same other nodes",
+        ("lorrain1971",), COARSENING,
     ),
     # --- temporal ------------------------------------------------------------
     "observation_fraction": Method(
@@ -1924,6 +1958,30 @@ def _model_sentences(name, params, backbone, md):
             sentences.append(
                 f"The groups were given by the node attribute {code(repr(groups))}."
             )
+    if name == "structural_equivalence":
+        n_groups, how = params.pop("n_groups", None), params.pop("method", "kmeans")
+        if n_groups is not None:
+            how, key = {
+                "kmeans": ("k-means on the rows", "riondato2017"),
+                "correlation": ("average linkage of the correlations", "breiger1975"),
+                "distance": ("average linkage of the distances", "burt1976"),
+            }[how]
+            how += "" if how.startswith("k") else " between the rows"
+            keys.append(key)
+            sentences.append(
+                f"To get {code(f'n_groups = {n_groups}')} groups, nodes with similar edges "
+                f"were merged too, by {how} of the adjacency matrix "
+                f"({REFERENCES[key].cite()})."
+            )
+    if METHODS[name].kind == COARSENING and "within" in params:
+        within = params.pop("within")
+        if isinstance(within, str):
+            sentences.append(
+                "Nodes with different values of the attribute "
+                f"{code(repr(within))} were never merged."
+            )
+        elif within is not None:
+            sentences.append("Nodes from different given groups were never merged.")
     if name == "hypergeometric_filter" and "groups" in params:
         groups = params.pop("groups")
         if groups is not None:

@@ -41,6 +41,8 @@ pages end with a gallery of what each method keeps.
      - Methods-section text and citations for a backbone
    * - :doc:`coarsening`
      - Smaller networks whose nodes are groups of nodes
+   * - :doc:`equivalence`
+     - Groups of nodes with the same position in a network
    * - :doc:`convert`
      - Graphs from matrices and data frames, and from correlation matrices
    * - :doc:`datasets`
@@ -65,6 +67,7 @@ pages end with a gallery of what each method keeps.
    visualization
    describe
    coarsening
+   equivalence
    convert
    datasets
    temporal

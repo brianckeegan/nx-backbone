@@ -83,6 +83,7 @@ MODULES = {
     "statistical": (G,), "structural": (G,), "proximity": (G,), "hybrid": (G,),
     "unweighted": (G,), "bipartite": (B, range(4)), "hypergraph": (H,),
     "measures": (G, kept), "temporal": (S,), "convert": (G,), "coarsening": (G,),
+    "equivalence": (G,),
     "describe": ("disparity_filter",), "datasets": (),
 }
 CALLS = {
