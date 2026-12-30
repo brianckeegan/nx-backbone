@@ -735,8 +735,13 @@ def _pairwise_pb_tails(P, k, method="auto", need_lower=False, pairs=None):
 # =====================================================================
 
 
+def _lower(method):
+    """*method* in lower case, or ``""``, which is unknown, if it is not text."""
+    return method.lower() if isinstance(method, str) else ""
+
+
 def _projection_name(method):
-    method_l = method.lower()
+    method_l = _lower(method)
     method_l = _PROJECTION_ALIASES.get(method_l, method_l)
     if method_l not in _PROJECTIONS:
         raise ValueError(_PROJECTION_ERROR)
@@ -2676,6 +2681,8 @@ def backbone_from_projection(
     ValueError
         If *method* is unknown, *alpha* is outside [0, 1], or a matrix *B* is
         invalid.
+    TypeError
+        If the method does not have one of the *kwargs*.
     NetworkXError
         If *B* is not bipartite or *agent_nodes* is not one side of it, or
         an SDSM-EC constraint names nodes that are not an ``(agent,
@@ -2757,11 +2764,19 @@ def backbone_from_projection(
         "fixedrow": _fixedrow_tails,
         "fixedcol": _fixedcol_tails,
     }
-    method_l = method.lower()
+    method_l = _lower(method)
     if method_l not in builders:
         raise ValueError(
             "Unknown projection method. Choose one of: "
             "'sdsm', 'fdsm', 'fixedfill', 'fixedrow', 'fixedcol'."
+        )
+    options = [
+        k for k in inspect.signature(builders[method_l]).parameters if k != "inc"
+    ]
+    if unknown := [k for k in kwargs if k not in options]:
+        raise TypeError(
+            f"backbone_from_projection() with method={method!r} got unexpected "
+            f"keyword argument(s) {', '.join(map(repr, unknown))}"
         )
     check_alpha(alpha, optional=True)
     if method_l == "sdsm" and "weight" in kwargs:
@@ -2967,7 +2982,7 @@ def backbone_from_weighted(
     if collapse_multiedges and G.is_multigraph():
         G = nb.multigraph_to_weighted(G, weight=weight, edge_type_attr=edge_type_attr)
 
-    name = _WEIGHTED_METHODS.get(method.lower())
+    name = _WEIGHTED_METHODS.get(_lower(method))
     if name is None:
         raise ValueError(
             "Unknown weighted method. Choose one of: 'disparity', 'mlf', 'lans', "
@@ -3084,7 +3099,7 @@ def backbone_from_unweighted(
         target=target,
         weight=kwargs.get("weight"),
     )
-    method_l = method.lower()
+    method_l = _lower(method)
     if method_l == "sparsify":
         scored = sparsify(G, **kwargs)
         return boolean_filter(scored, "sparsify_keep")

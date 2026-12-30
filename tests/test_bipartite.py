@@ -2454,6 +2454,29 @@ def test_hierarchical_backbone_takes_a_matrix():
     assert H["all"]["half"]["weight"] == 4
 
 
+@pytest.mark.parametrize("method", [123, None, ["sdsm"], "nonsense"])
+def test_unknown_methods_are_named_as_such(method):
+    B = nx.davis_southern_women_graph()
+    for wrapper in (
+        nb.backbone_from_projection,
+        nb.bipartite_projection,
+        nb.backbone_from_weighted,
+        nb.backbone_from_unweighted,
+    ):
+        with pytest.raises(ValueError, match=r"Unknown .* method\. Choose one of"):
+            wrapper(B, method=method)
+
+
+@pytest.mark.parametrize(
+    "method", ["sdsm", "fdsm", "fixedfill", "fixedrow", "fixedcol"]
+)
+def test_unknown_options_name_the_public_function(method):
+    B = nx.davis_southern_women_graph()
+    message = rf"backbone_from_projection\(\) with method='{method}' got .*'foo'"
+    with pytest.raises(TypeError, match=message):
+        nb.backbone_from_projection(B, method=method, foo=1)
+
+
 class TestNodesWithoutEdges:
     """Women who attended nothing are agents, and must not count as events."""
 
