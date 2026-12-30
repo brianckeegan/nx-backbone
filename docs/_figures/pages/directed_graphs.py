@@ -81,7 +81,7 @@ def _caption() -> str:
     s_in = G.in_degree(v, weight="weight")
     n_one = sum(1 for r in rows if 1.0 in (r[3], r[4]))
     return (
-        ":func:`~nx_backbone.disparity_filter` on the example below tests each "
+        ":func:`~nx_backbone.disparity_filter` on the example above tests each "
         "edge *u* → *v* twice: against *u*'s out-strength and out-degree (circle) "
         "and against *v*'s in-strength and in-degree (square). "
         "``disparity_pvalue`` is the smaller of the two. "

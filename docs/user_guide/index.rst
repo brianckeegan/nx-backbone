@@ -1,7 +1,10 @@
 User Guide
 ==========
 
-If you are new, start with :doc:`choosing_method`.
+The user guide explains how to get from your data to a backbone that you can defend. If you are new to
+backbones, read :doc:`/concepts` first and then the four pages under *Make a backbone*, in order. If you
+know what you are looking for, go straight to :doc:`choosing_method`. The other pages are for special
+cases and for looking things up.
 
 **Basics**
 
