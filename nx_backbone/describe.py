@@ -838,6 +838,39 @@ REFERENCES = _refs(
         "Data Mining and Knowledge Discovery", "31", "2", "314--349",
         doi="10.1007/s10618-016-0468-8",
     ),
+    Reference(
+        "everett1988", "article", ("Everett, M. G.", "Borgatti, S. P."), 1988,
+        "Calculating role similarities: An algorithm that helps determine the orbits "
+        "of a graph",
+        "Social Networks", "10", "1", "77--91",
+        doi="10.1016/0378-8733(88)90011-1",
+    ),
+    Reference(
+        "berkholz2017", "article", ("Berkholz, C.", "Bonsma, P.", "Grohe, M."), 2017,
+        "Tight lower and upper bounds for the complexity of canonical colour refinement",
+        "Theory of Computing Systems", "60", "4", "581--614",
+        doi="10.1007/s00224-016-9686-0",
+    ),
+    Reference(
+        "darga2008", "inproceedings",
+        ("Darga, P. T.", "Sakallah, K. A.", "Markov, I. L."), 2008,
+        "Faster symmetry discovery using sparsity of symmetries",
+        "Proceedings of the 45th Annual Design Automation Conference",
+        pages="149--154", doi="10.1145/1391469.1391509",
+    ),
+    Reference(
+        "mckay2014", "article", ("McKay, B. D.", "Piperno, A."), 2014,
+        "Practical graph isomorphism, II",
+        "Journal of Symbolic Computation", "60", pages="94--112",
+        doi="10.1016/j.jsc.2013.09.003",
+    ),
+    Reference(
+        "kayali2022", "article", ("Kayali, M.", "Suciu, D."), 2022,
+        "Quasi-stable coloring for graph compression: Approximating max-flow, linear "
+        "programs, and centrality",
+        "Proceedings of the VLDB Endowment", "16", "4", "803--815",
+        doi="10.14778/3574245.3574264",
+    ),
 )  # fmt: skip
 
 
@@ -1387,6 +1420,12 @@ METHODS = {
         ("karypis1998", "chen2022"), COARSENING,
     ),
     # --- equivalence ---------------------------------------------------------
+    "automorphic_equivalence": Method(
+        "merging automorphically equivalent nodes",
+        "which some rearrangement of the nodes maps to each other without changing the "
+        "network; they were found by color refinement and a search for symmetries",
+        ("everett1988", "berkholz2017", "darga2008", "mckay2014"), COARSENING,
+    ),
     "structural_equivalence": Method(
         "merging structurally equivalent nodes",
         "which have the same edges to the same other nodes",
@@ -1767,6 +1806,15 @@ def _entry_for(name, entry, params):
     """The registry entry, reworded for options that change the selection rule."""
     if name == "multiple_linkage_analysis" and params.get("method") == "lans":
         return METHODS["lans_filter"]
+    if name == "automorphic_equivalence" and params.get("n_groups") is not None:
+        return replace(
+            entry,
+            label="merging nodes in similar positions",
+            summary="which approximates automorphic equivalence by quasi-stable coloring: "
+            "the group whose nodes differ most in their total weight to another group was "
+            "split at the mean, until the number of groups was reached",
+            refs=("everett1988", "kayali2022"),
+        )
     if name == "noise_corrected_filter":
         if params.get("method") == "zscore":
             return replace(

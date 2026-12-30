@@ -7,7 +7,8 @@ class number for every node, which :func:`~nx_backbone.coarsen_graph` takes as g
 coarse network is then a network of positions, called a *block model*.
 
 :func:`~nx_backbone.structural_equivalence` puts nodes together if they have the same edges to
-the *same* nodes.
+the *same* nodes: two workers of one manager.  :func:`~nx_backbone.automorphic_equivalence`
+asks for the same place in the pattern: two managers who have as many workers each.
 """
 
 from __future__ import annotations
@@ -26,9 +27,18 @@ if TYPE_CHECKING:
     from nx_backbone._typing import Seed
     from nx_backbone.coarsening import Groups
 
-__all__ = ["structural_equivalence"]
+__all__ = ["automorphic_equivalence", "structural_equivalence"]
 
 _COMPLEXITY = {
+    "automorphic_equivalence": {
+        "time": "O((n + m) r)",
+        "space": "O(n + m)",
+        "notes": (
+            "For r rounds of color refinement and small symmetries; other networks need a "
+            "search, which stops after a limit. With n_groups = k: O((n + m) k + n k^2) time "
+            "and O(n k) space."
+        ),
+    },
     "structural_equivalence": {
         "time": "O(n + m log m)",
         "space": "O(n + m)",
@@ -41,6 +51,10 @@ _COMPLEXITY = {
 
 #: Runs of k-means, and the most rounds of one run.
 _STARTS, _ROUNDS = 20, 100
+
+#: Nodes and edges that the search for automorphisms may look at, and how many of them take
+#: the time of a step that looks at none.
+_LIMIT, _STEP = 10**9, 10**4
 
 
 # ---------------------------------------------------------------------------
@@ -108,6 +122,14 @@ def _neighbors(G, weight, name):
     return key // max(n, 1), key % max(n, 1), out, back
 
 
+def _pair_codes(out, back):
+    """One number for the weights in both directions of every edge."""
+    import numpy as np
+
+    pair = out * (max(out.max(initial=0), back.max(initial=0)) + 1) + back
+    return np.unique(pair, return_inverse=True)[1].ravel()
+
+
 def _mix(x):
     """Scramble 64-bit integers, so that sums of them hardly ever agree by chance."""
     import numpy as np
@@ -118,10 +140,10 @@ def _mix(x):
 
 
 def _sum_by_source(values, source, n):
-    """The sum of *values* for every node; *source* is in order."""
+    """The sum of the rows of *values* for every node; *source* is in order."""
     import numpy as np
 
-    total = np.zeros(n, dtype=values.dtype)
+    total = np.zeros((n, *values.shape[1:]), dtype=values.dtype)
     if len(source):
         first = np.flatnonzero(np.r_[True, source[1:] != source[:-1]])
         total[source[first]] = np.add.reduceat(values, first)
@@ -168,8 +190,7 @@ def _exact_structural(start, source, target, out, back):
     n = len(start)
     if not n:
         return start
-    pair = out * (max(out.max(initial=0), back.max(initial=0)) + 1) + back
-    code = np.unique(pair, return_inverse=True)[1].ravel()
+    code = _pair_codes(out, back)
     rng = np.random.default_rng(0)
     while True:
         # Equal sums mean equal neighborhoods, except by a chance of about n^2 / 2^64.  The
@@ -402,6 +423,7 @@ def structural_equivalence(
     See Also
     --------
     coarsen_graph : Merge every class into one node.
+    automorphic_equivalence : Nodes with the same position, but other neighbors.
     coarsening_quality : Measure how well the groups fit, with ``"r_squared"``.
     jaccard_backbone : Score edges by the neighbors that their nodes share.
 
@@ -514,6 +536,549 @@ def structural_equivalence(
         else:
             rep = _cluster_pairs(A, n_groups, start, G.is_directed(), method)
     return dict(zip(G, _in_order(rep).tolist(), strict=True))
+
+
+# ---------------------------------------------------------------------------
+# Automorphic equivalence
+# ---------------------------------------------------------------------------
+
+
+def _refine(start, source, target, code):
+    """Color refinement: split classes until equal nodes have equal neighborhoods.
+
+    Equal means the same number of neighbors in every class, for every weight.  A round looks
+    only at the neighbors of nodes that got a new class in the round before.
+    """
+    import numpy as np
+
+    n = len(start)
+    if not n:
+        return start
+    rng = np.random.default_rng(1)
+    value = rng.integers(2**64, size=n, dtype=np.uint64)
+    kind = rng.integers(2**64, size=code.max(initial=0) + 1, dtype=np.uint64)
+    # The same edges in the order of their targets, to find the neighbors of a node.
+    by_target = np.argsort(target * n + source)
+    first = np.searchsorted(target[by_target], np.arange(n + 1))
+    degree = np.diff(first)
+    label = np.unique(start, return_inverse=True)[1].ravel()
+    size, count = np.bincount(label, minlength=n), int(label.max()) + 1
+    total = _sum_by_source(_mix(value[label[target]] + kind[code]), source, n)
+    seen = np.arange(n)
+    while len(seen):
+        order = seen[np.lexsort((total[seen], label[seen]))]
+        old, sums = label[order], total[order]
+        begins = np.r_[True, (old[1:] != old[:-1]) | (sums[1:] != sums[:-1])]
+        begin = np.flatnonzero(begins)
+        length, part = np.diff(np.r_[begin, len(order)]), old[begin]
+        # One part of every class keeps its number: the nodes that are not in *seen*, if
+        # there are any, or else the largest part.
+        ranked = np.lexsort((-length, part))
+        lead = np.r_[True, part[ranked][1:] != part[ranked][:-1]]
+        covered = np.add.reduceat(length[ranked], np.flatnonzero(lead))
+        whole = covered == size[part[ranked][lead]]
+        keeps = np.zeros(len(part), dtype=bool)
+        keeps[ranked[np.flatnonzero(lead)[whole]]] = True
+        number = np.where(keeps, part, 0)
+        number[~keeps] = count + np.arange((~keeps).sum())
+        count += int((~keeps).sum())
+        np.subtract.at(size, part[~keeps], length[~keeps])
+        size[number[~keeps]] = length[~keeps]
+        which = np.cumsum(begins) - 1
+        moved = order[~keeps[which]]
+        before, label[moved] = label[moved], number[which[~keeps[which]]]
+        # The edges to nodes with a new number.
+        many = degree[moved]
+        at = np.repeat(first[moved] - np.r_[0, np.cumsum(many)[:-1]], many)
+        edges = by_target[at + np.arange(len(at))] if len(at) else at
+        change = _mix(value[np.repeat(label[moved], many)] + kind[code[edges]])
+        change -= _mix(value[np.repeat(before, many)] + kind[code[edges]])
+        np.add.at(total, source[edges], change)
+        seen = np.unique(source[edges])
+    return label
+
+
+class _GivenUp(Exception):
+    """The search for automorphisms has used up its limit."""
+
+
+class _Symmetry:
+    """The automorphisms of a network whose nodes have colors.
+
+    Two nodes are only joined by a permutation of the nodes that was checked edge by edge.
+    """
+
+    def __init__(self, color, source, target, code, limit):
+        import numpy as np
+
+        self.n, self.color, self.limit = len(color), color, limit
+        self.shade = color.tolist()  # looked up often, which is faster in a list
+        self.source, self.target, self.code = source, target, code
+        self.key = source * self.n + target
+        rng = np.random.default_rng(2)
+        self.kind = rng.integers(2**64, size=code.max(initial=0) + 1, dtype=np.uint64)
+        self.kind = self.kind[code][:, None]
+        self.value = rng.integers(2**64, size=self.n + 1, dtype=np.uint64)
+        self.start = self.value[color]
+        self.parent = list(range(self.n))
+        self.around: list[dict[int, int]] = [{} for _ in range(self.n)]
+        entries = (source.tolist(), target.tolist(), code.tolist())
+        for u, v, c in zip(*entries, strict=True):
+            self.around[u][v] = c
+
+    def find(self, u):
+        """The first node of the class of *u*, as far as it is known."""
+        parent = self.parent
+        while parent[u] != u:
+            parent[u] = parent[parent[u]]
+            u = parent[u]
+        return u
+
+    def join(self, pairs):
+        """Put the nodes of every pair into one class."""
+        for u, v in pairs:
+            u, v = sorted((self.find(u), self.find(v)))
+            self.parent[v] = u
+
+    def swap(self, u, v, rng=None):
+        """Try to trade places of *u* and *v*, and of others only where it is needed.
+
+        Returns the nodes that move, as a dict, or None.  Pairs of neighbors with the same
+        color are matched in order, or at random with *rng*, so None proves nothing.
+        """
+        around, color = self.around, self.shade
+        moves, todo = {u: v, v: u}, [(u, v)]
+        while todo:
+            a, b = todo.pop()
+            need, have = {}, {}
+            for x, c in around[a].items():
+                if x in moves:
+                    if around[b].get(moves[x]) != c:
+                        return None
+                elif around[b].get(x) != c:
+                    need.setdefault((color[x], c), []).append(x)
+            for x, c in around[b].items():
+                if x not in moves and around[a].get(x) != c:
+                    have.setdefault((color[x], c), []).append(x)
+            if {k: len(x) for k, x in need.items()} != {
+                k: len(x) for k, x in have.items()
+            }:
+                return None
+            for k, xs in need.items():
+                ys = have[k]
+                if rng is not None:
+                    ys = [ys[i] for i in rng.permutation(len(ys))]
+                for x, y in zip(xs, ys, strict=True):
+                    if x in moves or y in moves:
+                        return None
+                    moves[x], moves[y] = y, x
+                    todo.append((x, y))
+        for a, b in moves.items():
+            if {moves.get(x, x): c for x, c in around[a].items()} != around[b]:
+                return None
+        return moves
+
+    def colorings(self, C):
+        """Refine every column of colors in *C* on its own, without numbering the classes.
+
+        Two columns that some permutation of the nodes maps to each other, without changing
+        an edge, still do so afterwards.  Different columns therefore prove something.
+        """
+        import numpy as np
+
+        def count(X):
+            X = np.sort(X, axis=0)
+            return (X[1:] != X[:-1]).sum(0)
+
+        classes, active = count(C), np.arange(C.shape[1])
+        while len(active):
+            self.limit -= _STEP + len(active) * (self.n + len(self.source))
+            if self.limit < 0:
+                raise _GivenUp
+            D = C[:, active]
+            seen = _sum_by_source(_mix(D[self.target] + self.kind), self.source, self.n)
+            D = _mix(D + seen)
+            now = count(D)
+            better = now > classes[active]
+            active = active[better]
+            classes[active], C[:, active] = now[better], D[:, better]
+        return C
+
+    def alone(self, nodes):
+        """A coloring for each of *nodes*, in which this node starts with its own color."""
+        import numpy as np
+
+        C = np.repeat(self.start[:, None], len(nodes), axis=1)
+        C[nodes, np.arange(len(nodes))] = _mix(self.start[nodes] + self.value[-1])
+        return self.colorings(C)
+
+    def choice(self, color):
+        """Where the smallest class with several nodes is in the sorted array *color*."""
+        import numpy as np
+
+        begin = np.flatnonzero(np.r_[True, color[1:] != color[:-1]])
+        length = np.diff(np.r_[begin, self.n])
+        i = int(np.where(length > 1, length, self.n + 1).argmin())
+        return begin[i], (begin[i] + length[i] if length[i] > 1 else begin[i])
+
+    def signature(self, u, deep):
+        """A number that all nodes in the automorphic class of *u* have in common.
+
+        With *deep*, a second node gets its own color too, each one of a class in turn.
+        """
+        import numpy as np
+
+        C = self.alone(np.array([u]))
+        if deep:
+            order = np.argsort(C[:, 0], kind="stable")
+            begin, end = self.choice(C[order, 0])
+            if end > begin:
+                C = np.repeat(C, end - begin, axis=1)
+                C[order[begin:end], np.arange(end - begin)] = _mix(
+                    C[order[begin], :1] + self.value[-1]
+                )
+                C = self.colorings(C)
+        return int(_mix(_mix(C).sum(0)).sum())
+
+    def search(self, C):
+        """A permutation that maps the first column of *C* to the second one, or None.
+
+        None is a proof that there is none: the search goes through all cases.
+        """
+        import numpy as np
+
+        here, there = (
+            np.argsort(C[:, 0], kind="stable"),
+            np.argsort(C[:, 1], kind="stable"),
+        )
+        color = C[here, 0]
+        if (color != C[there, 1]).any():
+            return None
+        begin, end = self.choice(color)
+        if begin == end:  # every node has its own color, so there is one candidate
+            image = np.empty(self.n, dtype=np.int64)
+            image[here] = there
+            wanted = image[self.source] * self.n + image[self.target]
+            order = np.argsort(wanted)
+            same = (wanted[order] == self.key).all()
+            same = same and (self.code[order] == self.code).all()
+            same = same and (self.color[image] == self.color).all()
+            return image if same else None
+        # Fix one node of the smallest class with a choice, and try all partners.
+        x, partners = here[begin], there[begin:end].tolist()
+        for y in sorted(partners, key=lambda y: y != x):
+            D = C.copy()
+            D[x, 0] = D[y, 1] = _mix(C[x, :1] + self.value[-1])[0]
+            image = self.search(self.colorings(D))
+            if image is not None:
+                return image
+        return None
+
+    def map(self, u, v):
+        """A permutation that maps *u* to *v*, or None if there is none."""
+        import numpy as np
+
+        C = self.alone(np.array([u, v]))
+        if (np.sort(C[:, 0]) != np.sort(C[:, 1])).any():
+            return None
+        # Often most nodes can stay where they are.  Try that first, but not for long.
+        D, stay, limit = C.copy(), C[:, 0] == C[:, 1], self.limit
+        D[stay] = _mix(D[stay] + self.value[:-1][stay, None])
+        self.limit = short = min(limit, 100 * (_STEP + self.n + len(self.source)))
+        try:
+            image = self.search(self.colorings(D))
+        except (_GivenUp, RecursionError):
+            image = None
+        self.limit += limit - short
+        return self.search(C) if image is None else image
+
+
+def _exact_automorphic(start, color, source, target, out, back):
+    """The first node of every node's class, and the number of classes in doubt.
+
+    *color* is the result of color refinement.
+    """
+    import numpy as np
+
+    n = len(start)
+    if not n:
+        return start, 0
+    code = _pair_codes(out, back)
+    # Structurally equivalent nodes can trade places, so one of each class is enough.
+    rep = _exact_structural(start, source, target, out, back)
+    kept, of, size = np.unique(rep, return_inverse=True, return_counts=True)
+    of = of.ravel()
+    inside = np.zeros(len(kept), dtype=np.int64)
+    within = of[source] == of[target]
+    inside[of[source[within]]] = code[within] + 1
+    look = np.c_[color[kept], size, inside]
+    color = np.unique(look, axis=0, return_inverse=True)[1].ravel()
+    is_kept = np.zeros(n, dtype=bool)
+    is_kept[kept] = True
+    edge = is_kept[source] & is_kept[target]
+    network = _Symmetry(color, of[source[edge]], of[target[edge]], code[edge], _LIMIT)
+    find, join = network.find, network.join
+
+    cells: dict[int, list[int]] = {}
+    for u, c in enumerate(color.tolist()):
+        cells.setdefault(c, []).append(u)
+    rng = np.random.default_rng(3)
+    for cell in cells.values():
+        known = cell[:1]  # some nodes that no permutation maps to each other so far
+        for v in cell[1:]:
+            known = list(dict.fromkeys(map(find, known)))
+            for u in known:
+                for attempt in range(4):
+                    if find(u) == find(v):
+                        break
+                    moves = network.swap(u, v, rng if attempt else None)
+                    if moves:
+                        join(moves.items())
+            if len(known) < 3:
+                known.append(v)
+    # What is left needs a proof: a permutation, or that there is none.
+    doubt = 0
+    for cell in cells.values():
+        left = list(dict.fromkeys(map(find, cell)))
+        if len(left) < 2:
+            continue
+        try:
+            groups = [left]
+            for deep in (False, True):
+                split = []
+                for nodes in groups:
+                    alike: dict[int, list[int]] = {}
+                    for u in nodes:
+                        # Two nodes are compared directly.
+                        number = network.signature(u, deep) if len(nodes) > 2 else 0
+                        alike.setdefault(number, []).append(u)
+                    split += alike.values()
+                groups = split
+            for nodes in groups:
+                for i, v in enumerate(nodes):
+                    for u in dict.fromkeys(map(find, nodes[:i])):
+                        if find(u) == find(v):
+                            break
+                        image = network.map(u, v)
+                        if image is not None:
+                            join(enumerate(image.tolist()))
+        except (_GivenUp, RecursionError):
+            doubt += 1
+    first = np.array([find(u) for u in range(network.n)])
+    return kept[first[of]], doubt
+
+
+def _quasi_stable(A, start, color, k, directed):
+    """Split the groups *start* until there are *k*, or until they are stable (Rothko)."""
+    import numpy as np
+
+    # Nodes with the same color have the same sums, up to rounding.  One of each is enough.
+    _, first, of, size = np.unique(
+        color, return_index=True, return_inverse=True, return_counts=True
+    )
+    of, group = of.ravel(), start[first]
+    count, sides = int(group.max()) + 1, [A, A.T.tocsr()] if directed else [A]
+    smallest = 1e-9 * max(float(abs(side).sum(axis=1).max()) for side in sides)
+    # into[c, s, j]: the weight from a node of color c to group j; spread[i, s, j]: the
+    # largest minus the smallest one in group i.
+    into = np.zeros((len(first), len(sides), k))
+    spread = np.zeros((k, len(sides), k))
+
+    def measure(changed):
+        for j in changed:
+            for s, side in enumerate(sides):
+                into[:, s, j] = (side @ (group[of] == j).astype(float))[first]
+        high = np.full((count, len(sides), len(changed)), -np.inf)
+        low = -high
+        np.maximum.at(high, group, into[:, :, changed])
+        np.minimum.at(low, group, into[:, :, changed])
+        spread[:count, :, changed] = high - low
+        for i in changed:
+            values = into[group == i][:, :, :count]
+            spread[i, :, :count] = values.max(0) - values.min(0)
+
+    measure(list(range(count)))
+    while count < k:
+        i, s, j = np.unravel_index(
+            spread[:count, :, :count].argmax(), (count, len(sides), count)
+        )
+        if spread[i, s, j] <= smallest:
+            break
+        inside, values = group == i, into[:, s, j]
+        mean = np.average(values[inside], weights=size[inside])
+        group[inside & (values > mean)] = count
+        count += 1
+        measure([int(i), count - 1])
+    return group[of]
+
+
+@not_implemented_for("multigraph")
+def automorphic_equivalence(
+    G: nx.Graph,
+    n_groups: int | None = None,
+    weight: str | None = "weight",
+    within: Groups | None = None,
+) -> dict[Hashable, int]:
+    """Find nodes with the same position in the pattern of a network.
+
+    Two nodes are automorphically equivalent if some rearrangement of all nodes maps one to
+    the other and leaves the network as it was [1]_ [2]_.  They need not share a neighbor: the
+    managers of two stores are equivalent if both have two workers.  With *n_groups*, nodes
+    with *similar* positions are put together too, until that many groups are left.
+
+    Parameters
+    ----------
+    G : graph
+        A NetworkX graph, directed or undirected.
+    n_groups : int, optional
+        Number of groups.  ``None`` gives the exact classes, as many as there are.  You get
+        fewer groups if fewer are enough to give the nodes of each group equal edges.
+    weight : string or None, optional (default="weight")
+        Edge attribute key used as the weight.  Equivalent nodes need equal weights.
+        ``None`` compares only which edges there are.
+    within : string, mapping or iterable of collections, optional
+        Groups that the result never mixes, in any form that
+        :func:`~nx_backbone.coarsen_graph` takes.  For a network with two kinds of nodes, pass
+        ``"bipartite"``, the attribute that tells them apart.
+
+    Returns
+    -------
+    classes : dict
+        The number of the class of every node.  Classes are numbered 0, 1, ... in the order of
+        their first nodes in *G*.
+
+    Raises
+    ------
+    NetworkXError
+        If an edge has no *weight* attribute, or one that is not a finite number, or if a node
+        lacks the attribute *within*.
+    ValueError
+        If *n_groups* is below 1 or below the number of groups in *within*.
+
+    Warns
+    -----
+    UserWarning
+        If the search for the exact classes takes too long.  The nodes of every class are
+        still certainly equivalent, but some classes may belong together.
+
+    See Also
+    --------
+    structural_equivalence : Nodes with the same edges to the same nodes.
+    coarsen_graph : Merge every class into one node.
+    networkx.algorithms.isomorphism.GraphMatcher : Find the rearrangements themselves.
+
+    Notes
+    -----
+    **Exact classes** are found in three steps:
+
+    1. *Color refinement* [3]_ starts with one class and splits it until all nodes of a class
+       have the same number of neighbors in every class.  Nodes in different classes are
+       certainly not equivalent.
+    2. Nodes of one class are tested in pairs.  The function trades the places of the two
+       and, where that is necessary, of their neighbors, and checks that every edge is still
+       there.  Darga et al. [4]_ also use that symmetries often move few nodes.
+    3. Pairs that fail go to a complete search, which gives single nodes their own color and
+       refines again, as programs for graph isomorphism do [5]_.  It finds a rearrangement or
+       proves that there is none.
+
+    Step 3 matters for regular networks, in which every node has the same number of neighbors.
+    In the Frucht graph, step 1 leaves one class, but no two of its 12 nodes are equivalent.
+    The search can take very long in networks made for that purpose.  It then stops after 5 to
+    15 seconds with a warning.  In all example networks of the package, with and without
+    weights, steps 1 and 2 were enough.  Sparrow [6]_ has an earlier fast algorithm.
+
+    **Groups of similar nodes** come from *quasi-stable coloring* [7]_, the algorithm called
+    Rothko.  It starts with one group.  In every step it takes the group whose members differ
+    most in their total weight to some other group, and splits it at the mean.  The result has
+    no random part, and more groups only split the ones that you had.  Because it adds up
+    weights, it measures *how many* edges a node has to each group.  Pass ``weight=None`` if a
+    few heavy edges decide the result.
+
+    Self-loops are ignored, and all nodes without edges form one class.  Weights must be equal
+    to the last digit for the exact classes.
+
+    **When not to use it.**  Most networks have few exact symmetries: ``us_airports`` has 379
+    classes for 500 nodes without weights, and 497 with weights.  Merged classes do not keep
+    *who* is connected with whom, so ``"r_squared"`` in
+    :func:`~nx_backbone.coarsening_quality` can be low.  A manager with one worker and a
+    manager with ten are not equivalent, because the numbers count.
+
+    Exact classes take 0.2 seconds or less for the example networks, with up to 7,017 nodes,
+    and 4 seconds for a random network with 100,000 nodes and a million edges.  Ten groups of
+    similar nodes take 6 seconds there.
+
+    References
+    ----------
+    .. [1] Everett, M. G., & Borgatti, S. P. (1988). Calculating role similarities: An
+       algorithm that helps determine the orbits of a graph. *Social Networks*, 10(1), 77-91.
+       https://doi.org/10.1016/0378-8733(88)90011-1
+    .. [2] Hanneman, R. A., & Riddle, M. (2005). *Introduction to social network methods*.
+       University of California, Riverside. https://faculty.ucr.edu/~hanneman/nettext/
+    .. [3] Berkholz, C., Bonsma, P., & Grohe, M. (2017). Tight lower and upper bounds for the
+       complexity of canonical colour refinement. *Theory of Computing Systems*, 60(4),
+       581-614. https://doi.org/10.1007/s00224-016-9686-0
+    .. [4] Darga, P. T., Sakallah, K. A., & Markov, I. L. (2008). Faster symmetry discovery
+       using sparsity of symmetries. *Proceedings of the 45th Annual Design Automation
+       Conference*, 149-154. https://doi.org/10.1145/1391469.1391509
+    .. [5] McKay, B. D., & Piperno, A. (2014). Practical graph isomorphism, II. *Journal of
+       Symbolic Computation*, 60, 94-112. https://doi.org/10.1016/j.jsc.2013.09.003
+    .. [6] Sparrow, M. K. (1993). A linear algorithm for computing automorphic equivalence
+       classes: The numerical signatures approach. *Social Networks*, 15(2), 151-170.
+       https://doi.org/10.1016/0378-8733(93)90003-4
+    .. [7] Kayali, M., & Suciu, D. (2022). Quasi-stable coloring for graph compression:
+       Approximating max-flow, linear programs, and centrality. *Proceedings of the VLDB
+       Endowment*, 16(4), 803-815. https://doi.org/10.14778/3574245.3574264
+
+    Examples
+    --------
+    The example of chapter 12 in Hanneman and Riddle's textbook [2]_: three managers (B, C and
+    D) of one owner (A), and their workers.  B and D have two workers each, so they are
+    equivalent, and so are their four workers:
+
+    >>> import networkx as nx
+    >>> import nx_backbone as nb
+    >>> G = nx.Graph(["AB", "AC", "AD", "BE", "BF", "CG", "DH", "DI"])
+    >>> H = nb.coarsen_graph(G, nb.automorphic_equivalence(G, weight=None), weight=None)
+    >>> list(H.nodes(data="members"))
+    [(0, ['A']), (1, ['B', 'D']), (2, ['C']), (3, ['E', 'F', 'H', 'I']), (4, ['G'])]
+
+    Four positions in the karate club.  The first group has the leaders of the two sides, who
+    have 16 and 17 friends and share 4 of them:
+
+    >>> G = nx.karate_club_graph()
+    >>> groups = nb.automorphic_equivalence(G, n_groups=4, weight=None)
+    >>> [[v for v in G if groups[v] == g] for g in range(3)]
+    [[0, 33], [1, 32], [2, 3, 8, 13, 23, 31]]
+    """
+    import warnings
+
+    import numpy as np
+
+    from nx_backbone.statistical import _external_stacklevel
+
+    start = _start_classes(G, within)
+    _check_n_groups(n_groups, start)
+    source, target, out, back = _neighbors(G, weight, "automorphic_equivalence")
+    color = _refine(start, source, target, _pair_codes(out, back))
+    if n_groups is not None and n_groups < len(np.unique(color)):
+        A = nx.to_scipy_sparse_array(
+            G, weight=weight, dtype=np.dtype(float), format="csr"
+        )
+        A.setdiag(0)
+        label = _quasi_stable(A, start, color, int(n_groups), G.is_directed())
+    else:
+        label, doubt = _exact_automorphic(start, color, source, target, out, back)
+        if n_groups is not None and n_groups < len(np.unique(label)):
+            label = color
+        elif doubt:
+            warnings.warn(
+                f"automorphic_equivalence stopped its search in {doubt} group(s) of nodes "
+                "that look alike, because it took too long. The nodes of a class are "
+                "certainly equivalent, but some classes of these groups may belong together.",
+                UserWarning,
+                stacklevel=_external_stacklevel(),
+            )
+    return dict(zip(G, _in_order(label).tolist(), strict=True))
 
 
 append_complexity_docstrings(globals(), _COMPLEXITY)

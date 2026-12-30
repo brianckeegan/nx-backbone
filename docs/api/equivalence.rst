@@ -10,4 +10,6 @@ return the class of every node. :func:`~nx_backbone.coarsen_graph` merges the cl
 
 .. currentmodule:: nx_backbone
 
+.. autofunction:: automorphic_equivalence
+
 .. autofunction:: structural_equivalence
