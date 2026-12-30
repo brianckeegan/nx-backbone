@@ -111,7 +111,11 @@ the edges on which the part that you choose is more than half of the net flow::
     H = nb.hodge_decomposition(G)                     # hierarchy
     hierarchy = nb.boolean_filter(H, "hodge_keep")    # has no directed cycle
     H = nb.hodge_decomposition(G, part="cyclic")      # circulation
-    print(H.graph["hodge_gradient_share"])            # how hierarchical is G?
+    print(f"{H.graph['hodge_gradient_share']:.2f}")   # how hierarchical is G?
+
+.. code-block:: none
+
+    0.47
 
 Three things to remember when you read the result:
 

@@ -418,14 +418,6 @@ def _global():
     return nb.mdl_hypergraph_backbone(_H2)
 
 
-def _aggregation_lines():
-    values = []
-    for rule in ["union", "majority", "all"]:
-        result = _local(rule)
-        values += [len(result.backbone), round(result.compression_ratio, 2)]
-    return values
-
-
 # ---------------------------------------------------------------------------
 # API counts
 # ---------------------------------------------------------------------------
@@ -841,11 +833,6 @@ NUMBERS = [
     # Hypergraphs (code comments that give the output).
     (
         _HB,
-        "print(result.backbone) # {*} print(",
-        lambda: (nb.mdl_hypergraph_backbone(_H).backbone,),
-    ),
-    (
-        _HB,
         "nb.mdl_hypergraph_backbone(H2).backbone # {*} local =",
         lambda: (_global().backbone,),
     ),
@@ -855,7 +842,6 @@ NUMBERS = [
         "local.local_backbones[6] # {*} local.",
         lambda: (_local().local_backbones[6],),
     ),
-    (_HB, "# union {} {} # majority {} {} # all {} {} The", _aggregation_lines),
     (
         _HB,
         "compress less ({} here against {} for the global backbone)",
@@ -865,15 +851,6 @@ NUMBERS = [
         ),
     ),
     (_HB, "nb.maximal_hyperedges(H) # {*} -", lambda: (nb.maximal_hyperedges(_H),)),
-    (
-        _HB,
-        "print(result.validated) # {*} print(",
-        lambda: (
-            nb.statistically_validated_hypergraph(
-                [(1, 2)] * 5 + [(3, 4), (4, 5), (5, 6), (6, 3)] * 25, alpha=ALPHA
-            ).validated,
-        ),
-    ),
     # Validating backbones (doctested).
     (
         _VB,

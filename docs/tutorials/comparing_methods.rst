@@ -59,6 +59,15 @@ backbone. Any function of the original graph and the backbone can be a measure.
     for name, row in results.items():
         print(f"{name:16s}", *(f"{value:8.1%}" for value in row.values()))
 
+.. code-block:: none
+
+    Method              Edges    Nodes   Weight    Reach
+    disparity            3.5%    13.0%    17.1%     1.0%
+    noise_corrected     49.6%    92.2%    72.9%    49.2%
+    metric              64.2%   100.0%    82.8%   100.0%
+    mst                 29.9%   100.0%    44.6%   100.0%
+    strongest_3         65.0%   100.0%    79.1%   100.0%
+
 Which measure to look at depends on what you do with the backbone next. Paths and
 diffusion need a high **reachability**, the share of node pairs that are still joined. A
 picture needs few **edges**. If every **node** must appear in the result, look at the
@@ -93,6 +102,10 @@ by the number that at least one keeps. It is 1 if they are the same, and 0 if th
     a, b = edges["metric"], edges["mst"]
     print(f"Jaccard(metric, mst) = {len(a & b) / len(a | b):.2f}")
 
+.. code-block:: none
+
+    Jaccard(metric, mst) = 0.47
+
 .. page-figure:: comparing_methods/agreement
 
 Edges that every method keeps
@@ -104,6 +117,10 @@ Edges that every method keeps
         backbones["disparity"], backbones["metric"], backbones["mst"]
     )
     print(f"Consensus backbone: {consensus.number_of_edges()} edges")
+
+.. code-block:: none
+
+    Consensus backbone: 8 edges
 
 .. page-figure:: comparing_methods/consensus
 

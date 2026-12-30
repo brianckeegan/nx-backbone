@@ -218,6 +218,30 @@ method, the significance level, the correction, and how much was kept.
                                mtc="bh", n_tests=pairs, original=G,
                                backbone=backbone))
 
+.. code-block:: none
+
+    We extracted the backbone with the marginal likelihood filter (Dianati, 2016), which
+    tests each edge's weight against a binomial null model in which unit edges choose
+    their endpoints with probability proportional to node strength. Edges were kept if
+    their p-value was below alpha = 0.05 after a Benjamini-Hochberg false discovery rate
+    correction for multiple comparisons (Benjamini & Hochberg, 1995). Other parameters:
+    n_tests=2926. The backbone retains 24 of 254 edges (9.4%) and 31 of 77 non-isolated
+    nodes (40.3%), and 27.7% of the total edge weight. Backbones were computed with
+    nx-backbone version ... (Keegan, 2026).
+
+    References
+
+    Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate: a
+    practical and powerful approach to multiple testing. Journal of the Royal
+    Statistical Society: Series B, 57(1), 289-300.
+    https://doi.org/10.1111/j.2517-6161.1995.tb02031.x
+    Dianati, N. (2016). Unwinding the hairball graph: Pruning algorithms for weighted
+    complex networks. Physical Review E, 93, 012304.
+    https://doi.org/10.1103/PhysRevE.93.012304
+    Keegan, B. C. (2026). nx-backbone: Backbone extraction algorithms for complex
+    networks (Version ...) [Python package]. https://github.com/brianckeegan/nx-backbone
+
+Your output has longer lines, and the version that you installed instead of the dots.
 :ref:`choosing-sparse` explains ``n_tests``. The default is plain text. Pass
 ``style="markdown"`` for Markdown, or ``style="bibtex"`` for the BibTeX entries of the method, the
 correction and this package.

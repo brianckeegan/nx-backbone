@@ -28,6 +28,10 @@ Setup
     G.add_edges_from(G_full.edges())
     print(f"Original: {G.number_of_nodes()} nodes, {G.number_of_edges()} edges")
 
+.. code-block:: none
+
+    Original: 77 nodes, 254 edges
+
 The sparsify pipeline
 ---------------------
 
@@ -69,6 +73,12 @@ The score decides what the backbone shows. Shared neighbors (``"jaccard"``, ``"t
     backbone_tri = nb.boolean_filter(scored_tri, "sparsify_keep")
     print(f"Triangles: {backbone_tri.number_of_edges()} edges")
 
+.. code-block:: none
+
+    Jaccard: 174 edges
+    Degree: 206 edges
+    Triangles: 218 edges
+
 Any other score
 ^^^^^^^^^^^^^^^
 
@@ -87,6 +97,11 @@ with :func:`~nx_backbone.strongest_n_ties`, but a smaller share of them::
     scored_ra = nb.sparsify(scored_ra, weight="resource_allocation", s=0.5)
     backbone_ra = nb.boolean_filter(scored_ra, "sparsify_keep")
     print(f"Resource allocation: {backbone_ra.number_of_edges()} edges")
+
+.. code-block:: none
+
+    Weight: 168 edges
+    Resource allocation: 178 edges
 
 Normalization
 ^^^^^^^^^^^^^
@@ -124,6 +139,11 @@ The ``filter`` parameter controls how edges are selected:
     dense = nb.boolean_filter(nb.sparsify(G, s=0.7), "sparsify_keep")
     print(f"s=0.7: {dense.number_of_edges()} edges")
 
+.. code-block:: none
+
+    s=0.3: 154 edges
+    s=0.7: 217 edges
+
 Sweeping ``s`` from 0 to 1 shows the whole range each sparsifier covers,
 including the wrappers and the UMST option described below:
 
@@ -140,6 +160,10 @@ scores do not make the result depend on the order of the nodes::
     backbone = nb.boolean_filter(nb.sparsify(G, s=0.3, umst=True), "sparsify_keep")
     print(f"Connected: {nx.is_connected(backbone)}")
 
+.. code-block:: none
+
+    Connected: True
+
 Convenience wrappers
 --------------------
 
@@ -151,11 +175,19 @@ and degree filtering::
     backbone = nb.boolean_filter(nb.lspar(G, s=0.5), "sparsify_keep")
     print(f"LSpar: {backbone.number_of_edges()} edges")
 
+.. code-block:: none
+
+    LSpar: 174 edges
+
 **Local degree** (Hamann et al., 2016): Uses degree scoring, rank
 normalization, and degree filtering::
 
     backbone = nb.boolean_filter(nb.local_degree(G, s=0.3), "sparsify_keep")
     print(f"Local degree: {backbone.number_of_edges()} edges")
+
+.. code-block:: none
+
+    Local degree: 91 edges
 
 .. page-figure:: gallery:unweighted/local_degree
 
@@ -175,3 +207,10 @@ Comparing unweighted methods
         ef = nb.edge_fraction(G, bb)
         reach = nb.reachability(bb)
         print(f"{name:20s}: {bb.number_of_edges()} edges ({ef:.1%}), reachability={reach:.1%}")
+
+.. code-block:: none
+
+    lspar_0.3           : 154 edges (60.6%), reachability=64.6%
+    lspar_0.5           : 174 edges (68.5%), reachability=100.0%
+    local_degree_0.3    : 91 edges (35.8%), reachability=100.0%
+    local_degree_0.5    : 143 edges (56.3%), reachability=100.0%

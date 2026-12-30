@@ -30,7 +30,11 @@ This finds the pairs of United States senators who shared more committees than c
     backbone = nb.backbone_from_projection(
         B, senators, method="sdsm", alpha=0.05, mtc="holm"
     )
-    print(backbone.number_of_edges())   # 198
+    print(backbone.number_of_edges())
+
+.. code-block:: none
+
+    198
 
 Of the 6,963 pairs of senators who shared a committee, 198 are left. For the others there is no
 clear evidence that they share more than expected, given how many committees each senator
@@ -86,6 +90,13 @@ two agents ``u`` and ``v`` share (``d`` is a degree):
     print("ProbS edges:", G_probs.number_of_edges())
     print("YCN edges:", G_ycn.number_of_edges())
 
+.. code-block:: none
+
+    Simple edges: 139
+    Hyper edges: 139
+    ProbS edges: 139
+    YCN edges: 139
+
 All four have the same edges, because two women are linked when they went to at least one event together. Here that is
 nearly every pair. Only the weights differ.
 
@@ -125,7 +136,11 @@ weights the edges get::
 
     H = nb.sdsm(B, agent_nodes=women_nodes, projection="hyper")
     backbone = nb.threshold_filter(H, "sdsm_pvalue", 0.05)
-    print(backbone.number_of_edges())   # 0
+    print(backbone.number_of_edges())
+
+.. code-block:: none
+
+    0
 
 No pair passes. The network is small and nearly all women met, so even sharing many events is no surprise: for Evelyn and
 Theresa, the p-value is 0.19.
@@ -139,7 +154,11 @@ networks and counts in how many of them the two women share as much as in the da
 
     H = nb.fdsm(B, agent_nodes=women_nodes, trials=1000, seed=42, projection="ycn")
     backbone = nb.threshold_filter(H, "fdsm_pvalue", 0.05)
-    print(backbone.number_of_edges())   # 5
+    print(backbone.number_of_edges())
+
+.. code-block:: none
+
+    5
 
 Five of the 153 pairs pass, without a correction for multiple tests. With one, for example
 ``mtc="bh"``, none does.
@@ -207,9 +226,16 @@ how small. No FDSM p-value can be below the **floor** ``1 / (trials + 1)`` (``2 
 standard error and a 95% upper confidence bound on the exact p-value::
 
     H = nb.fdsm(B, agent_nodes=women_nodes, trials=1000, seed=42)
-    print(H.graph["fdsm_trials"], H.graph["fdsm_pvalue_floor"])
+    print(f"floor with {H.graph['fdsm_trials']} trials: {H.graph['fdsm_pvalue_floor']:.4f}")
     u, v, d = min(H.edges(data=True), key=lambda e: e[2]["fdsm_pvalue"])
-    print(d["fdsm_pvalue"], d["fdsm_pvalue_se"], d["fdsm_pvalue_upper"])
+    print(f"smallest p-value: {d['fdsm_pvalue']:.4f}")
+    print(f"error {d['fdsm_pvalue_se']:.4f}, upper bound {d['fdsm_pvalue_upper']:.4f}")
+
+.. code-block:: none
+
+    floor with 1000 trials: 0.0010
+    smallest p-value: 0.0100
+    error 0.0031, upper bound 0.0157
 
 The floor matters once you correct for multiple tests. The 18 women form 153 pairs. Bonferroni multiplies each p-value by 153, so the
 smallest possible one, 1/1,001, becomes 0.15, and no pair can pass at 0.05, whatever the data. In general, with ``m`` pairs:
@@ -243,13 +269,22 @@ To measure a probability of one in a million by plain simulation, you would need
 Go there in steps: find networks in which the pair shares one event more than usual, start from those to find some with two more, and
 so on, and multiply the probabilities of the steps. This is *adaptive multilevel splitting*, and ``refine="splitting"`` uses it to
 estimate again the pairs whose Monte Carlo count is at most ``refine_max_count`` (default 2), which includes every pair at the floor.
-It follows ``refine_particles`` networks at a time (default 1,000). The cost grows with ``log(1 / p)`` rather than ``1 / p``::
+It follows ``refine_particles`` networks at a time (default 1,000). The cost grows with ``log(1 / p)`` rather than ``1 / p``.
+With 1,000 trials no pair of women is that close to the floor, so this example draws only 100::
 
-    H = nb.fdsm(B, agent_nodes=women_nodes, trials=1000, seed=42, refine="splitting")
-    print(H.graph["fdsm_refine"], H.graph["fdsm_refined_pairs"])
+    H = nb.fdsm(B, agent_nodes=women_nodes, trials=100, seed=42, refine="splitting")
+    print("pairs refined:", H.graph["fdsm_refined_pairs"])
     for u, v, d in H.edges(data=True):
         if d["fdsm_refined"]:
-            print(u, v, d["fdsm_pvalue"], d["fdsm_pvalue_se"], d["fdsm_pvalue_upper"])
+            print(f"{u}, {v}: {d['fdsm_pvalue']:.4f} +/- {d['fdsm_pvalue_se']:.4f}")
+
+.. code-block:: none
+
+    pairs refined: 2
+    Brenda Rogers, Laura Mandeville: 0.0362 +/- 0.0015
+    Katherina Rogers, Sylvia Avondale: 0.0073 +/- 0.0004
+
+The second p-value is below 1/101, or 0.0099, the floor of 100 trials.
 
 Refined pairs have ``fdsm_refined=True``, the splitting estimate as
 ``fdsm_pvalue``, its estimated standard error as ``fdsm_pvalue_se`` (a
@@ -364,7 +399,11 @@ sees only who sits where in 2025 and 2026::
 
     H = nb.hierarchical_backbone(B.subgraph([*committees, *members]), committees, mtc="bh")
     backbone = nb.threshold_filter(H, "hierarchy", 0.1, mode="above")
-    print(backbone.number_of_edges())   # 68
+    print(backbone.number_of_edges())
+
+.. code-block:: none
+
+    68
 
 .. page-figure:: bipartite_backbone/committee-hierarchy
 
@@ -402,7 +441,11 @@ Weighted edges like these can be filtered directly, and the result still has bot
 
     H = nb.disparity_filter(B)
     backbone = nb.threshold_filter(H, "disparity_pvalue", 0.05, mtc="bh")
-    print(backbone.number_of_edges())   # 170
+    print(backbone.number_of_edges())
+
+.. code-block:: none
+
+    170
 
 These are 170 of the 10,764 pairs of an editor and an article. The disparity filter looks at
 one node at a time, so it does not matter that there are two kinds. The same is true for
@@ -418,7 +461,11 @@ editors of each article, and all that are tied for third place::
 
     H = nb.strongest_n_ties(B, n=3, only=0)
     backbone = nb.boolean_filter(H, "strongest_n_ties_keep")
-    print(backbone.number_of_edges())   # 1043
+    print(backbone.number_of_edges())
+
+.. code-block:: none
+
+    1043
 
 ``only=`` works the same way in :func:`~nx_backbone.disparity_filter`, where an edge is then
 tested only as a share of the article's edits, and in
@@ -439,34 +486,19 @@ edge::
         "three main editors": nb.boolean_filter(H, "strongest_n_ties_keep"),
         "spanning tree": nb.boolean_filter(trees, "mst_keep"),
     }
+    print(f"{'rule':20s}{'edges':>6s}{'articles':>10s}{'editors':>9s}")
     for name, backbone in backbones.items():
         kinds = Counter(B.nodes[n]["bipartite"] for n, k in backbone.degree() if k)
-        print(name, backbone.number_of_edges(), kinds[0], kinds[1])
+        edges = backbone.number_of_edges()
+        print(f"{name:20s}{edges:6,d}{kinds[0]:10,d}{kinds[1]:9,d}")
 
-.. list-table::
-   :header-rows: 1
-   :widths: 46 18 18 18
+.. code-block:: none
 
-   * - Rule
-     - Edges
-     - Articles
-     - Editors
-   * - Ten or more edits
-     - 327
-     - 142
-     - 227
-   * - Disparity filter
-     - 170
-     - 114
-     - 125
-   * - Three main editors of each article
-     - 1,043
-     - 236
-     - 655
-   * - Maximum spanning tree
-     - 6,626
-     - 236
-     - 6,391
+    rule                 edges  articles  editors
+    ten or more edits      327       142      227
+    disparity filter       170       114      125
+    three main editors   1,043       236      655
+    spanning tree        6,626       236    6,391
 
 The first two drop articles that few people edit much. The third keeps every article, and the
 spanning tree keeps every node, so most of its edges belong to editors with one article.
@@ -486,7 +518,11 @@ can be false. Pass ``sides=``, and count the possible pairs for the correction::
 
     H = nb.marginal_likelihood_filter(B, sides="bipartite")
     backbone = nb.threshold_filter(H, "ml_pvalue", 0.05, mtc="bh", n_tests=pairs)
-    print(backbone.number_of_edges())   # 1342
+    print(backbone.number_of_edges())
+
+.. code-block:: none
+
+    1342
 
 ``sides=`` takes the node attribute that tells the kinds apart, or a list of the nodes of
 one kind. It works the same way in :func:`~nx_backbone.noise_corrected_filter`,
@@ -584,10 +620,15 @@ languages that belong to a group of countries, and are not just spoken in many p
 
     H = nb.transitivity_filter(B, languages, seed=1)
     backbone = nb.threshold_filter(H, "transitivity_pvalue", 0.05)
-    print(backbone.number_of_edges())   # 229
+    print(backbone.number_of_edges())
 
     passed = [n for n in languages if backbone.degree(n)]
-    print(len(passed))   # 52
+    print(len(passed))
+
+.. code-block:: none
+
+    229
+    52
 
 .. page-figure:: bipartite_backbone/transitivity-languages
 
@@ -603,8 +644,12 @@ language is certain. The correction has to count languages, not edges::
     passed = nb.threshold_filter(
         H, "transitivity_pvalue", 0.05, filter_on="nodes", mtc="bh"
     )
-    print(len(passed))   # 0
+    print(len(passed))
     backbone = H.edge_subgraph(H.edges(passed))
+
+.. code-block:: none
+
+    0
 
 **Same partners, or partners who know each other?** The filter as used above looks for
 nodes whose neighbors share the *same* other nodes. In a network of authors and papers, that
@@ -616,10 +661,15 @@ without needing the first two? ``statistic="closure"`` tests this::
     authors = [n for n, side in papers.nodes(data="bipartite") if side == 0]
 
     H = nb.transitivity_filter(papers, authors, trials=100, seed=1)
-    print(sum(H.nodes[n]["transitivity_pvalue"] < 0.05 for n in authors))   # 288
+    print(sum(H.nodes[n]["transitivity_pvalue"] < 0.05 for n in authors))
 
     H = nb.transitivity_filter(papers, authors, trials=100, seed=1, statistic="closure")
-    print(sum(H.nodes[n]["transitivity_pvalue"] < 0.05 for n in authors))   # 126
+    print(sum(H.nodes[n]["transitivity_pvalue"] < 0.05 for n in authors))
+
+.. code-block:: none
+
+    288
+    126
 
 Use the default to find stable groups, and closure to find groups that hold together
 through different events or papers. A projection cannot answer the second question, because
@@ -643,10 +693,15 @@ compute it with ``sides=``::
     B = nb.load_dataset("southern_women")
     H = nb.jaccard_backbone(B, sides="bipartite")
     backbone = nb.fraction_filter(H, "jaccard", 0.5, ascending=False)
-    print(backbone.number_of_edges())   # 44
+    print(backbone.number_of_edges())
 
     groups = [c for c in nx.connected_components(backbone) if len(c) > 1]
-    print(sorted(len(c) for c in groups))   # [10, 13]
+    print(sorted(len(c) for c in groups))
+
+.. code-block:: none
+
+    44
+    [10, 13]
 
 .. page-figure:: bipartite_backbone/similar-neighbors
 
