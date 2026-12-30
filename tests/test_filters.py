@@ -541,6 +541,20 @@ class TestMultigraphToWeighted:
         assert got == {"sum": 600, "mean": 200, "max": 200, "min": 200}
 
 
+@pytest.mark.parametrize(
+    ("aggregate", "weight"), [("max", 10), ("min", 9), ("sum", 19), ("mean", 9.5)]
+)
+def test_multigraph_weights_stored_as_text(aggregate, weight):
+    M = nx.MultiGraph([(0, 1, {"weight": "9"}), (0, 1, {"weight": "10"})])
+    H = multigraph_to_weighted(M, aggregate=aggregate)
+    assert H[0][1]["weight"] == weight  # as text, "9" is larger than "10"
+    for bad in ("x", None):
+        M[0][1][0]["weight"] = bad
+        with pytest.raises(nx.NetworkXError, match="non-numeric"):
+            multigraph_to_weighted(M, aggregate=aggregate)
+    assert multigraph_to_weighted(M)[0][1]["weight"] == 2  # counts the edges
+
+
 class TestConsensusBackbone:
     def test_intersection_of_edges(self):
         G1 = nx.Graph([(0, 1), (1, 2)])
