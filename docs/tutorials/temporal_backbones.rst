@@ -1,22 +1,25 @@
 Temporal Backbones
 ==================
 
-This tutorial scores the edges of a temporal network with the descriptive
-filters of :mod:`nx_backbone.temporal`:
-:func:`~nx_backbone.observation_fraction`,
-:func:`~nx_backbone.persistence`,
-:func:`~nx_backbone.backbone_stability` and
-:func:`~nx_backbone.weight_trend`, compares them with a model of
-persistent activity, :func:`~nx_backbone.edge_persistence_hmm`, and
-smooths per-step significance with
-:func:`~nx_backbone.kalman_backbone`. Each returns one static graph, the
-union of the observed edges with score attributes, so the usual filters such
-as :func:`~nx_backbone.threshold_filter` pick the backbone. See
-:doc:`../user_guide/temporal` for the three input forms (snapshots, events and
-spans) and the conversions between them, and :ref:`temporal-eligibility` for
-how absent edges are counted. See the narrative tutorial,
-:ref:`tutorial-temporal-backbones`, for when to use each score and what each
-one misses, told as one case study with figures.
+Two colleagues write to each other on ten days of a month. If the ten days are in a row, they may have worked on
+something together. If they are scattered, it may just be a habit. A network that adds everything up cannot tell the
+two apart, because the total is the same.
+
+This tutorial goes through the functions of :mod:`nx_backbone.temporal` that can. They start from a simple count and become
+more careful:
+
+- :func:`~nx_backbone.observation_fraction` counts how often an edge occurs,
+- :func:`~nx_backbone.persistence` looks at whether the occurrences follow each other,
+- :func:`~nx_backbone.backbone_stability` asks how often a backbone keeps the edge,
+- :func:`~nx_backbone.edge_persistence_hmm` allows for occurrences that were missed or recorded by mistake,
+- :func:`~nx_backbone.weight_trend` describes how the weight changes,
+- :func:`~nx_backbone.kalman_backbone` adds up weak evidence from neighboring steps.
+
+Each returns one static graph with all edges that ever occurred and their scores, so the usual filters such
+as :func:`~nx_backbone.threshold_filter` pick the backbone. See :doc:`../user_guide/temporal` for the three input forms
+(snapshots, events and spans) and the conversions between them, and :ref:`temporal-eligibility` for how absent edges
+are counted. The narrative tutorial, :ref:`tutorial-temporal-backbones`, tells when to use each score and what each one
+misses, as one case study with figures.
 
 .. contents:: On this page
    :local:
@@ -25,7 +28,8 @@ one misses, told as one case study with figures.
 Synthetic snapshots
 -------------------
 
-Twenty snapshots of a 30-node network hold three kinds of edges:
+To see whether a method works, you need data in which you know the answer. So this page makes its own: twenty snapshots of a
+network with 30 nodes and three kinds of edges.
 
 - a **persistent block**: five heavy edges, each active in one block of 10
   consecutive steps;
@@ -87,8 +91,8 @@ How steadily: persistence
 -------------------------
 
 :func:`~nx_backbone.persistence` looks at runs of consecutive observed
-steps. Its ``persistence`` score is the share of an edge's observed steps
-whose next step is also observed.
+steps, that is, at whether an edge that you see today is still there tomorrow. The ``persistence`` score is the share of an edge's
+observed steps whose next step is also observed.
 
 How the method decides, on a small example:
 
@@ -121,9 +125,9 @@ observed most often:
 More often, or more steadily, than chance
 -----------------------------------------
 
-The cutoffs above are choices. With ``null=``, both functions also test their
-score and add a p-value, so the cutoff becomes a significance level and a
-correction for the number of edges.
+The cutoff of 0.8 above was a choice, and another one would have given another backbone. With ``null=``, both functions also test
+their score against chance and add a p-value, so the cutoff becomes a significance level, and you can correct for the number of
+edges.
 
 ``observation_fraction(null="configuration")`` tests whether an edge is observed in more
 steps than the activity of its endpoints explains. Every step is compared with random
@@ -164,7 +168,7 @@ measured error rates.
 How often a backbone keeps an edge: backbone stability
 ------------------------------------------------------
 
-A static backbone of each snapshot is noisy. The disparity filter at
+You could also extract a backbone from every snapshot. But one snapshot has little data, so each of these backbones is noisy. The disparity filter at
 ``alpha = 0.05`` keeps between 2 and 8 edges per step:
 
 >>> per_step = [
@@ -207,13 +211,14 @@ several methods, ``backbone_stability`` aggregates one method over time.
 Persistent activity: a hidden Markov model
 ------------------------------------------
 
-``persistence`` takes every observation at face value: one missed step splits
-a run in two, and one stray observation starts a run.
-:func:`~nx_backbone.edge_persistence_hmm` instead
-models each edge as switching between an inactive and an active state, seen
-with error: an active edge can be missed (rate ``beta``) and an inactive one
-seen (rate ``alpha``). One set of parameters, shared by all edges, is fitted
-by expectation-maximization (EM):
+``persistence`` takes every observation at face value. If two people talk every day for ten days, but a recording is lost on the
+fifth, it sees two short runs instead of one long one. And if two strangers bump into each other once, it sees the start of
+a run.
+
+:func:`~nx_backbone.edge_persistence_hmm` allows for such mistakes. It assumes that each edge is in one of two states that you cannot
+see, active or inactive, and that what you do see is an imperfect record: an active edge can be missed (rate ``beta``) and an
+inactive one seen (rate ``alpha``). This is a *hidden Markov model*. The function finds the rates that fit the data best, the
+same ones for all edges, by expectation-maximization (EM):
 
 >>> M = nb.edge_persistence_hmm(snaps)
 >>> model = M.graph["temporal"]["hmm"]
@@ -354,9 +359,8 @@ state, not measurement errors.
 Weight trends
 -------------
 
-:func:`~nx_backbone.weight_trend` summarizes each
-edge's weight series over its eligible steps, with weight 0 where the edge is
-absent. The block edges switch on and off once, the flicker edges many times,
+So far only the presence of an edge counted. :func:`~nx_backbone.weight_trend` describes how its weight develops over its
+eligible steps, with weight 0 where the edge is absent. The block edges switch on and off once, the flicker edges many times,
 but both have the same mean and spread:
 
 >>> W = nb.weight_trend(snaps)
@@ -372,11 +376,11 @@ of variation.
 Smoothing significance over time: Kalman backbone
 -------------------------------------------------
 
-The scores above count steps. :func:`~nx_backbone.kalman_backbone`
-instead tests every edge in every step with a static significance test and
-pools each edge's evidence over neighboring steps with a Kalman smoother, so
-an edge that is moderately significant in several consecutive steps can be
-detected where each step alone is too noisy.
+Flip a coin ten times and get seven heads, and you have learned little. If the same coin gives seven heads in ten flips day after day,
+the evidence adds up. Edges are the same: an edge can be a little too heavy in every step, but never enough to pass a test on its own.
+:func:`~nx_backbone.kalman_backbone` tests every edge in every step with a static significance test and then pools the evidence
+over neighboring steps, with a method called a *Kalman smoother*. It finds edges that are moderately
+significant in several consecutive steps, where each step alone is too noisy.
 
 For a new example, take a fixed stochastic block model with three blocks of 10 nodes
 (each pair linked with probability 0.3 within a block and 0.05 across), whose edge

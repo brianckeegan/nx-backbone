@@ -307,6 +307,20 @@ def _statistical_counts():
     }
 
 
+def _evelyn_theresa():
+    B = nx.davis_southern_women_graph()
+    women = [n for n, d in B.nodes(data=True) if d["bipartite"] == 0]
+    u, v = "Evelyn Jefferson", "Theresa Anderson"
+    assert B.degree(u) == B.degree(v)
+    p = nb.sdsm(B, agent_nodes=women)[u][v]["sdsm_pvalue"]
+    return _words(B.degree(u)), _words(len(set(B[u]) & set(B[v]))), f"{p:.2f}"
+
+
+def _smallest_disparity():
+    scored = _scored("disparity_filter")
+    return min(p for *_, p in scored.edges(data="disparity_pvalue"))
+
+
 def _delta_rule_kept():
     H = _scored("noise_corrected_filter")
     return sum(d["nc_score"] > 1.64 * d["nc_sdev"] for *_, d in H.edges(data=True))
@@ -670,6 +684,22 @@ NUMBERS = [
     ),
     (
         "tutorials/bipartite_backbone",
+        "Evelyn and Theresa went to {} events each, and {} of them were the same.",
+        lambda: _evelyn_theresa()[:2],
+    ),
+    (
+        "tutorials/bipartite_backbone",
+        "for Evelyn and Theresa, the p-value is {}.",
+        lambda: _evelyn_theresa()[2:],
+    ),
+    (
+        "tutorials/bipartite_backbone",
+        "The 18 women form {} pairs. Bonferroni multiplies each p-value by {}, so the "
+        "smallest possible one, 1/1,001, becomes {}, and",
+        lambda: (18 * 17 // 2, 18 * 17 // 2, f"{18 * 17 / 2 / 1001:.2f}"),
+    ),
+    (
+        "tutorials/bipartite_backbone",
         "{} of the {} pairs pass, without a correction",
         lambda: _davis_fdsm()[:2],
     ),
@@ -734,6 +764,19 @@ NUMBERS = [
         ),
     ),
     (_VB, "does not survive {} tests", lambda: (_lm().size(),)),
+    (
+        _VB,
+        "The smallest p-value is {}, which",
+        lambda: (f"{_smallest_disparity():.4f}",),
+    ),
+    (
+        _VB,
+        "about once in every {} networks (254 × 0.0005 = {})",
+        lambda: (
+            _words(round(1 / (_lm().size() * _smallest_disparity()))),
+            f"{_lm().size() * _smallest_disparity():.2f}",
+        ),
+    ),
     (
         _VB,
         "so the {}-edge backbone should not",
