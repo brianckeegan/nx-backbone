@@ -52,10 +52,14 @@ pytestmark = pytest.mark.filterwarnings("ignore:doubly_stochastic_filter")
 
 @functools.cache
 def _text(page):
-    path = DOCS / f"{page}.rst"
+    example = page.startswith("examples/")
+    path = DOCS / f"{page}.{'py' if example else 'rst'}"
     if not path.exists():
         pytest.skip("docs not available")
-    return " ".join(path.read_text(encoding="utf-8").split())
+    text = path.read_text(encoding="utf-8")
+    if example:
+        text = re.sub(r"^# ?", "", text, flags=re.M)
+    return " ".join(text.split())
 
 
 def _pattern(template):
@@ -534,7 +538,58 @@ _SB = "tutorials/statistical_backbone"
 _HB = "tutorials/hypergraph_backbone"
 _WT = "user_guide/weight_transforms"
 
+
+def _first_event_in_bits():
+    """The bits for event E1 in full, and as an edit of E3."""
+    B = nx.davis_southern_women_graph()
+    women = [n for n, d in B.nodes(data=True) if d["bipartite"] == 0]
+    events = [e for e in B if e not in women]
+    child, parent = set(B["E1"]), set(B["E3"])
+    assert child < parent
+    size = math.log2(len({B.degree(e) for e in events}))
+    ways = math.comb(len(women), len(child))
+    full = size + math.log2(ways)
+    overlap = math.log2(len(child))
+    which = math.log2(math.comb(len(parent), len(child)))
+    edit = size + overlap + which
+    values = (math.log2(ways), full, overlap, which, edit, full - edit)
+    first, *rest = (f"{v:.1f}" for v in values)
+    return ways, len(women), ways, first, rest
+
+
+def _crowded_event():
+    B = nx.davis_southern_women_graph()
+    guests = max(B.degree(f"E{i}") for i in range(1, 15))
+    return guests, guests - 1, math.comb(guests, 2), math.comb(18, 2)
+
+
 NUMBERS = [
+    # Calculations by hand in the executed tutorials.
+    (
+        "examples/structural_proximity/plot_structural_proximity_tutorial",
+        "keeps {} edges, and {} of the {} characters have no edge left",
+        lambda: (
+            _kept("disparity_filter", "disparity_pvalue"),
+            nx.number_of_isolates(_backbone("disparity_filter", "disparity_pvalue")),
+            len(_lm()),
+        ),
+    ),
+    (
+        "examples/bipartite/plot_bipartite_projections",
+        "{} × {} / 2 = {} pairs, of the {} pairs",
+        _crowded_event,
+    ),
+    (
+        "examples/hypergraphs/plot_hypergraph_backbones",
+        r"There are {} ways to choose 3 of {} women, so the names take "
+        r":math:`\log_2 {} = {}` bits, and E1 as a parent costs {} bits.",
+        lambda: (*_first_event_in_bits()[:4], _first_event_in_bits()[4][0]),
+    ),
+    (
+        "examples/hypergraphs/plot_hypergraph_backbones",
+        "{} bits in all. Sending it as an edit saves {} bits",
+        lambda: _first_event_in_bits()[4][3:],
+    ),
     # Statistical backbones on Les Misérables.
     (
         _SB,

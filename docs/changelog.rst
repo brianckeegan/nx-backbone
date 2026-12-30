@@ -157,6 +157,9 @@ Unreleased
 
 **Documentation**
 
+- The user guide, the tutorials, the concepts page and the entry pages are written for advanced
+  undergraduates and master's students. They start from a concrete case, work the central
+  numbers out by hand, and explain terms where they first appear (#430 to #438).
 - The top bar shows all six parts of the documentation, and no longer hides the tutorials
   and the API reference under *More*. :doc:`concepts` includes the glossary, and
   :doc:`development` has the versions, contributing and roadmap pages in one. Links to the

@@ -4,23 +4,27 @@
 Networks from correlations
 ==========================
 
-You have many series, such as stock returns, brain regions, sensors, or gene
-expression over samples, and you correlate every pair to get a network.  This
-page is about which of its edges to keep.
+Suppose that 40 gauges on four rivers record the water level every day, and you want to
+know which gauges are connected.  You correlate every pair and get 780 numbers.  None
+of them is exactly zero, so the network you draw has every possible edge.  The same
+happens with stock returns, brain regions, sensors, or the activity of genes over many
+samples.  This page is about which of those edges to keep.
 
-A correlation matrix raises problems that a network of counts does not:
+A network of counts, such as messages between people, usually starts with many pairs
+that have no edge.  A correlation matrix does not, and it has other problems too:
 
 - **every pair has a value**, so the network is complete before you start;
 - **noise** gives unrelated series a correlation that is not zero;
 - a **common factor**, such as the market or the weather, correlates
   everything with everything;
-- **indirect links**: if A drives B and B drives C, then A and C are
-  correlated too.
+- **indirect connections**: if A drives B and B drives C, then A and C are
+  correlated too, although neither acts on the other.
 
-The example takes simulated series, so that the right answer is known, from
-the raw data to a backbone.  It shows what each step repairs, what it does
-not, and why the significance filters for counts are the wrong tool here.
-Every number below is computed when the documentation is built.
+The example uses simulated series, because only then is the right answer known.  It
+goes from the raw data to a backbone and shows at each step what the step repairs, what
+it does not, and why the significance filters for counts are the wrong tool here.  You
+need to know what a correlation is, and no more linear algebra than that a matrix is a
+table.  Every number below is computed when the documentation is built.
 
 .. admonition:: In short
 
@@ -126,10 +130,10 @@ assert count_kinds(raw) == [36, 144, 600]
 # The strongest correlations are not the direct links
 # ---------------------------------------------------
 #
-# The usual shortcut is a cutoff: keep the strongest correlations.  There
-# are 36 direct links, so keep 36, and then 100, with
-# :func:`~nx_backbone.global_sparsification`, which keeps a share of the
-# edges, the heaviest first.
+# The usual shortcut is a cutoff: keep the strongest correlations and drop the rest.
+# To give it the best possible chance, tell it how many to keep.  There are 36 direct
+# links, so keep 36, and then 100, with :func:`~nx_backbone.global_sparsification`,
+# which keeps a share of the edges, the heaviest first.
 
 
 def strongest(G, k):
@@ -155,9 +159,11 @@ assert _raw100[2] > 40
 # sphinx_gallery_end_ignore
 
 # %%
-# About half of the 36 strongest correlations are direct links.  Of the 100
-# strongest, nearly half join two different rivers: gauges that both follow
-# the weather closely outrank neighbors that do not.
+# About half of the 36 strongest correlations are direct links.  Of the 100 strongest,
+# nearly half join two different rivers.  The reason is the weather.  Two gauges that
+# both follow it closely rise and fall together wherever they are, and outrank two
+# neighbors on one river that follow it less.  A stricter cutoff does not help,
+# because the wrong pairs are among the strongest.
 #
 # .. _cn-not-counts:
 #
@@ -166,20 +172,23 @@ assert _raw100[2] > 40
 #
 # The statistical filters of this package, such as
 # :func:`~nx_backbone.disparity_filter` and
-# :func:`~nx_backbone.marginal_likelihood_filter`, test whether a weight is
-# more than a node's fair share, or more events than two nodes' activity
-# explains.  A correlation is neither:
+# :func:`~nx_backbone.marginal_likelihood_filter`, test whether a weight is more than
+# a node's fair share, or more events than the activity of two nodes explains.  A
+# correlation is neither:
 #
 # - It is not a count.  Nothing says how many events a correlation of 0.6
 #   is, and the count models need that number.
 # - It is not a share.  A node has no budget of correlation to divide: being
 #   close to one series does not take anything away from another.
 # - Its reliability depends on the **number of observations**, which none of
-#   these filters asks for.
+#   these filters asks for.  Two unrelated series of 500 observations have a correlation
+#   of about :math:`1/\sqrt{500} \approx 0.04` in size, and with 20 observations one of
+#   about 0.22.  The same correlation of 0.2 is evidence in the first case and noise in
+#   the second.
 # - It can be negative, which they refuse.
 #
-# They do run when all correlations happen to be positive, as here, but the
-# answer then depends on a unit that you make up:
+# They do run when all correlations happen to be positive, as here, but the answer
+# then depends on a unit that you make up:
 
 positive = raw.copy()
 assert min(w for *_, w in positive.edges(data="weight")) > 0
@@ -208,13 +217,19 @@ assert kept < 10
 # Remove the noise and the common factor
 # --------------------------------------
 #
-# The matrix can be split into independent patterns, or modes.  The
-# **eigenvalue** of a mode says how much of the variation it carries.  For
-# unrelated series, random matrix theory gives the largest eigenvalue that
-# noise alone would produce, from the number of series and of observations.
-# :func:`~nx_backbone.correlation_filter` (MacMahon & Garlaschelli, 2015)
-# drops every mode below that bound.  It also drops the largest mode, in
-# which all series move together: here, the weather.
+# Think of the matrix as a sum of patterns.  In one pattern all gauges move together,
+# in another the gauges of the first river move against the others, and so on, one
+# pattern for each series.  These patterns are the matrix's **modes** (eigenvectors),
+# and the **eigenvalue** of a mode says how much of the variation it carries.  The 40
+# eigenvalues sum to 40, so an average mode has an eigenvalue of 1.
+#
+# Noise also gives modes, and some of them lie above 1 by chance.  Random matrix
+# theory says how far.  For *N* unrelated series with *T* observations each, the
+# largest eigenvalue that noise alone would give is about :math:`(1 + \sqrt{N/T})^2`,
+# here :math:`(1 + \sqrt{40/500})^2 \approx 1.65`.
+# :func:`~nx_backbone.correlation_filter` (MacMahon & Garlaschelli, 2015) drops every
+# mode below that bound.  It also drops the largest mode, in which all series move
+# together: here, the weather.
 
 filtered = nb.correlation_filter(C, n_observations=DAYS)
 bound = filtered.graph["lambda_plus"]
@@ -318,25 +333,28 @@ assert _filt36[0] < _raw36[0]
 # sphinx_gallery_end_ignore
 
 # %%
-# The links between rivers are gone, but there are also *fewer* direct links
-# than in the raw matrix.  Three modes describe which river a gauge is on, and
-# hardly say where on the river it is, so all gauges of a river look alike.
-# The filter finds **groups**: its result is the right input for community
-# detection and the wrong one for finding who is linked to whom.
+# The links between rivers are gone, but there are also *fewer* direct links than in
+# the raw matrix.  Three modes are left, and three numbers for each gauge are enough
+# to say which of four rivers it is on, but not where on the river.  To the filter,
+# all gauges of a river look alike.  It finds **groups**, so its result is the right
+# input for community detection and the wrong one for finding who is linked to whom.
 #
 # .. _cn-direct:
 #
 # Separate direct from indirect links
 # -----------------------------------
 #
-# The **partial correlation** of two series is what is left of their
-# correlation when all the other series are held fixed.  Once you know the
-# level at gauge 2, gauge 1 adds nothing about gauge 3, so their partial
-# correlation is close to zero.
+# Gauges 1 and 3 on a river are correlated, but only because the water passes gauge 2
+# on its way.  Once you know the level at gauge 2, gauge 1 adds nothing about gauge 3.
+# The **partial correlation** of two series measures what is left of their correlation
+# when all the other series are held fixed, in the way that a regression holds its
+# other variables fixed.  For gauges 1 and 3 it is close to zero, and for neighbors it
+# is not.
 #
-# :func:`~nx_backbone.partial_correlation_filter` computes it for every pair.
-# From the number of observations it also chooses how strongly to shrink
-# the matrix, which keeps the result stable when observations are few.
+# :func:`~nx_backbone.partial_correlation_filter` computes it for every pair.  With
+# few observations the calculation is unstable, so the function first shrinks the
+# matrix, which means that it moves all correlations some way toward zero.  It chooses
+# how far from the number of observations.
 
 partial = nb.partial_correlation_filter(C, n_observations=DAYS)
 
@@ -422,11 +440,11 @@ figures.show(
 # ------------------------
 #
 # A third approach avoids the cutoff.  The **planar maximally filtered graph**
-# (Tumminello et al., 2005) adds the strongest links first and skips any that
-# would make the graph impossible to draw without crossings.  The
-# **triangulated** version (Massara et al., 2016) builds a similar graph from
-# triangles, much faster.  On a complete network of *n* nodes both stop at
-# 3(n - 2) edges, and a **maximum spanning tree** at n - 1.
+# (Tumminello et al., 2005) adds the strongest links first and skips any that would
+# make the graph impossible to draw without crossings.  The **triangulated** version
+# (Massara et al., 2016) builds a similar graph from triangles, much faster.  On a
+# complete network of *n* nodes both stop at 3(n - 2) edges, here 3 × 38 = 114, and a
+# **maximum spanning tree** at n - 1, here 39.
 
 
 def planar(G):

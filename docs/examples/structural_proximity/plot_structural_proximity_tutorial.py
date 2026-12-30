@@ -2,21 +2,25 @@
 Structural and proximity backbones
 ==================================
 
-A statistical backbone, such as the disparity filter, tests whether the weight
-of each edge is larger than chance would give.  The test gives a p-value, and
-the backbone is the set of edges that pass a significance level.  Nothing is
-guaranteed about its shape: the backbone can fall apart into pieces, lose
-nodes, or keep a hub and nothing around it.
+Suppose you want to know how far apart the characters of *Les Misérables* are, but
+the full network, with its 254 edges, is too dense to work with.  You could first keep
+only the edges that pass a significance test.  The disparity filter at 0.05 keeps 9
+edges, and 67 of the 77 characters have no edge left, so there is hardly a path to
+measure.  Nothing went wrong here.  A test looks at one edge at a time and asks
+whether its weight is larger than chance would give.  It promises nothing about the
+shape of what remains, which can fall apart into pieces, or be a hub and little else.
 
-The methods in this tutorial do something else.  A **structural backbone**
-keeps the edges that a property of the whole network needs: every node still
-reachable, the drawing still flat, every shortest route still there.  Each
-comes with a **guarantee**, a property the backbone has by construction,
-whatever the data.  A **proximity score** measures how much the neighbors of
-an edge's two endpoints overlap, which needs no weights.
+The methods in this tutorial start from the shape instead.  A **structural backbone**
+keeps the edges that some property of the whole network depends on: every node can
+still be reached, the network can still be drawn without crossings, or every shortest
+path is still there.  Each comes with a **guarantee**, a property that the backbone
+has by construction, whatever the data.  A **proximity score** needs no weights.
+It measures how much the neighbors of an edge's two endpoints overlap, and
+so tells the edges inside a group from those between groups.
 
 This tutorial works through one case study, the co-appearance network of the
-characters of *Les Misérables*, in five steps:
+characters of *Les Misérables*.  It assumes that you know what a shortest path and a
+p-value are, and it has five steps:
 
 1. guarantees versus significance;
 2. weights as strengths or as distances;
@@ -155,7 +159,9 @@ print(f"weights from {min(weights)} to {max(weights)}, {len(set(weights))} disti
 # 1. Guarantees versus significance
 # ---------------------------------
 #
-# Each structural method below is defined by what it preserves.
+# Each structural method below is defined by what it preserves.  As you read the list,
+# ask of each one what would go wrong if one of its edges were removed: that is the
+# reason the edge is there.
 #
 # - The **maximum spanning tree** (MST) is the heaviest set of edges that
 #   connects every node without a cycle.  On *n* nodes it has exactly
@@ -356,10 +362,12 @@ print(f"ultrametric backbone inside the metric backbone: {ultra_edges <= metric_
 # keeps more structure than a tree, triangles in particular, while staying
 # planar.
 #
-# The disparity filter guarantees none of these.  Its edges are the ones
-# whose weights would be surprising under its null model.  When you need
-# both, take the union of a significance backbone and an MST: it is connected
-# and still contains every significant edge (the last row of the table).
+# The disparity filter guarantees none of these.  Its edges are the ones whose weights
+# would be surprising under its null model, and that is a statement about each edge,
+# not about the network they form.  When you need both, take the union of a
+# significance backbone and an MST.  The tree connects the network, and adding edges
+# to a connected network cannot disconnect it, so the union is connected and still
+# contains every significant edge (the last row of the table).
 
 # %%
 # .. _sp-distances:
@@ -477,15 +485,15 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Read as strengths, A–C is a weak edge (distance 1) while the detour
-# through B is two strong edges (distance 1/5 + 1/5), so A–C is redundant.
-# Read as distances, A–C is the short hop and it stays; now the long edge
-# C–E is the one with a shorter detour, through D.  If your weights are
-# lengths, invert them first, as above.
-# :func:`~nx_backbone.transform_weights` records such a transform for
-# :func:`~nx_backbone.describe_backbone`, and
-# :doc:`/user_guide/weight_transforms` lists which methods a transform
-# changes.
+# Take the edge A–C, with a label of 1, and the route through B, with two labels of 5.
+# Read as strengths, the direct edge has a length of 1/1 = 1, and the route through B
+# has a length of 1/5 + 1/5 = 0.4.  The detour is shorter, so A–C is redundant and the
+# metric backbone drops it.  Read as distances, the direct edge has a length of 1 and
+# the detour one of 5 + 5 = 10, so A–C stays.  Now the long edge C–E is the one with a
+# shorter detour, through D.  If your weights are lengths, invert them first, as
+# above. :func:`~nx_backbone.transform_weights` records such a transform for
+# :func:`~nx_backbone.describe_backbone`, and :doc:`/user_guide/weight_transforms`
+# lists which methods a transform changes.
 #
 # Salience follows the same convention.  The **salience** of an edge is the
 # share of nodes whose shortest-path tree (the union of the shortest paths
@@ -575,10 +583,12 @@ figures.show(
 # 3. Ties and order dependence
 # ----------------------------
 #
-# A method is **order-dependent** if building the *same* graph with its nodes
-# and edges added in a different order can change the backbone.  The cause is
-# almost always a **tie**: two edges with equal weight (or equal score) where
-# the method can only take one.  Integer weights, like the counts here, tie
+# Imagine that a colleague sorts your edge list by name before reading it.  The
+# network is the same, so you would expect the same backbone.  For some methods you
+# would not get it.  A method is **order-dependent** if building the *same* graph with
+# its nodes and edges added in a different order can change the backbone.  The cause
+# is almost always a **tie**: two edges have the same weight (or the same score), and
+# the method can take only one of them.  Integer weights, like the counts here, tie
 # often.
 #
 # Most of the methods below do not depend on order, because they treat tied edges
@@ -783,12 +793,13 @@ print(
 # 4. Proximity scores for unweighted graphs
 # -----------------------------------------
 #
-# A network without weights cannot be tested against a null model of weights,
-# but its edges still differ in where they lie.  An edge whose endpoints
-# share many neighbors is **embedded** in a dense group; an edge whose
-# endpoints share none is often a **bridge** between groups.  A **proximity score**
-# measures this overlap.  Writing :math:`N(u)` for the neighbors of *u* and
-# :math:`k_z` for the degree of a node *z*:
+# Without weights there is nothing to test against a null model of weights, but the
+# edges still differ in where they lie.  Two friends who have ten friends in common
+# are in the middle of a group.  Two people who know each other, and have no friend in
+# common, may be the only connection between their two circles.  An edge of the first
+# kind is **embedded**, and an edge of the second kind is often a **bridge**.  A
+# **proximity score** measures this overlap.  Write :math:`N(u)` for the neighbors of
+# *u* and :math:`k_z` for the degree of a node *z*:
 #
 # - **Jaccard** (Jaccard, 1901):
 #   :math:`|N(u) \cap N(v)| \,/\, |N(u) \cup N(v)|`, the share of the two
@@ -800,10 +811,15 @@ print(
 #   :math:`1/k_z`, a stronger discount for hubs as common neighbors, but no
 #   penalty for being a hub yourself.
 #
-# Keeping the top 30% of edges by each score with
-# :func:`~nx_backbone.fraction_filter` gives three backbones of equal size.
-# Plotting each edge's score against the degree of its better-connected
-# endpoint shows which edges each one favors.
+# To see the last two at work, take two common neighbors, one with 4 edges and a hub
+# with 36.  Resource allocation counts the first as 1/4 and the hub as 1/36, nine
+# times less. Adamic–Adar counts them as 0.72 and 0.28, less than three times apart.
+# The reasoning is the same for both: that two people know a third who knows everyone
+# says little about the two.
+#
+# Keeping the top 30% of edges by each score with :func:`~nx_backbone.fraction_filter`
+# gives three backbones of equal size. Plotting each edge's score against the degree
+# of its better-connected endpoint shows which edges each one favors.
 
 proximity = {
     "Jaccard": ("jaccard", nb.jaccard_backbone(U)),
@@ -995,11 +1011,14 @@ Table(
 # Sparsifiers: a budget per node
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 #
-# A global cut such as the top 30% can strip small or peripheral nodes of
-# every edge.  A **sparsifier** instead gives every node a budget that grows
-# with its degree *d*: each node keeps its best ``ceil(d**s)`` edges, and an
-# edge stays if either endpoint keeps it.  The exponent *s* runs from 0 (one
-# edge per node) to 1 (everything).
+# A cut for the whole network, such as the top 30%, can take every edge from a node at
+# the margin, because its edges compete with those of the busiest nodes.  A
+# **sparsifier** instead gives every node a budget that grows with its degree *d*:
+# each node keeps its best ``ceil(d**s)`` edges, and an edge stays if either endpoint
+# keeps it.  The exponent *s* runs from 0 (one edge per node) to 1 (everything).  At s
+# = 0.5 the budget is the square root of the degree, so a node with 4 edges keeps 2 of
+# them and one with 36 edges keeps 6.  Busy nodes give up most, and nobody loses
+# everything.
 #
 # - :func:`~nx_backbone.lspar` (Satuluri et al., 2011) ranks each node's
 #   edges by Jaccard similarity.
@@ -1095,15 +1114,19 @@ figures.show(
 # 5. The doubly stochastic filter
 # -------------------------------
 #
-# Weights are hard to compare across nodes of very different strength: a
-# weight of 5 is most of a minor character's strength and a small part of the
-# hero's.  The doubly stochastic filter (Slater, 2009) removes that
-# difference.  It rescales the weight matrix until every row and every column
-# sums to one, a **doubly stochastic** matrix, by the **Sinkhorn–Knopp**
-# iteration: divide each row by its sum, then each column by its sum, and
-# repeat.  The rescaled weight is stored as ``ds_weight``.  A second stage
-# then adds edges from the largest ``ds_weight`` down until the network is
-# connected and flags them ``ds_keep``.
+# Five shared chapters are most of what a minor character has, and a small part of
+# what the hero has, so the same weight means different things at different nodes.
+# The doubly stochastic filter (Slater, 2009) removes that difference.  It rescales
+# the weights until the edges of every node sum to one.
+#
+# Doing this for one node is simple: divide its weights by their sum.  But each weight
+# belongs to two nodes, so correcting one node upsets its neighbors.  The
+# **Sinkhorn–Knopp** iteration repeats the correction: divide each row of the weight
+# matrix by its sum, then each column by its sum, and start again, until nothing
+# changes anymore.  The result, in which every row and every column sums to one, is
+# called a **doubly stochastic** matrix.  The rescaled weight is stored as
+# ``ds_weight``.  A second stage then adds edges from the largest ``ds_weight`` down
+# until the network is connected, and flags them ``ds_keep``.
 #
 # The iteration converges only if the matrix has *total support*, which
 # sparse networks often lack.  Two leaves (nodes of degree one) hanging off
@@ -1168,14 +1191,14 @@ assert _zeros
 # sphinx_gallery_end_ignore
 
 # %%
-# Without smoothing, ``ds_weight`` holds the last iterate, whose entries for
-# the unsupported edges shrink toward zero, some all the way to exactly 0.  An
-# edge of weight 0 cannot join two components, so the second stage can no
-# longer connect the network, as the function's Notes explain.  A pseudocount
-# repairs this.  The smaller it is, the more iterations it needs: at ``1e-6``
-# the function still warns, and you would have to raise ``max_iter``.  `A design
-# note <https://github.com/brianckeegan/nx-backbone/blob/main/docs/design/tutorial-checks.md#4-convergence-of-sinkhorn-knopp>`__ follows the convergence step
-# by step.
+# Without smoothing, ``ds_weight`` holds the values of the last round.  For the edges
+# that have no place in a doubly stochastic matrix, these shrink toward zero, some all
+# the way to exactly 0.  An edge of weight 0 cannot join two components, so the second
+# stage can no longer connect the network, as the function's Notes explain.  A
+# pseudocount repairs this.  The smaller it is, the more rounds it needs: at ``1e-6``
+# the function still warns, and you would have to raise ``max_iter``.  `A design note
+# <https://github.com/brianckeegan/nx-backbone/blob/main/docs/design/tutorial-checks.md#4-convergence-of-sinkhorn-knopp>`__
+# follows the convergence step by step.
 #
 # Where next
 # ----------

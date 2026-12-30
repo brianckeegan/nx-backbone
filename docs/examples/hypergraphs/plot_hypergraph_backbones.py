@@ -2,12 +2,15 @@
 Hypergraph backbones: keeping the groups that matter
 ====================================================
 
-Many social and biological records are lists of *groups*: who attended which
-meeting, which authors wrote which paper, which proteins form which complex.
-The usual first step turns every group into all of its pairs and analyzes the
-resulting graph. This tutorial is about the cases where that step loses
-the information you need, and about the backbone methods that work on the
-groups directly.
+Three people write one paper together.  Three other people write three papers, each by a
+different two of them.  Draw both as networks of coauthors, and you get the same triangle
+twice, although the first three have all worked together and the others only in pairs.
+
+Many social and biological records are lists of *groups* like these: who attended which
+meeting, which authors wrote which paper, which proteins form which complex.  The usual
+first step turns every group into all of its pairs and analyzes the resulting graph.  This
+tutorial is about the cases where that step loses the information you need, and about the
+backbone methods that work on the groups directly.
 
 Most sections use one small, real dataset: the 18 women and 14
 social events of Davis, Gardner & Gardner's *Deep South* (1941), bundled with
@@ -128,12 +131,11 @@ def _first_name(woman):
 # The data: women and the events they attended
 # --------------------------------------------
 #
-# A **hypergraph** is a set of nodes together with a set of **hyperedges**,
-# where a hyperedge is any group of nodes, of any size. The size of a
-# hyperedge is its **order**; an ordinary graph is a hypergraph whose
-# hyperedges all have order two. NetworkX has no hypergraph class, so
-# ``nx_backbone`` represents a hypergraph as a list of hyperedges, each an
-# iterable of node labels.
+# An edge of a graph joins two nodes. A **hyperedge** joins any number of them, and a
+# **hypergraph** is a set of nodes together with a set of hyperedges. The size of a
+# hyperedge is its **order**, so an ordinary graph is a hypergraph whose hyperedges
+# all have order two. NetworkX has no hypergraph class. ``nx_backbone`` represents a
+# hypergraph as a list of hyperedges, each an iterable of node labels.
 #
 # In the Davis data each event is a hyperedge (the guest list) over the women.
 # NetworkX ships the data as a bipartite graph, so the guest lists are the
@@ -461,14 +463,18 @@ figures.show(
 # 2. The MDL backbone
 # -------------------
 #
-# The guest lists contain redundancy: some small events are almost subsets of
-# bigger ones. The MDL backbone of Kirkley, Felippe, Malizia & Battiston
-# (2026) treats this redundancy as a compression problem. Imagine sending the
-# hypergraph to someone, bit by bit. You choose a **backbone** of **parent**
-# hyperedges, which you send in full. Every other hyperedge, a **child**, is
-# sent as an edit of one parent it overlaps: say how many nodes they share,
-# which ones, and which outside nodes complete the child. A child that nearly
-# matches its parent is cheap to send.
+# Suppose you have to read all the guest lists to someone over the phone. After a
+# while you would stop reading every name. "The next one is the big party without
+# Olivia" is shorter, and says as much. This works because the lists are redundant:
+# some small events are almost subsets of bigger ones.
+#
+# The MDL backbone of Kirkley, Felippe, Malizia & Battiston (2026) turns this into a
+# method. It sends the hypergraph to someone in as few bits as possible. You choose a
+# **backbone** of **parent** hyperedges, which you send in full. Every other
+# hyperedge, a **child**, is sent as an edit of one parent it overlaps: how many nodes
+# they share, which ones, and which outside nodes complete the child. A child that
+# nearly matches its parent is cheap to send. The parents that make everything else
+# cheap are the backbone.
 #
 # The **description length** :math:`L(G, B)` is the total number of bits
 # needed for hypergraph :math:`G` given backbone :math:`B`. It has two parts
@@ -490,21 +496,30 @@ for parent in result.backbone:
     print(f"  {label[parent]:>8} ({len(parent)} guests) encodes: {sent_from}")
 
 # %%
-# The description length can be written out. With :math:`N` nodes and
-# :math:`\ell` distinct orders, a parent :math:`p` costs :math:`\log_2 \ell +
-# \log_2 \binom{N}{|p|}` bits (its size, then which nodes), and a child
-# :math:`c` sent from parent :math:`p`, sharing :math:`o = |c \cap p|` nodes,
-# costs
+# The description length can be written out. If something is one of :math:`M` equally
+# likely possibilities, it takes :math:`\log_2 M` bits to say which. With :math:`N`
+# nodes and :math:`\ell` distinct orders, a parent :math:`p` costs :math:`\log_2 \ell
+# + \log_2 \binom{N}{|p|}` bits (its size, then which nodes), and a child :math:`c`
+# sent from parent :math:`p`, sharing :math:`o = |c \cap p|` nodes, costs
 #
 # .. math::
 #
 #    \log_2 \ell + \log_2 \min(|c|, |p|) + \log_2 \binom{|p|}{o}
 #    + \log_2 \binom{N - |p|}{|c| - o}
 #
-# bits: its size, the size of the overlap, which parent nodes are shared, and
-# which outside nodes complete it. Each child goes to the overlapping parent
-# that sends it most cheaply. The functions below compute this for any choice
-# of parents, so that you can compare the library's choice with others.
+# bits: its size, the size of the overlap, which parent nodes are shared, and which
+# outside nodes complete it. Each child goes to the overlapping parent that sends it
+# most cheaply.
+#
+# Take event E1, with 3 guests. The events have 8 different sizes, so its size takes 3
+# bits. There are 816 ways to choose 3 of 18 women, so the names take :math:`\log_2
+# 816 = 9.7` bits, and E1 as a parent costs 12.7 bits. All three guests also attended
+# E3, which has 6 guests. As a child of E3, E1 costs 3 bits for its size,
+# :math:`\log_2 3 = 1.6` for the overlap and :math:`\log_2 20 = 4.3` for which 3 of
+# the 6 guests came, 8.9 bits in all. Sending it as an edit saves 3.8 bits.
+#
+# The functions below compute this for any choice of parents, so that you can compare
+# the library's choice with others.
 
 n_nodes, n_orders = result.n_nodes, result.n_orders
 
@@ -543,12 +558,12 @@ assert math.isclose(
 # sphinx_gallery_end_ignore
 
 # %%
-# Now compare backbones. Sending every event in full is one extreme: no
-# children, but every bit is spent on parents. Keeping only the **maximal**
-# events (those not contained in another event) is a purely structural
-# reduction. At the other extreme, a greedy cover keeps the largest event and
-# then only events that share no guest with what is already kept, which
-# leaves almost everything to be sent as children.
+# Now compare backbones. One extreme is to send every event in full: there are no
+# children, and every bit is spent on parents. Keeping only the **maximal** events
+# (those not contained in another event) removes the plain repetitions and nothing
+# else. The other extreme is a greedy cover. It keeps the largest event, and after
+# that only events that share no guest with what is already kept, which leaves almost
+# everything to be sent as children of parents that match badly.
 #
 # Finding the exact optimum is a combinatorial search, so the library uses the
 # two greedy optimizers of the paper's Appendix D. ``method="edge"`` adds
@@ -785,14 +800,16 @@ print(
 # 3. The local MDL backbone
 # -------------------------
 #
-# The MDL backbone is *global*: an event is pruned whenever any overlapping
-# event, anywhere in the data, can send it cheaply, so the backbone can keep
-# none of a woman's events. The **local** variant (Appendix E of the paper) is
-# the higher-order counterpart of the disparity filter. Each woman's
-# **neighborhood** is the set of events she attended. The MDL backbone is
-# found for every neighborhood on its own, so each woman "votes" for the
-# events in her neighborhood backbone. An **aggregation rule** then decides
-# how many votes an event needs:
+# The MDL backbone is *global*: it asks which events describe the whole season. An
+# event is dropped whenever any overlapping event, anywhere in the data, can send it
+# cheaply. A woman can therefore lose every event she went to.
+#
+# The **local** variant (Appendix E of the paper) asks each woman instead. It is the
+# higher-order counterpart of the disparity filter, which judges an edge at each of
+# its endpoints. Each woman's **neighborhood** is the set of events she attended. The
+# MDL backbone is found for every neighborhood on its own, so each woman "votes" for
+# the events in her neighborhood backbone. An **aggregation rule** then decides how
+# many votes an event needs:
 #
 # - ``"union"``: at least one of its guests (every woman keeps at least one
 #   event, but the backbone is dense);
@@ -967,12 +984,12 @@ figures.show(
 # 4. Statistically validated hypergraphs and cores
 # ------------------------------------------------
 #
-# The MDL backbone keeps the groups that *explain the structure*. To find the
-# groups that *recur more often than chance*, you need repeated observations,
-# and in the Davis data no guest list repeats more than twice. This section
-# therefore uses a synthetic **meeting log**: many small meetings drawn at
-# random among colleagues, plus a few planted groups that meet again and
-# again:
+# The MDL backbone keeps the groups that *explain the structure*. You may have another
+# question: do these four people meet more often than they would by accident? To
+# answer it you need repeated observations, and in the Davis data no guest list occurs
+# more than twice. This section therefore uses a synthetic **meeting log**: many small
+# meetings drawn at random among colleagues, plus a few planted groups that meet again
+# and again:
 #
 # - a pair, a trio and a quartet, each meeting several times on their own;
 # - a trio that meets several times too, but every time with a different
@@ -991,18 +1008,20 @@ rng.shuffle(meeting_log)
 print(f"{len(meeting_log)} meetings among {len(colleagues)} colleagues")
 
 # %%
-# The **statistically validated hypergraph** (SVH) of Musciotto, Battiston &
-# Mantegna (2021) tests every observed hyperedge against a **null model**, a
-# random baseline that keeps how active each person is. Within each order
-# :math:`k`, with :math:`n_k` meetings of that size and :math:`d_i` of them
-# including person :math:`i`, each person's meetings are drawn at random from
-# the :math:`n_k`. The number of times a group meets is compared with the
-# number of meetings that all its members then share, whose mean is
-# :math:`n_k \prod_i (d_i / n_k)`. The **p-value** is the chance of seeing the
-# group meet at least as often under that baseline. Because thousands of
-# groups are tested, the p-values are controlled with the Benjamini-Hochberg
-# false discovery rate (FDR) at level ``alpha``, corrected for the number of
-# possible groups of each order.
+# The **statistically validated hypergraph** (SVH) of Musciotto, Battiston & Mantegna
+# (2021) tests every observed hyperedge against a **null model**, a random baseline
+# that keeps how active each person is. Suppose there are 300 meetings of two people,
+# and that Ann is in 20 of them and Bo in 15. If they went to meetings at random, Bo
+# would be in 15/300 = 5% of Ann's meetings, so the two would meet once: :math:`300
+# \times (20/300) \times (15/300) = 1`. Eight meetings would be a surprise.
+#
+# In general, meetings of each order :math:`k` are treated separately. With
+# :math:`n_k` meetings of that size and :math:`d_i` of them including person
+# :math:`i`, a group is expected to meet :math:`n_k \prod_i (d_i / n_k)` times. The
+# **p-value** is the chance of seeing the group meet at least as often as it did under
+# that baseline. Because hundreds of groups are tested, the p-values are controlled
+# with the Benjamini-Hochberg false discovery rate (FDR) at level ``alpha``, corrected
+# for the number of possible groups of each order.
 
 svh = nb.statistically_validated_hypergraph(meeting_log, alpha=0.01)
 
@@ -1135,12 +1154,12 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Repetition is judged relative to the order: all three planted groups are
-# validated, but the quartet that met 5 times is far more surprising than the
-# pair that met 8 times, because random pairs overlap often while random
-# quartets almost never do (compare the expected counts in the table). The SVH
-# cannot find the trio that always came with a fourth person, since it never
-# appears as a hyperedge of its own.
+# The three planted groups that met on their own are all validated, but not with the
+# same confidence. The quartet that met 5 times is far more surprising than the pair
+# that met 8 times. Random pairs overlap often, while four people almost never end up
+# in the same meeting by accident (compare the expected counts in the table). The SVH
+# cannot find the trio that always came with a fourth person, since it never appears
+# as a hyperedge of its own.
 #
 # The **statistically validated cores** (SVC) can. They test every
 # *sub-group* of every hyperedge, counting how many meetings contain it, from
@@ -1327,11 +1346,12 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# The heaviest hyperedges lose every link between the communities, because
-# all six are light. The sparsifier keeps them, with an error like that of its
-# other cuts. On those other cuts the heaviest hyperedges come *closer* here.
-# So use the sparsifier if an important weak link could be hidden in
-# your hypergraph, and the heaviest hyperedges if you know there is none.
+# The heaviest hyperedges lose every link between the communities, because all six are
+# light. In their version the network is in three pieces, which the original is not.
+# The sparsifier keeps these links, with an error like that of its other cuts. On
+# those other cuts the heaviest hyperedges come *closer* here. So use the sparsifier
+# if an important weak link could be hidden in your hypergraph, and the heaviest
+# hyperedges if you know there is none.
 #
 # Use the new weights of the sparsifier; with the old ones every cut is too
 # small. Do not read the kept hyperedges as the important ones: they are a

@@ -2,12 +2,13 @@
 Scaling up to large networks
 ============================
 
-Every method in ``nx-backbone`` is fast on Les Misérables (77 nodes). On a
-network with a hundred thousand nodes, some methods still take seconds, and
-others would take days or run out of memory. This guide shows how to handle a
-large network in four steps: start from sparse data, choose a method whose
-cost grows slowly, know what the ECM solver does on large graphs, and use a
-NetworkX backend where it helps. It ends with tips for using less memory.
+Every method in ``nx-backbone`` is fast on *Les Misérables*, which has 77 nodes.  Then you
+load a network with a hundred thousand nodes, and the first call does not return.  Some methods
+still take seconds at that size.  Others would take days, or run out of memory, and it is
+better to know which before you start.  This guide shows how to handle a large network in four
+steps: start from sparse data, choose a method whose cost grows slowly, know what the ECM
+solver does on large graphs, and use a NetworkX backend where it helps.  It ends with tips for
+using less memory.
 
 The timings below are measured while the documentation is built, on small
 graphs, so that the build stays fast. They show how cost *grows*, not what
@@ -29,11 +30,12 @@ your machine will take on your data.
 """
 
 # %%
-# A network has *n* nodes and *m* edges. A method's *complexity*, such as
-# ``O(n + m)``, says how its running time (or memory) grows with n and m:
-# double the edges of an ``O(m)`` method and it takes about twice as long;
-# double them for an ``O(n m)`` method and it takes about four times as
-# long, because n grows too.
+# A network has *n* nodes and *m* edges. The *complexity* of a method, such as ``O(n +
+# m)``, says how its running time (or memory) grows with n and m. It does not say how
+# long the method takes, only how the time changes. Suppose a method takes one second,
+# and you give it a network with twice the nodes and twice the edges. If it is an
+# ``O(m)`` method, it now takes about two seconds. If it is an ``O(n m)`` method, it
+# takes about four, because both factors have doubled.
 
 import contextlib
 import os
@@ -78,10 +80,12 @@ def weighted_graph(n, m=3, max_weight=20, seed=0):
 # Start from sparse data
 # ----------------------
 #
-# Large networks are *sparse*: each node has a few neighbors, not thousands,
-# so m is a small multiple of n. A *sparse matrix* stores only the nonzero
-# entries, so its memory grows with m. A *dense* matrix stores all n x n
-# entries, zeros included, and its memory grows with n squared.
+# Large networks are *sparse*: each node has a few neighbors, not thousands, so m is a
+# small multiple of n. An adjacency matrix is then almost entirely zeros. A *dense*
+# matrix stores all of them. With 100,000 nodes it has 10 billion entries, and at 8
+# bytes each they take 80 gigabytes. A *sparse matrix* stores only the entries that
+# are not zero, with their positions. If each node has ten neighbors, there are a
+# million of them, and they take some tens of megabytes at most.
 #
 # If your data is already a SciPy sparse adjacency matrix, pass it straight
 # to the wrappers: :func:`~nx_backbone.backbone_from_weighted` and
@@ -342,11 +346,11 @@ figures.show(
 # sphinx_gallery_end_ignore
 
 # %%
-# Plan ahead for the shortest-path methods. A slope near 2 means that ten
-# times more edges take about a hundred times longer, so a method that takes
-# a second at a few thousand edges takes minutes at tens of thousands and
-# hours beyond that. The local statistical filters grow about in proportion
-# to the edges.
+# Plan ahead for the shortest-path methods. With a slope near 2, ten times more edges
+# take about a hundred times longer. A method that takes a second at a few thousand
+# edges takes minutes at tens of thousands, and hours beyond that. With a slope near
+# 1, ten times more edges take ten times longer, which is why the local statistical
+# filters are the usual choice for large networks.
 #
 # .. _su-ecm:
 #
@@ -357,12 +361,13 @@ figures.show(
 # model that keeps each node's degree and strength (the sum of its edge
 # weights). Fitting it means solving for two numbers per node.
 #
-# Two nodes with the same degree and the same strength get the same numbers
-# in the fitted model, so :func:`~nx_backbone.ecm_filter` solves for one
-# pair of numbers per *class* of such nodes instead of per node. This is
-# exact, not an approximation, and its cost depends on the number of classes
-# C rather than on n. The next cell counts the classes in graphs of growing
-# size:
+# For 20,000 nodes that would be 40,000 unknowns. But two nodes with the same degree
+# and the same strength look the same to the model and get the same two numbers. So
+# :func:`~nx_backbone.ecm_filter` solves for one pair of numbers per *class* of such
+# nodes instead of per node. This is exact, not an approximation, and its cost depends
+# on the number of classes C rather than on n. In a sparse network with small weights,
+# many nodes share the same few values, so there are far fewer classes than nodes. The
+# next cell counts them in graphs of growing size:
 
 class_counts = []
 for size in [250, 500, 1000, 2000, 5000, 10000, 20000]:
