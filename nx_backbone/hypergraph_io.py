@@ -233,7 +233,8 @@ def write_hif(
     ------
     ValueError
         If *weights* does not match *hyperedges* in length or has a value that
-        is not finite, or *network_type* is not a valid HIF network type.
+        is not finite, *network_type* is not a valid HIF network type, or a
+        node label is NaN or infinite, which JSON cannot hold.
     networkx.NetworkXNotImplemented
         If *network_type* is ``"directed"`` (hyperedges here are undirected).
 
@@ -293,11 +294,16 @@ def write_hif(
 
     if target is None:
         return hif
+    # Before the file is opened, so that an error does not leave a broken file.
+    try:
+        text = json.dumps(hif, allow_nan=False)
+    except ValueError as err:
+        raise ValueError("node labels must be finite numbers; got NaN or inf") from err
     if hasattr(target, "write"):
-        json.dump(hif, target)  # type: ignore[arg-type]
+        target.write(text)
         return target
     with open(target, "w", encoding="utf-8") as handle:
-        json.dump(hif, handle)
+        handle.write(text)
     return target
 
 
