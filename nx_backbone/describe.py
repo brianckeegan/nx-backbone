@@ -775,6 +775,12 @@ REFERENCES = _refs(
         pages="106463--106488", doi="10.52202/085713-3211",
     ),
     Reference(
+        "lefevre2010", "inproceedings", ("LeFevre, K.", "Terzi, E."), 2010,
+        "GraSS: Graph structure summarization",
+        "Proceedings of the 2010 SIAM International Conference on Data Mining (SDM)",
+        pages="454--465", doi="10.1137/1.9781611972801.40",
+    ),
+    Reference(
         "dorfler2013", "article", ("Dörfler, F.", "Bullo, F."), 2013,
         "Kron reduction of graphs with applications to electrical networks",
         "IEEE Transactions on Circuits and Systems I: Regular Papers",
@@ -1360,6 +1366,12 @@ METHODS = {
         "so that the weight between two groups is the sum of the weights between "
         "their nodes",
         ("loukas2019", "joly2025"), COARSENING,
+    ),
+    "reconstruction_coarsening": Method(
+        "merging nodes with similar edges",
+        "which repeatedly merges the two groups that raise the squared error of the "
+        "weights rebuilt from the groups the least",
+        ("lefevre2010",), COARSENING,
     ),
     "kron_reduction": Method(
         "Kron reduction",
