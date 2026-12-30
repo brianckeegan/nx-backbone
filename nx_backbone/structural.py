@@ -1234,7 +1234,8 @@ def _tree_credit(G, weight):
         n = len(G)
         for root, dist in zip(G, distances_from_each(n, *arrays), strict=True):
             # Is the edge the last step of a shortest path from the root?
-            last = dist[tails] + lengths == dist[heads]
+            with np.errstate(over="ignore"):  # too long for a double: infinite
+                last = dist[tails] + lengths == dist[heads]
             last &= dist[tails] < dist[heads]
             n_preds = np.bincount(heads[last], minlength=n)
             if np.count_nonzero(n_preds) < np.count_nonzero(np.isfinite(dist)) - 1:
