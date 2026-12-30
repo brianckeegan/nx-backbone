@@ -209,3 +209,11 @@ def test_self_loops_and_invalid_input():
             nb.ricci_curvature_backbone(G, idleness=idleness)
     with pytest.raises(nx.NetworkXError, match="no 'weight' attribute"):
         nb.ricci_curvature_backbone(G, weight="weight")
+
+
+def test_weights_stored_as_text():
+    G = nx.les_miserables_graph()
+    expected = _curvature(G, weight="weight")
+    for *_, data in G.edges(data=True):
+        data["weight"] = str(data["weight"])
+    assert _curvature(G, weight="weight") == expected

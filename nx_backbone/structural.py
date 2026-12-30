@@ -178,7 +178,7 @@ def _check_weights(G, weight, func_name, sign=None):
         if sign == "positive" and w <= 0:
             raise nx.NetworkXError(
                 f"{func_name}: edge ({u!r}, {v!r}) has weight {w!r}; weights must "
-                f"be strictly positive (they are converted to distances 1/weight)"
+                "be strictly positive"
             )
         if sign == "nonnegative" and w < 0:
             raise nx.NetworkXError(
