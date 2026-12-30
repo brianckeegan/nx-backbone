@@ -60,6 +60,15 @@ Unreleased
   otherwise fall apart (#395). With equal weights, complete networks of more than about 1,400
   nodes lost every edge. *What to do:* nothing, unless the backbone was in pieces; then expect
   more edges.
+- :func:`~nx_backbone.glab_filter` no longer counts paths as tied that only look alike because
+  both cross a very light edge (#440). Scores change if the weights span about six orders of
+  magnitude or more. None of nine example networks changes. *What to do:* run the analysis of such
+  a network again.
+- With ``missing_as_zero=True``, :func:`~nx_backbone.hypergeometric_filter` leaves out pairs of
+  groups without any weight between them, such as two nodes of the same kind, and
+  :func:`~nx_backbone.disparity_filter` with ``only=`` adds the pairs whose other node has no
+  edges (#443). The number of pairs matters for ``mtc=``. *What to do:* nothing, but a corrected
+  backbone can keep a few more edges.
 - Input that gave wrong numbers before now gives an error: a missing or ``NaN`` weight in
   :func:`~nx_backbone.local_path_index` (#393); ``NaN`` as a cutoff in
   :func:`~nx_backbone.threshold_filter`, :func:`~nx_backbone.global_threshold_filter`,
@@ -69,14 +78,18 @@ Unreleased
   :func:`~nx_backbone.compare_graphs` and :func:`~nx_backbone.describe_backbone` (#409);
   directed and temporal hypergraphs in :func:`~nx_backbone.from_xgi` and
   :func:`~nx_backbone.from_hypergraphx` (#406); ``NaN`` as a node name in
-  :func:`~nx_backbone.write_hif` (#408); and ``NaN`` in a directed matrix in
-  :func:`~nx_backbone.to_graph` (#411).
+  :func:`~nx_backbone.write_hif` (#408); ``NaN`` in a directed matrix in
+  :func:`~nx_backbone.to_graph` (#411); and two measures with the same name in
+  :func:`~nx_backbone.compare_backbones` (#445).
 - New warnings, without a change of results: if the side to project is guessed, because there
   is neither ``agent_nodes`` nor the node attribute ``"bipartite"`` (#422); if nodes without
   edges are not among the agents (#413); if times are stored as text and their order as text
-  is wrong, as for ``"9"`` and ``"10"`` (#423); and if
+  is wrong, as for ``"9"`` and ``"10"`` (#423); if
   :func:`~nx_backbone.transitivity_filter` had too few trials for any p-value to pass a
-  correction (#419).
+  correction (#419); if the global mode that :func:`~nx_backbone.correlation_filter` removes
+  rests on fewer than 60% of the variables, and so may be a group (#441); if
+  :func:`~nx_backbone.spans_from_events` replaces attributes called ``start`` or ``end``
+  (#442); and if :func:`~nx_backbone.to_graph` ignores ``nodelist=`` for a list of edges (#445).
 
 **New**
 
@@ -154,6 +167,12 @@ Unreleased
   (#410).
 - The errors for a wrong ``method`` or option of the ``backbone_from_*`` functions name the
   function that you called (#414).
+- :func:`~nx_backbone.save_graph_comparison` works for axes in a subfigure, and
+  :func:`~nx_backbone.transform_weights` accepts ``Decimal`` weights.
+  :func:`~nx_backbone.covariate_filter` sets its graph attributes for a network without edges
+  too, and :func:`~nx_backbone.fastball` says that it needs a dense array (#445).
+- Clear messages for spans without an end and ``freq=``, and for the options ``n_init`` and
+  ``params={"a": ...}`` of :func:`~nx_backbone.edge_persistence_hmm` (#444).
 
 **Documentation**
 
@@ -184,7 +203,9 @@ Unreleased
   (#346).
 - Corrections of wrong links, numbers and names, and new text on directed networks for
   :func:`~nx_backbone.adamic_adar_index` and :func:`~nx_backbone.resource_allocation_index`,
-  and on time zones and durations in :doc:`user_guide/temporal` (#426).
+  and on time zones and durations in :doc:`user_guide/temporal` (#426). The pages of
+  :func:`~nx_backbone.sparsify`, :func:`~nx_backbone.edge_persistence_hmm` and
+  :func:`~nx_backbone.spanner_backbone` say more about edge order, uneven times and size (#446).
 
 Version 1.0.0 (2026-12-28)
 --------------------------

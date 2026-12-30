@@ -1603,8 +1603,9 @@ def spanner_backbone(
     distances are preserved exactly.  The kept edges are then those of
     :func:`~nx_backbone.metric_backbone` without the edges that tie with
     another path.  With ``stretch=math.inf`` an undirected graph is reduced to
-    a maximum spanning forest.  The backbones for increasing values of
-    *stretch* are not always nested.
+    a maximum spanning forest.  For any *stretch*, the backbone of an
+    undirected graph contains such a forest ([1]_, Lemma 4).  The backbones
+    for increasing values of *stretch* are not always nested.
 
     **The guarantee in practice.**  It limits the worst case, not the average.
     The comparison is a maximum spanning tree plus the strongest other edges, with the same number of edges as the backbone at
@@ -1618,8 +1619,11 @@ def spanner_backbone(
 
     **Size.**  For an undirected graph with *n* nodes and an odd *stretch* of
     :math:`2k - 1`, the backbone has no cycle of :math:`2k` or fewer edges and
-    therefore :math:`O(n^{1 + 1/k})` edges [2]_.  The greedy result is not
-    always the smallest spanner of a given graph [2]_.
+    therefore :math:`O(n^{1 + 1/k})` edges [2]_.  A connected planar graph, such
+    as many road networks, keeps fewer than :math:`(n - 1)(1 + 1/t)` edges at a
+    *stretch* of :math:`2t + 1` ([1]_, Theorem 2): fewer than two per node
+    at 3.  The greedy result is not always the smallest spanner of a given
+    graph [2]_.
 
     **Directed graphs.**  Distances follow the direction of the edges and the
     guarantee is the same, but the size bound does not hold: if every edge

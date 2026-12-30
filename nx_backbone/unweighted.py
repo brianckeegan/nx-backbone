@@ -108,7 +108,9 @@ def sparsify(
         Random state for the scores of ``escore="random"``, the only option
         that needs one: an integer, a :class:`random.Random`, or a NumPy
         ``RandomState`` or ``Generator``.  See
-        :ref:`Randomness<networkx:randomness>`.
+        :ref:`Randomness<networkx:randomness>`.  The scores are drawn in the
+        order of the edges, so the same network with its edges in another
+        order gets other scores for the same seed.
     weight : string or None, optional (default=None)
         Edge attribute to rank the edges by, instead of *escore*: the
         weights, or a score from another function.  Every edge needs a

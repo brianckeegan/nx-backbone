@@ -550,8 +550,8 @@ Measures
      - ``O(b * q)``
      - b=backbones, q=measures, C=cost per measure evaluation.
    * - ``edge_fraction``
-     - ``O(1)``
-     - ``O(1)``
+     - ``O(m)``
+     - ``O(m)``
      -
    * - ``ks_degree``
      - ``O(n)``
@@ -575,7 +575,7 @@ Measures
      - n=\|V\|, m=\|E\|. O(n + m) time for undirected graphs.
    * - ``weight_fraction``
      - ``O(m)``
-     - ``O(1)``
+     - ``O(m)``
      -
 
 Visualization
