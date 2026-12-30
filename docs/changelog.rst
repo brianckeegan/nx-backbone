@@ -7,13 +7,13 @@ Unreleased
 **Changes that can affect existing code**
 
 - :func:`~nx_backbone.marginal_likelihood_filter`,
-  :func:`~nx_backbone.noise_corrected_filter`,
-  :func:`~nx_backbone.hypergeometric_filter`, :func:`~nx_backbone.ecm_filter` and
-  :func:`~nx_backbone.covariate_filter` warn if an undirected graph has two kinds of
-  nodes, marked with the attribute ``"bipartite"``, and edges only between them (#355,
-  #360). Their null models also join nodes of the same kind, so nearly every p-value is too
-  small. Most of the edges that the first three keep can be false. Results do not change. *What to do:* pass ``sides="bipartite"``, or
-  ``groups="bipartite"`` to the hypergeometric filter.
+  :func:`~nx_backbone.noise_corrected_filter`, :func:`~nx_backbone.hypergeometric_filter`,
+  :func:`~nx_backbone.ecm_filter` and :func:`~nx_backbone.covariate_filter` warn if an
+  undirected graph has two kinds of nodes, marked with the attribute ``"bipartite"``, and
+  edges only between them (#355, #360). Their null models also join nodes of the same kind, so
+  nearly every p-value is too small. Most of the edges that the first three keep can be false.
+  Results do not change. *What to do:* pass ``sides="bipartite"``, or ``groups="bipartite"``
+  to the hypergeometric filter.
 - :func:`~nx_backbone.jaccard_backbone` and the other eight scores that count shared neighbors,
   :func:`~nx_backbone.lspar`, and :func:`~nx_backbone.sparsify` with ``escore="jaccard"`` or
   ``"triangles"`` warn for the same graphs, because every edge then gets the same score (#360).
@@ -25,6 +25,58 @@ Unreleased
   equally short paths, so whole numbers stored that way could get another salience than the
   same numbers as ``float``. *What to do:* nothing, unless you need the earlier scores of such
   weights; other weights give the same results as before.
+
+- :func:`~nx_backbone.polya_filter` gives other p-values for weights that are not whole
+  numbers, and with ``approximate=True``, unless ``a=1`` (#398). For ``a`` below 1 it kept
+  some of the lightest edges. On *Les Misérables* with ``a=0.34`` and ``approximate=True`` it
+  now keeps 25 edges instead of 32; the exact test for the same counts times 100 also keeps
+  25. *What to do:* run such an analysis again.
+- :func:`~nx_backbone.edge_betweenness_filter` treats paths as equally short if their lengths
+  differ only by rounding, and is right for weights that are more than 16 orders of magnitude
+  apart (#392). *What to do:* expect small changes of the scores. Of the eight example
+  networks compared, only ``cs_faculty_hiring`` keeps other edges.
+- Self-loops are left out of the calculation, and never kept, in ten more methods (#417):
+  :func:`~nx_backbone.disparity_filter`, :func:`~nx_backbone.lans_filter`,
+  :func:`~nx_backbone.polya_filter`, :func:`~nx_backbone.mdl_backbone`,
+  :func:`~nx_backbone.global_threshold_filter`, :func:`~nx_backbone.global_sparsification`,
+  :func:`~nx_backbone.edge_betweenness_filter`, :func:`~nx_backbone.node_degree_filter`,
+  :func:`~nx_backbone.doubly_stochastic_filter` and :func:`~nx_backbone.modularity_backbone`.
+  Three filters still count them, because a node can have an edge to itself in their null
+  models: :func:`~nx_backbone.noise_corrected_filter`,
+  :func:`~nx_backbone.marginal_likelihood_filter` and
+  :func:`~nx_backbone.hypergeometric_filter`. *What to do:* nothing for a network without
+  self-loops; otherwise expect other scores.
+- For times with a time zone, a step of whole days goes from midnight to midnight, and other
+  steps and durations count the time that really passed, also when the clocks change (#403).
+  Two times that the clock repeats in autumn give an error. *What to do:* nothing for times
+  without a time zone or in UTC; convert the times to UTC if you get the error.
+- :func:`~nx_backbone.backbone_from_projection` with ``missing_as_zero=False`` and
+  ``alpha=None`` returns only pairs that share an artifact, as documented (#418). *What to
+  do:* nothing, unless you need the other pairs; then use ``missing_as_zero=True``, the
+  default.
+- Projections of a matrix without labels keep the order of its rows (#421). Before, row 10
+  came before row 2. *What to do:* if your code put the nodes back in order, remove that step.
+- :func:`~nx_backbone.adaptive_flow_backbone` lowers its border if the backbone would
+  otherwise fall apart (#395). With equal weights, complete networks of more than about 1,400
+  nodes lost every edge. *What to do:* nothing, unless the backbone was in pieces; then expect
+  more edges.
+- Input that gave wrong numbers before now gives an error: a missing or ``NaN`` weight in
+  :func:`~nx_backbone.local_path_index` (#393); ``NaN`` as a cutoff in
+  :func:`~nx_backbone.threshold_filter`, :func:`~nx_backbone.global_threshold_filter`,
+  :func:`~nx_backbone.sparsify` and :func:`~nx_backbone.glab_filter` (#400); a directed graph
+  compared with an undirected one in :func:`~nx_backbone.edge_fraction`,
+  :func:`~nx_backbone.weight_fraction`, :func:`~nx_backbone.graph_difference`,
+  :func:`~nx_backbone.compare_graphs` and :func:`~nx_backbone.describe_backbone` (#409);
+  directed and temporal hypergraphs in :func:`~nx_backbone.from_xgi` and
+  :func:`~nx_backbone.from_hypergraphx` (#406); ``NaN`` as a node name in
+  :func:`~nx_backbone.write_hif` (#408); and ``NaN`` in a directed matrix in
+  :func:`~nx_backbone.to_graph` (#411).
+- New warnings, without a change of results: if the side to project is guessed, because there
+  is neither ``agent_nodes`` nor the node attribute ``"bipartite"`` (#422); if nodes without
+  edges are not among the agents (#413); if times are stored as text and their order as text
+  is wrong, as for ``"9"`` and ``"10"`` (#423); and if
+  :func:`~nx_backbone.transitivity_filter` had too few trials for any p-value to pass a
+  correction (#419).
 
 **New**
 
@@ -70,6 +122,37 @@ Unreleased
   et al. (1941), as in NetworkX. The :doc:`benchmarks <user_guide/network_benchmark>` and
   :doc:`drawings <user_guide/network_drawings>` include it.
 
+**Fixed: wrong results**
+
+- :func:`~nx_backbone.fraction_filter` with ``ascending=False`` kept the wrong edges for
+  scores stored as text, and failed for unsigned integers such as ``numpy.uint8`` (#399).
+- :func:`~nx_backbone.multigraph_to_weighted` with ``aggregate="max"`` or ``"min"`` compared
+  weights stored as text letter by letter (#401). If some weights of a temporal network were
+  text, the scores counted every weight as 1; now only the text does (#412).
+- With ``weight="edge_count"``, :func:`~nx_backbone.flatten_temporal` and the scores for
+  temporal networks gave a wrong ``n_obs`` and lost the weight (#402).
+- :func:`~nx_backbone.h_backbone` dropped edges whose weight was below the h-strength only by
+  rounding (#396).
+- :func:`~nx_backbone.describe_backbone` made wrong statements about
+  :func:`~nx_backbone.hyper_projection`, :func:`~nx_backbone.weight_trend` and
+  :func:`~nx_backbone.kalman_backbone` (#420). For a function with an option called
+  ``method``, pass a ``functools.partial`` (#416).
+
+**Fixed: crashes and errors**
+
+- :func:`~nx_backbone.polya_filter` needs little memory for very large weights (#405), and
+  :func:`~nx_backbone.local_mdl_hypergraph_backbone` optimizes each neighborhood once: 0.26
+  instead of 4.9 seconds in one example (#407).
+- Weights near the limits of floating-point numbers give an error that says what to do (#415).
+- :func:`~nx_backbone.ricci_curvature_backbone` accepts weights stored as text (#394),
+  :func:`~nx_backbone.convert_temporal` accepts ``time=None`` and ``start=None`` (#404), and
+  :func:`~nx_backbone.spans_from_snapshots` accepts steps such as 0.1 (#403).
+- :func:`~nx_backbone.write_hif` leaves no half-written file after an error (#408).
+- There is no false warning about counts for amounts such as 1234567.89 with ``unit=0.01``
+  (#410).
+- The errors for a wrong ``method`` or option of the ``backbone_from_*`` functions name the
+  function that you called (#414).
+
 **Documentation**
 
 - The top bar shows all six parts of the documentation, and no longer hides the tutorials
@@ -92,6 +175,9 @@ Unreleased
 - New tutorial, :doc:`auto_examples/start_here/plot_backbone_lifecycle`: flow charts from
   data to a report, whose boxes link to the functions, and one network that follows them
   (#346).
+- Corrections of wrong links, numbers and names, and new text on directed networks for
+  :func:`~nx_backbone.adamic_adar_index` and :func:`~nx_backbone.resource_allocation_index`,
+  and on time zones and durations in :doc:`user_guide/temporal` (#426).
 
 Version 1.0.0 (2026-12-28)
 --------------------------
