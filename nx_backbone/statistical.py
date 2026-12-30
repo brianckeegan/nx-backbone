@@ -508,10 +508,8 @@ def disparity_filter(
     :math:`1/a` and :math:`(k-1)/a`) converges to this Beta distribution
     when the strength *s* grows with the share *w/s* held fixed, so these
     p-values are the large-strength limit of ``polya_filter``'s exact
-    p-values with the same *a* (the tests check this numerically).  At
-    ``a=1`` they also equal the approximation ``polya_filter`` uses for
-    non-integer weights (its Eq. (6)); for other *a* that approximation
-    differs from the Beta tail unless :math:`wk/(sa)` is large.
+    p-values with the same *a* (the tests check this numerically).
+    ``polya_filter`` uses the same limit for non-integer weights.
 
     **Fitting a** (``a="ml"``).  The concentration *c* maximizes the
     composite log-likelihood of the symmetric Dirichlet over the share
@@ -4697,10 +4695,9 @@ def polya_filter(
         (Supplementary Note 5 of [1]_), which needs integer weights.
     approximate : bool or None, optional (default=None)
         If ``False``, compute the exact p-values of Eq. (2), which needs
-        integer weights.  If ``True``, use the large-strength approximation
-        of Eq. (6) of [1]_, which needs ``a > 0``.  If ``None``, use the exact
-        p-values when every weight is an integer and Eq. (6) otherwise, as
-        [1]_ prescribes for non-integer weights.
+        integer weights.  If ``True``, use their limit for large strengths (see
+        Notes), which needs ``a > 0``.  If ``None``, use the exact p-values when
+        every weight is an integer and the limit otherwise.
 
     Returns
     -------
@@ -4750,19 +4747,29 @@ def polya_filter(
     out-strengths; [1]_ does not spell out the directed likelihood.
 
     **Non-integer weights.**  Eq. (1) is defined for integer weights only.
-    For other weights [1]_ uses the approximation, valid for
-    :math:`s \gg k/a` and :math:`w \gg 1`,
+    For other weights, the p-value is its limit for a large strength
+    (:math:`s \gg k/a`), where the share *w/s* that the urn gives to one link
+    follows a beta distribution with parameters :math:`1/a` and
+    :math:`(k-1)/a`:
 
     .. math::
 
-        \pi_P(w \mid k, s, a) \approx \frac{1}{\Gamma(1/a)}
-        \left(1 - \frac{w}{s}\right)^{(k-1)/a}
-        \left(\frac{w k}{s a}\right)^{1/a - 1},
+        \pi_P(w \mid k, s, a) \approx
+        1 - I_{w/s}\left(\frac{1}{a}, \frac{k-1}{a}\right),
 
-    which tests the rate of interaction *w/s* rather than the weight itself.
-    At ``a=1`` it equals the disparity filter p-value
-    :math:`(1 - w/s)^{k-1}` (Eq. (8)).  The approximation can exceed 1 for
-    small *w*; such values are clipped to 1.
+    with *I* the regularized incomplete beta function.  This is the test of
+    :func:`disparity_filter` with the same *a*, and at ``a=1`` it is
+    :math:`(1 - w/s)^{k-1}`.  It tests the rate of interaction *w/s* and not the
+    weight itself, so the unit of the weights does not matter.  The exact test
+    also allows for the chance in a small number of interactions, so it keeps
+    fewer edges if the strengths are small.  With *a* fitted to Les Misérables,
+    the exact test keeps 12 edges at 0.05 and the limit 25; with all counts
+    multiplied by 100, both keep 25.
+
+    [1]_ simplifies the limit further, in Eq. (6), which also needs
+    :math:`w \gg 1` and a small share.  That formula is not used here, because
+    with :math:`a < 1` it goes to 0 for the *smallest* weights and would keep the
+    weakest edges.
 
     **Degree-1 endpoints.**  An endpoint of degree 1 holds all of its
     strength on the one link, so its p-value is 1 and the edge is tested
@@ -4828,7 +4835,7 @@ def polya_filter(
             "value for a and approximate=None or True."
         )
     if approximate and a == 0.0:
-        raise ValueError("approximate=True (Eq. (6)) needs a > 0.")
+        raise ValueError("approximate=True needs a > 0.")
 
     def num(w):
         return int(w) if integer else float(w)
@@ -4862,7 +4869,7 @@ def polya_filter(
         if approximate and a == 0.0:
             raise ValueError(
                 "The maximum-likelihood estimate of a is 0, where "
-                "approximate=True (Eq. (6)) is undefined; use approximate=False."
+                "approximate=True is undefined; use approximate=False."
             )
     H.graph["polya_a"] = a
 
@@ -4926,19 +4933,11 @@ def _polya_exact_pvalues(tests, a):
 
 
 def _polya_approx_pvalue(w, k, s, a):
-    """Eq. (6) of Marcaccioli & Livan (2019), clipped to [0, 1]."""
-    from scipy.special import gammaln
+    """Upper tail of the share *w/s*, which is Beta(1/a, (k-1)/a) for a large *s*."""
+    from scipy.special import betainc
 
-    if w >= s:
-        return 0.0
-    # The share of the other links.  1 - w / s can round to 0 when w is large.
-    log_rest = math.log((s - w) / s) if w > s / 2 else math.log1p(-w / s)
-    log_p = (
-        -gammaln(1.0 / a)
-        + (k - 1) / a * log_rest
-        + (1.0 / a - 1.0) * math.log(w * k / (s * a))
-    )
-    return math.exp(min(log_p, 0.0))
+    # From the share of the other links: 1 - w / s can round to 0 when w is large.
+    return float(betainc((k - 1) / a, 1.0 / a, max(s - w, 0.0) / s))
 
 
 def _polya_ml_estimate(rows):
