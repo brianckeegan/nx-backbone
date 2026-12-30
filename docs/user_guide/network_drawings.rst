@@ -1,9 +1,9 @@
 Drawings: What Each Method Keeps
 ================================
 
-Each figure shows one of the :doc:`fifteen networks <datasets>` six times, with the nodes in the
-same places: first all edges, then what five methods keep. Each method stands for one idea of what
-matters in a network:
+You can read about what a method keeps, or you can look at it. Each figure on this page shows one of the
+:doc:`fifteen networks <datasets>` six times, with the nodes in the same places: first all edges, then what
+five methods keep. Each method stands for one idea of what matters in a network:
 
 - **Largest weights** (:func:`~nx_backbone.global_threshold_filter`): the strongest edges
   anywhere.
@@ -20,6 +20,10 @@ matters in a network:
 **All five keep the same number of edges**, as many as the spanning tree has. The drawings
 therefore differ only in which edges a method picks. This is not the size that you
 would get from the usual settings; :doc:`network_benchmark` has both, with numbers.
+
+**How to look at them.** Compare the first drawing with the others and ask three things. Which nodes lost
+all their edges (gray)? Do the groups stay together, or is the network now a set of stars around a few
+hubs? And are the edges spread over the network, or all in one place?
 
 Positions come from a layout of the full network that puts linked nodes near each other. Only the
 airports and the power grid are drawn on a map, and the sonnets in a circle.
