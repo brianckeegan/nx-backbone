@@ -1,7 +1,7 @@
 Benchmark: Methods Across Networks
 ==================================
 
-This page runs 16 methods from five classes on the :doc:`fourteen networks <datasets>` that
+This page runs 16 methods from five classes on the :doc:`fifteen networks <datasets>` that
 ship with the package, and compares what they keep and how far they agree. It does not rank
 the methods. Which one is right depends on what the backbone is for, and
 :doc:`choosing_method` starts from there. :doc:`network_breakup` makes the methods
@@ -12,21 +12,21 @@ Main results
 
 - **Two pairs of methods are nearly the same choice.**
   :func:`~nx_backbone.noise_corrected_filter` and
-  :func:`~nx_backbone.marginal_likelihood_filter` share 92% of their edges at equal size.
+  :func:`~nx_backbone.marginal_likelihood_filter` share 93% of their edges at equal size.
   :func:`~nx_backbone.fixedcol` puts the pairs in the same order as the number of shared
   neighbors, so at equal size it keeps what a plain cutoff keeps.
 - **Shared neighbors pick other edges than the tests.** The scores from shared neighbors
-  (:func:`~nx_backbone.jaccard_backbone` and the like) have at most 24% of their edges in
+  (:func:`~nx_backbone.jaccard_backbone` and the like) have at most 25% of their edges in
   common with the statistical tests, on average.
 - **Shortest paths hold a network together.** With 10% of the edges,
-  :func:`~nx_backbone.high_salience_skeleton` keeps 72% of the connections in the median
-  network, the largest weights keep 17%, and shared neighbors 6% to 9%.
+  :func:`~nx_backbone.high_salience_skeleton` keeps 69% of the connections in the median
+  network, the largest weights keep 16%, and shared neighbors 5% to 7%.
 - **Some methods never lose a node.** :func:`~nx_backbone.lans_filter`,
   :func:`~nx_backbone.metric_backbone` and
   :func:`~nx_backbone.maximum_spanning_tree_backbone` kept every node of every network.
-  :func:`~nx_backbone.disparity_filter` at 0.05 kept 32% of them in the median network,
-  1% in ``social_networks_journal``, and none in ``shakespeare_sonnets``, ``sp500_boards``
-  and ``southern_women``.
+  :func:`~nx_backbone.disparity_filter` at 0.05 kept 26% of them in the median network,
+  1% in ``social_networks_journal``, and none in ``shakespeare_sonnets``, ``sp500_boards``,
+  ``southern_women`` and ``karate_club``.
 - **A cutoff can fail on a network in many pieces.** Salience is a share of *all* nodes, so
   in ``social_networks_journal``, where the largest piece has 839 of the 2,232 linked authors,
   no edge reaches the usual 0.5.
@@ -149,69 +149,69 @@ The median over the networks that each method takes:
      - Clusters
    * - ``disparity_filter``
      - 3%
-     - 32%
-     - 14%
-     - 3%
-     - 6%
-   * - ``lans_filter``
-     - 20%
-     - 100%
-     - 51%
-     - 100%
-     - 44%
-   * - ``noise_corrected_filter``
-     - 32%
-     - 100%
-     - 82%
-     - 100%
-     - 47%
-   * - ``marginal_likelihood_filter``
-     - 32%
-     - 100%
-     - 82%
-     - 100%
-     - 47%
-   * - ``global_threshold_filter``
      - 26%
+     - 14%
+     - 2%
+     - 1%
+   * - ``lans_filter``
+     - 22%
+     - 100%
      - 56%
-     - 63%
-     - 29%
-     - 15%
-   * - ``high_salience_skeleton``
-     - 5%
-     - 84%
-     - 9%
-     - 8%
-     - 10%
-   * - ``metric_backbone``
-     - 41%
+     - 100%
+     - 45%
+   * - ``noise_corrected_filter``
+     - 34%
      - 100%
      - 79%
      - 100%
+     - 38%
+   * - ``marginal_likelihood_filter``
+     - 34%
+     - 100%
+     - 79%
+     - 100%
+     - 38%
+   * - ``global_threshold_filter``
+     - 28%
+     - 69%
+     - 65%
+     - 43%
+     - 15%
+   * - ``high_salience_skeleton``
+     - 5%
+     - 86%
+     - 13%
+     - 11%
+     - 10%
+   * - ``metric_backbone``
+     - 47%
+     - 100%
+     - 84%
+     - 100%
      - 60%
    * - ``maximum_spanning_tree_backbone``
-     - 10%
+     - 11%
      - 100%
-     - 27%
+     - 33%
      - 100%
-     - 29%
+     - 30%
    * - ``jaccard_backbone``
      - 30%
-     - 76%
-     - 41%
-     - 24%
+     - 75%
+     - 39%
+     - 17%
      - 21%
    * - ``adamic_adar_index``
      - 30%
-     - 50%
+     - 47%
      - 39%
-     - 23%
+     - 17%
      - 17%
    * - ``neighborhood_overlap``
      - 30%
-     - 47%
-     - 40%
-     - 22%
+     - 41%
+     - 39%
+     - 16%
      - 16%
    * - ``sdsm``
      - 16%
@@ -265,50 +265,50 @@ all nodes, so hardly any connections are left, whatever the method.
      - Connections
      - Clusters
    * - ``disparity_filter``
-     - 62%
-     - 29%
-     - 23%
-     - 18%
+     - 56%
+     - 28%
+     - 16%
+     - 16%
    * - ``lans_filter``
-     - 90%
-     - 24%
-     - 24%
-     - 24%
-   * - ``noise_corrected_filter``
-     - 72%
+     - 85%
      - 23%
      - 21%
-     - 15%
+     - 21%
+   * - ``noise_corrected_filter``
+     - 72%
+     - 21%
+     - 20%
+     - 14%
    * - ``marginal_likelihood_filter``
      - 72%
-     - 23%
-     - 20%
-     - 14%
+     - 21%
+     - 18%
+     - 13%
    * - ``global_threshold_filter``
-     - 49%
-     - 32%
-     - 17%
-     - 11%
-   * - ``high_salience_skeleton``
-     - 91%
-     - 20%
-     - 72%
-     - 22%
-   * - ``jaccard_backbone``
-     - 41%
-     - 14%
-     - 6%
-     - 8%
-   * - ``adamic_adar_index``
-     - 32%
+     - 42%
+     - 31%
      - 16%
      - 9%
+   * - ``high_salience_skeleton``
+     - 89%
+     - 17%
+     - 69%
+     - 21%
+   * - ``jaccard_backbone``
+     - 39%
+     - 13%
+     - 5%
+     - 6%
+   * - ``adamic_adar_index``
+     - 30%
+     - 15%
+     - 7%
      - 4%
    * - ``neighborhood_overlap``
-     - 31%
-     - 17%
-     - 8%
-     - 4%
+     - 27%
+     - 16%
+     - 7%
+     - 5%
    * - ``sdsm``
      - 88%
      - 17%
@@ -354,7 +354,7 @@ Run it yourself
 ---------------
 
 The methods and settings are in ``benchmarks/benchmarks/networks.py`` in the source
-repository. From a checkout, this repeats everything in about three minutes::
+repository. From a checkout, this repeats everything in about four minutes::
 
     PYTHONPATH=. python scripts/run_network_benchmark.py
 

@@ -146,6 +146,17 @@ def test_known_values():
     assert not any("Raimondo" in name for name in boards["Costco Wholesale Corp"])
 
 
+def test_karate_club_is_the_graph_in_networkx():
+    G, K = nb.load_dataset("karate_club"), nx.karate_club_graph()
+    assert list(G.nodes(data=True)) == list(K.nodes(data=True))
+    assert nx.utils.edges_equal(G.edges(data=True), K.edges(data=True))
+    # As the page says.
+    club = nx.get_node_attributes(G, "club")
+    assert sum(club[u] != club[v] for u, v in G.edges()) == 11
+    pvalues = nb.disparity_filter(G).edges(data="disparity_pvalue")
+    assert min(p for *_, p in pvalues) > 0.05
+
+
 def test_southern_women_is_the_graph_in_networkx():
     B, D = nb.load_dataset("southern_women"), nx.davis_southern_women_graph()
     assert list(B.nodes(data=True)) == list(D.nodes(data=True))

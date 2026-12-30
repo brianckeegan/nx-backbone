@@ -1,8 +1,8 @@
 """
 Networks to try the methods on, and to compare them with.
 
-Fourteen networks from biology, society, infrastructure and language ship with the
-package as CSV files, so that they load without an internet connection: six
+Fifteen networks from biology, society, infrastructure and language ship with the
+package as CSV files, so that they load without an internet connection: seven
 weighted graphs, six bipartite graphs and two hypergraphs.  Their weights are
 counts, flows, capacities, shares and similarities.  None has more than 12,000
 edges.
@@ -137,6 +137,7 @@ def dataset_info(name: str | None = None) -> dict[str, Any]:
     sp500_boards: bipartite graph, 5435 edges
     country_languages: bipartite graph, 1579 edges
     southern_women: bipartite graph, 89 edges
+    karate_club: graph, 78 edges
     >>> nb.dataset_info("us_airports")["weight"]
     'Seats on scheduled flights between two airports, both directions'
     """
@@ -154,7 +155,8 @@ def load_dataset(name: str) -> nx.Graph:
         ``"c_elegans"``, ``"florida_bay"``, ``"cs_faculty_hiring"``,
         ``"us_airports"``, ``"power_grid"``, ``"shakespeare_sonnets"``,
         ``"social_networks_journal"``, ``"wikipedia_editors"``, ``"us_senators"``,
-        ``"sp500_boards"``, ``"country_languages"`` or ``"southern_women"``.
+        ``"sp500_boards"``, ``"country_languages"``, ``"southern_women"`` or
+        ``"karate_club"``.
         :func:`dataset_info` describes them.
 
     Returns

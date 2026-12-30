@@ -1,7 +1,7 @@
 Drawings: What Each Method Keeps
 ================================
 
-Each figure shows one of the :doc:`fourteen networks <datasets>` six times, with the nodes in the
+Each figure shows one of the :doc:`fifteen networks <datasets>` six times, with the nodes in the
 same places: first all edges, then what five methods keep. Each method stands for one idea of what
 matters in a network:
 
@@ -72,6 +72,13 @@ Similarity of Shakespeare's sonnets
 .. page-figure:: network_drawings/shakespeare_sonnets
 
 The sonnets stand in a circle by their number, clockwise from the top. Every pair is linked, so the paths and Jaccard give all edges the same score, and with equal scores the larger weight comes first. Both therefore show the largest weights. Those join only 91 of the 154 sonnets, and 33 of the 153 edges are among the 28 sonnets from 127 on, the "Dark Lady" sonnets at the top left, where chance would put 5. The disparity filter spreads its edges over 107 sonnets.
+
+Members of a karate club, 1970-1972
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. page-figure:: network_drawings/karate_club
+
+This club split in two, and 11 of the 78 edges run between the two groups. The largest weights keep one of these 11, but join only 21 of the 34 members. The paths keep six and join 33 members, because the best routes between the groups need them. No edge is significant here, so the disparity filter shows the most unusual edges, not proof.
 
 Bipartite networks
 ------------------
