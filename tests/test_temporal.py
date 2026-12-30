@@ -912,3 +912,16 @@ def test_warns_if_times_as_text_have_another_order(times, warns):
         with warnings.catch_warnings():
             warnings.simplefilter("error")
             nb.snapshots_from_events(M)
+
+
+def test_spans_from_events_warns_before_it_replaces_attributes():
+    M = nx.MultiGraph()
+    M.add_edge("a", "b", time=0, start="Paris", end="Rome")
+    with pytest.warns(UserWarning, match=r"'start' and 'end'\. Pass start= and end="):
+        S = nb.spans_from_events(M, duration=2)
+    assert [(d["start"], d["end"]) for *_, d in S.edges(data=True)] == [(0, 2)]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        S = nb.spans_from_events(M, duration=2, start="t0", end="t1")
+    ((*_, d),) = S.edges(data=True)
+    assert (d["t0"], d["t1"], d["start"], d["end"]) == (0, 2, "Paris", "Rome")
