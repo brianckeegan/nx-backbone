@@ -460,3 +460,13 @@ def test_invalid_input(monkeypatch):
     )
     with pytest.raises(nx.NetworkXError, match="did not converge"):
         nb.hodge_decomposition(G)
+
+
+@pytest.mark.filterwarnings("ignore::RuntimeWarning")
+def test_weights_too_far_apart_get_a_clear_error():
+    G = nx.DiGraph(nx.karate_club_graph())
+    weights = [1e300, 1.0, 1e-30]
+    for k, (*_, data) in enumerate(G.edges(data=True)):
+        data["weight"] = weights[k % 3]
+    with pytest.raises(nx.NetworkXError, match="too far apart"):
+        nb.hodge_decomposition(G, flow="mean")  # the shares were NaN

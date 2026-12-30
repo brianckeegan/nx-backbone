@@ -1750,3 +1750,23 @@ def test_small_numpy_weights_known_values(numpy_weights):
     nx.set_edge_attributes(G, numpy_weights.uint8(100), "weight")
     H = nb.disparity_filter(G)
     assert H[0][1]["disparity_pvalue"] == pytest.approx(0.75**3)
+
+
+@pytest.mark.filterwarnings("ignore:overflow:RuntimeWarning")
+@pytest.mark.parametrize("scale", [1e200, 1e307])
+@pytest.mark.parametrize(
+    "method",
+    [
+        nb.noise_corrected_filter,
+        nb.multiple_linkage_analysis,
+        nb.ecm_filter,
+        nb.modularity_backbone,
+    ],
+)
+def test_weights_beyond_the_range_of_doubles_get_a_clear_error(method, scale):
+    """They ended in an OverflowError, a LinAlgError or in NaN p-values."""
+    G = nx.karate_club_graph()
+    for *_, data in G.edges(data=True):
+        data["weight"] *= scale
+    with pytest.raises(nx.NetworkXError, match="'weight' values are too large"):
+        method(G)
