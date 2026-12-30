@@ -20,6 +20,7 @@ networks, organized into the following submodules:
 - **visualization**: Graph-comparison plotting helpers
 - **describe**: Methods-section text and citations for a backbone
 - **coarsening**: Smaller networks whose nodes are groups of nodes
+- **equivalence**: Groups of nodes with the same position in a network
 - **convert**: NumPy/SciPy adjacency matrices and pandas edge lists to graphs
 - **datasets**: Networks to try the methods on, with citations and licenses
 - **temporal**: Temporal networks as snapshots, events or spans, conversions
@@ -36,6 +37,7 @@ from nx_backbone.coarsening import *
 from nx_backbone.convert import *
 from nx_backbone.datasets import *
 from nx_backbone.describe import *
+from nx_backbone.equivalence import *
 from nx_backbone.filters import *
 from nx_backbone.hybrid import *
 from nx_backbone.hypergraph import *
@@ -180,6 +182,8 @@ __all__ = [
     "coarsen_graph",
     "coarsening_quality",
     "uncoarsen",
+    # Equivalence
+    "structural_equivalence",
     # Filters
     "multigraph_to_weighted",
     "threshold_filter",

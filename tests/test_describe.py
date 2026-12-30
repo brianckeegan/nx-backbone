@@ -74,6 +74,8 @@ def test_references_exist_and_are_used():
     used |= {"zhang2008"}  # scores from shared neighbors, only with sides=
     used |= {"opsahl2010", "garas2012"}  # s_core_backbone, only with weight_exponent=
     used |= {"opsahl2013"}  # transitivity_filter, only with statistic="closure"
+    # structural_equivalence, one with each method= if n_groups= is given
+    used |= {"riondato2017", "breiger1975", "burt1976"}
     for entry in METHODS.values():  # cited only when tested with null=
         used |= {k for _, keys in entry.nulls.values() for k in keys}
     assert used <= set(REFERENCES)

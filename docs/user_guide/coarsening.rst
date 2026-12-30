@@ -80,6 +80,49 @@ Three things to remember when you read a coarse network:
 - **The result can only be as good as the groups.** A coarse network of poorly chosen groups looks
   just as tidy as one of good groups.
 
+Nodes in the same position
+--------------------------
+
+You can also merge nodes because they have the same *position*, whether they know each other or not.
+:func:`~nx_backbone.structural_equivalence` finds nodes with the same edges to the same other nodes.
+Merging them loses nothing. *Les Misérables* has 77 characters, but only 52 classes if you ignore
+the weights:
+
+.. code-block:: python
+
+    classes = nb.structural_equivalence(G, weight=None)
+    small = nb.coarsen_graph(G, classes, weight=None)
+    print(small.number_of_nodes(), nb.coarsening_quality(G, small, weight=None)["r_squared"])
+
+.. code-block:: none
+
+    52 1.0
+
+Few classes are exactly equal in most networks. Pass ``n_groups=`` to put nodes with *similar* edges
+together. Here are five such groups, next to the five communities from above. ``"r_squared"`` says how
+well the groups predict who has an edge with whom:
+
+.. code-block:: python
+
+    positions = nb.structural_equivalence(G, n_groups=5, weight=None, seed=1)
+    for label, groups in {"communities": communities, "positions": positions}.items():
+        small = nb.coarsen_graph(G, groups, weight=None)
+        q = nb.coarsening_quality(G, small, weight=None)
+        print(f"{label}: R² {q['r_squared']:.2f}, {q['internal_weight']:.0%} of edges inside groups")
+
+.. code-block:: none
+
+    communities: R² 0.27, 83% of edges inside groups
+    positions: R² 0.51, 68% of edges inside groups
+
+One of the five positions is Valjean alone, because nobody else has edges to so many different
+characters. The largest group holds 46 characters with few edges.
+
+- **Equal weights are rare.** With the weights, *Les Misérables* has 63 classes. Pass ``weight=None`` if
+  only the edges matter.
+- **Tell the function about two kinds of nodes.** With ``within="bipartite"``, similar nodes of
+  different kinds stay in different groups.
+
 What got lost
 -------------
 
