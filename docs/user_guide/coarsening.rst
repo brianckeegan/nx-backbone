@@ -65,6 +65,8 @@ communities of *Les Misérables*, each named after its member with the largest s
     Valjean - Fantine: 24
     Valjean - Judge: 15
 
+.. page-figure:: coarsening/communities
+
 Of the total weight of 820, 713 lies inside the five communities. The coarse network keeps that
 weight on its nodes, so nothing is lost.
 
