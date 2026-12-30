@@ -33,6 +33,8 @@ class WeightedDatasets:
     timeout = 300
 
     def setup(self, dataset, method):
+        if method == "metric_backbone" and INFO[dataset]["kind"] == "directed graph":
+            raise NotImplementedError("undirected only")  # asv skips the case
         self.G = nb.load_dataset(dataset)
 
     def time_score(self, dataset, method):
